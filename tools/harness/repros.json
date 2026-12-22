@@ -270679,6 +270679,506 @@
     ]
   },
   {
+    "id": "wishpossiblenow-force",
+    "bug": "docs/2906: a waiting wish whose EA check now says throw away (here: a wish about its own owner, EA's RunCheckFunction kThrowAway) is still shown by EA's RefreshDisplayedDreams, which never rechecks it",
+    "fix": "ts3fixes WishFormation.cs: wishpossiblenow (default on), docs/2906; on: removed with EA's RemoveActiveNode before the panel takes it",
+    "save": "any world with an NPC Sim (young adult or older) in it",
+    "note": "Forced: WishFormationForce builds the case on an NPC (never a household, selectable or unknown-scope Sim) with a detached test manager and calls EA's own method, which our hook wraps; nothing of the NPC changes. The harness does not save. Built from code, not yet run in game.",
+    "expect": "rows=True; off: verdict BROKEN and the result line would N>0; on: verdict FIXED and fixed N>0; errors 0 both times; 0 script errors.",
+    "switches": [
+      "wishpossiblenow"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "all",
+            "rows"
+          ]
+        },
+        "waitS": 1,
+        "note": "pure decisions",
+        "mustMatch": "wishformation rows=True"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishpossiblenow": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "wishpossiblenow",
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: EA's behaviour, verdict BROKEN",
+        "mustMatch": "wishpossiblenow force \\(switch off\\): .*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "wishpossiblenow",
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: would > 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishpossiblenow": true
+        },
+        "note": "on (the default)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "wishpossiblenow",
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: verdict FIXED",
+        "mustMatch": "wishpossiblenow force \\(switch on\\): .*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "wishpossiblenow",
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: fixed > 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishpossiblenow": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "wishdedupmeaning-force",
+    "bug": "docs/2906: a waiting copy of a promised wish (same primitive, subject and number) is shown next to it: EA's NodeIsAlreadyDisplayed runs only at the pick, not when the panel fills",
+    "fix": "ts3fixes WishFormation.cs: wishdedupmeaning (default on), docs/2906; on: the copy is cancelled with EA's CancelDream before the panel takes it",
+    "save": "any world with an NPC Sim (young adult or older) in it",
+    "note": "Forced: WishFormationForce builds the case on an NPC (never a household, selectable or unknown-scope Sim) with a detached test manager and calls EA's own method, which our hook wraps; nothing of the NPC changes. The harness does not save. Built from code, not yet run in game.",
+    "expect": "rows=True; off: verdict BROKEN and the result line would N>0; on: verdict FIXED and fixed N>0; errors 0 both times; 0 script errors.",
+    "switches": [
+      "wishdedupmeaning"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "all",
+            "rows"
+          ]
+        },
+        "waitS": 1,
+        "note": "pure decisions",
+        "mustMatch": "wishformation rows=True"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishdedupmeaning": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "wishdedupmeaning",
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: EA's behaviour, verdict BROKEN",
+        "mustMatch": "wishdedupmeaning force \\(switch off\\): .*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "wishdedupmeaning",
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: would > 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishdedupmeaning": true
+        },
+        "note": "on (the default)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "wishdedupmeaning",
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: verdict FIXED",
+        "mustMatch": "wishdedupmeaning force \\(switch on\\): .*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "wishdedupmeaning",
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: fixed > 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishdedupmeaning": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "wishrecentmemory-force",
+    "bug": "docs/2906: a wish dismissed a moment ago comes back at full weight at EA's next SelectDreamsToDisplay",
+    "fix": "ts3fixes WishFormation.cs: wishrecentmemory (default on), docs/2906; on: its weight is a quarter for one sim-day (half when only shown)",
+    "save": "any world with an NPC Sim (young adult or older) in it",
+    "note": "Forced: WishFormationForce builds the case on an NPC (never a household, selectable or unknown-scope Sim) with a detached test manager and calls EA's own method, which our hook wraps; nothing of the NPC changes. The harness does not save. Built from code, not yet run in game.",
+    "expect": "rows=True; off: verdict BROKEN and the result line would N>0; on: verdict FIXED and fixed N>0; errors 0 both times; 0 script errors.",
+    "switches": [
+      "wishrecentmemory"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "all",
+            "rows"
+          ]
+        },
+        "waitS": 1,
+        "note": "pure decisions",
+        "mustMatch": "wishformation rows=True"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishrecentmemory": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "wishrecentmemory",
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: EA's behaviour, verdict BROKEN",
+        "mustMatch": "wishrecentmemory force \\(switch off\\): .*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "wishrecentmemory",
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: would > 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishrecentmemory": true
+        },
+        "note": "on (the default)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "wishrecentmemory",
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: verdict FIXED",
+        "mustMatch": "wishrecentmemory force \\(switch on\\): .*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "wishrecentmemory",
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: fixed > 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishrecentmemory": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "wishrelevance-force",
+    "bug": "docs/2906: a wish EA's LinkedWishes table ties to the Sim's open lifetime wish weighs the same as any other at EA's pick",
+    "fix": "ts3fixes WishFormation.cs: wishrelevance (default on), docs/2906; on: it weighs 1.5 times",
+    "save": "any world with an NPC Sim (young adult or older) in it",
+    "note": "Forced: WishFormationForce builds the case on an NPC (never a household, selectable or unknown-scope Sim) with a detached test manager and calls EA's own method, which our hook wraps; nothing of the NPC changes. The harness does not save. Built from code, not yet run in game.",
+    "expect": "rows=True; off: verdict BROKEN and the result line would N>0; on: verdict FIXED and fixed N>0; errors 0 both times; 0 script errors.",
+    "switches": [
+      "wishrelevance"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "all",
+            "rows"
+          ]
+        },
+        "waitS": 1,
+        "note": "pure decisions",
+        "mustMatch": "wishformation rows=True"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishrelevance": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "wishrelevance",
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: EA's behaviour, verdict BROKEN",
+        "mustMatch": "wishrelevance force \\(switch off\\): .*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "wishrelevance",
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: would > 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishrelevance": true
+        },
+        "note": "on (the default)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "wishrelevance",
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: verdict FIXED",
+        "mustMatch": "wishrelevance force \\(switch on\\): .*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "wishrelevance",
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: fixed > 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishrelevance": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "wishretestaway-force",
+    "bug": "docs/2906: EA's 2-hour RetestVisibleNodes does nothing in a travel world, so an offered wish whose check now says throw away stays offered",
+    "fix": "ts3fixes WishFormation.cs: wishretestaway (default on), docs/2906; on: the offered unpromised wish goes through EA's RetestNode and times out",
+    "save": "any world with an NPC Sim (young adult or older) in it",
+    "note": "Forced: WishFormationForce builds the case on an NPC (never a household, selectable or unknown-scope Sim) with a detached test manager and calls EA's own method, which our hook wraps; nothing of the NPC changes. The harness does not save. Built from code, not yet run in game.",
+    "expect": "rows=True; off: verdict BROKEN and the result line would N>0; on: verdict FIXED and fixed N>0; errors 0 both times; 0 script errors.",
+    "switches": [
+      "wishretestaway"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "all",
+            "rows"
+          ]
+        },
+        "waitS": 1,
+        "note": "pure decisions",
+        "mustMatch": "wishformation rows=True"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishretestaway": false
+        },
+        "note": "off first",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "wishretestaway",
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: EA's behaviour, verdict BROKEN",
+        "mustMatch": "wishretestaway force \\(switch off\\): .*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "wishretestaway",
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off: would > 0"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishretestaway": true
+        },
+        "note": "on (the default)",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "wishretestaway",
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: verdict FIXED",
+        "mustMatch": "wishretestaway force \\(switch on\\): .*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishFormationForce",
+          "args": [
+            "wishretestaway",
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on: fixed > 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishretestaway": true
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

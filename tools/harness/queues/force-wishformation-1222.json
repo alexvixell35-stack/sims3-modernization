@@ -1,0 +1,377 @@
+{
+  "note": "Forced repros of the wish formation switches (docs/2906, 2026-12-22): each switch off then on (runtime switch, default on) on an NPC with a detached test manager; off = EA's behaviour (would), on = fixed. wishltwpicker and wishkeepswitchhh have no forced case (household Sims only; exempt in fix-repro-check). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-wishpossiblenow",
+      "note": "[est 8 min] wishpossiblenow off then on (runtime switch, default on): a waiting wish whose EA check now says throw away (here: a wish about its own owner, EA's RunCheckFunction kThrowAway) is still shown by EA's RefreshDisplayedDreams, which never rechecks it; on: removed with EA's RemoveActiveNode before the panel takes it.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "wishpossiblenow-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWishPossibleNow(, |$)": 1,
+        "^ts3fixes: wishpossiblenow result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: wishpossiblenow result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: wishpossiblenow result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWishPossibleNow(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWishPossibleNow, kZzz",
+            "ts3fixes: settings on: kWishPossibleNow"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWishPossibleNowX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: wishpossiblenow result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishpossiblenow result (switch off): would 30531=1, fixed 30530=0, errors 30532=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishpossiblenow result (switch off): would 30531=0, fixed 30530=0, errors 30532=0",
+            "ts3fixes: wishpossiblenow result (switch on): would 30531=1, fixed 30530=1, errors 30532=0",
+            "wishpossiblenow result (switch off): would 30531=1, fixed 30530=0, errors 30532=0"
+          ]
+        },
+        "^ts3fixes: wishpossiblenow result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishpossiblenow result (switch on): would 30531=0, fixed 30530=1, errors 30532=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishpossiblenow result (switch on): would 30531=1, fixed 30530=0, errors 30532=0",
+            "ts3fixes: wishpossiblenow result (switch off): would 30531=0, fixed 30530=1, errors 30532=0",
+            "wishpossiblenow result (switch on): would 30531=0, fixed 30530=1, errors 30532=0"
+          ]
+        },
+        "^ts3fixes: wishpossiblenow result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishpossiblenow result (switch on): would 30531=0, fixed 30530=1, errors 30532=2"
+          ],
+          "noMatch": [
+            "ts3fixes: wishpossiblenow result (switch on): would 30531=0, fixed 30530=1, errors 30532=0",
+            "ts3fixes: wishpossiblenow result (switch off): would 30531=1, fixed 30530=0, errors 30532=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL step 3: mustMatch"
+          ],
+          "noMatch": [
+            "PASS step 3",
+            "xFAIL"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-wishdedupmeaning",
+      "note": "[est 8 min] wishdedupmeaning off then on (runtime switch, default on): a waiting copy of a promised wish (same primitive, subject and number) is shown next to it: EA's NodeIsAlreadyDisplayed runs only at the pick, not when the panel fills; on: the copy is cancelled with EA's CancelDream before the panel takes it.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "wishdedupmeaning-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWishDedupMeaning(, |$)": 1,
+        "^ts3fixes: wishdedupmeaning result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: wishdedupmeaning result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: wishdedupmeaning result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWishDedupMeaning(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWishDedupMeaning, kZzz",
+            "ts3fixes: settings on: kWishDedupMeaning"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWishDedupMeaningX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: wishdedupmeaning result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishdedupmeaning result (switch off): would 30541=1, fixed 30540=0, errors 30542=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishdedupmeaning result (switch off): would 30541=0, fixed 30540=0, errors 30542=0",
+            "ts3fixes: wishdedupmeaning result (switch on): would 30541=1, fixed 30540=1, errors 30542=0",
+            "wishdedupmeaning result (switch off): would 30541=1, fixed 30540=0, errors 30542=0"
+          ]
+        },
+        "^ts3fixes: wishdedupmeaning result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishdedupmeaning result (switch on): would 30541=0, fixed 30540=1, errors 30542=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishdedupmeaning result (switch on): would 30541=1, fixed 30540=0, errors 30542=0",
+            "ts3fixes: wishdedupmeaning result (switch off): would 30541=0, fixed 30540=1, errors 30542=0",
+            "wishdedupmeaning result (switch on): would 30541=0, fixed 30540=1, errors 30542=0"
+          ]
+        },
+        "^ts3fixes: wishdedupmeaning result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishdedupmeaning result (switch on): would 30541=0, fixed 30540=1, errors 30542=2"
+          ],
+          "noMatch": [
+            "ts3fixes: wishdedupmeaning result (switch on): would 30541=0, fixed 30540=1, errors 30542=0",
+            "ts3fixes: wishdedupmeaning result (switch off): would 30541=1, fixed 30540=0, errors 30542=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL step 3: mustMatch"
+          ],
+          "noMatch": [
+            "PASS step 3",
+            "xFAIL"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-wishrecentmemory",
+      "note": "[est 8 min] wishrecentmemory off then on (runtime switch, default on): a wish dismissed a moment ago comes back at full weight at EA's next SelectDreamsToDisplay; on: its weight is a quarter for one sim-day (half when only shown).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "wishrecentmemory-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWishRecentMemory(, |$)": 1,
+        "^ts3fixes: wishrecentmemory result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: wishrecentmemory result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: wishrecentmemory result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWishRecentMemory(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWishRecentMemory, kZzz",
+            "ts3fixes: settings on: kWishRecentMemory"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWishRecentMemoryX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: wishrecentmemory result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishrecentmemory result (switch off): would 30536=1, fixed 30535=0, errors 30537=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishrecentmemory result (switch off): would 30536=0, fixed 30535=0, errors 30537=0",
+            "ts3fixes: wishrecentmemory result (switch on): would 30536=1, fixed 30535=1, errors 30537=0",
+            "wishrecentmemory result (switch off): would 30536=1, fixed 30535=0, errors 30537=0"
+          ]
+        },
+        "^ts3fixes: wishrecentmemory result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishrecentmemory result (switch on): would 30536=0, fixed 30535=1, errors 30537=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishrecentmemory result (switch on): would 30536=1, fixed 30535=0, errors 30537=0",
+            "ts3fixes: wishrecentmemory result (switch off): would 30536=0, fixed 30535=1, errors 30537=0",
+            "wishrecentmemory result (switch on): would 30536=0, fixed 30535=1, errors 30537=0"
+          ]
+        },
+        "^ts3fixes: wishrecentmemory result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishrecentmemory result (switch on): would 30536=0, fixed 30535=1, errors 30537=2"
+          ],
+          "noMatch": [
+            "ts3fixes: wishrecentmemory result (switch on): would 30536=0, fixed 30535=1, errors 30537=0",
+            "ts3fixes: wishrecentmemory result (switch off): would 30536=1, fixed 30535=0, errors 30537=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL step 3: mustMatch"
+          ],
+          "noMatch": [
+            "PASS step 3",
+            "xFAIL"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-wishrelevance",
+      "note": "[est 8 min] wishrelevance off then on (runtime switch, default on): a wish EA's LinkedWishes table ties to the Sim's open lifetime wish weighs the same as any other at EA's pick; on: it weighs 1.5 times.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "wishrelevance-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWishRelevance(, |$)": 1,
+        "^ts3fixes: wishrelevance result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: wishrelevance result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: wishrelevance result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWishRelevance(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWishRelevance, kZzz",
+            "ts3fixes: settings on: kWishRelevance"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWishRelevanceX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: wishrelevance result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishrelevance result (switch off): would 30551=1, fixed 30550=0, errors 30552=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishrelevance result (switch off): would 30551=0, fixed 30550=0, errors 30552=0",
+            "ts3fixes: wishrelevance result (switch on): would 30551=1, fixed 30550=1, errors 30552=0",
+            "wishrelevance result (switch off): would 30551=1, fixed 30550=0, errors 30552=0"
+          ]
+        },
+        "^ts3fixes: wishrelevance result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishrelevance result (switch on): would 30551=0, fixed 30550=1, errors 30552=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishrelevance result (switch on): would 30551=1, fixed 30550=0, errors 30552=0",
+            "ts3fixes: wishrelevance result (switch off): would 30551=0, fixed 30550=1, errors 30552=0",
+            "wishrelevance result (switch on): would 30551=0, fixed 30550=1, errors 30552=0"
+          ]
+        },
+        "^ts3fixes: wishrelevance result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishrelevance result (switch on): would 30551=0, fixed 30550=1, errors 30552=2"
+          ],
+          "noMatch": [
+            "ts3fixes: wishrelevance result (switch on): would 30551=0, fixed 30550=1, errors 30552=0",
+            "ts3fixes: wishrelevance result (switch off): would 30551=1, fixed 30550=0, errors 30552=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL step 3: mustMatch"
+          ],
+          "noMatch": [
+            "PASS step 3",
+            "xFAIL"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-wishretestaway",
+      "note": "[est 8 min] wishretestaway off then on (runtime switch, default on): EA's 2-hour RetestVisibleNodes does nothing in a travel world, so an offered wish whose check now says throw away stays offered; on: the offered unpromised wish goes through EA's RetestNode and times out.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "wishretestaway-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWishRetestAway(, |$)": 1,
+        "^ts3fixes: wishretestaway result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: wishretestaway result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: wishretestaway result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWishRetestAway(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWishRetestAway, kZzz",
+            "ts3fixes: settings on: kWishRetestAway"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWishRetestAwayX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: wishretestaway result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishretestaway result (switch off): would 30546=1, fixed 30545=0, errors 30547=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishretestaway result (switch off): would 30546=0, fixed 30545=0, errors 30547=0",
+            "ts3fixes: wishretestaway result (switch on): would 30546=1, fixed 30545=1, errors 30547=0",
+            "wishretestaway result (switch off): would 30546=1, fixed 30545=0, errors 30547=0"
+          ]
+        },
+        "^ts3fixes: wishretestaway result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishretestaway result (switch on): would 30546=0, fixed 30545=1, errors 30547=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wishretestaway result (switch on): would 30546=1, fixed 30545=0, errors 30547=0",
+            "ts3fixes: wishretestaway result (switch off): would 30546=0, fixed 30545=1, errors 30547=0",
+            "wishretestaway result (switch on): would 30546=0, fixed 30545=1, errors 30547=0"
+          ]
+        },
+        "^ts3fixes: wishretestaway result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wishretestaway result (switch on): would 30546=0, fixed 30545=1, errors 30547=2"
+          ],
+          "noMatch": [
+            "ts3fixes: wishretestaway result (switch on): would 30546=0, fixed 30545=1, errors 30547=0",
+            "ts3fixes: wishretestaway result (switch off): would 30546=1, fixed 30545=0, errors 30547=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL step 3: mustMatch"
+          ],
+          "noMatch": [
+            "PASS step 3",
+            "xFAIL"
+          ]
+        }
+      }
+    }
+  ]
+}

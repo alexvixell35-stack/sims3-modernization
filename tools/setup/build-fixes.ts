@@ -1532,6 +1532,13 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBunkMakeBed value="True" />
     <kBunkMakeBedHousehold value="True" />
     <kBarCloseOrphan value="True" />
+    <kWishPossibleNow value="True" />
+    <kWishRecentMemory value="True" />
+    <kWishDedupMeaning value="True" />
+    <kWishRetestAway value="True" />
+    <kWishRelevance value="True" />
+    <kWishLtwPicker value="False" />
+    <kWishKeepSwitchHousehold value="False" />
     <kSprinklerBasement value="True" />
     <kVenueIntensity value="True" />
     <kFrontDoorNull value="True" />

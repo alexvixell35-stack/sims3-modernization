@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-2906",
+      "kind": "doc",
+      "from": 2906,
+      "to": 2906,
+      "by": "wishtrait-1222",
+      "what": "wishformation: wish panel formation, seven switches (docs/924 M4)",
+      "at": "2026-12-22T12:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-wishformation"
+    },
+    {
+      "id": "fixes-30530",
+      "kind": "fixes",
+      "from": 30530,
+      "to": 30609,
+      "by": "wishtrait-1222",
+      "what": "wishformation (fix/wishformation, docs/2906): wishpossiblenow / wishrecentmemory / wishdedupmeaning / wishretestaway / wishrelevance / wishltwpicker / wishkeepswitchhh fixed, would, errors, extra; written by hand (wave block 30400-30799)",
+      "at": "2026-12-22T12:00:00.000Z",
+      "worktree": "/home/<user>/dev/s3m-wishformation"
     }
   ]
 }
