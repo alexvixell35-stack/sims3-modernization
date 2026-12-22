@@ -49,6 +49,7 @@ namespace Ts3Agent
             RegisterTriggerBattery(); // TriggerBatteryHandlers.cs, docs/653
             RegisterHangStack(); // HangStackHandlers.cs, TEST-ONLY [HangStack] freeze triggers (docs/885)
             RegisterMoveHousehold(); // MoveHouseholdHandlers.cs, repro move-apartment-bp
+            RegisterForceCookPerf(); // ForceCookPerfHandlers.cs, repros canmakefacts-force / cleanupwasher-force (docs/5702)
         }
 
         static object Ping(Args a)

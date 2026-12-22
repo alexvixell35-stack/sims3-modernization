@@ -343,3 +343,4 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+cookperf_force,ForceCookPerfHandlers,Live,"none: calls EA's Food.CanMake or the Clean Up test 20 times on the active Sim (read only); for cleanupwasher it makes one single serving next to the Sim (destroyed in undo) (test set-up, no player action)",harness,,handler,live

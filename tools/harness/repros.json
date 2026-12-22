@@ -1,5 +1,275 @@
 [
   {
+    "id": "cleanupwasher-force",
+    "bug": "ServingContainer_CleanUp.Definition.Test (run for every dirty or spoiled dish, for every Sim, in every autonomy pass) builds three filtered lot lists (Dishwasher, Sink, FutureFoodSynthesizer) on every call just to learn whether one is usable",
+    "fix": "ts3fixes CookPerf.cs: cleanupwasher (default ON, performance, same answers inside one sim tick), docs/5702",
+    "save": "Baseline-SV-Spring (any save with the active Sim on its home lot)",
+    "note": "Forced: the step makes the 20 calls a pie menu or an autonomy pass would make, inside one sim tick, and checks that every answer is the same. Off: EA's scans on every call (would = 20, memo 0, verdict BROKEN). On: one memo fill, memo for the rest (verdict FIXED). The time saved is not measured here; the counters show the scans skipped.",
+    "expect": "off: 'verdict: BROKEN' (would up by 20, memo 0). on: 'verdict: FIXED' (fills >= 1, memo for the other calls). errors = 0, the same answer on every call.",
+    "switches": [
+      "cleanupwasher"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanupwasher": false
+        },
+        "mustMatch": "\"cleanupwasher\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cookperf_force",
+        "args": {
+          "op": "setup",
+          "fix": "cleanupwasher"
+        },
+        "waitS": 2,
+        "note": "off arm: a single serving made next to the active Sim"
+      },
+      {
+        "cmd": "cookperf_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: 20 calls of EA's Clean Up test (InteractionDefinition.Test, player call) on the dish in one tick; every answer must match"
+      },
+      {
+        "cmd": "cookperf_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CookPerfCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cleanupwasher result \\(switch off\\): .*would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cookperf_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: the test dish destroyed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanupwasher": true
+        },
+        "mustMatch": "\"cleanupwasher\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cookperf_force",
+        "args": {
+          "op": "setup",
+          "fix": "cleanupwasher"
+        },
+        "waitS": 2,
+        "note": "on arm: a single serving made next to the active Sim"
+      },
+      {
+        "cmd": "cookperf_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: 20 calls of EA's Clean Up test (InteractionDefinition.Test, player call) on the dish in one tick; every answer must match"
+      },
+      {
+        "cmd": "cookperf_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CookPerfCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cleanupwasher result \\(switch on\\): .*memo \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cookperf_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: the test dish destroyed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanupwasher": true
+        },
+        "note": "switch back to the default (on)"
+      }
+    ]
+  },
+  {
+    "id": "canmakefacts-force",
+    "bug": "Food.CanMake (10 args) runs the closest-fridge search, the food processor test and four filtered lot scans (counter, stove, microwave, grill) on every call, from the SpecificTest of every per-recipe pie entry: a fridge pie with ~40 recipes does ~240 lot scans and ~200 list allocations per click, and callers that pass checkForStovesCountersEtc false (synthesizer, store ovens) pay them for facts the 13-arg overload never reads",
+    "fix": "ts3fixes CookPerf.cs: canmakefacts (default ON, performance, same answers inside one sim tick), docs/5702",
+    "save": "Baseline-SV-Spring (any save with the active Sim on its home lot)",
+    "note": "Forced: the step makes the 20 calls a pie menu or an autonomy pass would make, inside one sim tick, and checks that every answer is the same. Off: EA's scans on every call (would = 20, memo 0, verdict BROKEN). On: one memo fill, memo for the rest (verdict FIXED). The time saved is not measured here; the counters show the scans skipped.",
+    "expect": "off: 'verdict: BROKEN' (would up by 20, memo 0). on: 'verdict: FIXED' (fills >= 1, memo for the other calls). errors = 0, the same answer on every call.",
+    "switches": [
+      "canmakefacts"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "canmakefacts": false
+        },
+        "mustMatch": "\"canmakefacts\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cookperf_force",
+        "args": {
+          "op": "setup",
+          "fix": "canmakefacts"
+        },
+        "waitS": 2,
+        "note": "off arm: first single-serving recipe picked"
+      },
+      {
+        "cmd": "cookperf_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: 20 calls of EA's Food.CanMake (10 args, tech check on) for the active Sim in one tick; every answer must match"
+      },
+      {
+        "cmd": "cookperf_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CookPerfCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "canmakefacts result \\(switch off\\): .*would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cookperf_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to put back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "canmakefacts": true
+        },
+        "mustMatch": "\"canmakefacts\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cookperf_force",
+        "args": {
+          "op": "setup",
+          "fix": "canmakefacts"
+        },
+        "waitS": 2,
+        "note": "on arm: first single-serving recipe picked"
+      },
+      {
+        "cmd": "cookperf_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: 20 calls of EA's Food.CanMake (10 args, tech check on) for the active Sim in one tick; every answer must match"
+      },
+      {
+        "cmd": "cookperf_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CookPerfCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "canmakefacts result \\(switch on\\): .*memo \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cookperf_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to put back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "canmakefacts": true
+        },
+        "note": "switch back to the default (on)"
+      }
+    ]
+  },
+  {
     "id": "moneyfix1214-check",
     "bug": "docs/2047: an Interior Designer renovation over budget (kAllowPlayerToUseFamilyFundsToGoOverBudget, shipped True) counts the overspend twice: the buy-mode funds readout (Renovation.AvailableFunds) and the World funds query the catalog asks return budget left + family funds after ChangeBalance already took the overspend from the family funds (budget 1000, family 5000, spend 1500: 4000 shown, 4500 real); CouldChangeBalance locks family-inventory items by FamilyFunds + delta - mBalance (too strict under budget, too loose over it)",
     "fix": "ts3fixes MoneyFix1214.cs: designerfunds (default on; one switch, no hh pair: only the player's renovating Sim reaches these paths), docs/2047",
