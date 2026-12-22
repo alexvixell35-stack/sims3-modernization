@@ -1,0 +1,11 @@
+# Queue exit-crash-fix-1127 2026-11-27
+
+Tool: `tools/harness/queue.ts` (docs/TESTING.md). Times UTC (PHT in brackets). Rows: `probe-out/queue/exit-crash-fix-1127-2026-11-27.jsonl`.
+
+## 2026-11-27T05:45 UTC, build 4c0b29664, jobs sv-quit-fix-1, sv-quit-fix-2, sv-quit-fix-3
+
+| job | start | min | result | verdict | exit | commit / private / largest free MB (before -> after) | counters changed | note |
+|---|---|---|---|---|---|---|---|---|
+| sv-quit-fix-1 | 05:45 (13:45) | 5.2 | PASS | PASS: quit to desktop, no crash line<br>PASS: repro events fired | 0 | 1686.5/1603.6/1735.2 -> 1827/1527.2/1617.3 | - | timing: invalid (noise high; correctness-only tool ProbeSnap.CallSites); build: asi 403ae97a369b ts3native.asi.exithooks1-1127 ts3native 0.36.307-exithooks1 (log ok); ts3fixes tuning b6584d9dc058 ts3fixes.package.m1126c (expected game-copy/ts3fixes.package.m1126c); noise: high (other apps 69.5% of game CPUs, NOT comparable (load or clock)); others on game CPUs 69.5%; clock avg/min 3451/3101 MHz [cut: full row in the jsonl] |
+| sv-quit-fix-2 | 05:50 (13:50) | 5.1 | PASS | PASS: quit to desktop, no crash line<br>PASS: repro events fired | 0 | 1695.7/1604.9/1383.4 -> 1828.9/1519.7/1350.1 | - | timing: invalid (noise high; correctness-only tool ProbeSnap.CallSites); build: asi 403ae97a369b ts3native.asi.exithooks1-1127 ts3native 0.36.307-exithooks1 (log ok); ts3fixes tuning b6584d9dc058 ts3fixes.package.m1126c (expected game-copy/ts3fixes.package.m1126c); noise: high (other apps 57.3% of game CPUs, NOT comparable (load or clock)); others on game CPUs 57.3%; clock avg/min 3530/2823 MHz [cut: full row in the jsonl] |
+| sv-quit-fix-3 | 05:55 (13:55) | 4.6 | PASS | PASS: quit to desktop, no crash line<br>PASS: repro events fired | 0 | 1689.7/1601.6/1389.4 -> 1829/1524.4/1354.6 | - | timing: invalid (noise high; correctness-only tool ProbeSnap.CallSites); build: asi 403ae97a369b ts3native.asi.exithooks1-1127 ts3native 0.36.307-exithooks1 (log ok); ts3fixes tuning b6584d9dc058 ts3fixes.package.m1126c (expected game-copy/ts3fixes.package.m1126c); noise: high (other apps 27.6% of game CPUs); others on game CPUs 27.6%; clock avg/min 3988/3760 MHz; [est 9 min] SV load [cut: full row in the jsonl] |
