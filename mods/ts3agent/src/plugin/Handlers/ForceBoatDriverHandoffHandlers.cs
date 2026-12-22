@@ -14,8 +14,8 @@ namespace Ts3Agent
     // boatdriverhandoff_force (repro boatdriverhandoff-force, docs/2644): when a boat's driver who jumped into the sea leaves the
     // ocean swim posture, EA's SwimmingInPool.OnExitPosture pushes Get Out Into Water on every passenger and parks the boat.
     //   {op: "setup"}   two NPC Sims of one household (known non-active, human, teen or older, same home lot): A gets a speedboat
-    //                   owned by that lot on the sea near the active Sim and boards it as driver (EA's Board Boat); once A is seated
-    //                   ("state" pushes it) B boards as passenger. AGENTS.md setup_sims rules, autonomy off.
+    //                   owned by that lot on the sea near the active Sim and gets the helm, B a passenger seat (EA's PutInDriver / PutInPassenger
+    //                   on a script task). AGENTS.md setup_sims rules, autonomy off.
     //   {op: "state"}   {"seated": true} once A drives and B sits aboard; "done" once the trigger task ended (poll with until).
     //   {op: "trigger"} counters snapshot; EA's Get Out Into Water for A (the driver jumps in), then on a script task, once A swims
     //                   in the ocean with the boat's driver-in-the-water claim, A leaves the swim posture (Posture = Standing runs
@@ -31,7 +31,7 @@ namespace Ts3Agent
         static Sim sBdfA, sBdfB;
         static BoatOwnable sBdfBoat;
         static int[] sBdfBase;
-        static bool sBdfDone, sBdfBPushed, sBdfExited;
+        static bool sBdfDone, sBdfExited;
         static string sBdfErr;
         const int kBdfFixed = 29150, kBdfNone = 29151, kBdfWould = 29152, kBdfErr = 29153, kBdfFailed = 29154;
 
@@ -53,7 +53,6 @@ namespace Ts3Agent
             RequireLive();
             string op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            InteractionPriority prio = new InteractionPriority(InteractionPriorityLevel.UserDirected);
             if (op == "setup")
             {
                 BdfUndo();
@@ -83,8 +82,19 @@ namespace Ts3Agent
                 Vector3 land;
                 if (!BgsLandNear(pos, shore, out land)) land = pos + new Vector3(4f, 0f, 0f);
                 SetupSimsAt(new List<Sim> { sBdfA, sBdfB }, null, land, true, true, true, false);
-                sBdfA.InteractionQueue.Add(Boat.BoardBoat.Singleton.CreateInstance(boat, sBdfA, prio, false, true));
-                sBdfBase = null; sBdfDone = sBdfBPushed = sBdfExited = false; sBdfErr = null;
+                sBdfBase = null; sBdfDone = sBdfExited = false; sBdfErr = null;
+                // EA's own seat code, without the walk to the boat (in the first runs the two never got both seats by Board Boat)
+                Sim one = sBdfA, two = sBdfB;
+                Simulator.AddObject(new OneShotFunctionTask(delegate
+                {
+                    try
+                    {
+                        for (int n = 0; n < 300 && (one.CurrentInteraction != null || two.CurrentInteraction != null || one.Parent != null || two.Parent != null); n++) Simulator.Sleep(10u);
+                        one.SetPosition(boat.Position); boat.PutInDriver(one);
+                        two.SetPosition(boat.Position); boat.PutInPassenger(two);
+                    }
+                    catch (Exception e) { sBdfErr = "seats: " + e.GetType().Name + ": " + e.Message; }
+                }));
                 r["driver"] = sBdfA.FullName; r["passenger"] = sBdfB.FullName; r["boat_m"] = (int)(pos - shore).Length();
                 return r;
             }
@@ -93,11 +103,6 @@ namespace Ts3Agent
             if (op == "state")
             {
                 bool aDrives = BdfIn(sBdfA) && sBdfBoat.Driver == sBdfA;
-                if (aDrives && !sBdfBPushed && !BdfIn(sBdfB))  // B boards only after A holds the helm, so B gets a passenger seat
-                {
-                    sBdfB.InteractionQueue.Add(Boat.BoardBoat.Singleton.CreateInstance(sBdfBoat, sBdfB, prio, false, true));
-                    sBdfBPushed = true;
-                }
                 r["seated"] = aDrives && BdfIn(sBdfB) && sBdfB.InteractionQueue.Count == 0;
                 r["done"] = sBdfDone; r["exited"] = sBdfExited;
                 return r;
@@ -107,12 +112,12 @@ namespace Ts3Agent
                 if (!(BdfIn(sBdfA) && sBdfBoat.Driver == sBdfA && BdfIn(sBdfB))) throw new McpException("boatdriverhandoff_force: driver and passenger are not aboard yet");
                 sBdfBase = (int[])BdfCounters().Clone();
                 sBdfDone = sBdfExited = false; sBdfErr = null;
-                sBdfA.InteractionQueue.Add(Boat.GetOutOfBoat.GetOutIntoWaterSingleton.CreateInstance(sBdfBoat, sBdfA, prio, false, true));
                 Sim drv = sBdfA; BoatOwnable boat = sBdfBoat;
                 Simulator.AddObject(new OneShotFunctionTask(delegate
                 {
                     try
                     {
+                        boat.GetOut(drv, false, true);  // the driver jumps in (EA's Get Out Into Water ends in this call)
                         for (int n = 0; n < 600; n++)  // up to ~60 s for the jump
                         {
                             SwimmingInPool sw = drv.Posture as SwimmingInPool;

@@ -57,8 +57,8 @@ of the passengers during a dive is changed by `diveboatwait` (docs/11100, own br
 ## 4. Proof
 
 - Offline: `BoatDriverHandoffCheck run` rows; builds, fix-repro-check, swap-stack-audit, queue dry-run.
-- Forced repro `boatdriverhandoff-force`: two NPCs of one home lot board a fresh speedboat (driver, then passenger) with EA's
-  Board Boat; the driver gets EA's Get Out Into Water; once it swims with the claim, a script task ends its swim posture
+- Forced repro `boatdriverhandoff-force`: two NPCs of one home lot get the helm and a seat of a fresh speedboat (EA's
+  `PutInDriver` and `PutInPassenger`); the driver jumps in (EA's get-out); once it swims with the claim, a script task ends its swim posture
   (EA's `OnExitPosture`). Off: passenger sent into the water (`verdict: BROKEN`, would 29152 up). On: passenger drives
   (`verdict: FIXED`, fixed 29150 up). Errors 0. Not yet run in game.
 - Worlds: per-event check only; no world-size assumption.
