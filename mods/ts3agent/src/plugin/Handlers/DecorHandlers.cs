@@ -144,6 +144,7 @@ namespace Ts3Agent
             GameObject o = FindTarget(a, "target");
             if (o is Sim || o is Lot) throw new McpException("use go_here to move sims");
             Vector3 pos = o.Position;
+            if (a.Has("near")) { Vector3 n = PlaceNear(a); pos.x = n.x; pos.z = n.z; }   // lot-free: {near, forward?, right?, from_wall?}
             if (a.Has("x")) pos.x = (float)a.Double("x");
             if (a.Has("y")) pos.y = (float)a.Double("y");
             if (a.Has("z")) pos.z = (float)a.Double("z");
