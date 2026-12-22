@@ -18,6 +18,7 @@ namespace Ts3Agent
     {
         static void RegisterInvGhost() { Dispatcher.Register("inv_ghost", InvGhost); }
 
+        delegate uint IgStackFn(IGameObject obj, out InventoryStack stack);
         static bool IgListed(Inventory inv, IGameObject obj)
         {
             foreach (InventoryStack st in inv.InventoryItems.Values)
@@ -65,8 +66,8 @@ namespace Ts3Agent
                 try
                 {
                     System.Reflection.MethodInfo fis = typeof(Inventory).GetMethod("FindItemStack", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null, new Type[] { typeof(IGameObject), typeof(InventoryStack).MakeByRefType() }, null);
-                    object[] args = new object[] { live, null };
-                    found = fis != null && Convert.ToUInt32(fis.Invoke(inv, args)) != 0;
+                    InventoryStack at = null;
+                    found = fis != null && ((IgStackFn)Delegate.CreateDelegate(typeof(IgStackFn), inv, fis))(live, out at) != 0;  // bind-ok: concrete; invfindref hooks it, so Invoke would throw
                 }
                 catch (Exception) { }
                 if (found) liveFound++;
