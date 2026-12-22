@@ -363,11 +363,30 @@ namespace Ts3Fixes
                 try { PatchCounters()[cEl + 8]++; sEl.Bump(gameObject.InternalLotCurrent, -1, Simulator.TicksElapsed()); }
                 catch (Exception) { PatchCounters()[cEl + 6]++; sEl.Clear(); }
             }
+
+            // PlaceHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static void PlaceHook_v036(IGameObject gameObject, ObjectGuid objectId)
+            {
+                ExOnLotEvent();
+                PlaceOrig(gameObject, objectId);
+                if (!sElSubscribed || gameObject == null) return;
+                try { PatchCounters()[cEl + 8]++; sEl.Bump(gameObject.InternalLotCurrent, -1, Simulator.TicksElapsed()); }
+                catch (Exception) { PatchCounters()[cEl + 6]++; sEl.Clear(); }
+            }
             public static void PlaceOrig(IGameObject gameObject, ObjectGuid objectId) { } // receives LotManager.PlaceObjectOnLot's original header
             public static void ExitHook()
             {
                 ExitOrig();
                 if (sSbm.Count > 0) SbmChangeAnywhere();  // replanmemo / simblockmemo: build/buy may have moved walls, doors, objects
+                if (!sElSubscribed) return;
+                sEl.Clear();
+                PatchCounters()[cEl + 9]++;
+            }
+
+            // ExitHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static void ExitHook_v036()
+            {
+                ExitOrig();
                 if (!sElSubscribed) return;
                 sEl.Clear();
                 PatchCounters()[cEl + 9]++;
