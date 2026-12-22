@@ -1,6 +1,6 @@
 # 7401. Unicorns: the home lot, a late adoption, and the way back to the wild (2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/UnicornFixes.cs`, checks in `UnicornFixesChecks.cs`. Each swap goes in,
+Status: built from code; two of the three proven in game (see Proof status). Source `mods/ts3fixes/src/UnicornFixes.cs`, checks in `UnicornFixesChecks.cs`. Each swap goes in,
 with an original stub, only when its switch is on at load. No tuning value changes. All Sims (docs/1024).
 
 | Switch | Tuning | Default | Counters (would / fixed / errors) |
@@ -14,9 +14,11 @@ with an original stub, only when its switch is on at load. No tuning value chang
 ## Causes and fixes
 
 - **`unicornhomelot`**: with top Wildlife Friend skill or enough pet friends, the unicorn may visit the home lot. `UnicornPool` first asks for
-  every human of the household whether they dislike a pet. A missing relationship counts as dislike. A baby has no relationships, and neither
-  has a Sim who just moved in, so one of them keeps the unicorn away. Fix: only a liking below 0 counts. EA's test for the same rule at the
-  invitation (`SocialTest.UnicornInviteAcceptProcTest`) does it that way.
+  every human of the household whether they dislike a pet. A missing relationship counts as dislike. `Household.Add` gives every new member,
+  babies too, a relationship with everyone in the house, except an NPC roommate: `RoommateManager.AddRoommate` marks him first, and then
+  makes his relationships with the humans only. So a roommate who moves in where pets live keeps the unicorn away until he has met each pet.
+  Fix: only a liking below 0 counts. EA's test for the same rule at the invitation (`SocialTest.UnicornInviteAcceptProcTest`) does it that way.
+  (Corrected 2026-12-22: the first text named babies and new members. The first load answered "the two have met already", and the code says why.)
 - **`unicornadoptstay`**: at 5 AM the unicorn gets an interaction in which it fades out and is destroyed. When it is talking, the interaction waits.
   If the talk ends in an adoption, the new household member disappears until the next load. Fix: the interaction ends at once when the unicorn is
   no longer in EA's pool.
@@ -43,4 +45,5 @@ with an original stub, only when its switch is on at load. No tuning value chang
 Forced repros `<switch>-force`, queues `force-<switch>-1222`, agent steps `<switch>_force` (Pets needed). Each makes a unicorn with EA's creator in the
 household of an NPC without pets.
 
-Repro built, not yet run in game.
+Run in game 2026-12-22: `unicornadoptstay` and `unicornwildgone` BROKEN off, FIXED on. `unicornhomelot` has no verdict yet: its step expected a pair
+without a relationship right after `Household.Add`. It now removes the relationship first. That is the roommate's state.

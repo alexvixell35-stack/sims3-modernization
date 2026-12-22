@@ -2775,7 +2775,7 @@ namespace Ts3Fixes
                 case "aptgasleak": return Instantiator.kAptGasLeak;
                 case "aptpossess": return Instantiator.kAptPossess;
                 case "firedoorkeep": return Instantiator.kFireDoorKeep;
-                case "unicornhomelot": return Instantiator.kUnicornHomeLot;  // UnicornFixes.cs (docs/7401): a baby or a Sim who never met a pet no longer keeps the unicorn away from the home lot, ON (EA bug fix)
+                case "unicornhomelot": return Instantiator.kUnicornHomeLot;  // UnicornFixes.cs (docs/7401): an NPC roommate who has not met a pet yet no longer keeps the unicorn away from the home lot, ON (EA bug fix)
                 case "unicornadoptstay": return Instantiator.kUnicornAdoptStay;  // UnicornFixes.cs (docs/7401): a unicorn adopted just before 5 AM stays in the household, ON (EA bug fix)
                 case "unicornwildgone": return Instantiator.kUnicornWildGone;  // UnicornFixes.cs (docs/7401): a unicorn returned to the wild also leaves its partner, its aging and its place in EA's lists, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)

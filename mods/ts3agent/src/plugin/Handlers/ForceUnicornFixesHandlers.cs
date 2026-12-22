@@ -20,7 +20,7 @@ namespace Ts3Agent
     // Forced repros for docs/7401 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // Every step makes a unicorn with EA's own creator and puts it into the household of an NPC without pets (Pets needed).
-    //   unicornhomelot_force:   trigger asks EA whether the NPC dislikes a pet of the household; they have never met. BROKEN = yes.
+    //   unicornhomelot_force:   trigger asks EA whether the NPC dislikes a pet of the household; they have no relationship, as an NPC roommate who moved in. BROKEN = yes.
     //   unicornadoptstay_force: trigger gives the unicorn, now a household member, EA's 5 AM leave interaction. BROKEN = the unicorn is destroyed.
     //   unicornwildgone_force:  trigger is EA's return to the wild. BROKEN = the description is still valid.
     // undo takes the unicorn away again.
@@ -105,7 +105,11 @@ namespace Ts3Agent
         {
             if (part == 0)
             {
-                if (Relationship.Get(sUfxSim, sUfxUni, false) != null) throw new McpException("unicornhomelot_force: the two have met already");
+                // Household.Add makes every member an acquaintance of the newcomer (12-22 load: "the two have met already"), except an NPC
+                // roommate who moves in: EA leaves his pets-of-the-house relationships out. That state is made here.
+                Relationship met = Relationship.Get(sUfxSim, sUfxUni, false);
+                if (met != null) Relationship.RemoveRelationship(met);
+                if (Relationship.Get(sUfxSim, sUfxUni, false) != null) throw new McpException("unicornhomelot_force: EA kept the relationship");
                 sUfxBug = ((UfxAsk)Delegate.CreateDelegate(typeof(UfxAsk), typeof(UnicornPool).GetMethod("HasNegativeLTRWithOnePet", kUfxAll)))(sUfxSim);  // bind-ok: EA's concrete static method
             }
             else if (part == 1)

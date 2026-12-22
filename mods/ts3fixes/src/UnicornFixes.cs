@@ -13,8 +13,9 @@ namespace Ts3Fixes
 {
     // Three unicorn fixes (docs/7401), each with its own switch, all ON by default (EA bug fixes). Every Sim (docs/1024).
     // All causes [verified, decompiled].
-    //   unicornhomelot: UnicornPool.HasNegativeLTRWithOnePet also answers yes when the Sim and a pet have no relationship at all, for every
-    //     human of the household, babies too. One yes keeps the unicorn off the home lot. Now only a real negative liking counts, as in
+    //   unicornhomelot: UnicornPool.HasNegativeLTRWithOnePet also answers yes when the Sim and a pet have no relationship at all. Household.Add
+    //     makes one for every member, babies too, but not for an NPC roommate (IsNPCRoommate) who moves in with a family that has pets,
+    //     until he meets each pet. One yes keeps the unicorn off the home lot. Now only a real negative liking counts, as in
     //     EA's test for the same rule at the invitation (SocialTest.UnicornInviteAcceptProcTest).
     //   unicornadoptstay: the 5 AM leave interaction (OccultUnicorn.UnicornDespawn) can wait behind the invitation talk. The talk makes
     //     the unicorn a household member, and then the interaction fades it out and destroys it. Now it does nothing for a unicorn that
