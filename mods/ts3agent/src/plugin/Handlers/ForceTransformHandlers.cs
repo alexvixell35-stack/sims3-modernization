@@ -26,6 +26,7 @@ namespace Ts3Agent
     // undo takes back the occult, the buffs and the clothes and cancels the Sim's queue.
     public static partial class Handlers
     {
+        delegate void TsfIdleFn(StateMachineClient smc, InteractionInstance.LoopData loopData);
         static readonly string[] kTsfSwitch = { "feralcancel", "transformlateswap", "moodlampwait" };
         const int kTsfFirst = 50220;  // would / fixed / errors, three slots a switch
         const BindingFlags kTsfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -113,7 +114,7 @@ namespace Ts3Agent
                     InteractionInstance g = (InteractionInstance)Activator.CreateInstance(lamp);
                     g.InstanceActor = sTsfSim; af.SetValue(g, sTsfSim);
                     sTsfSim.ClearExitReasons();
-                    idle.Invoke(g, new object[] { null, new InteractionInstance.LoopData() });
+                    ((TsfIdleFn)Delegate.CreateDelegate(typeof(TsfIdleFn), g, idle))(null, new InteractionInstance.LoopData());  // bind-ok: EA's concrete GoToMoodLamp.IdleUntilOutfitIsReady (hooked by a fix: MethodInfo.Invoke throws TargetException)
                     sTsfEnded = sTsfSim.HasExitReason(ExitReason.StageComplete);
                     sTsfHit = sTsfSim.BuffManager.HasElement(BuffNames.Singed) && sTsfSim.CurrentOutfitCategory != OutfitCategories.Singed;
                     sTsfSim.ClearExitReasons();
