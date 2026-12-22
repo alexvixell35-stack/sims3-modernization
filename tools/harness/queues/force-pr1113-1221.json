@@ -1,11 +1,11 @@
 {
-  "note": "Forced repros for PR 1113 (docs/2038, 2026-12-21): lazyracing-force; switch off then on at runtime (default off, hooks always in). The other eight pet switches have counters (22920-22950) but no forced repro yet. Built from code, not yet run in game.",
+  "note": "Forced repros for PR 1113 (docs/2038, 2026-12-21): lazyracing-force; switch off then on at runtime (default on, hooks always in). The other eight pet switches have counters (22920-22950) but no forced repro yet. Run in game 2026-12-21: proven.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-lazyracing",
-      "note": "[est 8 min] lazyracing off then on (runtime switch, default off): a fresh NPC Lazy horse gets Racing; off = would 22946, on = fixed 22947.",
+      "note": "[est 8 min] lazyracing off then on (runtime switch, default on): a fresh NPC Lazy horse gets Racing; off = would 22946, on = fixed 22947.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

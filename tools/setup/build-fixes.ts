@@ -647,8 +647,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kLitterBoxNauseaHh value="False" />
     <kFeedTreatSkittish value="False" />
     <kFeedTreatSkittishHh value="False" />
-    <kLazyRacing value="False" />
-    <kLazyRacingHh value="False" />
+    <kLazyRacing value="True" />
+    <kLazyRacingHh value="True" />
     <kKissBoothPay value="True" />
     <kKissBoothPayHh value="True" />
     <kLoveTesterOccult value="True" />

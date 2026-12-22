@@ -273991,8 +273991,8 @@
       {
         "cmd": "patches",
         "args": {
-          "lazyracing": false,
-          "lazyracinghh": false
+          "lazyracing": true,
+          "lazyracinghh": true
         },
         "note": "switches back to the default"
       }
@@ -274001,8 +274001,8 @@
       {
         "cmd": "patches",
         "args": {
-          "lazyracing": false,
-          "lazyracinghh": false
+          "lazyracing": true,
+          "lazyracinghh": true
         },
         "note": "switches back to the default"
       },
