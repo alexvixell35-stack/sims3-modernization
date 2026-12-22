@@ -865,6 +865,9 @@ namespace Ts3Fixes
         [Tunable] public static float kWildLotSkipHours = 6f;          // wildlotskip: sim-hours an (animal, lot) pair stays remembered
         [Tunable] public static float kWildLotSkipWalkHours = 8f;      // wildlotskip: sim-hours one GoToLot may run before the guard cancels it
         [Tunable] public static bool kMakeBedBothHousehold = false;  // makebedbothhh: makebedboth for household and selected Sims (stands alone)
+        [Tunable] public static bool kTombAdvBuff = true;  // ON by default (restores EA's intent); tombadvbuff (docs/4600): OnSimsRoomChanged removes Adventuring only when it came from a tomb room
+        [Tunable] public static bool kTombUnfogGuard = true;  // ON by default (script-error guard); tombunfogguard (docs/4600): UnfogRoom returns false for a room outside the tomb table or a null Sim
+        [Tunable] public static bool kTombUnfogActive = true;  // ON by default (restores EA's intent); tombunfogactive (docs/4600): NPCs and other households no longer unfog rooms on screen that stay fogged for the player
         [Tunable] public static bool kMakeBedBothLog = false;  // makebedbothlog: one ts3native.log line per act
         [Tunable] public static bool kBunkMakeBed = true;  // ON in the v0.3.5 RC (Rodney 2026-12-12);  bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots (the container's floor slots), Sims the player does not control; the hook goes in only when this or bunkmakebedhh is on at load
         [Tunable] public static bool kBunkMakeBedHousehold = true;  // ON in the v0.3.5 RC (Rodney 2026-12-12);  bunkmakebedhh: bunkmakebed for household and selected Sims (stands alone)

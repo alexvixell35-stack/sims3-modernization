@@ -273863,5 +273863,218 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "tombroomstate-force",
+    "bug": "Tomb/hidden-room room state (docs/4600): leaving a tomb room removes every Adventuring buff whatever its origin (travel, drill hole) (tombadvbuff); UnfogRoom(short, Sim) throws KeyNotFoundException for a room outside the tomb table (tombunfogguard); a Sim outside the active household fades a fogged room in for the player while it stays fogged in logic (tombunfogactive)",
+    "fix": "ts3fixes TombRoomState.cs: tombadvbuff, tombunfogguard, tombunfogactive (all default on), docs/4600",
+    "save": "Baseline-BP-Spring (Bridgeport: apartment buildings with hidden rooms)",
+    "note": "Case trace: OnSimsRoomChanged's exit branch (room not in the table) calls BuffManager.RemoveElement(Adventuring) unconditionally, no other path; the force step gives an NPC whose room is outside the table the buff with Origin.FromTravel (what TravelUtil.AdventurousTraitBenefit adds) and calls EA's OnSimsRoomChanged. UnfogRoom(short, Sim) indexes the table in its not-fogged branch with no check: called with a room id 1000 above the table's highest. UnfogRoom on a room fogged for the active household with that NPC returns true after UnfogRoom(short) fades it in. Undo removes the added buff, unmarks the NPC household's visit and refogs the lot with EA's RefogAppropriateRooms.",
+    "expect": "off: 'verdict: BROKEN' (buff lost, throw, faded in). on: 'verdict: FIXED' (buff kept, no throw, left fogged). errors 0.",
+    "switches": [
+      "tombadvbuff",
+      "tombunfogguard",
+      "tombunfogactive"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tombadvbuff": false,
+          "tombunfogguard": false,
+          "tombunfogactive": false
+        },
+        "mustMatch": "\"tombadvbuff\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tombroom_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a lot with a room fogged for the active household, an NPC outside it with a travel Adventuring buff"
+      },
+      {
+        "cmd": "tombroom_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: OnSimsRoomChanged exit branch, UnfogRoom outside the table, UnfogRoom of a fogged room by the NPC"
+      },
+      {
+        "cmd": "tombroom_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switches off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "tombroom_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: put the world back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TombRoomStateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "tombroomstate result \\(switches off\\): tombadvbuff would \\d+=[1-9].*tombunfogguard would \\d+=[1-9].*tombunfogactive would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tombadvbuff": true,
+          "tombunfogguard": true,
+          "tombunfogactive": true
+        },
+        "mustMatch": "\"tombadvbuff\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tombroom_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a lot with a room fogged for the active household, an NPC outside it with a travel Adventuring buff"
+      },
+      {
+        "cmd": "tombroom_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: OnSimsRoomChanged exit branch, UnfogRoom outside the table, UnfogRoom of a fogged room by the NPC"
+      },
+      {
+        "cmd": "tombroom_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switches on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "tombroom_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: put the world back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TombRoomStateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "tombroomstate result \\(switches on\\): .*fixed \\d+=[1-9].*fixed \\d+=[1-9].*fixed \\d+=[1-9].*; errors 0$",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tombadvbuff": true,
+          "tombunfogguard": true,
+          "tombunfogactive": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tombadvbuff": true,
+          "tombunfogguard": true,
+          "tombunfogactive": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "tombroom_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "put the world back"
+      }
+    ],
+    "regexCases": {
+      "\\(switches off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tombroomstate force (switches off): lot 123 room 4, Ann Lee; tombadvbuff would 1 fixed 0 (travel buff lost); tombunfogguard would 1 fixed 0 (threw); tombunfogactive would 1 fixed 0 (faded in for the player); errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tombroomstate force (switches on): lot 123 room 4, Ann Lee; tombadvbuff would 0 fixed 1 (travel buff kept); tombunfogguard would 0 fixed 1 (no throw); tombunfogactive would 0 fixed 1 (left fogged); errors 0; verdict: FIXED\"}",
+          "{\"line\": \"tombroomstate force (switches off): lot 123 room 4, Ann Lee; tombadvbuff would 1 fixed 0 (travel buff lost); tombunfogguard would 1 fixed 0 (threw); tombunfogactive would 1 fixed 0 (faded in for the player); errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switches on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tombroomstate force (switches on): lot 123 room 4, Ann Lee; tombadvbuff would 0 fixed 1 (travel buff kept); tombunfogguard would 0 fixed 1 (no throw); tombunfogactive would 0 fixed 1 (left fogged); errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tombroomstate force (switches off): lot 123 room 4, Ann Lee; tombadvbuff would 1 fixed 0 (travel buff lost); tombunfogguard would 1 fixed 0 (threw); tombunfogactive would 1 fixed 0 (faded in for the player); errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"tombroomstate force (switches on): lot 123 room 4, Ann Lee; tombadvbuff would 0 fixed 1 (travel buff kept); tombunfogguard would 0 fixed 1 (no throw); tombunfogactive would 0 fixed 1 (left fogged); errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"tombadvbuff\":false": {
+        "match": [
+          "{\"tombadvbuff\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tombadvbuff\":true}"
+        ]
+      },
+      "\"tombadvbuff\":true": {
+        "match": [
+          "{\"tombadvbuff\":true}"
+        ],
+        "noMatch": [
+          "{\"tombadvbuff\":false}"
+        ]
+      },
+      "tombroomstate result \\(switches off\\): tombadvbuff would \\d+=[1-9].*tombunfogguard would \\d+=[1-9].*tombunfogactive would \\d+=[1-9]": {
+        "match": [
+          "tombroomstate result (switches off): tombadvbuff would 41201=1, fixed 41200=0; tombunfogguard would 41204=1, fixed 41203=0; tombunfogactive would 41207=1, fixed 41206=0; errors 0"
+        ],
+        "noMatch": [
+          "tombroomstate result (switches on): tombadvbuff would 41201=1, fixed 41200=1; tombunfogguard would 41204=1, fixed 41203=1; tombunfogactive would 41207=1, fixed 41206=1; errors 0",
+          "tombroomstate result (switches off): tombadvbuff would 41201=0, fixed 41200=0; tombunfogguard would 41204=0, fixed 41203=0; tombunfogactive would 41207=0, fixed 41206=0; errors 0"
+        ]
+      },
+      "tombroomstate result \\(switches on\\): .*fixed \\d+=[1-9].*fixed \\d+=[1-9].*fixed \\d+=[1-9].*; errors 0$": {
+        "match": [
+          "tombroomstate result (switches on): tombadvbuff would 41201=1, fixed 41200=1; tombunfogguard would 41204=1, fixed 41203=1; tombunfogactive would 41207=1, fixed 41206=1; errors 0"
+        ],
+        "noMatch": [
+          "tombroomstate result (switches off): tombadvbuff would 41201=1, fixed 41200=0; tombunfogguard would 41204=1, fixed 41203=0; tombunfogactive would 41207=1, fixed 41206=0; errors 0",
+          "tombroomstate result (switches on): tombadvbuff would 41201=1, fixed 41200=1; tombunfogguard would 41204=1, fixed 41203=1; tombunfogactive would 41207=1, fixed 41206=1; errors 3"
+        ]
+      }
+    }
   }
 ]

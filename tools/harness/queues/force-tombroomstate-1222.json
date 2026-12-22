@@ -1,0 +1,80 @@
+{
+  "note": "tombroomstate off then on (three runtime switches, default on): travel Adventuring buff on a tomb-manager room exit, UnfogRoom outside the table, UnfogRoom by an NPC on a Bridgeport hidden-room lot; off = would counters, on = fixed counters. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-tombroomstate",
+      "note": "[est 8 min] tombroomstate off then on (three runtime switches, default on): travel Adventuring buff on a tomb-manager room exit, UnfogRoom outside the table, UnfogRoom by an NPC on a Bridgeport hidden-room lot; off = would counters, on = fixed counters.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tombroomstate-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTombAdvBuff(, |$)": 1,
+        "^ts3fixes: tombroomstate result \\(switches off\\): tombadvbuff would \\d+=[1-9].*tombunfogguard would \\d+=[1-9].*tombunfogactive would \\d+=[1-9]": 1,
+        "^ts3fixes: tombroomstate result \\(switches on\\): .*fixed \\d+=[1-9].*fixed \\d+=[1-9].*fixed \\d+=[1-9].*; errors 0$": 1
+      },
+      "logForbid": {
+        "^ts3fixes: tombroomstate result .*errors (\\d+=)?[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTombAdvBuff(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTombAdvBuff, kZzz",
+            "ts3fixes: settings on: kTombAdvBuff"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTombAdvBuffX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: tombroomstate result \\(switches off\\): tombadvbuff would \\d+=[1-9].*tombunfogguard would \\d+=[1-9].*tombunfogactive would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tombroomstate result (switches off): tombadvbuff would 41201=1, fixed 41200=0; tombunfogguard would 41204=1, fixed 41203=0; tombunfogactive would 41207=1, fixed 41206=0; errors 0"
+          ],
+          "noMatch": [
+            "ts3fixes: tombroomstate result (switches off): tombadvbuff would 41201=0, fixed 41200=0; tombunfogguard would 41204=0, fixed 41203=0; tombunfogactive would 41207=0, fixed 41206=0; errors 0",
+            "ts3fixes: tombroomstate result (switches on): tombadvbuff would 41201=1, fixed 41200=1; tombunfogguard would 41204=1, fixed 41203=1; tombunfogactive would 41207=1, fixed 41206=1; errors 0",
+            "tombroomstate result (switches off): tombadvbuff would 41201=1, fixed 41200=0; tombunfogguard would 41204=1, fixed 41203=0; tombunfogactive would 41207=1, fixed 41206=0; errors 0"
+          ]
+        },
+        "^ts3fixes: tombroomstate result \\(switches on\\): .*fixed \\d+=[1-9].*fixed \\d+=[1-9].*fixed \\d+=[1-9].*; errors 0$": {
+          "match": [
+            "ts3fixes: tombroomstate result (switches on): tombadvbuff would 41201=1, fixed 41200=1; tombunfogguard would 41204=1, fixed 41203=1; tombunfogactive would 41207=1, fixed 41206=1; errors 0"
+          ],
+          "noMatch": [
+            "ts3fixes: tombroomstate result (switches off): tombadvbuff would 41201=1, fixed 41200=0; tombunfogguard would 41204=1, fixed 41203=0; tombunfogactive would 41207=1, fixed 41206=0; errors 0",
+            "tombroomstate result (switches on): tombadvbuff would 41201=1, fixed 41200=1; tombunfogguard would 41204=1, fixed 41203=1; tombunfogactive would 41207=1, fixed 41206=1; errors 0"
+          ]
+        },
+        "^ts3fixes: tombroomstate result .*errors (\\d+=)?[1-9]": {
+          "match": [
+            "ts3fixes: tombroomstate result (switches on): tombadvbuff would 41201=1, fixed 41200=1; tombunfogguard would 41204=1, fixed 41203=1; tombunfogactive would 41207=1, fixed 41206=1; errors 3"
+          ],
+          "noMatch": [
+            "ts3fixes: tombroomstate result (switches on): tombadvbuff would 41201=1, fixed 41200=1; tombunfogguard would 41204=1, fixed 41203=1; tombunfogactive would 41207=1, fixed 41206=1; errors 0",
+            "ts3fixes: tombroomstate result (switches off): tombadvbuff would 41201=1, fixed 41200=0; tombunfogguard would 41204=1, fixed 41203=0; tombunfogactive would 41207=1, fixed 41206=0; errors 0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
