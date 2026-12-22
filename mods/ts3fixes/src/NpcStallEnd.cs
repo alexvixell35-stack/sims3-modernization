@@ -190,6 +190,31 @@ namespace Ts3Fixes
         static bool sNsfForceCut;
         static readonly List<ulong> sNsfForceUsed = new List<ulong>();
 
+        // an NPC whose head interaction npcstallend would end (the read's case): not household, not busy, not an allowed
+        // kind, no Finished flag yet, not used by an earlier arm (`picked`: the Sim this arm's setup took); `prefer` first when it still is one
+        static bool NsfForceCase(Sim s, double limit, bool picked)
+        {
+            if (s == null || s.HasBeenDestroyed || !s.InWorld || s.SimDescription == null || s.InteractionQueue == null || (!picked && sNsfForceUsed.Contains(s.ObjectId.Value))) return false;
+            if (HouseholdExempt(s) || IsPlayerSim(s) || sNseOutfitWait.ContainsKey(s.ObjectId.Value)) return false;
+            SimDescription d = s.SimDescription;
+            if (s.IsRouting || s.SimInRabbitHolePosture || s.Parent != null || d.AssignedRole != null || d.ToddlerOrBelow) return false;
+            InteractionInstance head = s.InteractionQueue.GetHeadInteraction();
+            if (head == null || NpcStallEndCore.FinishedSet((int)s.ExitReason)) return false;
+            return NpcStallEndCore.Decide(false, limit + 1, limit, NpcStallEndCore.Kind(NseDefName(head)), false, false, false) == NpcStallEndCore.kEnd;
+        }
+
+        static Sim NsfForcePick(Sim prefer, double limit)
+        {
+            Sim pick = NsfForceCase(prefer, limit, true) ? prefer : null;
+            if (pick == null)
+                foreach (Sim s in new List<Sim>(LotManager.Actors))
+                    if (NsfForceCase(s, limit, false)) { pick = s; break; }
+            if (pick == null) return null;
+            if (pick != prefer) sNsfForceUsed.Add(pick.ObjectId.Value);
+            sNsfForceHead = NseDefName(pick.InteractionQueue.GetHeadInteraction());
+            return pick;
+        }
+
         public static string NpcStallFinishedCheck(string what)
         {
             int[] c = PatchCounters();
@@ -205,30 +230,21 @@ namespace Ts3Fixes
             {
                 if (!ShortcutOn("npcstallend")) return "npcstallfinished force: SETUP FAILED: npcstallend is off";
                 sNsfForceSim = null; sNsfForceAfter = null; sNsfForceHead = null; sNsfForceCut = false;
-                foreach (Sim s in new List<Sim>(LotManager.Actors))
-                {
-                    if (s == null || s.HasBeenDestroyed || s.SimDescription == null || s.InteractionQueue == null || sNsfForceUsed.Contains(s.ObjectId.Value)) continue;
-                    if (HouseholdExempt(s) || IsPlayerSim(s) || sNseOutfitWait.ContainsKey(s.ObjectId.Value)) continue;
-                    SimDescription d = s.SimDescription;
-                    if (s.IsRouting || s.SimInRabbitHolePosture || s.Parent != null || d.AssignedRole != null || d.ToddlerOrBelow) continue;
-                    InteractionInstance head = s.InteractionQueue.GetHeadInteraction();
-                    if (head == null || NpcStallEndCore.FinishedSet((int)s.ExitReason)) continue;
-                    string def = NseDefName(head);
-                    if (NpcStallEndCore.Decide(false, limit + 1, limit, NpcStallEndCore.Kind(def), false, false, false) != NpcStallEndCore.kEnd) continue;
-                    sNsfForceSim = s; sNsfForceHead = def;
-                    break;
-                }
+                sNsfForceSim = NsfForcePick(null, limit);
                 if (sNsfForceSim == null) return "npcstallfinished force: SETUP FAILED: no idle-kind NPC with a head interaction npcstallend would cut";
-                sNsfForceUsed.Add(sNsfForceSim.ObjectId.Value);
                 sNsfForceBase = (int[])c.Clone();
                 return "npcstallfinished force: setup " + sNsfForceSim.FullName + " head " + sNsfForceHead;
             }
             if (what == "force trigger")
             {
-                Sim s = sNsfForceSim;
-                if (s == null || s.HasBeenDestroyed || s.InteractionQueue == null) return "npcstallfinished force: TRIGGER FAILED: run force setup first";
+                if (sNsfForceBase == null) return "npcstallfinished force: TRIGGER FAILED: run force setup first";
+                // the setup's checks again, now: 12-21b's on arms lost the case between the steps (the head ended; or the Sim
+                // was routing / on a new head of another kind, so npcstallend's Decide did not say end and nothing counted).
+                // Still the case: the same Sim; else another one that is, picked here so nothing runs in between.
+                Sim s = NsfForcePick(sNsfForceSim, limit);
+                if (s == null) return "npcstallfinished force: TRIGGER FAILED: no idle-kind NPC with a head interaction npcstallend would cut (the setup's Sim left the case)";
+                sNsfForceSim = s;
                 InteractionInstance head = s.InteractionQueue.GetHeadInteraction();
-                if (head == null) return "npcstallfinished force: TRIGGER FAILED: the Sim's head interaction ended before the trigger";
                 long now = SimClock.CurrentTicks;
                 long back = SimClock.ConvertToTicks((float)(limit + 0.5), TimeUnit.Hours);
                 sNse[s.ObjectId.Value] = new NseTrack { Head = new WeakReference(head), Pos = s.Position, Since = now - back };
