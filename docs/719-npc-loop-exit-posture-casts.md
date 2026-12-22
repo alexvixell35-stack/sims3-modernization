@@ -192,3 +192,71 @@ Pass for npcloopexit:
 Fix-ledger row (the file is not on this branch's base; add it at the merge):
 `{"at":"2026-12-11","branch":"post/npcloopexit-1209","kind":"diag","scope":"npcstallendlog","note":"docs/719 §9:
 npcstallend cancel step log (log only, default off); soak pair nle1211off/on also proves npcloopexit"}`.
+
+## 10. Rerun2 repro review (2026-12-19, branch `bugfix/npcstall-venue-lot-1219`, harness only, no game code)
+
+Why: `v036-npcstall-venue-steam` (repro `npcloopexit-venue`) FAILed in the v0.3.6 rc3 run with `no lot named 'Deep-Fried Diner'`:
+the repro hard-coded a venue name that matches no lot on Baseline-BP, and the agent's lookup error was read as a product FAIL.
+Fix on the branch: the repro visits lot `visitable` (ReproHandlers `VisitableLot`, in release/0.3.6) and `repro-loop.ts`
+`stepFailText` turns `no lot named '...'` / `no lot matching '...'` into `hollow repro: ...`.
+
+Pre-mortem (how this fix could still read wrong):
+- The final `patches` guard goes HOLLOW unless one of `npcloopexit_let_through`, `_still_local`, `_exempt` or
+  `npcstallend_why_stale_flag` is above 0. The counters are session-wide (slots 8600-8602, 8609): they rise for any NPC loop
+  that meets the exit anywhere in the world, so a pass proves "a loop met the exit", not "at the venue". Accepted: the fix is
+  world-wide and the repro text never claimed the venue.
+- A quiet venue gives all four at 0 -> HOLLOW, never PASS (the intended outcome).
+- `stepFailText` matches only the two agent texts with the quote after the lot word (`no lot named '`), anchored at the start of
+  the line, so a Sim/object miss or a product exception keeps its FAIL. A real product FAIL cannot carry that text.
+- `independentJobs` in rerun2: `srm3-day-fix-removed-steam` loads the save `srm3-make-fix-steam` writes. If make-fix fails,
+  the day job still starts. SaveRm3-fix is absent from Saves now, so a missing save fails the load (a load FAIL, not a run on a
+  stale save); a stale copy from an earlier run is the only risk, and make-fix overwrites it. queue.ts is not changed.
+- Pins: dry-run build check shows asi `a9e1aa3a0b81`, `ts3native 0.36.372-v036rc3` and the ts3fixes tuning `bdf23034dd3c` of
+  `v036rc3-steam167` for every job: equal to rc3.
+
+Static review (this section was written by an independent reviewer of `git diff cbd18fff3b..HEAD`):
+- Counters exist in release/0.3.6 `PatchHandlers.cs` (`c[8600..8602]`, `c[8609]`, output keys `npcloopexit_let_through`,
+  `npcloopexit_still_local`, `npcloopexit_exempt`, `npcstallend_why_stale_flag`), so the pinned rc3 agent reports them. The guard
+  regex `"(npcloopexit_(let_through|still_local|exempt)|npcstallend_why_stale_flag)":[1-9]` matches the compact JSON the
+  `patches` command prints (same style as other repros' `"readyowndone":true`). It had no regexCases; added now (match: a line
+  with the counter above 0; noMatch: all four at 0).
+- Found, same family: two more hard-coded targets in rerun2. `showerpeeplan-fill` names Judy Bunch and `@type:BathtubShowerModern`;
+  `stairwaitendhh-landing` names the four Collins Sims and fixed landing coordinates. A miss was a product FAIL. Added a
+  first-step precondition each (`list_sims` must show the names, `list_objects` must show the tub) with `hollow` text and
+  regexCases. A run-time pick with a fallback is not possible with the pinned agent: the repro runner has no
+  conditional or fallback step, and no landing finder exists in the rc3 agent (`list_objects min_level 1` lists upper-floor
+  objects but gives no landing). Follow-up: a `pick_landing` agent command plus a fallback step key.
+- The dry-run prints `Baseline-IP.sims3 missing` and `Baseline-SV-Spring.sims3 missing` in the save guard: those two saves are
+  not in the Saves folder now. If they are not restored before the chain reaches them, both jobs end at the load, not at the repro.
+
+## 11. Rerun4: day-census home lot and the srm3 control (2026-12-19, branch `bugfix/rerun4-hollow-pickers-1219`, test agent and harness only)
+
+Why: `srm3-day-fix-removed-steam` (rerun2) read `add_platter {census}` = platters [] after the wait, while `IsSpoiled` read true in the same second.
+The census scanned `Util.ActiveSim().LotCurrent`, not the home lot its note names, so a Sim away from home reads as no meal. Which of
+"Sim off the lot", "meal gone after spoiling" or "state of the fixed save" is the cause is undecided: no earlier run ever passed this step
+(the 12-14 day jobs stopped earlier, docs/handoff/save-removal-1214.md), and the mods are off in that arm, so the save was written with our mods on.
+
+Fix: `add_platter {census:true, home:true}` scans `Household.ActiveHousehold.LotHome` and answers `on_home_lot`; the day repro reads it before and after the wait
+(assertion `"platters":[{` unchanged). The step `sim_where Gale SaveRm` before the census stays. New control job `srm3-day-van-steam` (SaveRm3-van, made without our
+mods) in the rerun4 queue: same repro, same census. Control FAIL too = repro/expectation (not the fixed save); control PASS and fix FAIL = state of the fixed save, release-relevant.
+
+Pre-mortem: the home lot may be unloaded when the Sim is away (census empty again: then `on_home_lot` and sim_where tell it); the control save may hold no platter (its make job PASSed 12-14 with the meal);
+the spoiled meal may be replaced by another object type (reflect_get @type lookup would then read a different object).
+Static review: the census is read only; no switch, no household exemption site touched; selftest 143 PASS 0 FAIL (incremental), realism CSV row for pick_lot, reprostep regex for the tiers line. Not run in game.
+
+## 12. srm3 day repro judges the reset and the meal (2026-12-19, branch `bugfix/rerun4-forced-1219`, harness only)
+Rerun4 fix arm: `reset_household:1` already at load (minutes_run 0, our mods removed), van control 0; the meal ObjectId read after the wait differed. The repro (`save-removal-timers-day`) now fails itself on those points and the verdict regex knows `{"census":true,"home":true}`. Queue `v036-steam-v036rc3-rerun5-srm3-1219` runs the two srm3 day jobs; `sim_gone_load` names the failed types. Cause (ours / EA / harness) is open until that run.
+
+Pre-mortem: the reset may be EA load noise that the control hides by a different save moment (Gale at the hospital); then the strict mustMatch fails a correct build, and the failed types decide. The same-meal check may fail when the game replaces the platter object by design.
+Static review: repro and verdict script only; no agent, switch, household exemption site or save path touched; incremental selftest 143 PASS 0 FAIL. Not run in game.
+
+## 13. npcloopexit-venue rerun9 (2026-12-19)
+
+rerun7sh (branch bugfix/v036-sound-pass-1219) failed with "no community lot whose visit test passes for <active Sim>": that branch did not
+contain the visit fix (player-directed `autonomous:false`, hour 13), so the autonomous visit test refused every lot [verified: the same text
+in the rerun2 FAIL; the fix commits are not ancestors of the sound-pass tip]. rerun3 with the fix queued the visit, then went HOLLOW: 240 s
+at 3x is 32 sim-h, the Sim had visited, worked and slept before the arrival check. Now: travel at 3x with a 5 s arrival poll
+(`sameMaxS` 45), 40 s on the venue, `sim_go_home`, 150 s at 3x. The guard needs `npcloopexit_let_through` >= 1 and `npcloopexit_errors` 0
+(lookaheads, key order does not matter): a run where no stale-flag loop outlived 3 sim-h after the Sim left is HOLLOW. Open: the agent's
+`visitable` pick does not list why each lot was refused (only the first Sim and the nearest passing lot); a run-time candidate report
+needs an agent change.

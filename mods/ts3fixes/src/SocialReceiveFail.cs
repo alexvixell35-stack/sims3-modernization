@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Socializing;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
@@ -65,11 +67,58 @@ namespace Ts3Fixes
                 if (NbpCannotStart(me, targetSim, desiredSynchLevel)) return false;  // npcbusypartner (NpcBusyPartner.cs, docs/577 §4)
                 SyncLoopCallbackFunction ppw = PpwCallback(me, targetSim, desiredSynchLevel, loopCallback);  // petputdownwait (PetPutDownWait.cs, docs/578 §2)
                 if (ppw != null) { loopCallback = ppw; notifySimMinutes = 1f; }
+                long st = Fixes.SwBegin(me, targetSim, desiredSynchLevel);  // 0 unless synctime is on (test)
+                if (st == 0) return WaitOrig(targetSim, desiredSynchLevel, exitReasonInterrupt, giveupTime, loopCallback, notifySimMinutes, performSocializeWithTest);
+                bool r = false;
+                try { r = WaitOrig(targetSim, desiredSynchLevel, exitReasonInterrupt, giveupTime, loopCallback, notifySimMinutes, performSocializeWithTest); return r; }
+                finally { Fixes.SwFinish(me, targetSim, desiredSynchLevel, giveupTime, r, st); }
+            }
+            // frozen released v0.3.5 body and its two helpers, same text and names (hookbodies keeps a body by text): a Sim asleep in a sync wait of a v0.3.5 save lands in WaitFixes_v035 by IL checksum (SsRemap, docs/1021); live code never calls them (the live WaitFixes calls Fixes.SwBegin/SwFinish, which return a SaveHold token). The SwStat local is the saved object, never null at the finally.
+            bool WaitFixes_v035(Sim me, Sim targetSim, Sim.SyncLevel desiredSynchLevel, ExitReason exitReasonInterrupt, float giveupTime, SyncLoopCallbackFunction loopCallback, float notifySimMinutes, bool performSocializeWithTest)
+            {
+                if (RfCannotSync(me, targetSim, desiredSynchLevel)) { SwLogEndedEarly(me, targetSim, desiredSynchLevel); return false; }
+                if (SueCannotSync(me, targetSim, desiredSynchLevel)) return false;  // socialunlinkend (SocialUnlinkEnd.cs, docs/650 §3)
+                if (NbpCannotStart(me, targetSim, desiredSynchLevel)) return false;  // npcbusypartner (NpcBusyPartner.cs, docs/577 §4)
+                SyncLoopCallbackFunction ppw = PpwCallback(me, targetSim, desiredSynchLevel, loopCallback);  // petputdownwait (PetPutDownWait.cs, docs/578 §2)
+                if (ppw != null) { loopCallback = ppw; notifySimMinutes = 1f; }
                 SwStat st = SwBegin(me, targetSim, desiredSynchLevel);  // null unless synctime is on (test)
                 if (st == null) return WaitOrig(targetSim, desiredSynchLevel, exitReasonInterrupt, giveupTime, loopCallback, notifySimMinutes, performSocializeWithTest);
                 bool r = false;
                 try { r = WaitOrig(targetSim, desiredSynchLevel, exitReasonInterrupt, giveupTime, loopCallback, notifySimMinutes, performSocializeWithTest); return r; }
                 finally { SwFinish(me, targetSim, desiredSynchLevel, giveupTime, r, st); }
+            }
+            static SwStat SwBegin(Sim me, Sim target, Sim.SyncLevel level)
+            {
+                if (!ShortcutOn("synctime")) return null;
+                try
+                {
+                    int calls = ++sSwCalls;
+                    if (calls % 500 == 0) HcLine("syncwait heartbeat: " + calls + " waits, " + sSwLines + " logged, " + sSwSims.Count + " in progress, " + sSwErrors + " errors");
+                    for (int i = sSwStats.Count - 1; i >= 0; i--) if (calls - sSwStats[i].Call > 2000) { sSwSims.RemoveAt(i); sSwStats.RemoveAt(i); }
+                    if (SwFind(me) >= 0) return null;
+                    SwStat st = new SwStat();
+                    st.Call = calls; st.Level = level; st.Target = target; st.T0 = SimClock.CurrentTicks;
+                    st.In = me.CurrentInteraction != null ? me.CurrentInteraction.GetType().Name : "none";
+                    sSwSims.Add(me); sSwStats.Add(st);
+                    return st;
+                }
+                catch (Exception) { sSwErrors++; return null; }
+            }
+            static void SwFinish(Sim me, Sim target, Sim.SyncLevel level, float giveupTime, bool r, SwStat st)
+            {
+                try
+                {
+                    int at = SwFind(me);
+                    if (at >= 0) { sSwSims.RemoveAt(at); sSwStats.RemoveAt(at); }
+                    float min = SimClock.ConvertFromTicks(SimClock.CurrentTicks - st.T0, TimeUnit.Minutes);
+                    if (!r && min >= giveupTime) SwCountTimeout(me, target, level, min);
+                    if ((min < 1f && r) || sSwLines >= 3000) return;
+                    sSwLines++;
+                    string res = r ? "ok" : (min >= giveupTime ? "timeout" : (me.HasExitReason(ExitReason.SynchronizationFailed) ? "failed" : "exit"));
+                    HcLine("syncwait: " + SwWho(me) + " -> " + SwWho(target) + ", " + level + ", " + res + ", " + min.ToString("0.0") + "/" + giveupTime.ToString("0") + " min, checks " + st.Checks + " " + (st.CheckUs / 1000) + " ms, in "
+                        + SwIn(me) + ", partner in " + SwPartner(me, target) + (r ? "" : SwSyncState(me, target) + SwExits(me, target)) + ", " + HcSimTime());
+                }
+                catch (Exception) { sSwErrors++; }
             }
             public bool WaitOrig(Sim targetSim, Sim.SyncLevel desiredSynchLevel, ExitReason exitReasonInterrupt, float giveupTime, SyncLoopCallbackFunction loopCallback, float notifySimMinutes, bool performSocializeWithTest) { return false; } // receives the original
         }
