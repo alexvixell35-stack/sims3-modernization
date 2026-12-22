@@ -785,8 +785,11 @@ static LONG g_cowUnseenUs = 200000, g_cowNpcUs = 500000, g_cowLock = 1;  // ini
 // After g_cowAgainUs of waiting the sim asks; the job, any Sim's and any age, ends at its next deadline check, gives +0x918 back
 // and goes back to the queue as J_QUEUED instead of J_DONE: planned again from its start once the sim has had the lock. No failure
 // is recorded and no caller sees the cut, so household jobs may be asked too. The price is the worker time of the first try.
-// A job is cut at most kCowRuns times, then it runs to its end (CutOnWait's own rule still applies if that is on).
+// A job is cut at most kCowRuns times. In its last run a wait ends a townie's job for good, as CutOnWait does, once that run is
+// g_cowLastUs old: those are searches with no way out (1222u: 561 ms, 5,628 nodes, 134 locked doors, failed at its deadline) and
+// the sim stood still for them, up to 564 ms. Any other Sim's job runs to its end.
 static const LONG kCowRuns = 3;
+static const LONG g_cowLastUs[2] = {100000, 300000};  // unseen, seen NPC
 static LONG g_cowAgainUs = 8000;         // ini CutOnWaitAgainMs
 static volatile LONG g_cowAgainJob;      // the running job's seq while an ask sends it back to the queue, else 0
 static volatile LONG g_cowAgainN, g_cowAgainLostUs;  // jobs queued again, worker time of their cut runs
@@ -807,7 +810,7 @@ static void ReadCutOnWait(const wchar_t* ini) {
 }
 static void CowJobBegin(const AsyncJob* j, LONGLONG t0) {  // worker, after KdJobBegin, the deadline and the worker slot (ServeAsync)
     t_cowSeq = 0, t_cowAgain = t_cowMoved = false;
-    const bool on = ts3native_counters.cowMode == 1;
+    const bool on = ts3native_counters.cowMode == 1, last = ts3native_counters.cowAgain == 1 && j->cowRuns >= kCowRuns;
     if (!on && ts3native_counters.cowAgain != 1) return;
     if (ts3native_counters.cowAgain == 1 && j->cowRuns < kCowRuns && j->seq && t_fbDeadline && !t_pd.open && GetCurrentThreadId() == g_pdWkTid) {
         t_cowAgain = true;
@@ -820,7 +823,7 @@ static void CowJobBegin(const AsyncJob* j, LONGLONG t0) {  // worker, after KdJo
         InterlockedExchange(&g_cowDecided, (LONG)j->seq);
         return;
     }
-    const LONG minUs = !on ? 0 : t_kdJobScope == 2 ? g_cowUnseenUs : t_kdJobScope == 3 && !j->uf ? g_cowNpcUs : 0;
+    const LONG minUs = !on && !last ? 0 : t_kdJobScope == 2 ? (last ? g_cowLastUs[0] : g_cowUnseenUs) : t_kdJobScope == 3 && !j->uf ? (last ? g_cowLastUs[1] : g_cowNpcUs) : 0;
     if (minUs > 0 && j->seq && t_fbDeadline && !t_pd.open && !j->probe && !j->sc && GetCurrentThreadId() == g_pdWkTid) {
         t_cowSeq = (LONG)j->seq;
         t_cowDl = t0 + (LONGLONG)minUs * g_qpf.QuadPart / 1000000;

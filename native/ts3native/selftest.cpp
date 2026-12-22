@@ -722,6 +722,14 @@ static void TestCutAgain() {
     while (!Ready(kH1)) CaLock(), Sleep(3);
     assert(IcPlanHook(out, kH1) == out && *(DWORD*)out == 1 && g_caRuns <= kCowRuns + 1 && g_caCuts == g_caRuns - 1 && g_caCuts >= 1);
     Cancel(kH1);
+    // the same for an unseen townie's long job: its last run ends as a failure soon after 100 ms, not after 600
+    CaStart(kH1, 600);
+    for (int i = 0; i < kJobs; i++) if (g_jobs[i].state == J_RUNNING) g_jobs[i].kdScope = 2;
+    QueryPerformanceCounter(&t0);
+    while (!Ready(kH1)) CaLock(), Sleep(3);
+    TIMING_ASSERT("the last run of a 600 ms townie job < 350 ms", UsSince(t0) < 350000);
+    assert(IcPlanHook(out, kH1) == out && g_caRuns == kCowRuns + 1 && g_caCuts == kCowRuns + 1);
+    Cancel(kH1);
     // a job wait asks too and returns with the job still to be planned
     CaStart(kH1, 400);
     QueryPerformanceCounter(&t0);
