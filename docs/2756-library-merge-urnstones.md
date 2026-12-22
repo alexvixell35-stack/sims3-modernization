@@ -1,4 +1,4 @@
-# 1064. Edit Town library merge: urnstone fixup skipped, dialog left up on a throw (libmergeurns, 2026-12-22)
+# 2756. Edit Town library merge: urnstone fixup skipped, dialog left up on a throw (libmergeurns, 2026-12-22)
 
 Status: built from code, NOT RUN in game. Switch `libmergeurns` (tuning `kLibMergeUrns`), default ON: an EA bug fix that applies EA's own rule from the place path, plus a guard. Source: `mods/ts3fixes/src/LibMergeUrns.cs`. Counters 28864-28871.
 

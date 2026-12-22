@@ -14163,10 +14163,10 @@
       "worktree": "bugfix-fireclip-stuck-1220"
     },
     {
-      "id": "doc-1064",
+      "id": "doc-2756",
       "kind": "doc",
-      "from": 1064,
-      "to": 1064,
+      "from": 2756,
+      "to": 2756,
       "by": "save-transit-1222",
       "what": "libmergeurns (fix/libmergeurns)",
       "at": "2026-12-22T02:16:00.000Z",
@@ -14178,7 +14178,7 @@
       "from": 28864,
       "to": 28871,
       "by": "save-transit-1222",
-      "what": "libmergeurns (fix/libmergeurns, docs/1064): 28864 would (switch off: a carried urn the Edit Town merge left stale, or a merge that threw with the dialog up), 28865 fixed (urn re-linked, dead Sim's taken id made unique, dialog closed on a throw), 28866 errors; 28867-28871 spare; written by hand under the registry lock",
+      "what": "libmergeurns (fix/libmergeurns, docs/2756): 28864 would (switch off: a carried urn the Edit Town merge left stale, or a merge that threw with the dialog up), 28865 fixed (urn re-linked, dead Sim's taken id made unique, dialog closed on a throw), 28866 errors; 28867-28871 spare; written by hand under the registry lock",
       "at": "2026-12-22T02:16:00.000Z",
       "worktree": "<worktree>"
     }

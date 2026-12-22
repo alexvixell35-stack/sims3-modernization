@@ -11,7 +11,7 @@ using Sims3.UI.GameEntry;
 
 namespace Ts3Fixes
 {
-    // libmergeurns (tuning kLibMergeUrns, ON by default, EA bug fix + guard; docs/1064). Edit Town: merging a library
+    // libmergeurns (tuning kLibMergeUrns, ON by default, EA bug fix + guard; docs/2756). Edit Town: merging a library
     // household into a household that lives on a lot (BinCommon.MergeHouseholdFromExportBin, 3 arguments).
     //
     // 1. [verified, decompiled BinCommon] The normal place path (PlaceFromExportBin) runs CreateActors, CreateInventories,
@@ -27,7 +27,7 @@ namespace Ts3Fixes
     // 2. [verified] The merge shows the "Processing" dialog and closes it only on its last line, with no try / finally:
     //    a throw in between leaves the dialog up. Guard: on a throw the dialog is closed and the old-id map cleared (the two
     //    unconditional lines of EA's tail), then the exception goes on to the caller unchanged.
-    // Not done here (docs/1064): the genealogy of a carried urn's dead Sim is not re-linked by the merge path either.
+    // Not done here (docs/2756): the genealogy of a carried urn's dead Sim is not re-linked by the merge path either.
     // Scope: Edit Town only. The hooks go in only when the switch is on at load.
     //
     // Counters: [28864] would (switch off: an urn EA's merge left stale, or a merge that threw), [28865] fixed, [28866] errors.
@@ -121,7 +121,7 @@ namespace Ts3Fixes
             public static void InvOrig(List<SimDescription> sims, HouseholdContents contents, List<ulong> indexMap) { } // receives BinCommon.CreateSimInventories
         }
 
-        // LibMergeUrnsCheck (harness, docs/1064).
+        // LibMergeUrnsCheck (harness, docs/2756).
         //   force   forced repro: a throw-away SimDescription (in no household, no urn object made) with the id of an NPC in
         //           the world, the state of a carried urn's dead Sim whose id is taken; the fix's id step runs on it. One
         //           line "libmergeurns force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG". The old-id map is put back.

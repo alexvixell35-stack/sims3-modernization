@@ -273866,8 +273866,8 @@
   },
   {
     "id": "libmergeurns-force",
-    "bug": "BinCommon.MergeHouseholdFromExportBin (Edit Town merge from the library) never runs the urnstone fixup of the place path: a ghost's urn points at a stale description and carried urns keep ids that are taken in the town; a throw leaves the Processing dialog up (docs/1064)",
-    "fix": "ts3fixes LibMergeUrns.cs: libmergeurns (default on), docs/1064",
+    "bug": "BinCommon.MergeHouseholdFromExportBin (Edit Town merge from the library) never runs the urnstone fixup of the place path: a ghost's urn points at a stale description and carried urns keep ids that are taken in the town; a throw leaves the Processing dialog up (docs/2756)",
+    "fix": "ts3fixes LibMergeUrns.cs: libmergeurns (default on), docs/2756",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: the merge runs CreateActors, CreateFamilyInventories, MoveInventoryInto, PostImport, AddSim, CreateSimInventories, PlaceSims; none of them calls UpdateImportedUrnstones or MakeUniqueId for an urn's DeadSimsDescription (PostImport only maps ids already in the old-id map), so there is no fallback. The harness cannot drive the Edit Town library merge, so the force step builds the one state the fix changes on a throw-away object: a new SimDescription (in no household; no urn object is made, its Dispose would act on the id) with the id of an NPC in the world, as a carried urn's dead Sim whose id is taken, and runs the fix's id step (EA's IsSimDescriptionIdUnique, MakeUniqueId, AddOldIdToDescription). Off: the id stays taken (would). On: the id is unique and the town Sim's id is untouched (fixed). The old-id map is put back. The ghost re-link rule and the dialog guard are covered by the rule rows and by the code path only, not by a live merge. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. Counters: off would 28864 up; on fixed 28865 up; errors 28866 = 0.",
