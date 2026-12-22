@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro cooldowntraitlost-force (2026-12-22): cooldowntraitlost off then on (runtime switch, default on): an NPC with EA's Kraken cooldown trait and no clearing alarm reaches EA's Release the Kraken Definition.Test; off = trait kept (would 28626), on = removed (fixed 28624). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-cooldowntraitlost",
+      "note": "[est 8 min] cooldowntraitlost off then on (runtime switch, default on): an NPC with EA's Kraken cooldown trait and no clearing alarm reaches EA's Release the Kraken Definition.Test; off = trait kept (would 28626), on = removed (fixed 28624).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "cooldowntraitlost-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCooldownTraitLost(, |$)": 1,
+        "^ts3fixes: cooldowntraitlost result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: cooldowntraitlost result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: cooldowntraitlost result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCooldownTraitLost(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCooldownTraitLost, kZzz",
+            "ts3fixes: settings on: kCooldownTraitLost"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCooldownTraitLostX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: cooldowntraitlost result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cooldowntraitlost result (switch off): would 28626=1, fixed 28624=0, fixed uni 28625=0, errors 28627=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cooldowntraitlost result (switch off): would 28626=0, fixed 28624=0, fixed uni 28625=0, errors 28627=0",
+            "ts3fixes: cooldowntraitlost result (switch on): would 28626=1, fixed 28624=1, fixed uni 28625=0, errors 28627=0",
+            "cooldowntraitlost result (switch off): would 28626=1, fixed 28624=0, fixed uni 28625=0, errors 28627=0"
+          ]
+        },
+        "^ts3fixes: cooldowntraitlost result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cooldowntraitlost result (switch on): would 28626=1, fixed 28624=1, fixed uni 28625=0, errors 28627=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cooldowntraitlost result (switch on): would 28626=1, fixed 28624=0, fixed uni 28625=0, errors 28627=0",
+            "ts3fixes: cooldowntraitlost result (switch off): would 28626=1, fixed 28624=0, fixed uni 28625=0, errors 28627=0",
+            "cooldowntraitlost result (switch on): would 28626=1, fixed 28624=1, fixed uni 28625=0, errors 28627=0"
+          ]
+        },
+        "^ts3fixes: cooldowntraitlost result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cooldowntraitlost result (switch on): would 28626=1, fixed 28624=1, fixed uni 28625=0, errors 28627=2"
+          ],
+          "noMatch": [
+            "ts3fixes: cooldowntraitlost result (switch on): would 28626=1, fixed 28624=1, fixed uni 28625=0, errors 28627=0",
+            "ts3fixes: cooldowntraitlost result (switch off): would 28626=1, fixed 28624=0, fixed uni 28625=0, errors 28627=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

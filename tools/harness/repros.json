@@ -273863,5 +273863,228 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "cooldowntraitlost-force",
+    "bug": "A trip (or any re-creation of the Sim object) inside a cooldown leaves EA's hidden cooldown trait for good: Release the Kraken stays greyed out (KrakenCooldownHiddenTrait) and University classes give no more opportunities (RecentlyGotUniversityOpportunity); the only removal is an alarm owned by the dropped Sim object (docs/2138)",
+    "fix": "ts3fixes CooldownTraitLost.cs: cooldowntraitlost (default on, restores EA intent), docs/2138",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
+    "note": "Case trace: PlaceInteractionOnCooldown adds the trait and Actor.AddAlarm(12 h, MakeInteractionAvailable); that callback is the only RemoveElement of the trait, and AlarmManager drops a disposed Sim object's alarms, so after a trip nothing removes it. Setup writes exactly that state (the trait, no alarm) on an NPC. The trigger calls EA's own Definition.Test, whose start is the fix's hook; the Test result itself is not used (with no boat in the world EA's body stops on the null boat after the hook, caught by the handler). The University sibling (InRabbitHole) cannot be called outside a class rabbit hole: the pure check step covers its decision rows.",
+    "expect": "off: 'verdict: BROKEN' (would 28626 up, trait kept). on: 'verdict: FIXED' (fixed 28624 up, trait removed). errors 28627 = 0. Pure check rows=True.",
+    "switches": [
+      "cooldowntraitlost"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cooldowntraitlost": false
+        },
+        "mustMatch": "\"cooldowntraitlost\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cooldowntraitlost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC gets EA's hidden KrakenCooldownHiddenTrait without the 12 h alarm (the state a trip inside the cooldown leaves)"
+      },
+      {
+        "cmd": "cooldowntraitlost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Boat+RewardReleaseTheKraken+Definition.Test for that NPC (the fix runs at its start)"
+      },
+      {
+        "cmd": "cooldowntraitlost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CooldownTraitLostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cooldowntraitlost_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: the Kraken cooldown trait removed if still there"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cooldowntraitlost": true
+        },
+        "mustMatch": "\"cooldowntraitlost\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cooldowntraitlost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC gets EA's hidden KrakenCooldownHiddenTrait without the 12 h alarm (the state a trip inside the cooldown leaves)"
+      },
+      {
+        "cmd": "cooldowntraitlost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Boat+RewardReleaseTheKraken+Definition.Test for that NPC (the fix runs at its start)"
+      },
+      {
+        "cmd": "cooldowntraitlost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CooldownTraitLostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cooldowntraitlost_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: the Kraken cooldown trait removed if still there"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CooldownTraitLostCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "decision rows and live census (Kraken and University traits with no clearing alarm); the University sibling is reached only from a class rabbit hole, so it is covered by these rows and by its counter 28625 in play"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cooldowntraitlost": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cooldowntraitlost": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cooldowntraitlost_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "the Kraken cooldown trait removed if still there"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"cooldowntraitlost force (switch off): Ann Lee, Test returned False; Kraken cooldown trait after: kept; stale kept 1, removed 0, errors 0; verdict: BROKEN\",\"would_28626\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"cooldowntraitlost force (switch on): Ann Lee, Test returned False; Kraken cooldown trait after: removed; stale kept 0, removed 1, errors 0; verdict: FIXED\",\"would_28626\":1}",
+          "{\"line\":\"cooldowntraitlost force (switch off): Ann Lee, Test returned False; Kraken cooldown trait after: kept; stale kept 1, removed 0, errors 0; verdict: NOBUG\",\"would_28626\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"cooldowntraitlost force (switch on): Ann Lee, Test returned False; Kraken cooldown trait after: removed; stale kept 0, removed 1, errors 0; verdict: FIXED\",\"would_28626\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"cooldowntraitlost force (switch off): Ann Lee, Test returned False; Kraken cooldown trait after: kept; stale kept 1, removed 0, errors 0; verdict: BROKEN\",\"would_28626\":1}",
+          "{\"line\":\"cooldowntraitlost force (switch on): Ann Lee, Test returned False; Kraken cooldown trait after: removed; stale kept 0, removed 1, errors 0; verdict: NOBUG\",\"would_28626\":1}"
+        ]
+      },
+      "\"cooldowntraitlost\":false": {
+        "match": [
+          "{\"cooldowntraitlost\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cooldowntraitlost\":true}"
+        ]
+      },
+      "\"cooldowntraitlost\":true": {
+        "match": [
+          "{\"cooldowntraitlost\":true}"
+        ],
+        "noMatch": [
+          "{\"cooldowntraitlost\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cooldowntraitlost result (switch off): would 28626=1, fixed 28624=0, fixed uni 28625=0, errors 28627=0"
+        ],
+        "noMatch": [
+          "cooldowntraitlost result (switch on): would 28626=1, fixed 28624=1, fixed uni 28625=0, errors 28627=0",
+          "cooldowntraitlost result (switch off): would 28626=0, fixed 28624=0, fixed uni 28625=0, errors 28627=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cooldowntraitlost result (switch on): would 28626=1, fixed 28624=1, fixed uni 28625=0, errors 28627=0"
+        ],
+        "noMatch": [
+          "cooldowntraitlost result (switch off): would 28626=1, fixed 28624=0, fixed uni 28625=0, errors 28627=0",
+          "cooldowntraitlost result (switch on): would 28626=1, fixed 28624=1, fixed uni 28625=0, errors 28627=2",
+          "cooldowntraitlost result (switch on): would 28626=1, fixed 28624=0, fixed uni 28625=0, errors 28627=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "cooldowntraitlost check (switch on): rows=True; live: 40 Sims, 0 with a stale Kraken cooldown trait, 0 with a stale University opportunity trait; verdict: FIXED; would 28626=1, fixed 28624=1, fixed uni 28625=0, errors 28627=0"
+        ],
+        "noMatch": [
+          "cooldowntraitlost check (switch on): rows=False; live: 40 Sims, 0 with a stale Kraken cooldown trait, 0 with a stale University opportunity trait; verdict: FIXED; would 28626=1, fixed 28624=1, fixed uni 28625=0, errors 28627=0"
+        ]
+      }
+    }
   }
 ]
