@@ -273863,5 +273863,186 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "bonfirepartylot-force",
+    "bug": "EA's BonfireParty reactions (BonfireOutReaction, BonfireOutSimsLeave, NoBonfireReaction) act on Host.LotHome.GetSims(), so a bonfire party at a venue or another lot never sends its guests home and empties the host's house instead (docs/5402)",
+    "fix": "ts3fixes BonfirePartyLot.cs: bonfirepartylot (default on), docs/5402",
+    "save": "Baseline-BP-Spring (the active household at home)",
+    "note": "Case trace: a townie is teleported to the farthest community lot (the party lot). Each arm builds a bare BonfireParty (no constructor, so no guests, alarms or invitations) with the active Sim as host and that lot as party lot, and runs its NoBonfireReaction (the no-bonfire, guests-leave path). Off: EA sends the host's home lot Sims home and the townie stays (would 46020). On: the townie on the party lot is sent home (fixed 46021, sent 46023). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 46022 = 0.",
+    "switches": [
+      "bonfirepartylot"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "set the hour for the case"
+      },
+      {
+        "cmd": "bonfirepartylot_force",
+        "args": {
+          "op": "setup"
+        },
+        "setup": true,
+        "waitS": 5,
+        "note": "a townie teleported to the farthest community lot, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonfirepartylot": false
+        },
+        "mustMatch": "\"bonfirepartylot\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bonfirepartylot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a bare bonfire party on that lot, NoBonfireReaction run"
+      },
+      {
+        "cmd": "bonfirepartylot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonfirePartyLotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonfirepartylot": true
+        },
+        "mustMatch": "\"bonfirepartylot\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bonfirepartylot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a bare bonfire party on that lot, NoBonfireReaction run"
+      },
+      {
+        "cmd": "bonfirepartylot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BonfirePartyLotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bonfirepartylot": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bonfirepartylot": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        },
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"bonfirepartylot force (switch off): party on Lot, guest A B left at the party, would 1, fixed 0, sent 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"bonfirepartylot force (switch on): party on Lot, guest A B left at the party, would 1, fixed 0, sent 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"bonfirepartylot force (switch off): party on Lot, guest A B left at the party, would 1, fixed 0, sent 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"bonfirepartylot force (switch on): party on Lot, guest A B left at the party, would 1, fixed 0, sent 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"bonfirepartylot force (switch off): party on Lot, guest A B left at the party, would 1, fixed 0, sent 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"bonfirepartylot force (switch on): party on Lot, guest A B left at the party, would 1, fixed 0, sent 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"bonfirepartylot\":false": {
+        "match": [
+          "{\"bonfirepartylot\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bonfirepartylot\":true}"
+        ]
+      },
+      "\"bonfirepartylot\":true": {
+        "match": [
+          "{\"bonfirepartylot\":true}"
+        ],
+        "noMatch": [
+          "{\"bonfirepartylot\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bonfirepartylot result (switch off): would 46020=1, fixed 46021=0, sent 46023=0, no home 46024=0, errors 46022=0"
+        ],
+        "noMatch": [
+          "bonfirepartylot result (switch on): would 46020=1, fixed 46021=1, sent 46023=0, no home 46024=0, errors 46022=0",
+          "bonfirepartylot result (switch off): would 46020=0, fixed 46021=0, sent 46023=0, no home 46024=0, errors 46022=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bonfirepartylot result (switch on): would 46020=1, fixed 46021=1, sent 46023=0, no home 46024=0, errors 46022=0"
+        ],
+        "noMatch": [
+          "bonfirepartylot result (switch off): would 46020=1, fixed 46021=0, sent 46023=0, no home 46024=0, errors 46022=0",
+          "bonfirepartylot result (switch on): would 46020=1, fixed 46021=1, sent 46023=0, no home 46024=0, errors 46022=2",
+          "bonfirepartylot result (switch on): would 46020=1, fixed 46021=0, sent 46023=0, no home 46024=0, errors 46022=0"
+        ]
+      }
+    }
   }
 ]

@@ -82,6 +82,7 @@ namespace Ts3Fixes
                 case "boatstaleswimmer": return EpLive(typeof(BBsHook), 1, "sBsWater", sBsWater, null);
                 case "boattaximemo": return EpLive(typeof(RouteBackoffHook), 4);
                 case "boattrip": return EpLive(typeof(RouteBackoffHook), 4);
+                case "bonfirepartylot": return EpLive(typeof(BflHook), 3, "sBflLeaveAlarm", sBflLeaveAlarm, null, "sBflLeaveHours", sBflLeaveHours, typeof(float), "sBflLeaveHours", sBflLeaveHours, "static");
                 case "bonfirespice": return EpJoin(EpLive(typeof(BfFireHook), 1), EpLive(typeof(BfRunHook), 1));
                 case "bookcarry": return EpLive(typeof(BookCarryHook), 1);
                 case "bouncermemo": return EpJoin(EpLive(typeof(BoatLegHook), 1), EpLive(typeof(VehicleLegHook), 1));

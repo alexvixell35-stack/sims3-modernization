@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro bonfirepartylot-force (2026-12-22): bonfirepartylot off then on (runtime switch, default on). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-bonfirepartylot",
+      "note": "[est 8 min] bonfirepartylot off then on (runtime switch, default on): a bare bonfire party on a far community lot runs NoBonfireReaction; off = the townie at the party stays (would 46020), on = sent home (fixed 46021, sent 46023).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bonfirepartylot-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBonfirePartyLot(, |$)": 1,
+        "^ts3fixes: bonfirepartylot result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: bonfirepartylot result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bonfirepartylot result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBonfirePartyLot(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBonfirePartyLot, kZzz",
+            "ts3fixes: settings on: kBonfirePartyLot"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBonfirePartyLotX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: bonfirepartylot result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bonfirepartylot result (switch off): would 46020=1, fixed 46021=0, sent 46023=0, no home 46024=0, errors 46022=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bonfirepartylot result (switch off): would 46020=0, fixed 46021=0, sent 46023=0, no home 46024=0, errors 46022=0",
+            "ts3fixes: bonfirepartylot result (switch on): would 46020=1, fixed 46021=1, sent 46023=0, no home 46024=0, errors 46022=0",
+            "bonfirepartylot result (switch off): would 46020=1, fixed 46021=0, sent 46023=0, no home 46024=0, errors 46022=0"
+          ]
+        },
+        "^ts3fixes: bonfirepartylot result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bonfirepartylot result (switch on): would 46020=1, fixed 46021=1, sent 46023=0, no home 46024=0, errors 46022=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bonfirepartylot result (switch on): would 46020=1, fixed 46021=0, sent 46023=0, no home 46024=0, errors 46022=0",
+            "ts3fixes: bonfirepartylot result (switch off): would 46020=1, fixed 46021=0, sent 46023=0, no home 46024=0, errors 46022=0",
+            "bonfirepartylot result (switch on): would 46020=1, fixed 46021=1, sent 46023=0, no home 46024=0, errors 46022=0"
+          ]
+        },
+        "^ts3fixes: bonfirepartylot result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bonfirepartylot result (switch on): would 46020=1, fixed 46021=1, sent 46023=0, no home 46024=0, errors 46022=2"
+          ],
+          "noMatch": [
+            "ts3fixes: bonfirepartylot result (switch on): would 46020=1, fixed 46021=1, sent 46023=0, no home 46024=0, errors 46022=0",
+            "ts3fixes: bonfirepartylot result (switch off): would 46020=1, fixed 46021=0, sent 46023=0, no home 46024=0, errors 46022=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
