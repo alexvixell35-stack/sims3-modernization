@@ -273863,5 +273863,185 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "stcbeautyside-force",
+    "bug": "ShortTermContext.Update (Amorous) applies the genie wish Beauty multiplier when the perceiving Sim has the wish, while its two sibling multipliers (Don Juan, Irresistible) read the perceived Sim (docs/3006; RISK: intent not provable)",
+    "fix": "ts3fixes StcBeautySide.cs: stcbeautyside (default off, RISK), docs/3006",
+    "save": "Baseline-BP-Spring (any save with two human teen-or-older Sims); package built with build-fixes.ts --on kStcBeautySide (the hook goes in only when on at load)",
+    "note": "Case trace: the Amorous case of ShortTermContext.Update(SimDescription perceived, SimDescription perceiving, ...) multiplies the amount by kStcUpdateMultiplerForAmorousContextsFromWishForBeauty when perceivingSim.HasTrait(WishedForBeauty); nothing else reads the trait for STC. The step calls EA's public Set/Update on a real pair three times (neither / perceived / perceiving Sim with the hidden trait, added with EA's AddHiddenElement as the genie wish does and removed after) and compares each +10 update with the plain one, so Don Juan and Irresistible cancel out. Off: the perceiving Sim's wish counts (BROKEN, would 31644); on: the perceived Sim's (FIXED, fixed 31645). Built from code, not yet run in game.",
+    "expect": "off 'verdict: BROKEN', on 'verdict: FIXED'; errors 31646 = 0.",
+    "switches": [
+      "stcbeautyside"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stcbeautyside": false
+        },
+        "mustMatch": "\"stcbeautyside\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StcBeautySideCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True; verdict: BROKEN",
+        "note": "arm off: rule rows"
+      },
+      {
+        "cmd": "stcbeautyside_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "arm off: three Amorous +10 updates through EA's ShortTermContext.Update (neither / perceived / perceiving Sim with the Beauty wish)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StcBeautySideCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "arm off counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stcbeautyside": true
+        },
+        "mustMatch": "\"stcbeautyside\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StcBeautySideCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True; verdict: FIXED",
+        "note": "arm on: rule rows"
+      },
+      {
+        "cmd": "stcbeautyside_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "arm on: three Amorous +10 updates through EA's ShortTermContext.Update (neither / perceived / perceiving Sim with the Beauty wish)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StcBeautySideCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "arm on counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stcbeautyside": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stcbeautyside": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"stcbeautyside force (switch off): Amorous +10 for Ann Lee perceived by Bob Roe: none 10.00, perceived has Beauty 10.00, perceiving has Beauty 14.00 (multiplier 1.4); kept 2, moved 0, errors 0; verdict: BROKEN\",\"would_31644\":2}"
+        ],
+        "noMatch": [
+          "{\"line\":\"stcbeautyside force (switch on): Amorous +10 for Ann Lee perceived by Bob Roe: none 10.00, perceived has Beauty 14.00, perceiving has Beauty 10.00 (multiplier 1.4); kept 0, moved 2, errors 0; verdict: FIXED\",\"would_31644\":0}",
+          "{\"line\":\"stcbeautyside force (switch off): Amorous +10 for Ann Lee perceived by Bob Roe: none 10.00, perceived has Beauty 10.00, perceiving has Beauty 10.00 (multiplier 1.4); kept 0, moved 0, errors 0; verdict: NOBUG\",\"would_31644\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stcbeautyside result (switch off): would 31644=2, fixed 31645=0, errors 31646=0"
+        ],
+        "noMatch": [
+          "stcbeautyside result (switch on): would 31644=2, fixed 31645=2, errors 31646=0",
+          "stcbeautyside result (switch off): would 31644=0, fixed 31645=0, errors 31646=0"
+        ]
+      },
+      "rows=True; verdict: BROKEN": {
+        "match": [
+          "stcbeautyside check (switch off): multiplier 1.4, rows=True; verdict: BROKEN; would 31644=0"
+        ],
+        "noMatch": [
+          "stcbeautyside check (switch off): multiplier 1.4, rows=False; verdict: UNEXPECTED; would 31644=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"stcbeautyside force (switch on): Amorous +10 for Ann Lee perceived by Bob Roe: none 10.00, perceived has Beauty 14.00, perceiving has Beauty 10.00 (multiplier 1.4); kept 0, moved 2, errors 0; verdict: FIXED\",\"would_31644\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"stcbeautyside force (switch off): Amorous +10 for Ann Lee perceived by Bob Roe: none 10.00, perceived has Beauty 10.00, perceiving has Beauty 14.00 (multiplier 1.4); kept 2, moved 0, errors 0; verdict: BROKEN\",\"would_31644\":2}",
+          "{\"line\":\"stcbeautyside force (switch on): Amorous +10 for Ann Lee perceived by Bob Roe: none 10.00, perceived has Beauty 10.00, perceiving has Beauty 10.00 (multiplier 1.4); kept 0, moved 0, errors 0; verdict: NOBUG\",\"would_31644\":0}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stcbeautyside result (switch on): would 31644=2, fixed 31645=2, errors 31646=0"
+        ],
+        "noMatch": [
+          "stcbeautyside result (switch off): would 31644=2, fixed 31645=2, errors 31646=0",
+          "stcbeautyside result (switch on): would 31644=0, fixed 31645=0, errors 31646=0",
+          "stcbeautyside result (switch on): would 31644=2, fixed 31645=2, errors 31646=1"
+        ]
+      },
+      "rows=True; verdict: FIXED": {
+        "match": [
+          "stcbeautyside check (switch on): multiplier 1.4, rows=True; verdict: FIXED; would 31644=0"
+        ],
+        "noMatch": [
+          "stcbeautyside check (switch on): multiplier 1.4, rows=False; verdict: UNEXPECTED; would 31644=0"
+        ]
+      },
+      "\"stcbeautyside\":false": {
+        "match": [
+          "{\"x\":1,\"stcbeautyside\":false}"
+        ],
+        "noMatch": [
+          "{\"stcbeautyside\":true}"
+        ]
+      },
+      "\"stcbeautyside\":true": {
+        "match": [
+          "{\"x\":1,\"stcbeautyside\":true}"
+        ],
+        "noMatch": [
+          "{\"stcbeautyside\":false}"
+        ]
+      }
+    }
   }
 ]

@@ -1585,6 +1585,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kViewLenientHousehold value="True" />
     <kViewLenientLog value="False" />
     <kSocialReach value="True" />
+    <kStcBeautySide value="False" />
     <kSocialReachHousehold value="True" />
     <kSocialReachLog value="False" />
     <kUnstuck value="True" />
