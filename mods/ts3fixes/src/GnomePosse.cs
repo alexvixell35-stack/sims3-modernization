@@ -20,9 +20,9 @@ namespace Ts3Fixes
     //     adds another chain: one more per play session, for good. Fix: when a world has loaded, the alarms whose callback
     //     is MagicGnome.PosseUp are listed (global and lot alarm managers); one is kept and its handle stored, the rest are
     //     removed with EA's RemoveAlarm. The static is reset at world quit (a handle of another save blocks the first arm).
-    //   gnomepossedelay: PosseUp re-arms with kChancePosseUp (0.1, the roll's chance) as the delay in days, where the first
-    //     arm uses kPosseUpCooldown (1, "Number of days until we should try to posse up again"): -0.4 to 0.6 days instead
-    //     of 0.5 to 1.5. Fix: after EA's PosseUp, the new alarm is moved by (kPosseUpCooldown - kChancePosseUp) days, so
+    //   gnomepossedelay: PosseUp re-arms with kChancePosseUp (shipped 1.0, the roll's chance) as the delay in days, where
+    //     the first arm uses kPosseUpCooldown (shipped 3, "Number of days until we should try to posse up again"): 0.5 to
+    //     1.5 days instead of 2.5 to 3.5, and every roll is a gathering. Fix: after EA's PosseUp, the new alarm is moved by (kPosseUpCooldown - kChancePosseUp) days, so
     //     the delay is kPosseUpCooldown plus EA's own random part. No tuning value is changed.
     //
     // Counters: [47030] gnomeposse would, [47031] load steps that put the chain in step, [47032] extra chains removed,
@@ -65,6 +65,12 @@ namespace Ts3Fixes
 
         // Pure (also used by the checks).
         internal static int GpExtra(int chains) { return chains > 1 ? chains - 1 : 0; }
+        // 1: the delay fits the chance (EA's bug), 2: it fits the cooldown, 0: neither, or both (tunings too close to tell).
+        internal static int GpdRead(float days, float cooldownDays, float chance)
+        {
+            bool byChance = Math.Abs(days - chance) <= 0.51f, byCooldown = Math.Abs(days - cooldownDays) <= 0.51f;
+            return byChance == byCooldown ? 0 : byChance ? 1 : 2;
+        }
         internal static float GpdShift(float cooldownDays, float chance) { return cooldownDays > chance ? cooldownDays - chance : 0f; }
 
         static List<AlarmManager> GpManagers()
@@ -85,7 +91,8 @@ namespace Ts3Fixes
         static bool GpIsPosse(object timer)
         {
             Delegate cb = timer == null ? null : sGpCallBack.GetValue(timer) as Delegate;
-            return cb != null && cb.Method.DeclaringType == typeof(MagicGnome) && cb.Method.Name == "PosseUp";
+            // By method handle: the swap of PosseUp copies the hook's class into the method, so DeclaringType is no longer MagicGnome.
+            return cb != null && cb.Method.MethodHandle.Value == sGpPosseUp.MethodHandle.Value;
         }
 
         // Every live alarm whose callback is MagicGnome.PosseUp.
@@ -268,8 +275,8 @@ namespace Ts3Fixes
 
         // GnomePosseDelayCheck run|result|setup|trigger|read.
         //   setup / trigger / read: the forced repro (gnomepossedelay-force). setup notes the static; trigger calls EA's
-        //     PosseUp (the swapped method) once; read: the days left on the alarm it armed (BROKEN: under 0.61, the chance
-        //     used as the delay; FIXED: 0.49 or more, the cooldown), then that alarm is removed and the static put back.
+        //     PosseUp (the swapped method) once; read: the days left on the alarm it armed (BROKEN: within 0.5 of
+        //     the chance, used as the delay; FIXED: within 0.5 of the cooldown), then that alarm is removed and the static put back.
         public static object GnomePosseDelayCheck(string what)
         {
             int[] c = PatchCounters();
@@ -286,7 +293,8 @@ namespace Ts3Fixes
                 }
                 if (what == "run")
                 {
-                    bool rows = GpdShift(1f, 0.1f) > 0.89f && GpdShift(1f, 0.1f) < 0.91f && GpdShift(0.1f, 0.1f) == 0f && GpdShift(0.05f, 0.1f) == 0f;
+                    bool rows = GpdShift(1f, 0.1f) > 0.89f && GpdShift(1f, 0.1f) < 0.91f && GpdShift(0.1f, 0.1f) == 0f && GpdShift(0.05f, 0.1f) == 0f
+                        && GpdShift(3f, 1f) == 2f && GpdRead(1.4f, 3f, 1f) == 1 && GpdRead(2.6f, 3f, 1f) == 2 && GpdRead(2f, 3f, 1f) == 0 && GpdRead(1.2f, 1.5f, 1f) == 0;
                     return "gnomepossedelay check (" + sw + "): rows=" + rows + "; hooks=" + EpSwapCount(typeof(GpPosseHook)) + "/1; verdict: "
                         + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN") + "; " + counters;
                 }
@@ -314,7 +322,8 @@ namespace Ts3Fixes
                     AlarmManager m = GpdOwner(h);
                     float days = m == null ? -1f : m.GetTimeLeft(h, TimeUnit.Days);
                     int would = c[kGpdWould] - sGpdC0[kGpdWould], moved = c[kGpdMoved] - sGpdC0[kGpdMoved], err = c[kGpdErrors] - sGpdC0[kGpdErrors];
-                    string verdict = m != null && would > 0 && days < 0.61f ? "BROKEN" : on && m != null && moved > 0 && days >= 0.49f ? "FIXED" : "NOBUG";
+                    int fits = m == null ? 0 : GpdRead(days, (float)sGpCooldown.GetValue(null), (float)sGpChance.GetValue(null));
+                    string verdict = fits == 1 && would > 0 ? "BROKEN" : on && fits == 2 && moved > 0 ? "FIXED" : "NOBUG";
                     if (m != null) m.RemoveAlarm(h);
                     sGpAlarm.SetValue(null, sGpdBefore);
                     sGpdStage = 0;

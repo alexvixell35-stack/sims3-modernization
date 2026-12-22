@@ -5,7 +5,7 @@
   "jobs": [
     {
       "id": "force-gnomepossedelay",
-      "note": "[est 6 min] gnomepossedelay forced repro on Baseline-BP-Spring: off arm PosseUp re-arms within 0.6 days (would 47036), on arm at the cooldown (fixed 47037), errors 0",
+      "note": "[est 6 min] gnomepossedelay forced repro on Baseline-BP-Spring: off arm PosseUp re-arms within 0.5 to 1.5 days (would 47036), on arm at the cooldown (fixed 47037), errors 0",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

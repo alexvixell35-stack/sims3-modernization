@@ -274094,11 +274094,11 @@
   },
   {
     "id": "gnomepossedelay-force",
-    "bug": "MagicGnome.PosseUp re-arms with kChancePosseUp + rnd(-0.5, 0.5) days (0.1 is the roll chance) where OnStartup uses kPosseUpCooldown + rnd (1 day, 'Number of days until we should try to posse up again'), so the roll runs every -0.4 to 0.6 days",
+    "bug": "MagicGnome.PosseUp re-arms with kChancePosseUp + rnd(-0.5, 0.5) days (shipped 1.0, the roll chance) where OnStartup uses kPosseUpCooldown + rnd (shipped 3 days, 'Number of days until we should try to posse up again'), so the gnomes gather every 0.5 to 1.5 days instead of every 2.5 to 3.5",
     "fix": "ts3fixes GnomePosse.cs (switch gnomepossedelay, default on, docs/2127): after EA's PosseUp its new alarm is moved by (kPosseUpCooldown - kChancePosseUp) days; counters 47036 would, 47037 fixed, 47038 errors",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: PosseUp's last statement arms the next PosseUp with kChancePosseUp as the base delay; the 10 % roll inside only moves gnomes on the active home lot (none on the baseline save, so nothing moves). The step calls EA's PosseUp (the swapped method) once by reflection and reads the days left on the alarm it armed; that alarm is removed and the static put back at read. Needs the switch on at load (the hook is a swap). Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 47036 >= 1. on: fixed 47037 >= 1. off: next PosseUp in under 0.61 days. on: 0.49 days or more.",
+    "note": "Case trace: PosseUp's last statement arms the next PosseUp with kChancePosseUp as the base delay; the roll inside (shipped chance 1.0) only moves gnomes on the active home lot (none on the baseline save, so nothing moves). The step calls EA's PosseUp (the swapped method) once by reflection and reads the days left on the alarm it armed; that alarm is removed and the static put back at read. Needs the switch on at load (the hook is a swap). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 47036 >= 1. on: fixed 47037 >= 1. off: next PosseUp in 0.5 to 1.5 days. on: 2.5 to 3.5 days.",
     "switches": [
       "gnomepossedelay"
     ],
