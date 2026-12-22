@@ -25,8 +25,9 @@ namespace Ts3Agent
     //   hecklefailscale       a detached SingerCareer owned by an NPC, FeelingHeckled set; a SingAGram instance sits at the
     //                         head of the NPC's queue for the one getter read (removed right after, no yield in between).
     //                         BROKEN = ChanceOfHeckleFail is the 0-1 value, FIXED = the value x100.
-    //   ufogemweights         a CarUFO.TravelTo instance with an NPC actor; the Moon reward weights are set to Gem only for
-    //                         the step; EA's private GiveReward x40, each gem taken from the inventory and destroyed.
+    //   ufogemweights         a CarUFO.TravelTo instance with the selected Sim as actor (an NPC's inventory destroys every
+    //                         added object: Inventory.AddInternal testPurge); the Moon reward weights are set to Gem only
+    //                         for the step; EA's private GiveReward x20, each gem taken from the inventory and destroyed.
     //                         BROKEN = no gem from the last 5 of the 10, FIXED = some.
     //   horsethoughtballoon   EA's Sim.FeedHarvestable.StartFeedHarvestable x40 with an NPC target (a horse when the world
     //                         has one; the roll does not look at the species), a probe harvestable that counts the
@@ -43,7 +44,7 @@ namespace Ts3Agent
         }
 
         static readonly string[] kMsfNames = { "consignfeedbackscale", "hecklefailscale", "ufogemweights", "horsethoughtballoon" };
-        const int kMsfErr = 22520, kMsfFirst = 22521, kMsfRolls = 40;  // fixed = 22521 + 2i, would = 22522 + 2i (MathScan.cs)
+        const int kMsfErr = 22520, kMsfFirst = 22521, kMsfRolls = 40, kMsfUfoRolls = 20;  // UFO: 20 rolls, one gem TNS each for the selected Sim; fixed = 22521 + 2i, would = 22522 + 2i (MathScan.cs)
         const BindingFlags kMsfAll = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
 
         static string sMsfSw;
@@ -101,7 +102,17 @@ namespace Ts3Agent
             if (op == "setup")
             {
                 sMsfSw = sw; sMsfAfter = null; sMsfFacts = null; sMsfVerdict = null; sMsfSim = null; sMsfSim2 = null;
-                if (sw == "hecklefailscale" || sw == "ufogemweights")
+                if (sw == "ufogemweights")
+                {
+                    // the selected Sim: EA's Inventory.AddInternal destroys whatever TryToAdd puts in an NPC's inventory
+                    // (testPurge), so an NPC actor never keeps a reward to read
+                    Sim sel = PlumbBob.SelectedActor;
+                    if (sel == null || !sel.SimDescription.IsHuman || !sel.SimDescription.TeenOrAbove || sel.Inventory == null)
+                        throw new McpException(sw + "_force: needs a selected human teen or older");
+                    sMsfSim = sel;
+                    r["sim"] = sel.FullName;
+                }
+                else if (sw == "hecklefailscale")
                 {
                     sMsfSim = MsfNpc(false, null);
                     if (sMsfSim == null) throw new McpException(sw + "_force: no NPC teen or older in the world");
@@ -222,7 +233,7 @@ namespace Ts3Agent
             moonF.SetValue(null, gemOnly);
             try
             {
-                for (int n = 0; n < kMsfRolls; n++)
+                for (int n = 0; n < kMsfUfoRolls; n++)
                 {
                     List<ObjectGuid> before = new List<ObjectGuid>();
                     foreach (RockGemMetalBase g in s.Inventory.FindAll<RockGemMetalBase>(false)) before.Add(g.ObjectId);
@@ -239,8 +250,8 @@ namespace Ts3Agent
                 }
             }
             finally { moonF.SetValue(null, moon); }
-            if (got < kMsfRolls / 2) throw new McpException("ufogemweights_force: only " + got + " of " + kMsfRolls + " rewards reached " + s.FullName + "'s inventory");
-            sMsfFacts = "EA's CarUFO.TravelTo.GiveReward x" + kMsfRolls + " for " + s.FullName + " (Moon weights gems only): " + got + " gems, " + late
+            if (got < kMsfUfoRolls / 2) throw new McpException("ufogemweights_force: only " + got + " of " + kMsfUfoRolls + " rewards reached " + s.FullName + "'s inventory");
+            sMsfFacts = "EA's CarUFO.TravelTo.GiveReward x" + kMsfUfoRolls + " for " + s.FullName + " (Moon weights gems only): " + got + " gems, " + late
                 + " of them from the last 5 of the 10 (" + (lateNames.Count == 0 ? "none" : string.Join(",", lateNames.ToArray())) + ")";
             sMsfVerdict = late == 0 ? "BROKEN" : "FIXED";
         }

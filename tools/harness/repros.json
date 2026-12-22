@@ -233916,8 +233916,8 @@
     "id": "ufogemweights-force",
     "bug": "CarUFO.TravelTo.GiveReward picks the space gem with the 5 metal weights, so only the first 5 of the 10 gems ever come (docs/2028 #3)",
     "fix": "ts3fixes MathScan.cs: ufogemweights (+ ufogemweightshh), default on, docs/2028",
-    "save": "Baseline-BP-Spring (any world with an NPC teen or older)",
-    "note": "Case trace: GiveReward draws the reward type with the location's weights, and for Gem indexes kTravelToSpaceGemRewardGuids (10) with GetWeightedIndex(kTravelToSpaceMetalRewardWeights) (5), so index 5-9 never comes; the other branches do not touch gems. The force step makes a CarUFO.TravelTo instance with an NPC actor (location Moon), sets the Moon reward weights to Gem only for the step, calls EA's private GiveReward 40 times and reads each new gem from the NPC's inventory (then removes and destroys it). P(no late gem in 40 fixed draws) is about 1e-12. Built 2026-12-21 from code, not yet run in game.",
+    "save": "Baseline-BP-Spring (any world; a selected human teen or older)",
+    "note": "Case trace: GiveReward draws the reward type with the location's weights, and for Gem indexes kTravelToSpaceGemRewardGuids (10) with GetWeightedIndex(kTravelToSpaceMetalRewardWeights) (5), so index 5-9 never comes; the other branches do not touch gems. The force step makes a CarUFO.TravelTo instance with the selected Sim as actor (location Moon), sets the Moon reward weights to Gem only for the step, calls EA's private GiveReward 20 times and reads each new gem from that Sim's inventory (then removes and destroys it). P(no late gem in 20 fixed draws) is about 1e-6. 12-21 load: an NPC actor got 0 of 40 gems because EA's Inventory.AddInternal destroys anything TryToAdd puts in an NPC's inventory (testPurge, Owner IsNPC), so the actor is now the selected Sim (in scope only with ufogemweightshh, which the on arm sets). Built 2026-12-21 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 22526 up; on fixed 22525 up; errors 22520 = 0.",
     "switches": [
       "ufogemweights",
@@ -233948,7 +233948,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: an NPC teen or older"
+        "note": "off arm: the selected Sim (teen or older)"
       },
       {
         "cmd": "ufogemweights_force",
@@ -233957,7 +233957,7 @@
         },
         "waitS": 1,
         "timeoutS": 60,
-        "note": "off arm: EA's CarUFO.TravelTo.GiveReward x40, Moon weights gems only"
+        "note": "off arm: EA's CarUFO.TravelTo.GiveReward x20, Moon weights gems only"
       },
       {
         "cmd": "ufogemweights_force",
@@ -233993,7 +233993,7 @@
         },
         "mustMatch": "\"ufogemweights\":true",
         "waitS": 1,
-        "note": "arm on (hh too: same arm for every scope (the Sim is an NPC))"
+        "note": "arm on (hh too: the actor is the selected Sim)"
       },
       {
         "cmd": "ufogemweights_force",
@@ -234001,7 +234001,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: an NPC teen or older"
+        "note": "on arm: the selected Sim (teen or older)"
       },
       {
         "cmd": "ufogemweights_force",
@@ -234010,7 +234010,7 @@
         },
         "waitS": 1,
         "timeoutS": 60,
-        "note": "on arm: EA's CarUFO.TravelTo.GiveReward x40, Moon weights gems only"
+        "note": "on arm: EA's CarUFO.TravelTo.GiveReward x20, Moon weights gems only"
       },
       {
         "cmd": "ufogemweights_force",

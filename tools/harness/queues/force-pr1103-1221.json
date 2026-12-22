@@ -153,7 +153,7 @@
     },
     {
       "id": "force-ufogemweights",
-      "note": "[est 8 min] ufogemweights off then on (runtime switch, default on): EA's GiveReward x40 (gem rewards) for an NPC; off = only the first 5 gems (would 22526), on = all 10 can come (fixed 22525).",
+      "note": "[est 8 min] ufogemweights off then on (runtime switch, default on): EA's GiveReward x20 (gem rewards) for the selected Sim (an NPC's inventory destroys every added gem); off = only the first 5 gems (would 22526), on = all 10 can come (fixed 22525).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
