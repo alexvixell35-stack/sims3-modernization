@@ -22,7 +22,9 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = DskSitFirst(1f, 0.5f) && !DskSitFirst(0f, 0f) && !DskSitFirst(1f, 1f);
+            bool rows = DskSitFirst(1f, 0.5f) && !DskSitFirst(0f, 0f) && !DskSitFirst(1f, 1f)
+                && DskSteps(true, true, true, true)[0] == 3 && DskSteps(true, false, false, false)[0] == 4 && DskSteps(false, false, true, true)[0] == 1
+                && DskSteps(false, false, false, true)[0] == 2 && DskSteps(false, false, false, false)[0] == 0 && DskSteps(true, true, true, true)[3] == 5;
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

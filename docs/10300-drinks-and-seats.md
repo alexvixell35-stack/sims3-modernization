@@ -37,7 +37,7 @@ Other drinks and things in the hand:
 
 - Cause: the rows of the drinks from Late Night on (Glass.DrinkAndReact, Glass.Drink) are all worth 0, so no seat is ever looked for. The juice of the base game's bar, coffee and food have sitting 1, standing 0.3.
 - When: With Late Night a Sim takes a juice from his own bar and stands with it until it is empty, next to a free sofa. Without that pack he sits down with the same juice.
-- Fix: after `DrinkAndReact.Run` EA's search runs once with the rows of the base game's juice (`EatHeldFood` on `Bar+Glass`, read from the loaded tuning). On a community lot the free stools at a bar in the room come first, elsewhere the seats with a view of a TV that is on; then any seat, as EA scores it (distance, comfort, who sits there). Only seats in the same room and no further than EA's `kMaxDistanceToMoveAwayWhenFinished` of the bar (10 m as shipped). The `Sit` is queued as an autonomous choice, visible and can be cancelled. The first taste stays where it was: its animation knows only standing and a bar stool. He stays on his feet when anything else is in the queue, at a party, on duty (service or role), in distress, or during a fire.
+- Fix: after `DrinkAndReact.Run` EA's search runs once with the rows of the base game's juice (`EatHeldFood` on `Bar+Glass`, read from the loaded tuning). Where he sits, in this order, each step only when a free seat fits it: (1) in a group (`GroupingSituation`, also a date) a seat from which a member who sits, or is on his way to a seat, can be talked to, by EA's own test for seated chat (same sofa, same table, or within EA's talking distance and facing each other); the first of the group takes a seat with room for the others; (2) on a community lot a stool at a bar, elsewhere a seat with a view of a TV that is on; (3) any seat, as EA scores it (distance, comfort, who sits there); (4) last the own two stools of a professional bar. Guests order only from those two and from three standing places (`BarInteraction.Run`, useExtendedBar false), so they stay free as long as another seat is near. Only seats in the same room and no further than EA's `kMaxDistanceToMoveAwayWhenFinished` of the bar (10 m as shipped). The `Sit` is queued as an autonomous choice, visible and can be cancelled. The first taste stays where it was: its animation knows only standing and a bar stool. He stays on his feet when anything else is in the queue, at a party, on duty (service or role), in distress, or during a fire.
 
 ## tvsip
 
@@ -49,13 +49,13 @@ Other drinks and things in the hand:
 
 - `tvsip`: the watching pose after a sip. The request with `kNoRedundancyProtection` is EA's way to ask for a state again (standing idle, eating contest); that the TV machine takes it for its loop state is [inferred].
 - `carryseat`: the TV pose on a sofa with a glass in the hand. EA's rules allow it and a player can already bring it about (Sit, then Watch TV); it was not seen here.
-- `drinksit`: the order "stools first" on a community lot is not part of the repro.
+- `drinksit`: the stools of a community bar are tested on the second branch (docs/10301, `drinkstools-force`).
 
-Cost: one search per order to watch TV with a glass in the hand, and one or two per drink taken standing. EA does one per plate of food and one per watch with empty hands. Nothing per tick but a count of zero in the watch loop.
+Cost: one search per order to watch TV with a glass in the hand, and mostly one per drink taken standing: a step no free seat in the room fits is not searched. EA does one per plate of food and one per watch with empty hands. Nothing per tick but a count of zero in the watch loop.
 
 ## Overlap
 
-- simler90's core mod replaces `Glass.OnDrink` (a sip has the lowest rank and none is taken while walking) and `TV.WatchTV.Run` (the remote is not used with something in the hand). The hook on `OnDrink` calls whichever body is there, and `WatchTV.Run` is not touched. With that mod a sip no longer ends a watch, but none is taken before the watch ends; `tvsip` helps there too. It does not change `Posture`, `DrinkAndReact` or `WatchTVDelegate`.
+- simler90's core mod replaces `Glass.OnDrink` (a sip has the lowest rank and none is taken while walking) and `TV.WatchTV.Run` (the remote is not used with something in the hand). The hook on `OnDrink` calls whichever body is there, and `WatchTV.Run` is not touched. With that mod a sip no longer ends a watch, but none is taken before the watch ends; `tvsip` helps there too. It does not change `Posture`, `DrinkAndReact` or `WatchTVDelegate`. It also lets guests order at the counters next to the bar; those stools are not kept free.
 - `kidstvtimer` (#1623), `tvwatchskill`: other methods of WatchTV. `seateatstand` (#1167), #924 (`cancelkeepseat`, `standdedupe`): Sims who already sit. `doorseat`, `seatreach`, `slotretry` help with the walk to the seat found here.
 - Footprint mods ("Sims need less space"): no part of the choice; only EA's `Sit` route sees footprints.
 
@@ -74,3 +74,10 @@ Cost: one search per order to watch TV with a glass in the hand, and one or two 
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, next, read, undo), queues `force-<switch>-1222`. A TV, a sofa, an armchair
 and a dining chair are set up on free ground of the home lot. Expected: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+`drinkgroup-force` (switch `drinksit`), queue `force-drinkgroup-1222`: two Sims in a group; one sits on a loveseat 7 m away, a professional bar with two
+free stools stands right beside the other. After his taste he must sit with her. Alone he must take another seat than those stools; with no
+other seat left, a stool.
+
+Pictures: the op `look` sets normal speed and holds the camera on the Sim from the front, 20 s with the switch on, 8 s off. It writes
+`PICTURE <case> <on|off> start|end <UTC time> <epoch ms>` to ts3native.log; the end line also says where he sits and what he holds.
