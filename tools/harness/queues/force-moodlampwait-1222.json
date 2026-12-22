@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro moodlampwait-force (2026-12-22): moodlampwait off then on (runtime switch, default on): shocks the NPC again as the lamp does and runs EA's lamp wait callback once; off = BROKEN (would 50226), on = FIXED (fixed 50227). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-moodlampwait",
+      "note": "[est 8 min] moodlampwait off then on (runtime switch, default on): shocks the NPC again as the lamp does and runs EA's lamp wait callback once; off = BROKEN (would 50226), on = FIXED (fixed 50227).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "moodlampwait-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMoodLampWait(, |$)": 1,
+        "^ts3fixes: moodlampwait result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: moodlampwait result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: moodlampwait result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMoodLampWait(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMoodLampWait, kZzz",
+            "ts3fixes: settings on: kMoodLampWait"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMoodLampWaitX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: moodlampwait result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moodlampwait result (switch off): would 50226=1, fixed 50227=0, errors 50228=0"
+          ],
+          "noMatch": [
+            "ts3fixes: moodlampwait result (switch off): would 50226=0, fixed 50227=0, errors 50228=0",
+            "ts3fixes: moodlampwait result (switch on): would 50226=1, fixed 50227=1, errors 50228=0",
+            "moodlampwait result (switch off): would 50226=1, fixed 50227=0, errors 50228=0"
+          ]
+        },
+        "^ts3fixes: moodlampwait result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moodlampwait result (switch on): would 50226=1, fixed 50227=1, errors 50228=0"
+          ],
+          "noMatch": [
+            "ts3fixes: moodlampwait result (switch on): would 50226=1, fixed 50227=0, errors 50228=0",
+            "ts3fixes: moodlampwait result (switch off): would 50226=1, fixed 50227=0, errors 50228=0",
+            "moodlampwait result (switch on): would 50226=1, fixed 50227=1, errors 50228=0"
+          ]
+        },
+        "^ts3fixes: moodlampwait result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: moodlampwait result (switch on): would 50226=1, fixed 50227=1, errors 50228=2"
+          ],
+          "noMatch": [
+            "ts3fixes: moodlampwait result (switch on): would 50226=1, fixed 50227=1, errors 50228=0",
+            "ts3fixes: moodlampwait result (switch off): would 50226=1, fixed 50227=0, errors 50228=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

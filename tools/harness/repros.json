@@ -273863,5 +273863,617 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "feralcancel-force",
+    "bug": "OccultWerewolf+TransformationBase.Run returns true on its Canceled path, so TransformationToWerewolf.Run adds FeralChange although the change was cancelled (docs/6101)",
+    "fix": "ts3fixes TransformSwap.cs: feralcancel (default on, EA bug fix), docs/6101",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the Canceled branch calls CancelTransformedOutfitSwap (the Werewolf buff goes) and falls through to 'return true'; ForceTransformation sets FeralChange for every forced change. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 50220 up). on: 'verdict: FIXED' (fixed 50221 up). errors 50222 = 0.",
+    "switches": [
+      "feralcancel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "feralcancel": false
+        },
+        "mustMatch": "\"feralcancel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "feralcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC made a werewolf for the test, its autonomy held"
+      },
+      {
+        "cmd": "feralcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "off arm: queues EA's forced change (feral mark set) and cancels it by script while it waits for the outfit"
+      },
+      {
+        "cmd": "feralcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FeralCancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "feralcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "feralcancel": true
+        },
+        "mustMatch": "\"feralcancel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "feralcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC made a werewolf for the test, its autonomy held"
+      },
+      {
+        "cmd": "feralcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "on arm: queues EA's forced change (feral mark set) and cancels it by script while it waits for the outfit"
+      },
+      {
+        "cmd": "feralcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FeralCancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "feralcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "feralcancel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "feralcancel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "feralcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"feralcancel force (switch off): Ann Lee cancelled in the wait true, wolf form false, FeralChange true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"feralcancel force (switch on): Ann Lee cancelled in the wait true, wolf form false, FeralChange true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"feralcancel force (switch off): Ann Lee cancelled in the wait true, wolf form false, FeralChange true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"feralcancel force (switch on): Ann Lee cancelled in the wait true, wolf form false, FeralChange true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"feralcancel force (switch off): Ann Lee cancelled in the wait true, wolf form false, FeralChange true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"feralcancel force (switch on): Ann Lee cancelled in the wait true, wolf form false, FeralChange true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"feralcancel\":false": {
+        "match": [
+          "{\"feralcancel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"feralcancel\":true}"
+        ]
+      },
+      "\"feralcancel\":true": {
+        "match": [
+          "{\"feralcancel\":true}"
+        ],
+        "noMatch": [
+          "{\"feralcancel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "feralcancel result (switch off): would 50220=1, fixed 50221=0, errors 50222=0"
+        ],
+        "noMatch": [
+          "feralcancel result (switch on): would 50220=1, fixed 50221=1, errors 50222=0",
+          "feralcancel result (switch off): would 50220=0, fixed 50221=0, errors 50222=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "feralcancel result (switch on): would 50220=1, fixed 50221=1, errors 50222=0"
+        ],
+        "noMatch": [
+          "feralcancel result (switch off): would 50220=1, fixed 50221=0, errors 50222=0",
+          "feralcancel result (switch on): would 50220=1, fixed 50221=1, errors 50222=2",
+          "feralcancel result (switch on): would 50220=1, fixed 50221=0, errors 50222=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "transformlateswap-force",
+    "bug": "the five transform waits end on any Default exit reason but test only Canceled, so BuffTransformationInstance.ApplyTransformedOutfitSwap can run before the outfit is ready and the outfit is lost (docs/6101)",
+    "fix": "ts3fixes TransformSwap.cs: transformlateswap (default on, EA bug fix), docs/6101",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: DoOutfitDelayedSwap calls CASUtils.CompleteDelayedModelSwap, which drops the ready callback without running it (docs/224); the interaction's callback only sets mOutfitReady. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 50223 up). on: 'verdict: FIXED' (fixed 50224 up). errors 50225 = 0.",
+    "switches": [
+      "transformlateswap"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "transformlateswap": false
+        },
+        "mustMatch": "\"transformlateswap\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "transformlateswap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC made a werewolf for the test, its autonomy held"
+      },
+      {
+        "cmd": "transformlateswap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "off arm: adds the wolf buff as the interaction does and calls EA's ApplyTransformedOutfitSwap while the outfit is still being built"
+      },
+      {
+        "cmd": "transformlateswap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TransformLateSwapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "transformlateswap_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "transformlateswap": true
+        },
+        "mustMatch": "\"transformlateswap\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "transformlateswap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC made a werewolf for the test, its autonomy held"
+      },
+      {
+        "cmd": "transformlateswap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "on arm: adds the wolf buff as the interaction does and calls EA's ApplyTransformedOutfitSwap while the outfit is still being built"
+      },
+      {
+        "cmd": "transformlateswap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TransformLateSwapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "transformlateswap_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "transformlateswap": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "transformlateswap": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "transformlateswap_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"transformlateswap force (switch off): Ann Lee swapped before the outfit was ready true, arrival seen by the interaction false, swap still open false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"transformlateswap force (switch on): Ann Lee swapped before the outfit was ready true, arrival seen by the interaction false, swap still open false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"transformlateswap force (switch off): Ann Lee swapped before the outfit was ready true, arrival seen by the interaction false, swap still open false; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"transformlateswap force (switch on): Ann Lee swapped before the outfit was ready true, arrival seen by the interaction false, swap still open false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"transformlateswap force (switch off): Ann Lee swapped before the outfit was ready true, arrival seen by the interaction false, swap still open false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"transformlateswap force (switch on): Ann Lee swapped before the outfit was ready true, arrival seen by the interaction false, swap still open false; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"transformlateswap\":false": {
+        "match": [
+          "{\"transformlateswap\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"transformlateswap\":true}"
+        ]
+      },
+      "\"transformlateswap\":true": {
+        "match": [
+          "{\"transformlateswap\":true}"
+        ],
+        "noMatch": [
+          "{\"transformlateswap\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "transformlateswap result (switch off): would 50223=1, fixed 50224=0, errors 50225=0"
+        ],
+        "noMatch": [
+          "transformlateswap result (switch on): would 50223=1, fixed 50224=1, errors 50225=0",
+          "transformlateswap result (switch off): would 50223=0, fixed 50224=0, errors 50225=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "transformlateswap result (switch on): would 50223=1, fixed 50224=1, errors 50225=0"
+        ],
+        "noMatch": [
+          "transformlateswap result (switch off): would 50223=1, fixed 50224=0, errors 50225=0",
+          "transformlateswap result (switch on): would 50223=1, fixed 50224=1, errors 50225=2",
+          "transformlateswap result (switch on): would 50223=1, fixed 50224=0, errors 50225=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "moodlampwait-force",
+    "bug": "MoodLamp.GoToMoodLamp waits for CurrentOutfitCategory == Singed with no other end, and a Sim that already has the Singed moodlet gets no outfit change (docs/6101)",
+    "fix": "ts3fixes TransformSwap.cs: moodlampwait (default on, EA bug fix), docs/6101",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: BuffManager.AddBuff with an existing element calls Buff.OnReAddition, which refreshes the time and returns true, so BuffSinged.OnAddition (the outfit switch) does not run; SwitchToOutfitWithoutSpin is immediate, so a category other than Singed with nothing pending never changes by itself. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 50226 up). on: 'verdict: FIXED' (fixed 50227 up). errors 50228 = 0.",
+    "switches": [
+      "moodlampwait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moodlampwait": false
+        },
+        "mustMatch": "\"moodlampwait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "moodlampwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with the Singed moodlet, put back into Everyday clothes"
+      },
+      {
+        "cmd": "moodlampwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: shocks the NPC again as the lamp does and runs EA's lamp wait callback once"
+      },
+      {
+        "cmd": "moodlampwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodLampWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moodlampwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moodlampwait": true
+        },
+        "mustMatch": "\"moodlampwait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "moodlampwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with the Singed moodlet, put back into Everyday clothes"
+      },
+      {
+        "cmd": "moodlampwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: shocks the NPC again as the lamp does and runs EA's lamp wait callback once"
+      },
+      {
+        "cmd": "moodlampwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoodLampWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moodlampwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moodlampwait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moodlampwait": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "moodlampwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"moodlampwait force (switch off): Ann Lee Singed moodlet without the outfit true, wait ended false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moodlampwait force (switch on): Ann Lee Singed moodlet without the outfit true, wait ended false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"moodlampwait force (switch off): Ann Lee Singed moodlet without the outfit true, wait ended false; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"moodlampwait force (switch on): Ann Lee Singed moodlet without the outfit true, wait ended false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moodlampwait force (switch off): Ann Lee Singed moodlet without the outfit true, wait ended false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"moodlampwait force (switch on): Ann Lee Singed moodlet without the outfit true, wait ended false; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"moodlampwait\":false": {
+        "match": [
+          "{\"moodlampwait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moodlampwait\":true}"
+        ]
+      },
+      "\"moodlampwait\":true": {
+        "match": [
+          "{\"moodlampwait\":true}"
+        ],
+        "noMatch": [
+          "{\"moodlampwait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "moodlampwait result (switch off): would 50226=1, fixed 50227=0, errors 50228=0"
+        ],
+        "noMatch": [
+          "moodlampwait result (switch on): would 50226=1, fixed 50227=1, errors 50228=0",
+          "moodlampwait result (switch off): would 50226=0, fixed 50227=0, errors 50228=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "moodlampwait result (switch on): would 50226=1, fixed 50227=1, errors 50228=0"
+        ],
+        "noMatch": [
+          "moodlampwait result (switch off): would 50226=1, fixed 50227=0, errors 50228=0",
+          "moodlampwait result (switch on): would 50226=1, fixed 50227=1, errors 50228=2",
+          "moodlampwait result (switch on): would 50226=1, fixed 50227=0, errors 50228=0"
+        ]
+      }
+    }
   }
 ]

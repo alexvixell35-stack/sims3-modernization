@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kFeralCancel = true;  // ON by default (EA bug fix); feralcancel (docs/6101): a forced werewolf change that is cancelled no longer leaves the Sim in human form with the feral moodlet
+        [Tunable] public static bool kTransformLateSwap = true;  // ON by default (EA bug fix); transformlateswap (docs/6101): a transformation played before its outfit was ready (wolf, zombie, robot form, toad) puts the outfit on when it arrives
+        [Tunable] public static bool kMoodLampWait = true;  // ON by default (EA bug fix); moodlampwait (docs/6101): a fairy shocked in the Mood Lamp no longer waits for a Singed outfit that is not coming
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
