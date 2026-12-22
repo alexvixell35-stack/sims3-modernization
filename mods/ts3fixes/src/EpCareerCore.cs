@@ -34,7 +34,11 @@ namespace Ts3Fixes
 
         public static int KillDecide(bool allowed, bool release, bool normalEnd, bool marked, bool alive)
         {
-            if (!allowed || !marked) return kKillNone;
+            if (!marked) return kKillNone;
+            // v0.3.6 regression: a household, selected or unknown-scope marked Sim is never killed here, but a released stage must not keep
+            // the reference (the next show's normal end would kill that Sim); clear it without killing
+            // mutant: ["released stage keeps a household reference","if (!allowed) return release ? kKillClear : kKillNone;","if (!allowed) return kKillNone;"]
+            if (!allowed) return release ? kKillClear : kKillNone;
             if (normalEnd) return kKillClear;
             if (release) return alive ? kKillThenClear : kKillClear;
             return kKillNone;
