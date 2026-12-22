@@ -7,7 +7,7 @@ Status: built from code, NOT RUN in game. Switches `coldspotnull` (tuning `kCold
 Cold spots are community lots the player has not visited within `kGlobalTimeWindowToTrackPlayersPopularLotPreference`
 (5) days. `MetaAutonomyTuning` gives them the `VenueIsDeadZone` population curve (fewer NPCs there while the player is away).
 The daily `Autonomy.OnceADayCallback` picks them: `MetaAutonomyManager.DecidePlayersLotPreferences` ->
-`SelectTodaysUnpopularLots` (cap `kGlobalCapOnUnpopularLotsForPlayer` 7, weighted by the venue's `ColdSpotPriority`).
+`SelectTodaysUnpopularLots` (cap `kGlobalCapOnUnpopularLotsForPlayer`, shipped 8, weighted by the venue's `ColdSpotPriority`).
 
 ## coldspotnull: the daily alarm can throw (EA bug)
 
