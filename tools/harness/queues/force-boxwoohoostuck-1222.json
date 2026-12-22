@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro boxwoohoostuck-force (2026-12-22): boxwoohoostuck off then on (runtime switch, default on): ends the action of the first Sim in the middle, as a reset does; off = BROKEN (would 73009), on = FIXED (fixed 73010). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-boxwoohoostuck",
+      "note": "[est 8 min] boxwoohoostuck off then on (runtime switch, default on): ends the action of the first Sim in the middle, as a reset does; off = BROKEN (would 73009), on = FIXED (fixed 73010).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "boxwoohoostuck-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBoxwoohoostuck(, |$)": 1,
+        "^ts3fixes: boxwoohoostuck result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: boxwoohoostuck result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: boxwoohoostuck result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBoxwoohoostuck(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBoxwoohoostuck, kZzz",
+            "ts3fixes: settings on: kBoxwoohoostuck"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBoxwoohoostuckX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: boxwoohoostuck result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: boxwoohoostuck result (switch off): would 73009=1, fixed 73010=0, errors 73011=0"
+          ],
+          "noMatch": [
+            "ts3fixes: boxwoohoostuck result (switch off): would 73009=0, fixed 73010=0, errors 73011=0",
+            "ts3fixes: boxwoohoostuck result (switch on): would 73009=1, fixed 73010=1, errors 73011=0",
+            "boxwoohoostuck result (switch off): would 73009=1, fixed 73010=0, errors 73011=0"
+          ]
+        },
+        "^ts3fixes: boxwoohoostuck result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: boxwoohoostuck result (switch on): would 73009=1, fixed 73010=1, errors 73011=0"
+          ],
+          "noMatch": [
+            "ts3fixes: boxwoohoostuck result (switch on): would 73009=1, fixed 73010=0, errors 73011=0",
+            "ts3fixes: boxwoohoostuck result (switch off): would 73009=1, fixed 73010=0, errors 73011=0",
+            "boxwoohoostuck result (switch on): would 73009=1, fixed 73010=1, errors 73011=0"
+          ]
+        },
+        "^ts3fixes: boxwoohoostuck result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: boxwoohoostuck result (switch on): would 73009=1, fixed 73010=1, errors 73011=2"
+          ],
+          "noMatch": [
+            "ts3fixes: boxwoohoostuck result (switch on): would 73009=1, fixed 73010=1, errors 73011=0",
+            "ts3fixes: boxwoohoostuck result (switch off): would 73009=1, fixed 73010=0, errors 73011=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

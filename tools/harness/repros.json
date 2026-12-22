@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "ringfirecancel-force",
+    "bug": "the loop of the trick ignores that the wait in it was cut short, and with a reason to stop that wait returns at once without letting a tick pass (docs/8600)",
+    "fix": "ts3fixes ShowProps.cs: ringfirecancel (default on, crash guard: the game can stop), docs/8600",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Cancel the trick, or end the show in the middle of it: every pass of the loop rolls a failure without any time going by, so the cancel ends as a public failure with the Embarrassed moodlet and lost progress. With the Born To Do This moodlet no failure can be rolled, and the game stops for good. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73000 up). on: 'verdict: FIXED' (fixed 73001 up). errors 73002 = 0.",
+    "switches": [
+      "ringfirecancel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ringfirecancel": false
+        },
+        "mustMatch": "\"ringfirecancel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ringfirecancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without a job who becomes an acrobat, and the ring of that career"
+      },
+      {
+        "cmd": "ringfirecancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: starts a trick on the ring and cancels it in the middle"
+      },
+      {
+        "cmd": "ringfirecancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RingfirecancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ringfirecancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 4,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ringfirecancel": true
+        },
+        "mustMatch": "\"ringfirecancel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ringfirecancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without a job who becomes an acrobat, and the ring of that career"
+      },
+      {
+        "cmd": "ringfirecancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: starts a trick on the ring and cancels it in the middle"
+      },
+      {
+        "cmd": "ringfirecancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RingfirecancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ringfirecancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 4,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ringfirecancel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ringfirecancel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ringfirecancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ringfirecancel force (switch off): the trick was cancelled, forced failure True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ringfirecancel force (switch on): the trick was cancelled, forced failure True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ringfirecancel force (switch off): the trick was cancelled, forced failure True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ringfirecancel force (switch on): the trick was cancelled, forced failure True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ringfirecancel force (switch off): the trick was cancelled, forced failure True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ringfirecancel force (switch on): the trick was cancelled, forced failure True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ringfirecancel\":false": {
+        "match": [
+          "{\"ringfirecancel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ringfirecancel\":true}"
+        ]
+      },
+      "\"ringfirecancel\":true": {
+        "match": [
+          "{\"ringfirecancel\":true}"
+        ],
+        "noMatch": [
+          "{\"ringfirecancel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ringfirecancel result (switch off): would 73000=1, fixed 73001=0, errors 73002=0"
+        ],
+        "noMatch": [
+          "ringfirecancel result (switch on): would 73000=1, fixed 73001=1, errors 73002=0",
+          "ringfirecancel result (switch off): would 73000=0, fixed 73001=0, errors 73002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ringfirecancel result (switch on): would 73000=1, fixed 73001=1, errors 73002=0"
+        ],
+        "noMatch": [
+          "ringfirecancel result (switch off): would 73000=1, fixed 73001=0, errors 73002=0",
+          "ringfirecancel result (switch on): would 73000=1, fixed 73001=1, errors 73002=2",
+          "ringfirecancel result (switch on): would 73000=1, fixed 73001=0, errors 73002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stagekitlights-force",
+    "bug": "StartSpotLightFX and StartSpeakersFX overwrite the effects that are running, so nothing can stop those any more (docs/8600)",
+    "fix": "ts3fixes ShowProps.cs: stagekitlights (default on, EA bug fix), docs/8600",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The show starts three light cones, the first song three more on top, and every song the same again. They stay lit until the garbage collector finds them. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73006 up). on: 'verdict: FIXED' (fixed 73007 up). errors 73008 = 0.",
+    "switches": [
+      "stagekitlights"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stagekitlights": false
+        },
+        "mustMatch": "\"stagekitlights\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stagekitlights_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the stage kit of the singer career"
+      },
+      {
+        "cmd": "stagekitlights_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts the lights of the kit twice, as the start of a show and its first song do"
+      },
+      {
+        "cmd": "stagekitlights_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StagekitlightsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stagekitlights_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stagekitlights": true
+        },
+        "mustMatch": "\"stagekitlights\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stagekitlights_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the stage kit of the singer career"
+      },
+      {
+        "cmd": "stagekitlights_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts the lights of the kit twice, as the start of a show and its first song do"
+      },
+      {
+        "cmd": "stagekitlights_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StagekitlightsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stagekitlights_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stagekitlights": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stagekitlights": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stagekitlights_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stagekitlights force (switch off): the first lights are still there under the second True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stagekitlights force (switch on): the first lights are still there under the second True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stagekitlights force (switch off): the first lights are still there under the second True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stagekitlights force (switch on): the first lights are still there under the second True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stagekitlights force (switch off): the first lights are still there under the second True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stagekitlights force (switch on): the first lights are still there under the second True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stagekitlights\":false": {
+        "match": [
+          "{\"stagekitlights\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stagekitlights\":true}"
+        ]
+      },
+      "\"stagekitlights\":true": {
+        "match": [
+          "{\"stagekitlights\":true}"
+        ],
+        "noMatch": [
+          "{\"stagekitlights\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stagekitlights result (switch off): would 73006=1, fixed 73007=0, errors 73008=0"
+        ],
+        "noMatch": [
+          "stagekitlights result (switch on): would 73006=1, fixed 73007=1, errors 73008=0",
+          "stagekitlights result (switch off): would 73006=0, fixed 73007=0, errors 73008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stagekitlights result (switch on): would 73006=1, fixed 73007=1, errors 73008=0"
+        ],
+        "noMatch": [
+          "stagekitlights result (switch off): would 73006=1, fixed 73007=0, errors 73008=0",
+          "stagekitlights result (switch on): would 73006=1, fixed 73007=1, errors 73008=2",
+          "stagekitlights result (switch on): would 73006=1, fixed 73007=0, errors 73008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "boxwoohoostuck-force",
+    "bug": "the partner waits for a flag that only the first Sim takes down, after its animation (docs/8600)",
+    "fix": "ts3fixes ShowProps.cs: boxwoohoostuck (default on, EA bug fix), docs/8600",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The first Sim is reset while both are in the box: the partner waits for ever, and is invisible. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73009 up). on: 'verdict: FIXED' (fixed 73010 up). errors 73011 = 0.",
+    "switches": [
+      "boxwoohoostuck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boxwoohoostuck": false
+        },
+        "mustMatch": "\"boxwoohoostuck\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "boxwoohoostuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the Box of Mystery of the magician career"
+      },
+      {
+        "cmd": "boxwoohoostuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends the action of the first Sim in the middle, as a reset does"
+      },
+      {
+        "cmd": "boxwoohoostuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoxwoohoostuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boxwoohoostuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boxwoohoostuck": true
+        },
+        "mustMatch": "\"boxwoohoostuck\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "boxwoohoostuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the Box of Mystery of the magician career"
+      },
+      {
+        "cmd": "boxwoohoostuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends the action of the first Sim in the middle, as a reset does"
+      },
+      {
+        "cmd": "boxwoohoostuck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoxwoohoostuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boxwoohoostuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boxwoohoostuck": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boxwoohoostuck": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "boxwoohoostuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"boxwoohoostuck force (switch off): the partner still waits for the Sim who was reset True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boxwoohoostuck force (switch on): the partner still waits for the Sim who was reset True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"boxwoohoostuck force (switch off): the partner still waits for the Sim who was reset True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"boxwoohoostuck force (switch on): the partner still waits for the Sim who was reset True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boxwoohoostuck force (switch off): the partner still waits for the Sim who was reset True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"boxwoohoostuck force (switch on): the partner still waits for the Sim who was reset True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"boxwoohoostuck\":false": {
+        "match": [
+          "{\"boxwoohoostuck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"boxwoohoostuck\":true}"
+        ]
+      },
+      "\"boxwoohoostuck\":true": {
+        "match": [
+          "{\"boxwoohoostuck\":true}"
+        ],
+        "noMatch": [
+          "{\"boxwoohoostuck\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "boxwoohoostuck result (switch off): would 73009=1, fixed 73010=0, errors 73011=0"
+        ],
+        "noMatch": [
+          "boxwoohoostuck result (switch on): would 73009=1, fixed 73010=1, errors 73011=0",
+          "boxwoohoostuck result (switch off): would 73009=0, fixed 73010=0, errors 73011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "boxwoohoostuck result (switch on): would 73009=1, fixed 73010=1, errors 73011=0"
+        ],
+        "noMatch": [
+          "boxwoohoostuck result (switch off): would 73009=1, fixed 73010=0, errors 73011=0",
+          "boxwoohoostuck result (switch on): would 73009=1, fixed 73010=1, errors 73011=2",
+          "boxwoohoostuck result (switch on): would 73009=1, fixed 73010=0, errors 73011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hiredsingerkit-force",
+    "bug": "with a stage kit in the room the end of each part of a song asks the singer career for its stage; a singer who was hired by phone has no such career (docs/8600)",
+    "fix": "ts3fixes ShowProps.cs: hiredsingerkit (default on, crash guard), docs/8600",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Hire a singer for a party in a room with a stage kit: the first part of the song ends with a script error. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73012 up). on: 'verdict: FIXED' (fixed 73013 up). errors 73014 = 0.",
+    "switches": [
+      "hiredsingerkit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hiredsingerkit": false
+        },
+        "mustMatch": "\"hiredsingerkit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hiredsingerkit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the stage kit of the singer career and an NPC who sings as a service"
+      },
+      {
+        "cmd": "hiredsingerkit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends the first part of a song of a hired singer who stands at a stage kit"
+      },
+      {
+        "cmd": "hiredsingerkit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiredsingerkitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hiredsingerkit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hiredsingerkit": true
+        },
+        "mustMatch": "\"hiredsingerkit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hiredsingerkit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the stage kit of the singer career and an NPC who sings as a service"
+      },
+      {
+        "cmd": "hiredsingerkit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends the first part of a song of a hired singer who stands at a stage kit"
+      },
+      {
+        "cmd": "hiredsingerkit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiredsingerkitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hiredsingerkit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hiredsingerkit": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hiredsingerkit": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hiredsingerkit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hiredsingerkit force (switch off): the first part of the song ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hiredsingerkit force (switch on): the first part of the song ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hiredsingerkit force (switch off): the first part of the song ended with a script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hiredsingerkit force (switch on): the first part of the song ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hiredsingerkit force (switch off): the first part of the song ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hiredsingerkit force (switch on): the first part of the song ended with a script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"hiredsingerkit\":false": {
+        "match": [
+          "{\"hiredsingerkit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hiredsingerkit\":true}"
+        ]
+      },
+      "\"hiredsingerkit\":true": {
+        "match": [
+          "{\"hiredsingerkit\":true}"
+        ],
+        "noMatch": [
+          "{\"hiredsingerkit\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hiredsingerkit result (switch off): would 73012=1, fixed 73013=0, errors 73014=0"
+        ],
+        "noMatch": [
+          "hiredsingerkit result (switch on): would 73012=1, fixed 73013=1, errors 73014=0",
+          "hiredsingerkit result (switch off): would 73012=0, fixed 73013=0, errors 73014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hiredsingerkit result (switch on): would 73012=1, fixed 73013=1, errors 73014=0"
+        ],
+        "noMatch": [
+          "hiredsingerkit result (switch off): would 73012=1, fixed 73013=0, errors 73014=0",
+          "hiredsingerkit result (switch on): would 73012=1, fixed 73013=1, errors 73014=2",
+          "hiredsingerkit result (switch on): would 73012=1, fixed 73013=0, errors 73014=0"
+        ]
+      }
+    }
   }
 ]

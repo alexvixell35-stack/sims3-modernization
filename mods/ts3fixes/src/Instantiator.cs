@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kRingfirecancel = true;  // ON by default (crash guard: the game can stop); ringfirecancel (docs/8600): a cancelled ring of fire trick ends at once, without a hang or a forced failure
+        [Tunable] public static bool kAgeswapyield = true;  // ON by default (crash guard: the game can stop); ageswapyield (docs/8600): a birthday whose new body is not ready waits tick by tick, also for a Sim who is to stop
+        [Tunable] public static bool kStagekitlights = true;  // ON by default (EA bug fix); stagekitlights (docs/8600): the lights and speakers of the stage kit are switched off before new ones start
+        [Tunable] public static bool kBoxwoohoostuck = true;  // ON by default (EA bug fix); boxwoohoostuck (docs/8600): a partner in the Box of Mystery comes out when the other Sim is reset
+        [Tunable] public static bool kHiredsingerkit = true;  // ON by default (crash guard); hiredsingerkit (docs/8600): a hired singer goes on singing in a room with a stage kit
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
