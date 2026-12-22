@@ -270679,6 +270679,612 @@
     ]
   },
   {
+    "id": "vehresetpockethh-force",
+    "bug": "Sim.GetVehicle sets PendingUse on the owned vehicle it picks and only Park clears it; SittingInVehicle.OnReset takes a reset driver out and pockets only a homeless NPC's generated car, so an owned car stays loose where it stood with the flag on: CanUseVehicleRightNow refuses it for every Sim and the hand tool cannot pick it up (docs/2662)",
+    "fix": "ts3fixes VehResetPocket.cs (switch vehresetpockethh, tuning kVehResetPocketHousehold, default on): after EA's OnReset a household or selected driver's owned vehicle has its flag cleared and, when loose with nobody in it, goes to the driver's inventory; counters 29523 would, 29528 fixed, 29525 errors",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: the handler places the car at the Sim and sets PendingUse as GetVehicle(bAddPending) does, seats the Sim with EA's PutInDriver and resets the Sim; EA's SittingInVehicle.OnReset runs GetOut(bOnReset) and its inventory line only matches GeneratedOwnableForNpc with LotHome null. The read waits for the reset.",
+    "expect": "off: 'verdict: BROKEN' (still flagged, loose), household would (29523) +1. on: 'verdict: FIXED' (flag clear, in the inventory), household fixed (29528) +1. errors 0.",
+    "switches": [
+      "vehresetpockethh"
+    ],
+    "steps": [
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": false
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vehresetpockethh": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off (the hook stays installed)",
+        "mustMatch": "\"vehresetpockethh\":false"
+      },
+      {
+        "cmd": "vehreset_force",
+        "args": {
+          "op": "setup",
+          "case": "hh"
+        },
+        "waitS": 1,
+        "note": "off arm: the case is set up"
+      },
+      {
+        "cmd": "vehreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "off arm: EA's own call"
+      },
+      {
+        "cmd": "vehreset_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's bug shows",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VehResetPocketCheck",
+          "args": [
+            "hhresult"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vehresetpockethh": true
+        },
+        "waitS": 1,
+        "note": "on arm: runtime switch on (the hook stays installed)",
+        "mustMatch": "\"vehresetpockethh\":true"
+      },
+      {
+        "cmd": "vehreset_force",
+        "args": {
+          "op": "setup",
+          "case": "hh"
+        },
+        "waitS": 1,
+        "note": "on arm: the case is set up"
+      },
+      {
+        "cmd": "vehreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "on arm: EA's own call"
+      },
+      {
+        "cmd": "vehreset_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm: the fix acted",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VehResetPocketCheck",
+          "args": [
+            "hhresult"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vehresetpockethh": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vehresetpockethh": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": true,
+          "teleport": false,
+          "motives": false,
+          "moodlets": false
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"vehresetpockethh\":false": {
+        "match": [
+          "{\"vehresetpockethh\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vehresetpockethh\":true,\"x\":false}"
+        ]
+      },
+      "\"vehresetpockethh\":true": {
+        "match": [
+          "{\"vehresetpockethh\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"vehresetpockethh\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"vehresetpockethh force (switch off): the car after its driver was reset: still flagged in use, loose in the world, would +0, fixed +0, household would +1, household fixed +0, ageup would +0, ageup fixed +0, errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vehresetpockethh force (switch on): the car after its driver was reset: flag clear, in an inventory, would +0, fixed +0, household would +0, household fixed +1, ageup would +0, ageup fixed +0, errors +0; verdict: FIXED\"}",
+          "{\"line\": \"vehresetpockethh force (switch off): the car after its driver was reset: still flagged in use, loose in the world, would +0, fixed +0, household would +1, household fixed +0, ageup would +0, ageup fixed +0, errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"vehresetpockethh force (switch on): the car after its driver was reset: flag clear, in an inventory, would +0, fixed +0, household would +0, household fixed +1, ageup would +0, ageup fixed +0, errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vehresetpockethh force (switch off): the car after its driver was reset: still flagged in use, loose in the world, would +0, fixed +0, household would +1, household fixed +0, ageup would +0, ageup fixed +0, errors +0; verdict: BROKEN\"}",
+          "{\"line\": \"vehresetpockethh force (switch on): the car after its driver was reset: flag clear, in an inventory, would +0, fixed +0, household would +0, household fixed +1, ageup would +0, ageup fixed +0, errors +0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vehresetpockethh result (switch off): would 29523=1, fixed 29528=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+          "\"vehresetpockethh result (switch off): would 29523=1, fixed 29528=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0\""
+        ],
+        "noMatch": [
+          "vehresetpockethh result (switch off): would 29523=0, fixed 29528=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+          "vehresetpockethh result (switch on): would 29523=1, fixed 29528=1, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vehresetpockethh result (switch on): would 29523=1, fixed 29528=1, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+          "\"vehresetpockethh result (switch on): would 29523=1, fixed 29528=1, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0\""
+        ],
+        "noMatch": [
+          "vehresetpockethh result (switch on): would 29523=1, fixed 29528=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+          "vehresetpockethh result (switch on): would 29523=1, fixed 29528=1, errors 29525=1, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+          "vehresetpockethh result (switch off): would 29523=1, fixed 29528=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "vehresetpocket-force",
+    "bug": "Sim.GetVehicle sets PendingUse on the owned vehicle it picks and only Park clears it; SittingInVehicle.OnReset takes a reset driver out and pockets only a homeless NPC's generated car, so an owned car stays loose where it stood with the flag on: CanUseVehicleRightNow refuses it for every Sim and the hand tool cannot pick it up (docs/2662)",
+    "fix": "ts3fixes VehResetPocket.cs (switch vehresetpocket, tuning kVehResetPocket, default on): the same for Sims the player does not control (a resident NPC's real car); counters 29522 would, 29521 fixed, 29525 errors",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: the handler places the car at the Sim and sets PendingUse as GetVehicle(bAddPending) does, seats the Sim with EA's PutInDriver and resets the Sim; EA's SittingInVehicle.OnReset runs GetOut(bOnReset) and its inventory line only matches GeneratedOwnableForNpc with LotHome null. The read waits for the reset.",
+    "expect": "off: 'verdict: BROKEN', would (29522) +1. on: 'verdict: FIXED', fixed (29521) +1. errors 0.",
+    "switches": [
+      "vehresetpocket"
+    ],
+    "steps": [
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": false
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vehresetpocket": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off (the hook stays installed)",
+        "mustMatch": "\"vehresetpocket\":false"
+      },
+      {
+        "cmd": "vehreset_force",
+        "args": {
+          "op": "setup",
+          "case": "npc"
+        },
+        "waitS": 1,
+        "note": "off arm: the case is set up"
+      },
+      {
+        "cmd": "vehreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "off arm: EA's own call"
+      },
+      {
+        "cmd": "vehreset_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's bug shows",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VehResetPocketCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vehresetpocket": true
+        },
+        "waitS": 1,
+        "note": "on arm: runtime switch on (the hook stays installed)",
+        "mustMatch": "\"vehresetpocket\":true"
+      },
+      {
+        "cmd": "vehreset_force",
+        "args": {
+          "op": "setup",
+          "case": "npc"
+        },
+        "waitS": 1,
+        "note": "on arm: the case is set up"
+      },
+      {
+        "cmd": "vehreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "on arm: EA's own call"
+      },
+      {
+        "cmd": "vehreset_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm: the fix acted",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VehResetPocketCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vehresetpocket": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vehresetpocket": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": true,
+          "teleport": false,
+          "motives": false,
+          "moodlets": false
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"vehresetpocket\":false": {
+        "match": [
+          "{\"vehresetpocket\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vehresetpocket\":true,\"x\":false}"
+        ]
+      },
+      "\"vehresetpocket\":true": {
+        "match": [
+          "{\"vehresetpocket\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"vehresetpocket\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"vehresetpocket force (switch off): the car after its driver was reset: still flagged in use, loose in the world, would +1, fixed +0, household would +0, household fixed +0, ageup would +0, ageup fixed +0, errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vehresetpocket force (switch on): the car after its driver was reset: flag clear, in an inventory, would +0, fixed +1, household would +0, household fixed +0, ageup would +0, ageup fixed +0, errors +0; verdict: FIXED\"}",
+          "{\"line\": \"vehresetpocket force (switch off): the car after its driver was reset: still flagged in use, loose in the world, would +1, fixed +0, household would +0, household fixed +0, ageup would +0, ageup fixed +0, errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"vehresetpocket force (switch on): the car after its driver was reset: flag clear, in an inventory, would +0, fixed +1, household would +0, household fixed +0, ageup would +0, ageup fixed +0, errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vehresetpocket force (switch off): the car after its driver was reset: still flagged in use, loose in the world, would +1, fixed +0, household would +0, household fixed +0, ageup would +0, ageup fixed +0, errors +0; verdict: BROKEN\"}",
+          "{\"line\": \"vehresetpocket force (switch on): the car after its driver was reset: flag clear, in an inventory, would +0, fixed +1, household would +0, household fixed +0, ageup would +0, ageup fixed +0, errors +0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vehresetpocket result (switch off): would 29522=1, fixed 29521=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+          "\"vehresetpocket result (switch off): would 29522=1, fixed 29521=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0\""
+        ],
+        "noMatch": [
+          "vehresetpocket result (switch off): would 29522=0, fixed 29521=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+          "vehresetpocket result (switch on): would 29522=1, fixed 29521=1, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vehresetpocket result (switch on): would 29522=1, fixed 29521=1, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+          "\"vehresetpocket result (switch on): would 29522=1, fixed 29521=1, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0\""
+        ],
+        "noMatch": [
+          "vehresetpocket result (switch on): would 29522=1, fixed 29521=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+          "vehresetpocket result (switch on): would 29522=1, fixed 29521=1, errors 29525=1, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+          "vehresetpocket result (switch off): would 29522=1, fixed 29521=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ageupvehkeep-force",
+    "bug": "AgingState.AgeTransitionCompleted calls SetReservedVehicle(null) for a selectable Sim that became a teen; the call clears with no park and no pocket, so a child's bike or training broom left in the rack of the lot the child rode to stays there for good (docs/2662)",
+    "fix": "ts3fixes VehResetPocket.cs (switch ageupvehkeep, tuning kAgeUpVehKeep, default on): when a selectable Sim's reservation of a home-owned vehicle it can no longer use is cleared while the vehicle stands idle away from home, the vehicle is brought home (EA's Park(home, null), else the inventory of the first household Sim that takes it); counters 29531 would, 29530 fixed, 29525 errors",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: an adult cannot use a child's bike (Bicycle.CanBeUsedBy), which is the state of a new teen with its old bike; the handler reserves the bike with EA's SetReservedVehicle and then calls SetReservedVehicle(null), the exact call AgingState makes. Sim.SetReservedVehicle with null assigns the field and does nothing else. The save needs a child in the household or a bike rack at home (a place that can take a child's bike); the setup says so if neither exists.",
+    "expect": "off: 'verdict: BROKEN' (the bike still away from home), ageup would (29531) +1. on: 'verdict: FIXED', ageup fixed (29530) +1. errors 0.",
+    "switches": [
+      "ageupvehkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": false
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ageupvehkeep": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off (the hook stays installed)",
+        "mustMatch": "\"ageupvehkeep\":false"
+      },
+      {
+        "cmd": "vehreset_force",
+        "args": {
+          "op": "setup",
+          "case": "ageup"
+        },
+        "waitS": 1,
+        "note": "off arm: the case is set up"
+      },
+      {
+        "cmd": "vehreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own call"
+      },
+      {
+        "cmd": "vehreset_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's bug shows",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VehResetPocketCheck",
+          "args": [
+            "ageupresult"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ageupvehkeep": true
+        },
+        "waitS": 1,
+        "note": "on arm: runtime switch on (the hook stays installed)",
+        "mustMatch": "\"ageupvehkeep\":true"
+      },
+      {
+        "cmd": "vehreset_force",
+        "args": {
+          "op": "setup",
+          "case": "ageup"
+        },
+        "waitS": 1,
+        "note": "on arm: the case is set up"
+      },
+      {
+        "cmd": "vehreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own call"
+      },
+      {
+        "cmd": "vehreset_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm: the fix acted",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VehResetPocketCheck",
+          "args": [
+            "ageupresult"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ageupvehkeep": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ageupvehkeep": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": true,
+          "teleport": false,
+          "motives": false,
+          "moodlets": false
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"ageupvehkeep\":false": {
+        "match": [
+          "{\"ageupvehkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ageupvehkeep\":true,\"x\":false}"
+        ]
+      },
+      "\"ageupvehkeep\":true": {
+        "match": [
+          "{\"ageupvehkeep\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"ageupvehkeep\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ageupvehkeep force (switch off): the child's bike after its reservation was cleared: still away from home, would +0, fixed +0, household would +0, household fixed +0, ageup would +1, ageup fixed +0, errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ageupvehkeep force (switch on): the child's bike after its reservation was cleared: brought home, would +0, fixed +0, household would +0, household fixed +0, ageup would +0, ageup fixed +1, errors +0; verdict: FIXED\"}",
+          "{\"line\": \"ageupvehkeep force (switch off): the child's bike after its reservation was cleared: still away from home, would +0, fixed +0, household would +0, household fixed +0, ageup would +1, ageup fixed +0, errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ageupvehkeep force (switch on): the child's bike after its reservation was cleared: brought home, would +0, fixed +0, household would +0, household fixed +0, ageup would +0, ageup fixed +1, errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ageupvehkeep force (switch off): the child's bike after its reservation was cleared: still away from home, would +0, fixed +0, household would +0, household fixed +0, ageup would +1, ageup fixed +0, errors +0; verdict: BROKEN\"}",
+          "{\"line\": \"ageupvehkeep force (switch on): the child's bike after its reservation was cleared: brought home, would +0, fixed +0, household would +0, household fixed +0, ageup would +0, ageup fixed +1, errors +0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ageupvehkeep result (switch off): would 29531=1, fixed 29530=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+          "\"ageupvehkeep result (switch off): would 29531=1, fixed 29530=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0\""
+        ],
+        "noMatch": [
+          "ageupvehkeep result (switch off): would 29531=0, fixed 29530=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+          "ageupvehkeep result (switch on): would 29531=1, fixed 29530=1, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ageupvehkeep result (switch on): would 29531=1, fixed 29530=1, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+          "\"ageupvehkeep result (switch on): would 29531=1, fixed 29530=1, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0\""
+        ],
+        "noMatch": [
+          "ageupvehkeep result (switch on): would 29531=1, fixed 29530=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+          "ageupvehkeep result (switch on): would 29531=1, fixed 29530=1, errors 29525=1, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+          "ageupvehkeep result (switch off): would 29531=1, fixed 29530=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

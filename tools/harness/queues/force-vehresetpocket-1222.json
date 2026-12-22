@@ -1,0 +1,223 @@
+{
+  "note": "Forced repros of vehresetpockethh, vehresetpocket and ageupvehkeep (all default on), built 2026-12-22 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-vehresetpockethh",
+      "note": "[est 5 min] vehresetpockethh-force: forced vehresetpockethh case, off arm then on arm in one load; pass = off 'verdict: BROKEN' + would counter, on 'verdict: FIXED' + fixed counter, errors 0. Built 2026-12-22 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "vehresetpockethh-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVehResetPocketHousehold(, |$)": 1,
+        "^ts3fixes: vehresetpockethh result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: vehresetpockethh result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: vehresetpockethh result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: vehresetpockethh result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vehresetpockethh result (switch off): would 29523=1, fixed 29528=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vehresetpockethh result (switch off): would 29523=0, fixed 29528=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+            "ts3fixes: vehresetpockethh result (switch on): would 29523=1, fixed 29528=1, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+          ]
+        },
+        "^ts3fixes: vehresetpockethh result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vehresetpockethh result (switch on): would 29523=1, fixed 29528=1, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vehresetpockethh result (switch on): would 29523=1, fixed 29528=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+            "ts3fixes: vehresetpockethh result (switch off): would 29523=1, fixed 29528=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+          ]
+        },
+        "^ts3fixes: vehresetpockethh result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vehresetpockethh result (switch on): would 29523=1, fixed 29528=1, errors 29525=1, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vehresetpockethh result (switch on): would 29523=1, fixed 29528=1, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+            "ts3fixes: vehresetpockethh result (switch off): would 29523=1, fixed 29528=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kVehResetPocketHousehold(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kVehResetPocketHousehold, kZ",
+            "ts3fixes: settings on: kVehResetPocketHousehold"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kVehResetPocketHouseholdX, kZ",
+            "ts3fixes: settings off: kVehResetPocketHousehold"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-vehresetpocket",
+      "note": "[est 5 min] vehresetpocket-force: forced vehresetpocket case, off arm then on arm in one load; pass = off 'verdict: BROKEN' + would counter, on 'verdict: FIXED' + fixed counter, errors 0. Built 2026-12-22 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "vehresetpocket-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVehResetPocket(, |$)": 1,
+        "^ts3fixes: vehresetpocket result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: vehresetpocket result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: vehresetpocket result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: vehresetpocket result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vehresetpocket result (switch off): would 29522=1, fixed 29521=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vehresetpocket result (switch off): would 29522=0, fixed 29521=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+            "ts3fixes: vehresetpocket result (switch on): would 29522=1, fixed 29521=1, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+          ]
+        },
+        "^ts3fixes: vehresetpocket result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vehresetpocket result (switch on): would 29522=1, fixed 29521=1, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vehresetpocket result (switch on): would 29522=1, fixed 29521=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+            "ts3fixes: vehresetpocket result (switch off): would 29522=1, fixed 29521=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+          ]
+        },
+        "^ts3fixes: vehresetpocket result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vehresetpocket result (switch on): would 29522=1, fixed 29521=1, errors 29525=1, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vehresetpocket result (switch on): would 29522=1, fixed 29521=1, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+            "ts3fixes: vehresetpocket result (switch off): would 29522=1, fixed 29521=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kVehResetPocket(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kVehResetPocket, kZ",
+            "ts3fixes: settings on: kVehResetPocket"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kVehResetPocketX, kZ",
+            "ts3fixes: settings off: kVehResetPocket"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-ageupvehkeep",
+      "note": "[est 5 min] ageupvehkeep-force: forced ageupvehkeep case, off arm then on arm in one load; pass = off 'verdict: BROKEN' + would counter, on 'verdict: FIXED' + fixed counter, errors 0. Built 2026-12-22 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "ageupvehkeep-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAgeUpVehKeep(, |$)": 1,
+        "^ts3fixes: ageupvehkeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ageupvehkeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ageupvehkeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: ageupvehkeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ageupvehkeep result (switch off): would 29531=1, fixed 29530=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ageupvehkeep result (switch off): would 29531=0, fixed 29530=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+            "ts3fixes: ageupvehkeep result (switch on): would 29531=1, fixed 29530=1, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+          ]
+        },
+        "^ts3fixes: ageupvehkeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ageupvehkeep result (switch on): would 29531=1, fixed 29530=1, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ageupvehkeep result (switch on): would 29531=1, fixed 29530=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+            "ts3fixes: ageupvehkeep result (switch off): would 29531=1, fixed 29530=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+          ]
+        },
+        "^ts3fixes: ageupvehkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ageupvehkeep result (switch on): would 29531=1, fixed 29530=1, errors 29525=1, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ageupvehkeep result (switch on): would 29531=1, fixed 29530=1, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0",
+            "ts3fixes: ageupvehkeep result (switch off): would 29531=1, fixed 29530=0, errors 29525=0, flag only 29520=0, kept 29524=0, hourly 29526=0, hourly would 29527=0, ageup kept 29532=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kAgeUpVehKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kAgeUpVehKeep, kZ",
+            "ts3fixes: settings on: kAgeUpVehKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kAgeUpVehKeepX, kZ",
+            "ts3fixes: settings off: kAgeUpVehKeep"
+          ]
+        }
+      }
+    }
+  ]
+}

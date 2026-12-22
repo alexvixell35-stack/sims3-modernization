@@ -86,6 +86,7 @@ namespace Ts3Fixes
         static void VlHourly()
         {
             try { VlParkPass(); } catch (Exception e) { VlThrew("vehparkreserve", e); }
+            try { VrpSweep(); } catch (ResetException) { throw; } catch (Exception e) { VlThrew("vehresetpocket", e); }  // VehResetPocket.cs (docs/2662)
             try { VlProtestPass(); } catch (Exception e) { VlThrew("vehprotestcar", e); }
             try { BtSweep(); } catch (ResetException) { throw; } catch (Exception e) { VlThrew("boattrip", e); }  // boattrip's leftover-boat sweep (BoatTrip.cs): also when no boat plan triggers it
         }
@@ -316,6 +317,7 @@ namespace Ts3Fixes
 
         static void VlGiLeft(Sim s, Vehicle v, string how)
         {
+            try { VrpGetInLeft(s, v, how); } catch (Exception) { }  // vehresetpocket (VehResetPocket.cs, docs/2662): the owned vehicles this method keeps
             if (s == null || v == null || !VlLoose(v) || VlSeated(s, v)) return;
             if (!VlThrowaway(v) && !VlNpcGenerated(v) && !(v is CarOwnable) && !(v is BoatOwnable)) return;  // service cars, bikes, brooms: not ours
             PatchCounters()[2205]++;
