@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro clubchoice-force (2026-12-22): clubchoice off then on (runtime switch, default on): asks whether a townie of a lower level may choose this place; off = BROKEN (would 96060), on = FIXED (fixed 96061). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-clubchoice",
+      "note": "[est 8 min] clubchoice off then on (runtime switch, default on): asks whether a townie of a lower level may choose this place; off = BROKEN (would 96060), on = FIXED (fixed 96061).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "clubchoice-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kClubchoice(, |$)": 1,
+        "^ts3fixes: clubchoice result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: clubchoice result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: clubchoice result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kClubchoice(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kClubchoice, kZzz",
+            "ts3fixes: settings on: kClubchoice"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kClubchoiceX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: clubchoice result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: clubchoice result (switch off): would 96060=1, fixed 96061=0, errors 96062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: clubchoice result (switch off): would 96060=0, fixed 96061=0, errors 96062=0",
+            "ts3fixes: clubchoice result (switch on): would 96060=1, fixed 96061=1, errors 96062=0",
+            "clubchoice result (switch off): would 96060=1, fixed 96061=0, errors 96062=0"
+          ]
+        },
+        "^ts3fixes: clubchoice result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: clubchoice result (switch on): would 96060=1, fixed 96061=1, errors 96062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: clubchoice result (switch on): would 96060=1, fixed 96061=0, errors 96062=0",
+            "ts3fixes: clubchoice result (switch off): would 96060=1, fixed 96061=0, errors 96062=0",
+            "clubchoice result (switch on): would 96060=1, fixed 96061=1, errors 96062=0"
+          ]
+        },
+        "^ts3fixes: clubchoice result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: clubchoice result (switch on): would 96060=1, fixed 96061=1, errors 96062=2"
+          ],
+          "noMatch": [
+            "ts3fixes: clubchoice result (switch on): would 96060=1, fixed 96061=1, errors 96062=0",
+            "ts3fixes: clubchoice result (switch off): would 96060=1, fixed 96061=0, errors 96062=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

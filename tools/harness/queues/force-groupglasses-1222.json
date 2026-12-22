@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro groupglasses-force (2026-12-22): groupglasses off then on (runtime switch, default on): lets the buyer call a member to a tray without a glass for him; off = BROKEN (would 96069), on = FIXED (fixed 96070). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-groupglasses",
+      "note": "[est 8 min] groupglasses off then on (runtime switch, default on): lets the buyer call a member to a tray without a glass for him; off = BROKEN (would 96069), on = FIXED (fixed 96070).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "groupglasses-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGroupglasses(, |$)": 1,
+        "^ts3fixes: groupglasses result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: groupglasses result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: groupglasses result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGroupglasses(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGroupglasses, kZzz",
+            "ts3fixes: settings on: kGroupglasses"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGroupglassesX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: groupglasses result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: groupglasses result (switch off): would 96069=1, fixed 96070=0, errors 96071=0"
+          ],
+          "noMatch": [
+            "ts3fixes: groupglasses result (switch off): would 96069=0, fixed 96070=0, errors 96071=0",
+            "ts3fixes: groupglasses result (switch on): would 96069=1, fixed 96070=1, errors 96071=0",
+            "groupglasses result (switch off): would 96069=1, fixed 96070=0, errors 96071=0"
+          ]
+        },
+        "^ts3fixes: groupglasses result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: groupglasses result (switch on): would 96069=1, fixed 96070=1, errors 96071=0"
+          ],
+          "noMatch": [
+            "ts3fixes: groupglasses result (switch on): would 96069=1, fixed 96070=0, errors 96071=0",
+            "ts3fixes: groupglasses result (switch off): would 96069=1, fixed 96070=0, errors 96071=0",
+            "groupglasses result (switch on): would 96069=1, fixed 96070=1, errors 96071=0"
+          ]
+        },
+        "^ts3fixes: groupglasses result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: groupglasses result (switch on): would 96069=1, fixed 96070=1, errors 96071=2"
+          ],
+          "noMatch": [
+            "ts3fixes: groupglasses result (switch on): would 96069=1, fixed 96070=1, errors 96071=0",
+            "ts3fixes: groupglasses result (switch off): would 96069=1, fixed 96070=0, errors 96071=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
