@@ -356,6 +356,37 @@ function close(planFile: string) {
   rmSync(f, { force: true });
 }
 
+// Does this ts3native know every question this ts3fixes asks? ts3fixes asks through Route.GetOption2 with a value no option has: the
+// top byte names the channel, the low bits the question. A ts3native that does not know a question hands it to the game, which may
+// answer true. Every load from 12-19 to 12-22 ran that way: readyowndone asks JOBBUSY question 3, the test native knew 0 to 2, and
+// each route plan waited 1000 frames for a "not busy" that never came (docs/2237).
+// ASKS: a question added to a channel after its first release, the switch that asks it and the one that makes a wrong answer
+// harmless. Add a row with every such question.
+const ASKS = [{ name: 'JOBBUSY question 3', tunable: 'kReadyOwnDone', guard: 'kReadyOwnGuard', channel: 0x85, op: 3 }];
+function nativeGaps(fixes: Buffer, asi: Buffer): string[] {
+  const out: string[] = [], bin = asi.toString('latin1'), il = fixes.toString('latin1'), channels = new Set<number>();
+  // the package's channels: IL ldc.i8 with a top byte 0x82-0x8F and 48 zero bits below
+  for (const m of il.matchAll(/\x21\0{6}[^]([\x82-\x8f])/g)) channels.add(m[1].charCodeAt(0));
+  // the native's: cmp r32 / eax with that top byte
+  const cmp = (c: number) => `(?:\\x81[\\xf8-\\xff]|\\x3d)\\0\\0\\0\\x${c.toString(16)}`;
+  if (!channels.size) out.push('no ts3native channel found in the package (compressed, or not a ts3fixes package)');
+  for (const c of [...channels].sort()) if (!new RegExp(cmp(c)).test(bin)) out.push(`channel 0x${c.toString(16)} is unknown to the native`);
+  const on = (t: string) => new RegExp(`<${t} value="True"`, 'i').test(il);
+  for (const a of ASKS) {
+    if (!on(a.tunable) || on(a.guard)) continue;
+    // cmp r32, channel; jne; mov r32, [esp + n]; cmp r32, <highest question>; ja
+    const m = new RegExp(cmp(a.channel) + '[^]{0,12}?\\x83[\\xf8-\\xff]([^])\\x0f\\x87').exec(bin), top = m ? m[1].charCodeAt(0) : -1;
+    if (top < a.op) out.push(`${a.name} (${a.tunable}): ${m ? `the native knows 0 to ${top}` : 'not readable in the native'}`);
+  }
+  return out;
+}
+
+// The same fault seen from the log, whatever its cause: route plans that ran to their cap of 1000 frames (about 33 s at 30 frames/s).
+function routeWaits(log?: string): string {
+  const ms = [...(log ?? '').matchAll(/ufplan: kind \d+ (\d+) ms/g)].map(m => +m[1]), slow = ms.filter(x => x >= 30_000).length;
+  return slow >= 5 && slow * 5 >= ms.length ? `ROUTES STUCK: ${slow} of ${ms.length} slow route plans took 30 s or more, results with a Sim on the way are doubtful` : '';
+}
+
 function finish(planFile: string, voidWhy?: string) {
   const dir = join(planFile, '..'), plan = JSON.parse(readFileSync(planFile, 'utf8')) as Load & { run: string };
   // timings from the runner (epoch seconds): start (phasesoakr launched), idle (live idle phase up), driveEnd, gone (game closed)
@@ -370,12 +401,13 @@ function finish(planFile: string, voidWhy?: string) {
   // the load's ts3native-full.log (spool-run.sh copies it into the phase dir named by phase-dir.txt) for mustLog / mustNotLog
   // one line per load: a restart after a hang adds one, and its log counts too
   const pd = [join(dir, 'phase-dirs.txt'), join(dir, 'phase-dir.txt')].find(f => existsSync(f)) ?? '', lfs = pd ? readFileSync(pd, 'utf8').split('\n').filter(Boolean).map(p => join(p.trim(), 'ts3native-full.log')).filter(f => existsSync(f)) : [];
-  const fullLog = lfs.length ? lfs.map(f => readFileSync(f, 'utf8')).join('\n') : undefined;
+  const fullLog = lfs.length ? lfs.map(f => readFileSync(f, 'utf8')).join('\n') : undefined, stuck = routeWaits(fullLog);
   for (const j of plan.jobs) {
     let r: { verdict: string; reason: string };
     const f = join(j.resultDir!, 'fired-out.json');
     if (voidWhy) r = { verdict: 'VOID', reason: voidWhy };
     else r = judge(j, existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : [], fullLog);
+    if (stuck) r.reason += `; ${stuck}`;
     mkdirSync(j.resultDir!, { recursive: true });
     const row = { id: j.id, run: plan.run, ...r, loadJobs: n, loadOverheadMin: +ov.toFixed(1), loadSavedMin: +saved.toFixed(1) };
     writeFileSync(join(j.resultDir!, 'verdict.json'), JSON.stringify(row, null, 1) + '\n');
@@ -459,6 +491,17 @@ async function selfCheck() {
     console.assert(t('ping') && t('strand_box_end') && !t('strand_box') && !t('native_set'), 'package user strings: exact names only');
   } catch { console.assert(false, 'package command table fixture'); }
   finally { try { rmSync(tmp); } catch { } }
+  // a package and a native that do not match
+  {
+    const b = (s: string) => Buffer.from(s, 'latin1');
+    const pkg = (on: string, guard = 'False') => b(`\x21\0\0\0\0\0\0\0\x85 <kReadyOwnDone value="${on}" /> <kReadyOwnGuard value="${guard}" />`);
+    const asi = (top: string) => b(`\x81\xfb\0\0\0\x85\x75\x29\x8b\x4c\x24\x2c\x83\xf9${top}\x0f\x87`);
+    console.assert(nativeGaps(pkg('True'), asi('\x03')).length === 0 && /knows 0 to 2/.test(nativeGaps(pkg('True'), asi('\x02')).join()), 'the question the native does not know is named');
+    console.assert(!nativeGaps(pkg('False'), asi('\x02')).length && !nativeGaps(pkg('True', 'True'), asi('\x02')).length, 'switch off, or its guard on: nothing asked');
+    console.assert(/channel 0x85/.test(nativeGaps(pkg('False'), b('MZ')).join()) && nativeGaps(b('DBPF'), asi('\x03')).length === 1, 'an unknown channel, an unreadable package');
+    const l = (ms: number) => `ts3fixes: ufplan: kind 0 ${ms} ms why 4`;
+    console.assert(/6 of 7/.test(routeWaits([l(300), ...Array(6).fill(l(42_000))].join('\n'))) && !routeWaits(Array(9).fill(l(900)).join('\n')) && !routeWaits(), 'stuck routes are seen in the log');
+  }
   // hangs, with a fake game: which repros run, and where a second load goes on
   {
     let clock = 0;
@@ -506,5 +549,10 @@ else if (positionals[0] === 'take') {
 }
 else if (positionals[0] === 'drive' && positionals[1]) process.exitCode = await drive(positionals[1]);
 else if (positionals[0] === 'close' && positionals[1]) close(positionals[1]);
+else if (positionals[0] === 'check-native' && positionals[2]) {
+  const gaps = nativeGaps(readFileSync(positionals[1]), readFileSync(positionals[2]));
+  console.log(gaps.length ? gaps.join('; ') : 'the native knows every question of the package');
+  process.exitCode = gaps.length ? 1 : 0;
+}
 else if (positionals[0] === 'finish' && positionals[1]) finish(positionals[1], values.void);
-else { console.error('usage: spool.ts plan [--dry-run] | take --run <name> | drive <plan.json> | finish <plan.json> [--void why] | --self-check'); process.exit(2); }
+else { console.error('usage: spool.ts plan [--dry-run] | take --run <name> | drive <plan.json> | finish <plan.json> [--void why] | check-native <ts3fixes.package> <ts3native.asi> | --self-check'); process.exit(2); }

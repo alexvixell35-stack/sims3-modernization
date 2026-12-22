@@ -73,6 +73,19 @@ with exit code 5. `spool-run.sh` ends the game, loads again (same packages, same
 (`SPOOL_RESTARTS`, 0 = never). What no restart is left for is noted as `NOT RUN`. The verdict line names both; a `fix` job with a hung repro is VOID.
 `taken/<run>/phase-dirs.txt` lists the logs of all loads (`mustLog` / `mustNotLog` read them all), `phase-dir.txt` the last one.
 
+## 2c. A native that does not match the package
+
+ts3fixes asks ts3native through `Route.GetOption2` with values no option has. A ts3native that does not know a question hands it to the game, and the game may
+answer true. From 2026-12-19 to 12-22 the loads ran v0.3.5 and later packages with an older native: `readyowndone` asked JOBBUSY question 3, the native knew 0 to 2,
+and route plans waited out their cap of 1000 frames, 35 to 60 s each (docs/2237).
+
+- Before a load `spool-run.sh` runs `spool.ts check-native <package> <asi>`. It reads the channels out of the package's IL and looks for each in the `.asi`; questions
+  added to a channel later are in its table `ASKS`, and the highest one the native knows is read from its code. A pair that does not match makes the jobs VOID
+  before the game is touched. `SPOOL_NATIVE_OK=1` runs it anyway.
+- After a load every verdict carries `ROUTES STUCK` when at least 5, and a fifth, of the slow route plans in the log took 30 s or more, whatever the cause.
+
+A new question in an old channel needs a row in `ASKS`; without one only the second check sees it.
+
 ## 3. Packing rules
 
 Oldest job first seeds the load; each later job joins when it clashes with none of the jobs already in and the minutes still

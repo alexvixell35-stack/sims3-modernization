@@ -7,11 +7,14 @@
 # A submitter drops its job file and starts this in the background; if another runner took the job first, this one finds
 # the spool empty under the lock and ends at once (exit 0). Plain solo runs (flock game.lock ./sNNNN-run.sh) are unchanged.
 # Env: TS3_RUNS (default ~/dev/ts3-runs), SPOOL_RUN (run name, logs $TS3_RUNS/$SPOOL_RUN.log, marker $SPOOL_RUN.done),
-#      SPOOL_MAX_MIN (job minutes per load, default 25), SPOOL_NATIVE / SPOOL_FIXES / SPOOL_AGENT (defaults for jobs that name none).
+#      SPOOL_MAX_MIN (job minutes per load, default 25), SPOOL_NATIVE / SPOOL_FIXES / SPOOL_AGENT (defaults for jobs that name none),
+#      SPOOL_PLAYER_FIXES (the player's own ts3fixes package, put back after a run; default: what was in Mods before it).
+#      Settings that belong to this machine can stand in $TS3_RUNS/spool.conf (shell assignments).
 set -u
 SELF=$(readlink -f "$0")   # absolute: we cd to $RUNS before re-running ourselves under flock
 WT=$(cd "$(dirname "$0")/../.." && pwd)
 RUNS=${TS3_RUNS:-$HOME/dev/ts3-runs}; cd "$RUNS" || exit 2
+[ -f spool.conf ] && . ./spool.conf
 [ "${1:-}" = --dry-run ] && exec node "$WT/tools/harness/spool.ts" plan --dry-run
 [ -z "${SPOOL_LOCKED:-}" ] && export SPOOL_LOCKED=1 && exec flock "$RUNS/game.lock" "$SELF" "$@"
 RUN=${SPOOL_RUN:-spool-$(date +%m%d%H%M)}
@@ -26,14 +29,23 @@ finish() { node "$WT/tools/harness/spool.ts" finish "$PLAN" "$@" | tee -a "$RUNS
 B="$HOME/Documents/The Sims 3 Collection/game/prefix/drive_c/The Sims 3/Game/Bin"
 MP="$HOME/Documents/The Sims 3 Collection/game/prefix/drive_c/users/Public/Documents/Electronic Arts/The Sims 3/Mods/Packages"
 for f in "$NAT/ts3native.asi" "$NAT/ts3native.ini" "$FIXP" "$AGP"; do [ -s "$f" ] || { log "missing $f"; finish --void "missing $f"; exit 2; }; done
+# a native that does not know a question of the package answers it at random (docs/906 2c); SPOOL_NATIVE_OK=1 runs the pair anyway
+GAPS=$(node "$WT/tools/harness/spool.ts" check-native "$FIXP" "$NAT/ts3native.asi") || { log "native and package do not match: $GAPS"; [ "${SPOOL_NATIVE_OK:-0}" = 1 ] || { finish --void "native and package do not match: $GAPS"; exit 2; }; }
 while pgrep -f '[T]S3W.exe' >/dev/null; do sleep 30; done
 sha256sum -c --quiet bak-s612-baseline/pair.sha256 || { log "Bin pair differs from s612 baseline, stop"; finish --void "Bin pair differed from the s612 baseline before the run"; exit 1; }
+[ -z "${SPOOL_PLAYER_FIXES:-}" ] || [ -s "$SPOOL_PLAYER_FIXES" ] || { log "missing $SPOOL_PLAYER_FIXES"; finish --void "missing the player's package"; exit 2; }
 BK=$RUNS/bak-$RUN; mkdir -p "$BK"
-cp "$B/ts3native.asi" "$B/ts3native.ini" "$B/GraphicsRules.sgr" "$BK/"; cp "$MP/ts3fixes.package" "$BK/ts3fixes.package.mods"; cp "$MP/ts3agent.package" "$BK/ts3agent.package.mods"
+cp "$B/ts3native.asi" "$B/ts3native.ini" "$B/GraphicsRules.sgr" "$BK/"; cp "$MP/ts3fixes.package" "$BK/ts3fixes.package.mods"; [ -f "$MP/ts3agent.package" ] && cp "$MP/ts3agent.package" "$BK/ts3agent.package.mods"
 VOID=
 restore() {
   cp "$BK/GraphicsRules.sgr" "$B/GraphicsRules.sgr"; cp "$BK/ts3native.asi" "$BK/ts3native.ini" "$B/"
-  cp "$BK/ts3fixes.package.mods" "$MP/ts3fixes.package"; cp "$BK/ts3agent.package.mods" "$MP/ts3agent.package"
+  # SPOOL_PLAYER_FIXES: the player's own ts3fixes package (he has no ts3agent). Without it, what was in Mods before the run goes back,
+  # and after a run that was cut off that is a test build.
+  local own=${SPOOL_PLAYER_FIXES:-$BK/ts3fixes.package.mods}
+  rm -f "$MP/ts3agent.package"
+  [ -z "${SPOOL_PLAYER_FIXES:-}" ] && [ -f "$BK/ts3agent.package.mods" ] && cp "$BK/ts3agent.package.mods" "$MP/ts3agent.package"
+  cp "$own" "$MP/ts3fixes.package"
+  if cmp -s "$own" "$MP/ts3fixes.package"; then log "player package restored"; else log "RESTORE: player package NOT restored"; fi
   ./bu-run.sh restore >/dev/null 2>&1
   if sha256sum -c --quiet bak-s612-baseline/pair.sha256; then log "Bin pair restored = s612 baseline"; else log "RESTORE: Bin pair differs from s612 baseline"; fi
   if [ -n "$VOID" ]; then finish --void "$VOID"; else finish; fi
