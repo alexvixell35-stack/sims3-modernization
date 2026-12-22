@@ -648,7 +648,7 @@ namespace Ts3Fixes
             ApplyShareLanes();         // docs/686 §8 (ShareLanes.cs): sharelanes / laddershare / spiralshare ON, simpass / angleentry and the household switches off by default (counts either way)
             ApplyBlockedUse();         // docs/686 §10 (BlockedUse.cs): blockeduse ON, blockedusehh off by default (counts either way)
             ApplyMakeBedBoth();        // docs/686 §13 (MakeBedBoth.cs): makebedboth ON, makebedbothhh off by default (counts either way)
-            ApplyBaseCampRepush(); // BaseCampRepush.cs (docs/2583): basecamprepush, off; swaps FutureHobo / TimeTravelerRole / RoleExplorer .SimulateRole only when on at load
+            ApplyBaseCampRepush(); // BaseCampRepush.cs (docs/2583): basecamprepush, ON; swaps FutureHobo / TimeTravelerRole / RoleExplorer .SimulateRole only when on at load
             ApplyBunkMakeBed();        // docs/723 (BunkMakeBed.cs): bunkmakebed / bunkmakebedhh, off by default; swaps BedMakeBed.Route only when one of them is on at load
             ApplyBarCloseOrphan();     // docs/661 §3.1 (BarCloseOrphan.cs), off by default
             ApplySprinklerBasement();  // docs/745 (SprinklerBasement.cs): sprinklerbasement, off by default (counts either way); swaps Sprinkler.PlacePuddleIfSprayable
@@ -2830,7 +2830,7 @@ namespace Ts3Fixes
                 case "optionsnoopapply": return Instantiator.kOptionsNoopApply;  // ON (OptionsNoopApply.cs, docs/658 §7.3)
                 case "makebedbothhh": return Instantiator.kMakeBedBothHousehold;  // MakeBedBoth.cs: the same for household and selected Sims (stands alone), off
                 case "makebedbothlog": return Instantiator.kMakeBedBothLog;  // MakeBedBoth.cs (docs/686 §13): one line per act, off
-                case "basecamprepush": return Instantiator.kBaseCampRepush;  // BaseCampRepush.cs (docs/2583): a role Sim already on its night trip to the base camp keeps it instead of EA's cancel and re-push every role tick, off
+                case "basecamprepush": return Instantiator.kBaseCampRepush;  // BaseCampRepush.cs (docs/2583): a role Sim already on its night trip to the base camp keeps it instead of EA's cancel and re-push every role tick, ON
                 case "bunkmakebed": return Instantiator.kBunkMakeBed;  // BunkMakeBed.cs (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots, NPCs, ON in the v0.3.5 RC
                 case "bunkmakebedhh": return Instantiator.kBunkMakeBedHousehold;  // BunkMakeBed.cs: the same for household and selected Sims (stands alone), ON in the v0.3.5 RC
                 case "reachuse": return Instantiator.kReachUse;  // ReachUse.cs (docs/686 §12): an NPC's chore (fire, mop, pick up, plant) whose spot is closed is done from within reach; chores at a slot get blockeduse's rules, off

@@ -9,7 +9,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // basecamprepush (tuning kBaseCampRepush, default off: NPC movement; docs/2583). EA bug fix [verified, decompiled
+    // basecamprepush (tuning kBaseCampRepush, ON by default since 2026-12-22, proven in game; docs/2583). EA bug fix [verified, decompiled
     // FutureHobo / TimeTravelerRole / RoleExplorer .SimulateRole, RoleManagerTask, InteractionQueue.CancelAllInteractions]:
     // between kTimeToGoBackToBaseCamp (22) and kTimeToReleaseFromBaseCamp (6), a role Sim whose current lot is not the base
     // camp (kEP11_BaseCampFuture for the future hobo and time traveler, kEP1_BaseCamp for the World Adventures explorer) gets

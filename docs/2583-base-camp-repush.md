@@ -1,6 +1,6 @@
 # 2583. Night return to base camp restarted every role tick (basecamprepush, 2026-12-21)
 
-Status: built from code, NOT RUN in game. Switch `basecamprepush` (tuning `kBaseCampRepush`), default OFF (NPC movement).
+Status: proven in game with the forced repro (2026-12-22, off BROKEN, on FIXED, errors 0). Switch `basecamprepush` (tuning `kBaseCampRepush`), default ON.
 Source `mods/ts3fixes/src/BaseCampRepush.cs`, rule `BaseCampRepushCore.cs`, offline self-check
 `tools/selftest/basecamprepush`, agent check `Fixes.BaseCampRepushCheck`.
 
@@ -28,7 +28,8 @@ cancelled, converted into something else) gets EA's re-push.
 
 - Results differ from EA only in that a trip under way is not restarted. No teleport, nothing faked or saved differently.
 - Scope: role Sims of these three roles (tourist and NPC households).
-- Default OFF because it changes NPC movement (project rule: routing and movement changes ship off).
+- Default ON since 2026-12-22. It changes no route, only that a trip under way is not cancelled. `rolelotpick` (#1633) sends more explorers to far tombs, whose way back is longer than one role tick, so it needs this.
+- What EA's restart did by accident: a Sim that is stuck on the way got a new order every 30 minutes. With the fix it keeps the old one until the trip ends or 6:00.
 - The hooks go in only when the switch is on at load.
 - Counters 13630 re-pushes skipped (trip kept), 13631 ticks skipped with no current lot, 13632 errors.
   With the switch off (hooks in from load): 14520 trips EA restarts (would keep), 14521 no-lot ticks EA runs.

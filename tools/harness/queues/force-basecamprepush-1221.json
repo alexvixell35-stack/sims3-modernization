@@ -7,8 +7,6 @@
       "id": "force-basecamprepush",
       "note": "[est 8 min] basecamprepush-force: off arm trip A cancelled and re-pushed (verdict BROKEN, would 14520), on arm trip A kept (verdict FIXED, fixed 13630), errors 0",
       "asi": "tested",
-      "fixesPackage": "build/ts3fixes-on-kBaseCampRepush.package",
-      "pinReason": "proof package: node tools/setup/build-fixes.ts --on kBaseCampRepush (hook installs only when on at load)",
       "noiseCheck": false,
       "gameArgs": [
         "-disablestoryprogression"
