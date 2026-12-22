@@ -1,0 +1,78 @@
+{
+  "note": "Forced repro towerleavefallback-force (2026-12-22): towerleavefallback off then on (runtime switch, default ON): an Isla Paradiso resort NPC's EnterTower from EA's GoToVirtualHome fails (forced); off = nothing follows (would 30190), on = another tower then EA's walk off (walked 30192). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-towerleavefallback",
+      "note": "[est 9 min] towerleavefallback off then on: forced EnterTower route failure after EA's GoToVirtualHome on a resort lot; off would 30190, on walked 30192 (retried 30191 with 2+ towers), errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "towerleavefallback-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTowerLeaveFallback(, |$)": 1,
+        "^ts3fixes: towerleavefallback result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: towerleavefallback result \\(switch on\\): .*walked \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: towerleavefallback result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTowerLeaveFallback(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kSomething, kTowerLeaveFallback, kVhomeFadeWalk",
+            "ts3fixes: settings on: kTowerLeaveFallback"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kSomething, kTowerLeaveFallbackLog",
+            "ts3fixes: settings on: kVhomeFadeWalk"
+          ]
+        },
+        "^ts3fixes: towerleavefallback result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: towerleavefallback result (switch off): would 30190=1, retried 30191=0, walked 30192=0, errors 30193=0"
+          ],
+          "noMatch": [
+            "ts3fixes: towerleavefallback result (switch off): would 30190=0, retried 30191=0, walked 30192=0, errors 30193=0",
+            "ts3fixes: towerleavefallback result (switch on): would 30190=1, retried 30191=1, walked 30192=1, errors 30193=0"
+          ]
+        },
+        "^ts3fixes: towerleavefallback result \\(switch on\\): .*walked \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: towerleavefallback result (switch on): would 30190=1, retried 30191=1, walked 30192=1, errors 30193=0"
+          ],
+          "noMatch": [
+            "ts3fixes: towerleavefallback result (switch on): would 30190=1, retried 30191=0, walked 30192=0, errors 30193=0",
+            "ts3fixes: towerleavefallback result (switch off): would 30190=1, retried 30191=0, walked 30192=0, errors 30193=0"
+          ]
+        },
+        "^ts3fixes: towerleavefallback result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: towerleavefallback result (switch on): would 30190=1, retried 30191=1, walked 30192=1, errors 30193=2"
+          ],
+          "noMatch": [
+            "ts3fixes: towerleavefallback result (switch on): would 30190=1, retried 30191=1, walked 30192=1, errors 30193=0",
+            "ts3fixes: towerleavefallback result (switch off): would 30190=1, retried 30191=0, walked 30192=0, errors 30193=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL step 4"
+          ],
+          "noMatch": [
+            "ts3fixes: towerleavefallback result (switch on): would 30190=1, retried 30191=1, walked 30192=1, errors 30193=0"
+          ]
+        }
+      }
+    }
+  ]
+}

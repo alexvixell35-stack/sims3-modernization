@@ -1285,6 +1285,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPortAskNoHome value="False" />
     <kLectureBroadcaster value="False" />
     <kResidentSpawnWalk value="False" />
+    <kTowerLeaveFallback value="True" />
     <kVhomeFadeWalk value="True" />
     <kServiceFadeWalk value="True" />
     <kMidlifeWishSave value="False" />
