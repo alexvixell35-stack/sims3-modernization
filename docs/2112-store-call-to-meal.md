@@ -18,7 +18,8 @@ restores EA's intended behavior. Source `mods/ts3fixes/src/CallToMealStore.cs`, 
   on a residential lot and are not a service Sim. Both also leave out non-playable ghosts and imaginary friends who
   cannot socialise with the cook.
 - [verified, whole decompiled tree] four callers build a `CallToMeal.Definition` with an empty menu text: the three
-  store objects and `WeddingCake` (the cake cut calls the lot's humans; it is EA's base game list and is left alone).
+  store objects and `WeddingCake` (the cake cut calls the lot's humans; storecalltomeal leaves it alone, the sibling switch
+  `weddingcakecall` below handles it).
   Every other definition carries a menu text.
 
 In play: after a teppanyaki, wood fire oven or deep fryer group meal the maid, the repair technician, the mail carrier,
@@ -79,3 +80,82 @@ step counts them when they are there, but does not place them).
 ## Larger worlds
 
 The hook reads one lot's Sim list per store meal; nothing scales with the world.
+
+## Siblings (2026-12-22, sib2-1222): store food shouts and the wedding cake
+
+Status: built from code, NOT RUN in game. Two more switches, both default ON because they restore EA's intended behavior
+with EA's own rule. Counters 29600-29607 (block `fixes-29600`).
+
+### Store food shouts (`storefoodshout`, tuning `kStoreFoodShout`, `StoreFoodShout.cs`)
+
+- [verified, decompiled `Sims3.Store.Objects.IceCreamMaker.IceCreamMadeCallback`] when a batch is done, every actor of the
+  lot (`Lot.GetAllActors`, pets included) but the cook whose Hunger is below `kMaxHungerForShout` gets a High priority
+  `GetIceCream` pushed with `InteractionQueue.AddNext`.
+- [verified, decompiled `ChocolateFountain.ChangeChocolate.Run`] after a refill the same is done with `HaveSome`.
+- [verified, decompiled `InteractionQueue.AddInteraction` / `InsertInteraction`] the only test on the way into the queue is
+  the dish's own `Definition.Test` (charred, servings, flavor, human, autonomous vampire); a High priority entry also drops
+  the Sim's lower priority entries (`RemoveLowerPriorityInteractions`).
+- In play: service Sims, ungreeted walk-bys, Sims of other households and, on a community lot, every hungry Sim there
+  drop what they do and take the servings. Pets fail the tuning test, as with the meals.
+
+Fix: swaps of `GetIceCream.Definition.Test` and `HaveSome.Definition.Test` answer false for a shout push to a Sim outside
+EA's Call To Meal rule (the rule of `GetCallToMealInteractionForEveryone`: a human of the cook's household, or a Sim with a
+household who is greeted on a residential lot and is not a service Sim; never a non-playable ghost or a Sim the cook
+cannot socialise with). `InsertInteraction` then takes its own failure path and the Sim's queue is untouched. A Test is a
+shout push only inside the shout: the ice cream callback is bracketed by a swap of `IceCreamMadeCallback` (a scope keyed
+by the running task, the maker and its cook); the fountain shout is recognised as the refilling Sim's own task while its
+current interaction is `ChangeChocolate` on that fountain (no swap of that yielding `Run`). Every other call of the two
+Tests (pie menu, autonomy, the queued entry when it starts, the cook's own push) is EA's. No player order is touched;
+the shout is autonomous.
+
+| slot | meaning |
+|---|---|
+| 29600 | would: a shout push the rule leaves out, runtime switch off (EA's push kept) |
+| 29601 | shout pushes refused |
+| 29602 | shout pushes kept (inside the rule) |
+| 29603 | errors |
+
+Forced repro `storefoodshout-force`, queue `tools/harness/queues/force-storefoodshout-1222.json`, agent step
+`storefoodshout_force` (`ForceStoreFoodShoutHandlers.cs`). The store objects are not in the repro saves, so the step calls
+`Fixes.StoreFoodShoutProbe`: the swapped `Definition.Test` run by reflection on bare `IceCreamMaker` / `ChocolateFountain`
+instances inside a shout scope for the active Sim's lot. Outsider: a human of another household not greeted there;
+insider: another member of the cook's household. Off arm `verdict: BROKEN` (outsider let through, would 29600 +2); on arm
+`verdict: FIXED` (outsider refused on both dishes, fixed 29601 +2, insider never refused); errors 0. Not covered: the real
+callback scope and the fountain's task test (they need the store objects placed).
+
+### Wedding cake (`weddingcakecall`, tuning `kWeddingCakeCall`, `CallToMealStore.cs`)
+
+- [verified, decompiled `WeddingCake`'s partner join `Run`] the cake cut builds `CallToMeal.Definition` from
+  `Lot.GetSims()` minus the couple and Sims taking home video, empty menu text, High priority. `CallToMeal.Run` queues a
+  player-priority Grab A Serving on each.
+- In play: the caterer, bartender, maid, paparazzi and ungreeted walk-bys queue for cake.
+
+Fix: the storecalltomeal hook on `CallToMeal.Run` (installed when either switch is on at load) keeps, of the cake's list,
+the Sims in EA's `GetCallToMealInteractionForEveryone(cutter, cake)` list plus the host and guests of a party on the
+cake's lot (EA's `Party.GetIsGuestOrHostAtAParty`, its `Host` and `Guests`). Party guests stay even on a community lot,
+where EA's list holds the household only. Nobody is added.
+
+| slot | meaning |
+|---|---|
+| 29604 | would: a cake call with Sims outside EA's list and the party, runtime switch off (the cake's list kept) |
+| 29605 | cake calls trimmed |
+| 29606 | Sims taken out of those calls |
+| 29607 | errors |
+
+Forced repro `weddingcakecall-force`, queue `tools/harness/queues/force-weddingcakecall-1222.json`: the
+`storecalltomeal_force` step with `cake: true` makes a buy-catalog `WeddingCake` next to the active Sim and runs the cake
+cut's call shape with every actor, the cook included (the cook is outside EA's list and no guest, so it is always taken
+out). Off `verdict: BROKEN` (cook 2 entries, would 29604), on `verdict: FIXED` (cook 1 entry, fixed 29605), errors 0.
+
+### Not built (lead "also in these files")
+
+- The "Serious Home Chefs" lifetime-happiness bonus goes to every actor of the lot, with the `item != null` test after
+  use (IceCreamMaker, DeepFryerVegas). Not built: who should get the bonus is not shown by EA's code, and the
+  late null test was not traced to a real null (not proven).
+- `WoodFireOven.AddCookingBuffs` buffs pets and NPCs: not built, EA's intent there is unclear.
+
+### Overlap
+
+Nothing known patches `IceCreamMadeCallback` or the two dish Tests. simler90's replacement of
+`GetCallToMealInteractionForEveryone` (see above) also decides the wedding cake list.
+

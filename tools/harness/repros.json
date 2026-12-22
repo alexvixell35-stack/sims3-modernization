@@ -270868,6 +270868,347 @@
     }
   },
   {
+    "id": "storefoodshout-force",
+    "bug": "The store ice cream maker (batch done, IceCreamMaker.IceCreamMadeCallback) and chocolate fountain (refill, ChocolateFountain.ChangeChocolate.Run) push GetIceCream / HaveSome at High priority with AddNext on every hungry actor of the lot (Lot.GetAllActors): service Sims, ungreeted walk-bys and other households are pulled off what they do, past EA's own Call To Meal rule.",
+    "fix": "ts3fixes StoreFoodShout.cs: storefoodshout (default on, restores EA intent), docs/2112",
+    "save": "Baseline-BP-Spring (any save with an active Sim on a lot and another household's Sim instantiated)",
+    "note": "Case trace: the shout's only test on the way into the queue is the dish's Definition.Test (InteractionQueue.InsertInteraction calls entry.Test); the fix answers false there for a shout push outside EA's rule. The store objects are not in the repro saves, so the step runs the swapped Tests by reflection (Fixes.StoreFoodShoutProbe) on bare IceCreamMaker / ChocolateFountain instances inside a shout scope for the active Sim's lot. The outsider is a human of another household who is not greeted on that lot, so EA's rule leaves it out; the cook's household member (if any) stays inside. EA's own Test may throw on the bare ice cream maker once the push is let through (listed as 'ea threw'); the counters move before it.",
+    "expect": "off: 'verdict: BROKEN' (outsider allowed on both dishes, would 29600 +2). on: 'verdict: FIXED' (outsider refused on both, fixed 29601 +2, insider never refused). errors 29603 = 0.",
+    "switches": [
+      "storefoodshout"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storefoodshout": false
+        },
+        "mustMatch": "\"storefoodshout\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "storefoodshout_force",
+        "args": {
+          "op": "probe"
+        },
+        "waitS": 1,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: the outsider's and insider's pushes for both dishes"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoreFoodShoutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storefoodshout": true
+        },
+        "mustMatch": "\"storefoodshout\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "storefoodshout_force",
+        "args": {
+          "op": "probe"
+        },
+        "waitS": 1,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: the outsider's and insider's pushes for both dishes"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoreFoodShoutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storefoodshout": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "storefoodshout": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"storefoodshout\":false": {
+        "match": [
+          "{\"storefoodshout\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"storefoodshout\":true,\"counters\":{}}",
+          "{\"storefoodshoutx\":false}"
+        ]
+      },
+      "\"storefoodshout\":true": {
+        "match": [
+          "{\"storefoodshout\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"storefoodshout\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"storefoodshout force (switch off): cook Ann Lee, outsider Bo Ray, insider Cy Lee; IceCreamMaker: outsider ea threw, insider ea threw; ChocolateFountain: outsider allowed, insider allowed; would 2, refused 0, kept 2, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"storefoodshout force (switch on): cook Ann Lee, outsider Bo Ray, insider Cy Lee; IceCreamMaker: outsider refused, insider ea threw; ChocolateFountain: outsider refused, insider allowed; would 0, refused 2, kept 2, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"storefoodshout force (switch on): cook Ann Lee, outsider Bo Ray, insider Cy Lee; IceCreamMaker: outsider refused, insider ea threw; ChocolateFountain: outsider refused, insider allowed; would 0, refused 2, kept 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"storefoodshout force (switch off): cook Ann Lee, outsider Bo Ray, insider Cy Lee; IceCreamMaker: outsider ea threw, insider ea threw; ChocolateFountain: outsider allowed, insider allowed; would 2, refused 0, kept 2, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "storefoodshout result (switch off): would 29600=2, fixed 29601=0, kept 29602=2, errors 29603=0"
+        ],
+        "noMatch": [
+          "storefoodshout result (switch off): would 29600=0, fixed 29601=0, kept 29602=2, errors 29603=0",
+          "storefoodshout result (switch on): would 29600=2, fixed 29601=2, kept 29602=4, errors 29603=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "storefoodshout result (switch on): would 29600=2, fixed 29601=2, kept 29602=4, errors 29603=0"
+        ],
+        "noMatch": [
+          "storefoodshout result (switch on): would 29600=2, fixed 29601=0, kept 29602=4, errors 29603=0",
+          "storefoodshout result (switch on): would 29600=2, fixed 29601=2, kept 29602=4, errors 29603=1",
+          "storefoodshout result (switch off): would 29600=2, fixed 29601=0, kept 29602=2, errors 29603=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "weddingcakecall-force",
+    "bug": "The wedding cake cut (WeddingCake partner join Run) builds its CallToMeal from Lot.GetSims() with an empty menu text: the caterer, bartender, maid, paparazzi and ungreeted walk-bys queue a player-priority Grab A Serving, past EA's own Call To Meal lists.",
+    "fix": "ts3fixes CallToMealStore.cs: weddingcakecall (default on, restores EA intent), docs/2112",
+    "save": "Baseline-BP-Spring (any save with an active Sim on a lot; the base-game wedding cake from the buy catalog)",
+    "note": "Case trace: the cake's CallToMeal runs through ServingContainerGroup.CallToMeal.Run like the store calls; the hook keeps Sims in EA's GetCallToMealInteractionForEveryone list or a party on the cake's lot. The step makes a buy-catalog WeddingCake next to the active Sim and runs a CallToMeal with every actor (the cook included; the cook is outside EA's list and no party guest, so it is always taken out) and the cake's empty menu text, with EA's RunInteractionWithoutCleanup; then counts and cancels the queued Grab A Serving entries.",
+    "expect": "off: 'verdict: BROKEN' (cook 2 entries, would 29604 up). on: 'verdict: FIXED' (cook 1 entry, fixed 29605 up). errors 29607 = 0.",
+    "switches": [
+      "weddingcakecall"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weddingcakecall": false
+        },
+        "mustMatch": "\"storecalltomeal\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "storecalltomeal_force",
+        "args": {
+          "op": "setup",
+          "cake": true
+        },
+        "waitS": 2,
+        "note": "off arm: the active Sim is the cook, its queue cleared, a buy-catalog wedding cake next to it"
+      },
+      {
+        "cmd": "storecalltomeal_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "the cake's CallToMeal shape (every actor, the cook included, empty menu text) run with EA's RunInteractionWithoutCleanup; queued Grab A Serving entries counted, then cancelled"
+      },
+      {
+        "cmd": "storecalltomeal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WeddingCakeCallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weddingcakecall": true
+        },
+        "mustMatch": "\"storecalltomeal\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "storecalltomeal_force",
+        "args": {
+          "op": "setup",
+          "cake": true
+        },
+        "waitS": 2,
+        "note": "on arm: the active Sim is the cook, its queue cleared, a buy-catalog wedding cake next to it"
+      },
+      {
+        "cmd": "storecalltomeal_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "the cake's CallToMeal shape (every actor, the cook included, empty menu text) run with EA's RunInteractionWithoutCleanup; queued Grab A Serving entries counted, then cancelled"
+      },
+      {
+        "cmd": "storecalltomeal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WeddingCakeCallCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "weddingcakecall": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "weddingcakecall": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "storecalltomeal_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "destroy the cake, cancel leftover entries"
+      }
+    ],
+    "regexCases": {
+      "\"storecalltomeal\":false": {
+        "match": [
+          "{\"storecalltomeal\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"storecalltomeal\":true,\"counters\":{}}",
+          "{\"weddingcakecallx\":false}"
+        ]
+      },
+      "\"storecalltomeal\":true": {
+        "match": [
+          "{\"storecalltomeal\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"storecalltomeal\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"weddingcakecall force (switch off): cook Ann Lee, store list 5 (EA's list 2), Grab A Serving queued: cook 2, Sims outside EA's list 2, Sims in EA's list 2; store list kept 1, trimmed 0 (Sims taken out 0), errors 0; verdict: BROKEN\",\"would_29604\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"weddingcakecall force (switch on): cook Ann Lee, store list 5 (EA's list 2), Grab A Serving queued: cook 1, Sims outside EA's list 0, Sims in EA's list 2; store list kept 0, trimmed 1 (Sims taken out 3), errors 0; verdict: FIXED\",\"would_29604\":0}",
+          "{\"line\":\"weddingcakecall force (switch off): cook Ann Lee, store list 5 (EA's list 2), Grab A Serving queued: cook 1, Sims outside EA's list 0, Sims in EA's list 2; store list kept 0, trimmed 0 (Sims taken out 0), errors 0; verdict: NOBUG\",\"would_29604\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"weddingcakecall force (switch on): cook Ann Lee, store list 5 (EA's list 2), Grab A Serving queued: cook 1, Sims outside EA's list 0, Sims in EA's list 2; store list kept 0, trimmed 1 (Sims taken out 3), errors 0; verdict: FIXED\",\"would_29604\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"weddingcakecall force (switch off): cook Ann Lee, store list 5 (EA's list 2), Grab A Serving queued: cook 2, Sims outside EA's list 2, Sims in EA's list 2; store list kept 1, trimmed 0 (Sims taken out 0), errors 0; verdict: BROKEN\",\"would_29604\":1}",
+          "{\"line\":\"weddingcakecall force (switch on): cook Ann Lee, store list 5 (EA's list 2), Grab A Serving queued: cook 2, Sims outside EA's list 2, Sims in EA's list 2; store list kept 0, trimmed 0 (Sims taken out 0), errors 1; verdict: NOBUG\",\"would_29604\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "weddingcakecall result (switch off): would 29604=1, fixed 29605=0, dropped 29606=0, errors 29607=0"
+        ],
+        "noMatch": [
+          "weddingcakecall result (switch off): would 29604=0, fixed 29605=0, dropped 29606=0, errors 29607=0",
+          "weddingcakecall result (switch on): would 29604=1, fixed 29605=1, dropped 29606=3, errors 29607=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "weddingcakecall result (switch on): would 29604=1, fixed 29605=1, dropped 29606=3, errors 29607=0"
+        ],
+        "noMatch": [
+          "weddingcakecall result (switch on): would 29604=1, fixed 29605=0, dropped 29606=0, errors 29607=0",
+          "weddingcakecall result (switch on): would 29604=1, fixed 29605=1, dropped 29606=3, errors 29607=2",
+          "weddingcakecall result (switch off): would 29604=1, fixed 29605=0, dropped 29606=0, errors 29607=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

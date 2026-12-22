@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro weddingcakecall-force (2026-12-22): weddingcakecall off then on (runtime switch, default on): a CallToMeal of the wedding cake cut's shape (every actor on the lot, the cook included, empty menu text) on a buy-catalog wedding cake; off = cake list kept (would 29604, cook queues two servings), on = list trimmed to EA's own plus the party (fixed 29605, cook queues one). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-weddingcakecall",
+      "note": "[est 8 min] weddingcakecall off then on (runtime switch, default on): a CallToMeal of the wedding cake cut's shape (every actor on the lot, the cook included, empty menu text) on a buy-catalog wedding cake; off = cake list kept (would 29604, cook queues two servings), on = list trimmed to EA's own plus the party (fixed 29605, cook queues one).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "weddingcakecall-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWeddingCakeCall(, |$)": 1,
+        "^ts3fixes: weddingcakecall result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: weddingcakecall result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: weddingcakecall result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWeddingCakeCall(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWeddingCakeCall, kZzz",
+            "ts3fixes: settings on: kWeddingCakeCall"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWeddingCakeCallX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: weddingcakecall result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: weddingcakecall result (switch off): would 29604=1, fixed 29605=0, dropped 29606=0, errors 29607=0"
+          ],
+          "noMatch": [
+            "ts3fixes: weddingcakecall result (switch off): would 29604=0, fixed 29605=0, dropped 29606=0, errors 29607=0",
+            "ts3fixes: weddingcakecall result (switch on): would 29604=1, fixed 29605=1, dropped 29606=3, errors 29607=0",
+            "weddingcakecall result (switch off): would 29604=1, fixed 29605=0, dropped 29606=0, errors 29607=0"
+          ]
+        },
+        "^ts3fixes: weddingcakecall result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: weddingcakecall result (switch on): would 29604=1, fixed 29605=1, dropped 29606=3, errors 29607=0"
+          ],
+          "noMatch": [
+            "ts3fixes: weddingcakecall result (switch on): would 29604=1, fixed 29605=0, dropped 29606=0, errors 29607=0",
+            "ts3fixes: weddingcakecall result (switch off): would 29604=1, fixed 29605=0, dropped 29606=0, errors 29607=0",
+            "weddingcakecall result (switch on): would 29604=1, fixed 29605=1, dropped 29606=3, errors 29607=0"
+          ]
+        },
+        "^ts3fixes: weddingcakecall result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: weddingcakecall result (switch on): would 29604=1, fixed 29605=1, dropped 29606=3, errors 29607=2"
+          ],
+          "noMatch": [
+            "ts3fixes: weddingcakecall result (switch on): would 29604=1, fixed 29605=1, dropped 29606=3, errors 29607=0",
+            "ts3fixes: weddingcakecall result (switch off): would 29604=1, fixed 29605=0, dropped 29606=0, errors 29607=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1045,6 +1045,7 @@ namespace Ts3Fixes
                 case "weatherstonestuck": return EpLive(typeof(ShWsHook), 0, "sWsL", sWsL, null, "sWsState", sWsState, null, "sWsWeatherOf", sWsWeatherOf, 1, "sWsType", sWsType, null, "sWsMgr", sWsMgr, null, "sWsInst", sWsInst, null, "sWsInst", sWsInst, "static", "sWsForced", sWsForced, null, "sWsWho", sWsWho, typeof(ulong));
                 case "weatherstonestuckhh": return EpLive(typeof(ShWsHook), 0, "sWsL", sWsL, null, "sWsState", sWsState, null, "sWsWeatherOf", sWsWeatherOf, 1, "sWsType", sWsType, null, "sWsMgr", sWsMgr, null, "sWsInst", sWsInst, null, "sWsInst", sWsInst, "static", "sWsForced", sWsForced, null, "sWsWho", sWsWho, typeof(ulong));
                 case "weddingarchkeep": return EpJoin(EpLive(typeof(WeddingArchKeepHook), 1), EpLive(typeof(WeddingArchRouteHook), 1));
+                case "weddingcakecall": return EpLive(typeof(SctmHook), 1);
                 case "weddingcancel": return EpLive(typeof(WcHook), 1, "sWcJilter", sWcJilter, null, "sWcAlarm", sWcAlarm, null, "sWcWait", sWcWait, typeof(float), "sWcWait", sWcWait, "static");
                 case "weddingcleanup": return EpLive(typeof(WeddingCleanupHook), 1, "sWcuGiver", sWcuGiver, null, "sWcuReceiver", sWcuReceiver, null);
                 case "weddinglistener": return EpLive(typeof(BWlHook), 1, "sWlList", sWlList, null);

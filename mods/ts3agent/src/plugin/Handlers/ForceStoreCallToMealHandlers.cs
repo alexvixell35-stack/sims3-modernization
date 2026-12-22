@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Interactions;
@@ -7,6 +9,7 @@ using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Objects.CookingObjects;
 using Sims3.Gameplay.Objects.FoodObjects;
 using Sims3.SimIFace;
+using Sims3.SimIFace.BuildBuy;
 
 namespace Ts3Agent
 {
@@ -22,6 +25,12 @@ namespace Ts3Agent
     //                   list has one; FIXED = the list was trimmed (fixed counter up), the cook has one entry and nobody
     //                   outside EA's list has one.
     //   {op: "undo"}    destroys the dish.
+    //   cake: true (setup; repro weddingcakecall-force): the dish is a buy-catalog WeddingCake (first product whose name or
+    //                   instance name holds "wedding" and that makes a WeddingCake) instead of a recipe serving; read then
+    //                   judges weddingcakecall's counters (would 29604 / fixed 29605 / dropped 29606 / errors 29607) and
+    //                   names the line "weddingcakecall force". The call is the same list (every actor, the cook included,
+    //                   empty menu text: the cake cut's own definition shape); the cook is outside EA's list and is no
+    //                   party guest, so it is always the Sim the fix takes out.
     public static partial class Handlers
     {
         static void RegisterForceStoreCallToMeal() { Dispatcher.Register("storecalltomeal_force", ForceStoreCallToMeal); }
@@ -30,7 +39,8 @@ namespace Ts3Agent
         static ServingContainerGroup sSctmDish;
         static int[] sSctmBase, sSctmAfter;
         static int sSctmStore, sSctmEa, sSctmCookN, sSctmOutside, sSctmInside;
-        static bool sSctmRan;
+        static bool sSctmRan, sSctmCake;
+        const int kWccWould = 29604, kWccFixed = 29605, kWccDropped = 29606, kWccErr = 29607;
         const int kSctmWould = 27400, kSctmFixed = 27401, kSctmDropped = 27402, kSctmErr = 27403;
 
         static int[] SctmCounters()
@@ -60,20 +70,17 @@ namespace Ts3Agent
                 Sim cook = Sim.ActiveActor;
                 if (cook == null || cook.HasBeenDestroyed || !cook.InWorld || cook.LotCurrent == null || cook.InteractionQueue == null)
                     throw new McpException("storecalltomeal_force: no active Sim in the world");
-                Recipe recipe = null;
-                foreach (Recipe c in Recipe.Recipes)
-                    if (c != null && !string.IsNullOrEmpty(c.GroupServingContainer) && !Recipe.Snacks.Contains(c)) { recipe = c; break; }
-                if (recipe == null) throw new McpException("storecalltomeal_force: no group recipe");
-                ServingContainerGroup dish = recipe.CreateFinishedFood(Recipe.MealQuantity.Group, Quality.Nice) as ServingContainerGroup;
-                if (dish == null) throw new McpException("storecalltomeal_force: recipe " + recipe.Key + " made no group serving");
+                bool cake = a.Bool("cake", false);
+                string made;
+                ServingContainerGroup dish = cake ? SctmMakeCake(out made) : SctmMakeServing(out made);
                 dish.SetPosition(cook.Position + cook.ForwardVector);
                 dish.SetForward(Vector3.UnitZ);
                 dish.AddToWorld();
                 if (dish.LotCurrent == null) { dish.Destroy(); throw new McpException("storecalltomeal_force: the dish is on no lot"); }
                 cook.InteractionQueue.CancelAllInteractions();
-                sSctmCook = cook; sSctmDish = dish; sSctmBase = null; sSctmAfter = null;
+                sSctmCook = cook; sSctmDish = dish; sSctmBase = null; sSctmAfter = null; sSctmCake = cake;
                 Dictionary<string, object> r = Util.Obj();
-                r["cook"] = cook.FullName; r["recipe"] = recipe.Key; r["lot_actors"] = cook.LotCurrent.GetAllActorsCount();
+                r["cook"] = cook.FullName; r["dish"] = made; r["lot_actors"] = cook.LotCurrent.GetAllActorsCount();
                 return r;
             }
             if (sSctmCook == null || sSctmDish == null || sSctmCook.HasBeenDestroyed || sSctmDish.HasBeenDestroyed || sSctmCook.LotCurrent == null)
@@ -101,17 +108,45 @@ namespace Ts3Agent
             }
             if (op != "read") throw new McpException("storecalltomeal_force: op setup|trigger|read|undo");
             if (sSctmAfter == null) throw new McpException("storecalltomeal_force: run op trigger before read");
-            int would = sSctmAfter[kSctmWould] - sSctmBase[kSctmWould], fixedN = sSctmAfter[kSctmFixed] - sSctmBase[kSctmFixed];
-            int dropped = sSctmAfter[kSctmDropped] - sSctmBase[kSctmDropped], err = sSctmAfter[kSctmErr] - sSctmBase[kSctmErr];
+            int iw = sSctmCake ? kWccWould : kSctmWould, ifx = sSctmCake ? kWccFixed : kSctmFixed, idr = sSctmCake ? kWccDropped : kSctmDropped, ier = sSctmCake ? kWccErr : kSctmErr;
+            int would = sSctmAfter[iw] - sSctmBase[iw], fixedN = sSctmAfter[ifx] - sSctmBase[ifx];
+            int dropped = sSctmAfter[idr] - sSctmBase[idr], err = sSctmAfter[ier] - sSctmBase[ier];
+            string name = sSctmCake ? "weddingcakecall" : "storecalltomeal";
             int extra = (sSctmCookN > 1 ? sSctmCookN - 1 : 0) + sSctmOutside;
-            bool? on = ModOn("storecalltomeal");
+            bool? on = ModOn(name);
             string verdict = err > 0 || !sSctmRan ? "NOBUG" : would > 0 && fixedN == 0 && extra > 0 ? "BROKEN" : fixedN > 0 && would == 0 && extra == 0 && sSctmCookN == 1 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "storecalltomeal force (switch " + (on == true ? "on" : "off") + "): cook " + sSctmCook.FullName + ", store list " + sSctmStore
+            res["line"] = name + " force (switch " + (on == true ? "on" : "off") + "): cook " + sSctmCook.FullName + ", store list " + sSctmStore
                 + " (EA's list " + sSctmEa + "), Grab A Serving queued: cook " + sSctmCookN + ", Sims outside EA's list " + sSctmOutside + ", Sims in EA's list "
                 + sSctmInside + "; store list kept " + would + ", trimmed " + fixedN + " (Sims taken out " + dropped + "), errors " + err + "; verdict: " + verdict;
-            res["would_27400"] = would; res["fixed_27401"] = fixedN; res["dropped_27402"] = dropped; res["errors_27403"] = err;
+            res["would_" + iw] = would; res["fixed_" + ifx] = fixedN; res["dropped_" + idr] = dropped; res["errors_" + ier] = err;
             return res;
+        }
+
+        static ServingContainerGroup SctmMakeServing(out string made)
+        {
+            Recipe recipe = null;
+            foreach (Recipe c in Recipe.Recipes)
+                if (c != null && !string.IsNullOrEmpty(c.GroupServingContainer) && !Recipe.Snacks.Contains(c)) { recipe = c; break; }
+            if (recipe == null) throw new McpException("storecalltomeal_force: no group recipe");
+            ServingContainerGroup dish = recipe.CreateFinishedFood(Recipe.MealQuantity.Group, Quality.Nice) as ServingContainerGroup;
+            if (dish == null) throw new McpException("storecalltomeal_force: recipe " + recipe.Key + " made no group serving");
+            made = recipe.Key;
+            return dish;
+        }
+
+        static WeddingCake SctmMakeCake(out string made)
+        {
+            foreach (BuildBuyProduct p in Catalog())
+            {
+                string n = ((p.CatalogName ?? "") + " " + (p.ObjectInstanceName ?? "")).ToLowerInvariant();
+                if (n.IndexOf("wedding") < 0) continue;
+                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject;
+                WeddingCake cake = g as WeddingCake;
+                if (cake != null) { made = p.ObjectInstanceName; return cake; }
+                if (g != null) g.Destroy();
+            }
+            throw new McpException("storecalltomeal_force: no WeddingCake in the buy catalog");
         }
 
         static void SctmUndo()

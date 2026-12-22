@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro storefoodshout-force (2026-12-22): storefoodshout off then on (runtime switch, default on): the swapped store ice cream maker / chocolate fountain dish Tests run inside a shout scope for an outsider (another household, ungreeted on the lot) and an insider; off = outsider push let through (would 29600), on = refused (fixed 29601). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-storefoodshout",
+      "note": "[est 6 min] storefoodshout off then on (runtime switch, default on): the swapped store ice cream maker / chocolate fountain dish Tests run inside a shout scope for an outsider (another household, ungreeted on the lot) and an insider; off = outsider push let through (would 29600), on = refused (fixed 29601).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "storefoodshout-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStoreFoodShout(, |$)": 1,
+        "^ts3fixes: storefoodshout result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: storefoodshout result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: storefoodshout result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStoreFoodShout(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStoreFoodShout, kZzz",
+            "ts3fixes: settings on: kStoreFoodShout"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStoreFoodShoutX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: storefoodshout result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: storefoodshout result (switch off): would 29600=1, fixed 29601=0, kept 29602=0, errors 29603=0"
+          ],
+          "noMatch": [
+            "ts3fixes: storefoodshout result (switch off): would 29600=0, fixed 29601=0, kept 29602=0, errors 29603=0",
+            "ts3fixes: storefoodshout result (switch on): would 29600=1, fixed 29601=1, kept 29602=3, errors 29603=0",
+            "storefoodshout result (switch off): would 29600=1, fixed 29601=0, kept 29602=0, errors 29603=0"
+          ]
+        },
+        "^ts3fixes: storefoodshout result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: storefoodshout result (switch on): would 29600=1, fixed 29601=1, kept 29602=3, errors 29603=0"
+          ],
+          "noMatch": [
+            "ts3fixes: storefoodshout result (switch on): would 29600=1, fixed 29601=0, kept 29602=0, errors 29603=0",
+            "ts3fixes: storefoodshout result (switch off): would 29600=1, fixed 29601=0, kept 29602=0, errors 29603=0",
+            "storefoodshout result (switch on): would 29600=1, fixed 29601=1, kept 29602=3, errors 29603=0"
+          ]
+        },
+        "^ts3fixes: storefoodshout result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: storefoodshout result (switch on): would 29600=1, fixed 29601=1, kept 29602=3, errors 29603=2"
+          ],
+          "noMatch": [
+            "ts3fixes: storefoodshout result (switch on): would 29600=1, fixed 29601=1, kept 29602=3, errors 29603=0",
+            "ts3fixes: storefoodshout result (switch off): would 29600=1, fixed 29601=0, kept 29602=0, errors 29603=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
