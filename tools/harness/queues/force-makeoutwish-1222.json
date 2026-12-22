@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro makeoutwish-force (2026-12-22): makeoutwish off then on (runtime switch, default on): sends EA's event for a refused \"make out\" to the wish; off = BROKEN (would 100013), on = FIXED (fixed 100014). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-makeoutwish",
+      "note": "[est 8 min] makeoutwish off then on (runtime switch, default on): sends EA's event for a refused \"make out\" to the wish; off = BROKEN (would 100013), on = FIXED (fixed 100014).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "makeoutwish-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMakeoutwish(, |$)": 1,
+        "^ts3fixes: makeoutwish result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: makeoutwish result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: makeoutwish result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMakeoutwish(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMakeoutwish, kZzz",
+            "ts3fixes: settings on: kMakeoutwish"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMakeoutwishX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: makeoutwish result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: makeoutwish result (switch off): would 100013=1, fixed 100014=0, errors 100015=0"
+          ],
+          "noMatch": [
+            "ts3fixes: makeoutwish result (switch off): would 100013=0, fixed 100014=0, errors 100015=0",
+            "ts3fixes: makeoutwish result (switch on): would 100013=1, fixed 100014=1, errors 100015=0",
+            "makeoutwish result (switch off): would 100013=1, fixed 100014=0, errors 100015=0"
+          ]
+        },
+        "^ts3fixes: makeoutwish result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: makeoutwish result (switch on): would 100013=1, fixed 100014=1, errors 100015=0"
+          ],
+          "noMatch": [
+            "ts3fixes: makeoutwish result (switch on): would 100013=1, fixed 100014=0, errors 100015=0",
+            "ts3fixes: makeoutwish result (switch off): would 100013=1, fixed 100014=0, errors 100015=0",
+            "makeoutwish result (switch on): would 100013=1, fixed 100014=1, errors 100015=0"
+          ]
+        },
+        "^ts3fixes: makeoutwish result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: makeoutwish result (switch on): would 100013=1, fixed 100014=1, errors 100015=2"
+          ],
+          "noMatch": [
+            "ts3fixes: makeoutwish result (switch on): would 100013=1, fixed 100014=1, errors 100015=0",
+            "ts3fixes: makeoutwish result (switch off): would 100013=1, fixed 100014=0, errors 100015=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

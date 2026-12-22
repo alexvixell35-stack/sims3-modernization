@@ -273863,5 +273863,413 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "cuddlecheatorder-force",
+    "bug": "the action reports the cheating of both Sims before it asks the other one. \"Refused\" is still false at that moment, so the one who is asked is always reported, whatever he says and even when he never comes (docs/11301)",
+    "fix": "ts3fixes RefusedCuddle.cs: cuddlecheatorder (default on, EA bug fix), docs/11301",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Ask a married Sim for a cuddle on the sofa or on a bed, or for a kiss, for making out or for the vibrating bed while cuddling. He says no. He still \"committed a disgraceful act: cheating\"; for a celebrity that can become a scandal. Six actions have this order: sofa cuddle, bed cuddle, the three on the bed, and the cuddle in the Store sauna. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 100010 up). on: 'verdict: FIXED' (fixed 100011 up). errors 100012 = 0.",
+    "switches": [
+      "cuddlecheatorder"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cuddlecheatorder": false
+        },
+        "mustMatch": "\"cuddlecheatorder\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cuddlecheatorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: three NPCs: the one who is asked is with the third and hates the one who asks"
+      },
+      {
+        "cmd": "cuddlecheatorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: reports and asks for a cuddle in the order of EA's action"
+      },
+      {
+        "cmd": "cuddlecheatorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CuddlecheatorderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cuddlecheatorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cuddlecheatorder": true
+        },
+        "mustMatch": "\"cuddlecheatorder\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cuddlecheatorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: three NPCs: the one who is asked is with the third and hates the one who asks"
+      },
+      {
+        "cmd": "cuddlecheatorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: reports and asks for a cuddle in the order of EA's action"
+      },
+      {
+        "cmd": "cuddlecheatorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CuddlecheatorderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cuddlecheatorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cuddlecheatorder": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cuddlecheatorder": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cuddlecheatorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cuddlecheatorder force (switch off): the Sim who is asked said no True, reports of cheating about her 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cuddlecheatorder force (switch on): the Sim who is asked said no True, reports of cheating about her 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cuddlecheatorder force (switch off): the Sim who is asked said no True, reports of cheating about her 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cuddlecheatorder force (switch on): the Sim who is asked said no True, reports of cheating about her 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cuddlecheatorder force (switch off): the Sim who is asked said no True, reports of cheating about her 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cuddlecheatorder force (switch on): the Sim who is asked said no True, reports of cheating about her 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"cuddlecheatorder\":false": {
+        "match": [
+          "{\"cuddlecheatorder\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cuddlecheatorder\":true}"
+        ]
+      },
+      "\"cuddlecheatorder\":true": {
+        "match": [
+          "{\"cuddlecheatorder\":true}"
+        ],
+        "noMatch": [
+          "{\"cuddlecheatorder\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cuddlecheatorder result (switch off): would 100010=1, fixed 100011=0, errors 100012=0"
+        ],
+        "noMatch": [
+          "cuddlecheatorder result (switch on): would 100010=1, fixed 100011=1, errors 100012=0",
+          "cuddlecheatorder result (switch off): would 100010=0, fixed 100011=0, errors 100012=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cuddlecheatorder result (switch on): would 100010=1, fixed 100011=1, errors 100012=0"
+        ],
+        "noMatch": [
+          "cuddlecheatorder result (switch off): would 100010=1, fixed 100011=0, errors 100012=0",
+          "cuddlecheatorder result (switch on): would 100010=1, fixed 100011=1, errors 100012=2",
+          "cuddlecheatorder result (switch on): would 100010=1, fixed 100011=0, errors 100012=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "makeoutwish-force",
+    "bug": "the event \"made out\" is sent after the action, also when it was refused. The wish looks only at the hot tub and the partner (docs/11301)",
+    "fix": "ts3fixes RefusedCuddle.cs: makeoutwish (default on, EA bug fix), docs/11301",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player promises \"Make Out in Hot Tub with ...\", the other Sim says no, and the wish pays its lifetime happiness. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 100013 up). on: 'verdict: FIXED' (fixed 100014 up). errors 100015 = 0.",
+    "switches": [
+      "makeoutwish"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "makeoutwish": false
+        },
+        "mustMatch": "\"makeoutwish\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "makeoutwish_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs"
+      },
+      {
+        "cmd": "makeoutwish_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sends EA's event for a refused \"make out\" to the wish"
+      },
+      {
+        "cmd": "makeoutwish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MakeoutwishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "makeoutwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "makeoutwish": true
+        },
+        "mustMatch": "\"makeoutwish\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "makeoutwish_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs"
+      },
+      {
+        "cmd": "makeoutwish_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sends EA's event for a refused \"make out\" to the wish"
+      },
+      {
+        "cmd": "makeoutwish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MakeoutwishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "makeoutwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "makeoutwish": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "makeoutwish": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "makeoutwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"makeoutwish force (switch off): making out in the hot tub was refused True, the wish is fulfilled True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"makeoutwish force (switch on): making out in the hot tub was refused True, the wish is fulfilled True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"makeoutwish force (switch off): making out in the hot tub was refused True, the wish is fulfilled True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"makeoutwish force (switch on): making out in the hot tub was refused True, the wish is fulfilled True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"makeoutwish force (switch off): making out in the hot tub was refused True, the wish is fulfilled True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"makeoutwish force (switch on): making out in the hot tub was refused True, the wish is fulfilled True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"makeoutwish\":false": {
+        "match": [
+          "{\"makeoutwish\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"makeoutwish\":true}"
+        ]
+      },
+      "\"makeoutwish\":true": {
+        "match": [
+          "{\"makeoutwish\":true}"
+        ],
+        "noMatch": [
+          "{\"makeoutwish\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "makeoutwish result (switch off): would 100013=1, fixed 100014=0, errors 100015=0"
+        ],
+        "noMatch": [
+          "makeoutwish result (switch on): would 100013=1, fixed 100014=1, errors 100015=0",
+          "makeoutwish result (switch off): would 100013=0, fixed 100014=0, errors 100015=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "makeoutwish result (switch on): would 100013=1, fixed 100014=1, errors 100015=0"
+        ],
+        "noMatch": [
+          "makeoutwish result (switch off): would 100013=1, fixed 100014=0, errors 100015=0",
+          "makeoutwish result (switch on): would 100013=1, fixed 100014=1, errors 100015=2",
+          "makeoutwish result (switch on): would 100013=1, fixed 100014=0, errors 100015=0"
+        ]
+      }
+    }
   }
 ]

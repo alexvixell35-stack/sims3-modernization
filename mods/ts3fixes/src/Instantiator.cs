@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kCuddlecheatorder = true;  // ON by default (EA bug fix); cuddlecheatorder (docs/11301): a Sim who refuses a cuddle, a kiss or making out is not reported as cheating
+        [Tunable] public static bool kMakeoutwish = true;  // ON by default (EA bug fix); makeoutwish (docs/11301): the wish to make out in a hot tub is fulfilled only when the other Sim agrees
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
