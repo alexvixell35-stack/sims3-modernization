@@ -1459,6 +1459,5 @@ StnWritingHook.TestHook,Computer.ScrapCurrentWriting+Definition,Test,ScrapTestNu
 StnComicHook.TestHook,Computer.ScrapCurrentComic+Definition,Test,ScrapTestNull.cs,TestOrig,yes,,ScrapTestNull,"keep, stub remap (SavedStacks.cs)"
 LoFairyHook.SetupHook,OccultFairy,SetupSimHandlers,ListenerOwners.cs,SetupOrig,yes,,ListenerOwners,"keep, stub remap (SavedStacks.cs)"
 LoWolfHook.SetupHook,OccultWerewolf,SetupSimHandlers,ListenerOwners.cs,SetupOrig,yes,,ListenerOwners,"keep, stub remap (SavedStacks.cs)"
-LoBotHook.SetupHook,OccultRobot,SetupInstantiatedSim,ListenerOwners.cs,SetupOrig,yes,,ListenerOwners,"keep, stub remap (SavedStacks.cs)"
 LoTaskHook.TaskHook,Occupation,OnSimCompletedOccupationTask,ListenerOwners.cs,TaskOrig,yes,,ListenerOwners,"keep, stub remap (SavedStacks.cs)"
 LoMedHook.SetupHook,Medical,SetupListener,ListenerOwners.cs,SetupOrig,yes,,ListenerOwners,"keep, stub remap (SavedStacks.cs)"

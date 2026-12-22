@@ -16,13 +16,14 @@ namespace Ts3Fixes
     // docs/990 §5d: the dead-listener owners from the run-end invariants scan (docs/918 §6), all default off. Pure decisions
     // in ListenerOwnersCore.cs (offline: tools/selftest/listenerowners).
     //
-    // occultlistendup / occultlistenduphh [verified, decompiled OccultFairy / OccultWerewolf.SetupSimHandlers,
-    //   OccultRobot.SetupInstantiatedSim]: each instantiation of the Sim adds a new kMoonRise (kLeftConversation for a
-    //   Plumbot) listener into the occult's field without removing the one already there (OnRemoval is the only remove).
+    // occultlistendup / occultlistenduphh [verified, decompiled OccultFairy / OccultWerewolf.SetupSimHandlers]:
+    //   each instantiation of the Sim adds a new kMoonRise listener into the occult's field without removing the one already there (OnRemoval is the only remove).
     //   The occult outlives the Sim object, so every later instantiation leaves one more listener: each runs the handler
-    //   again with the occult's current Sim (moon buffs, werewolf moon reactions, Plumbot face alarm), and between
+    //   again with the occult's current Sim (moon buffs, werewolf moon reactions), and between
     //   instantiations they hold the destroyed Sim. Fix: before EA's setup, the earlier listener is removed (EA's
     //   EventTracker.RemoveListener) and the field cleared; EA then adds the one listener it means to have.
+    //   The same fault of a Plumbot (OccultRobot, kLeftConversation) is plumbotlistenerdup's (docs/2098), which also covers
+    //   his second mood handler; it was here until 2026-12-22.
     //   Household-visible (duplicate reactions stop), so NPCs with occultlistendup, household Sims only with the hh switch.
     //   Counters [5851] earlier listeners removed, [5852] errors.
     // occtasklistenhh [verified, decompiled Occupation.OnSimCompletedOccupationTask]: on an event that is not a task of a Sim
@@ -53,7 +54,6 @@ namespace Ts3Fixes
         static readonly FieldInfo sLoFairySim = typeof(OccultFairy).GetField("mOwningSim", kInstAll);
         static readonly FieldInfo sLoWolfL = typeof(OccultWerewolf).GetField("mEventLunarCycleEvent", kInstAll);
         static readonly FieldInfo sLoWolfSim = typeof(OccultWerewolf).GetField("mOwningSim", kInstAll);
-        static readonly FieldInfo sLoBotL = typeof(OccultRobot).GetField("mLeaveConversationListener", kInstAll);
         static readonly FieldInfo sLoTaskL = typeof(Occupation).GetField("mTaskEventListener", kInstAll);
         static readonly FieldInfo sLoMedL = typeof(Medical).GetField("mNewLotListener", kInstAll);
         static readonly MethodInfo sLoMedRemove = typeof(Medical).GetMethod("RemoveLotListeners", kInstAll, null, Type.EmptyTypes, null);
@@ -61,11 +61,10 @@ namespace Ts3Fixes
         static void ApplyListenerOwners()
         {
             string miss = (sLoFairyL == null || sLoFairySim == null ? "OccultFairy " : "") + (sLoWolfL == null || sLoWolfSim == null ? "OccultWerewolf " : "")
-                + (sLoBotL == null ? "OccultRobot " : "") + (sLoTaskL == null ? "Occupation.mTaskEventListener " : "") + (sLoMedL == null || sLoMedRemove == null ? "Medical " : "");
+                + (sLoTaskL == null ? "Occupation.mTaskEventListener " : "") + (sLoMedL == null || sLoMedRemove == null ? "Medical " : "");
             if (miss.Length > 0) AppliedLog().Add("listener owners (docs/990 5d): not found, those parts not patched: " + miss.Trim());
             if (sLoFairyL != null && sLoFairySim != null) Patch(typeof(OccultFairy), "SetupSimHandlers", Type.EmptyTypes, typeof(LoFairyHook), "SetupHook", "SetupOrig");
             if (sLoWolfL != null && sLoWolfSim != null) Patch(typeof(OccultWerewolf), "SetupSimHandlers", Type.EmptyTypes, typeof(LoWolfHook), "SetupHook", "SetupOrig");
-            if (sLoBotL != null) Patch(typeof(OccultRobot), "SetupInstantiatedSim", new Type[] { typeof(Sim) }, typeof(LoBotHook), "SetupHook", "SetupOrig");
             if (sLoTaskL != null) Patch(typeof(Occupation), "OnSimCompletedOccupationTask", new Type[] { typeof(Event) }, typeof(LoTaskHook), "TaskHook", "TaskOrig");
             if (sLoMedL != null && sLoMedRemove != null) Patch(typeof(Medical), "SetupListener", new Type[] { typeof(int) }, typeof(LoMedHook), "SetupHook", "SetupOrig");
         }
@@ -100,12 +99,6 @@ namespace Ts3Fixes
         {
             public void SetupHook() { LoDropOld(this, sLoWolfL, sLoWolfSim.GetValue(this) as Sim); SetupOrig(); }
             public void SetupOrig() { } // receives OccultWerewolf.SetupSimHandlers
-        }
-
-        public class LoBotHook
-        {
-            public void SetupHook(Sim owningSim) { LoDropOld(this, sLoBotL, owningSim); SetupOrig(owningSim); }
-            public void SetupOrig(Sim owningSim) { } // receives OccultRobot.SetupInstantiatedSim
         }
 
         public class LoTaskHook
