@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-7402",
+      "kind": "doc",
+      "from": 7402,
+      "to": 7402,
+      "by": "botghost-build-1222",
+      "what": "oppghosttarget, ghostplayableaway, ghostanniversary, ghostlookats, ghostinvest, ghostromance, ghostplaydate, ghostnpcparty, ghostwork, ghosturnkeep",
+      "at": "2026-12-22T13:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-63060",
+      "kind": "fixes",
+      "from": 63060,
+      "to": 63099,
+      "by": "botghost-build-1222",
+      "what": "oppghosttarget 63060-63062, ghostplayableaway 63063-63065, ghostanniversary 63066-63068, ghostlookats 63069-63071, ghostinvest 63072-63074, ghostromance 63075-63077, ghostplaydate 63078-63080, ghostnpcparty 63081-63083, ghostwork 63084-63086, ghosturnkeep 63087-63089, the rest spare",
+      "at": "2026-12-22T13:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

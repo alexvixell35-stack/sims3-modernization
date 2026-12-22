@@ -27,6 +27,16 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kOppGhostTarget value="True" />
+    <kGhostPlayableAway value="True" />
+    <kGhostAnniversary value="True" />
+    <kGhostLookAts value="True" />
+    <kGhostInvest value="True" />
+    <kGhostRomance value="True" />
+    <kGhostPlayDate value="True" />
+    <kGhostNpcParty value="True" />
+    <kGhostWork value="True" />
+    <kGhostUrnKeep value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

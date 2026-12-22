@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro oppghosttarget-force (2026-12-22): oppghosttarget off then on (runtime switch, default on): asks EA whether an opportunity whose target is the NPC, marked as a playable ghost, has lost its target; off = BROKEN (would 63060), on = FIXED (fixed 63061). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-oppghosttarget",
+      "note": "[est 8 min] oppghosttarget off then on (runtime switch, default on): asks EA whether an opportunity whose target is the NPC, marked as a playable ghost, has lost its target; off = BROKEN (would 63060), on = FIXED (fixed 63061).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "oppghosttarget-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kOppGhostTarget(, |$)": 1,
+        "^ts3fixes: oppghosttarget result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: oppghosttarget result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: oppghosttarget result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kOppGhostTarget(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kOppGhostTarget, kZzz",
+            "ts3fixes: settings on: kOppGhostTarget"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kOppGhostTargetX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: oppghosttarget result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oppghosttarget result (switch off): would 63060=1, fixed 63061=0, errors 63062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: oppghosttarget result (switch off): would 63060=0, fixed 63061=0, errors 63062=0",
+            "ts3fixes: oppghosttarget result (switch on): would 63060=1, fixed 63061=1, errors 63062=0",
+            "oppghosttarget result (switch off): would 63060=1, fixed 63061=0, errors 63062=0"
+          ]
+        },
+        "^ts3fixes: oppghosttarget result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oppghosttarget result (switch on): would 63060=1, fixed 63061=1, errors 63062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: oppghosttarget result (switch on): would 63060=1, fixed 63061=0, errors 63062=0",
+            "ts3fixes: oppghosttarget result (switch off): would 63060=1, fixed 63061=0, errors 63062=0",
+            "oppghosttarget result (switch on): would 63060=1, fixed 63061=1, errors 63062=0"
+          ]
+        },
+        "^ts3fixes: oppghosttarget result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oppghosttarget result (switch on): would 63060=1, fixed 63061=1, errors 63062=2"
+          ],
+          "noMatch": [
+            "ts3fixes: oppghosttarget result (switch on): would 63060=1, fixed 63061=1, errors 63062=0",
+            "ts3fixes: oppghosttarget result (switch off): would 63060=1, fixed 63061=0, errors 63062=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

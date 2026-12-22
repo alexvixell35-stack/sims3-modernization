@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro ghostplaydate-force (2026-12-22): ghostplaydate off then on (runtime switch, default on): marks the NPC's child as a playable ghost and runs EA's weekend alarm up to 40 times; off = BROKEN (would 63078), on = FIXED (fixed 63079). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-ghostplaydate",
+      "note": "[est 8 min] ghostplaydate off then on (runtime switch, default on): marks the NPC's child as a playable ghost and runs EA's weekend alarm up to 40 times; off = BROKEN (would 63078), on = FIXED (fixed 63079).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ghostplaydate-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGhostPlayDate(, |$)": 1,
+        "^ts3fixes: ghostplaydate result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ghostplaydate result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ghostplaydate result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGhostPlayDate(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGhostPlayDate, kZzz",
+            "ts3fixes: settings on: kGhostPlayDate"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGhostPlayDateX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ghostplaydate result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ghostplaydate result (switch off): would 63078=1, fixed 63079=0, errors 63080=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ghostplaydate result (switch off): would 63078=0, fixed 63079=0, errors 63080=0",
+            "ts3fixes: ghostplaydate result (switch on): would 63078=1, fixed 63079=1, errors 63080=0",
+            "ghostplaydate result (switch off): would 63078=1, fixed 63079=0, errors 63080=0"
+          ]
+        },
+        "^ts3fixes: ghostplaydate result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ghostplaydate result (switch on): would 63078=1, fixed 63079=1, errors 63080=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ghostplaydate result (switch on): would 63078=1, fixed 63079=0, errors 63080=0",
+            "ts3fixes: ghostplaydate result (switch off): would 63078=1, fixed 63079=0, errors 63080=0",
+            "ghostplaydate result (switch on): would 63078=1, fixed 63079=1, errors 63080=0"
+          ]
+        },
+        "^ts3fixes: ghostplaydate result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ghostplaydate result (switch on): would 63078=1, fixed 63079=1, errors 63080=2"
+          ],
+          "noMatch": [
+            "ts3fixes: ghostplaydate result (switch on): would 63078=1, fixed 63079=1, errors 63080=0",
+            "ts3fixes: ghostplaydate result (switch off): would 63078=1, fixed 63079=0, errors 63080=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -273863,5 +273863,2045 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "oppghosttarget-force",
+    "bug": "Opportunity.IsTargetDeleted takes any target with a death type for deleted, although SocialComponent picks playable ghosts as targets on purpose (docs/7402)",
+    "fix": "ts3fixes GhostAlive.cs: oppghosttarget (default on, EA bug fix), docs/7402",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: OpportunityManager asks at each update and removes the opportunity; a target who really dies sets mbTargetDeleted through EA's listeners. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 63060 up). on: 'verdict: FIXED' (fixed 63061 up). errors 63062 = 0.",
+    "switches": [
+      "oppghosttarget"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppghosttarget": false
+        },
+        "mustMatch": "\"oppghosttarget\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "oppghosttarget_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a home"
+      },
+      {
+        "cmd": "oppghosttarget_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA whether an opportunity whose target is the NPC, marked as a playable ghost, has lost its target"
+      },
+      {
+        "cmd": "oppghosttarget_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppGhostTargetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppghosttarget_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppghosttarget": true
+        },
+        "mustMatch": "\"oppghosttarget\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "oppghosttarget_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a home"
+      },
+      {
+        "cmd": "oppghosttarget_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA whether an opportunity whose target is the NPC, marked as a playable ghost, has lost its target"
+      },
+      {
+        "cmd": "oppghosttarget_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppGhostTargetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppghosttarget_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppghosttarget": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oppghosttarget": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "oppghosttarget_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"oppghosttarget force (switch off): opportunity target counts as deleted True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oppghosttarget force (switch on): opportunity target counts as deleted True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"oppghosttarget force (switch off): opportunity target counts as deleted True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"oppghosttarget force (switch on): opportunity target counts as deleted True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oppghosttarget force (switch off): opportunity target counts as deleted True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"oppghosttarget force (switch on): opportunity target counts as deleted True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"oppghosttarget\":false": {
+        "match": [
+          "{\"oppghosttarget\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"oppghosttarget\":true}"
+        ]
+      },
+      "\"oppghosttarget\":true": {
+        "match": [
+          "{\"oppghosttarget\":true}"
+        ],
+        "noMatch": [
+          "{\"oppghosttarget\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oppghosttarget result (switch off): would 63060=1, fixed 63061=0, errors 63062=0"
+        ],
+        "noMatch": [
+          "oppghosttarget result (switch on): would 63060=1, fixed 63061=1, errors 63062=0",
+          "oppghosttarget result (switch off): would 63060=0, fixed 63061=0, errors 63062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oppghosttarget result (switch on): would 63060=1, fixed 63061=1, errors 63062=0"
+        ],
+        "noMatch": [
+          "oppghosttarget result (switch off): would 63060=1, fixed 63061=0, errors 63062=0",
+          "oppghosttarget result (switch on): would 63060=1, fixed 63061=1, errors 63062=2",
+          "oppghosttarget result (switch on): would 63060=1, fixed 63061=0, errors 63062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ghostplayableaway-force",
+    "bug": "SimDescription.IsPlayableGhost reads the household through the Sim object and answers no when there is none (docs/7402)",
+    "fix": "ts3fixes GhostAlive.cs: ghostplayableaway (default on, EA bug fix), docs/7402",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the description holds the same household; PurgeLifeEvents, Phone, Occupation and ActiveDreamNode ask it for Sims that are away. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 63063 up). on: 'verdict: FIXED' (fixed 63064 up). errors 63065 = 0.",
+    "switches": [
+      "ghostplayableaway"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostplayableaway": false
+        },
+        "mustMatch": "\"ghostplayableaway\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ghostplayableaway_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim made for the test, in a household of its own and not in the world"
+      },
+      {
+        "cmd": "ghostplayableaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: marks the Sim as a ghost and reads EA's SimDescription.IsPlayableGhost"
+      },
+      {
+        "cmd": "ghostplayableaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostPlayableAwayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostplayableaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostplayableaway": true
+        },
+        "mustMatch": "\"ghostplayableaway\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ghostplayableaway_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim made for the test, in a household of its own and not in the world"
+      },
+      {
+        "cmd": "ghostplayableaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: marks the Sim as a ghost and reads EA's SimDescription.IsPlayableGhost"
+      },
+      {
+        "cmd": "ghostplayableaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostPlayableAwayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostplayableaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostplayableaway": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostplayableaway": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ghostplayableaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghostplayableaway force (switch off): ghost outside the world is a playable ghost False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostplayableaway force (switch on): ghost outside the world is a playable ghost False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ghostplayableaway force (switch off): ghost outside the world is a playable ghost False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghostplayableaway force (switch on): ghost outside the world is a playable ghost False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostplayableaway force (switch off): ghost outside the world is a playable ghost False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ghostplayableaway force (switch on): ghost outside the world is a playable ghost False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ghostplayableaway\":false": {
+        "match": [
+          "{\"ghostplayableaway\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostplayableaway\":true}"
+        ]
+      },
+      "\"ghostplayableaway\":true": {
+        "match": [
+          "{\"ghostplayableaway\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostplayableaway\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghostplayableaway result (switch off): would 63063=1, fixed 63064=0, errors 63065=0"
+        ],
+        "noMatch": [
+          "ghostplayableaway result (switch on): would 63063=1, fixed 63064=1, errors 63065=0",
+          "ghostplayableaway result (switch off): would 63063=0, fixed 63064=0, errors 63065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ghostplayableaway result (switch on): would 63063=1, fixed 63064=1, errors 63065=0"
+        ],
+        "noMatch": [
+          "ghostplayableaway result (switch off): would 63063=1, fixed 63064=0, errors 63065=0",
+          "ghostplayableaway result (switch on): would 63063=1, fixed 63064=1, errors 63065=2",
+          "ghostplayableaway result (switch on): would 63063=1, fixed 63064=0, errors 63065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ghostanniversary-force",
+    "bug": "WeddingAnniversary.CheckForWeddingAnniversary asks IsDead for both, which is true for a playable ghost (docs/7402)",
+    "fix": "ts3fixes GhostAlive.cs: ghostanniversary (default on, EA bug fix), docs/7402",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: GhostToPlayableGhost sets Marryable, so such couples exist, and no other code raises AnniversaryCount for them. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 63066 up). on: 'verdict: FIXED' (fixed 63067 up). errors 63068 = 0.",
+    "switches": [
+      "ghostanniversary"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostanniversary": false
+        },
+        "mustMatch": "\"ghostanniversary\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ghostanniversary_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs who have never met"
+      },
+      {
+        "cmd": "ghostanniversary_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes them spouses, runs EA's anniversary check once alive and once with one of them as a playable ghost"
+      },
+      {
+        "cmd": "ghostanniversary_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostAnniversaryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostanniversary_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostanniversary": true
+        },
+        "mustMatch": "\"ghostanniversary\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ghostanniversary_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs who have never met"
+      },
+      {
+        "cmd": "ghostanniversary_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes them spouses, runs EA's anniversary check once alive and once with one of them as a playable ghost"
+      },
+      {
+        "cmd": "ghostanniversary_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostAnniversaryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostanniversary_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostanniversary": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostanniversary": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ghostanniversary_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghostanniversary force (switch off): anniversary of a ghost and a living Sim was held False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostanniversary force (switch on): anniversary of a ghost and a living Sim was held False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ghostanniversary force (switch off): anniversary of a ghost and a living Sim was held False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghostanniversary force (switch on): anniversary of a ghost and a living Sim was held False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostanniversary force (switch off): anniversary of a ghost and a living Sim was held False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ghostanniversary force (switch on): anniversary of a ghost and a living Sim was held False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ghostanniversary\":false": {
+        "match": [
+          "{\"ghostanniversary\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostanniversary\":true}"
+        ]
+      },
+      "\"ghostanniversary\":true": {
+        "match": [
+          "{\"ghostanniversary\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostanniversary\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghostanniversary result (switch off): would 63066=1, fixed 63067=0, errors 63068=0"
+        ],
+        "noMatch": [
+          "ghostanniversary result (switch on): would 63066=1, fixed 63067=1, errors 63068=0",
+          "ghostanniversary result (switch off): would 63066=0, fixed 63067=0, errors 63068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ghostanniversary result (switch on): would 63066=1, fixed 63067=1, errors 63068=0"
+        ],
+        "noMatch": [
+          "ghostanniversary result (switch off): would 63066=1, fixed 63067=0, errors 63068=0",
+          "ghostanniversary result (switch on): would 63066=1, fixed 63067=1, errors 63068=2",
+          "ghostanniversary result (switch on): would 63066=1, fixed 63067=0, errors 63068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ghostlookats-force",
+    "bug": "LookAtManager.ProcessEnvironmentLookAts and ReactToSim stop for every Sim with a death type (docs/7402)",
+    "fix": "ts3fixes GhostAlive.cs: ghostlookats (default on, EA bug fix), docs/7402",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the pass returns before it clears mCurrentObjectIsInvalid, which the step reads. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 63069 up). on: 'verdict: FIXED' (fixed 63070 up). errors 63071 = 0.",
+    "switches": [
+      "ghostlookats"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostlookats": false
+        },
+        "mustMatch": "\"ghostlookats\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ghostlookats_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a home"
+      },
+      {
+        "cmd": "ghostlookats_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs one pass of EA's idle look-ats for the NPC, marked as a playable ghost"
+      },
+      {
+        "cmd": "ghostlookats_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostLookAtsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostlookats_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostlookats": true
+        },
+        "mustMatch": "\"ghostlookats\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ghostlookats_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a home"
+      },
+      {
+        "cmd": "ghostlookats_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs one pass of EA's idle look-ats for the NPC, marked as a playable ghost"
+      },
+      {
+        "cmd": "ghostlookats_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostLookAtsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostlookats_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostlookats": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostlookats": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ghostlookats_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghostlookats force (switch off): idle look-ats of the ghost ran False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostlookats force (switch on): idle look-ats of the ghost ran False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ghostlookats force (switch off): idle look-ats of the ghost ran False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghostlookats force (switch on): idle look-ats of the ghost ran False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostlookats force (switch off): idle look-ats of the ghost ran False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ghostlookats force (switch on): idle look-ats of the ghost ran False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ghostlookats\":false": {
+        "match": [
+          "{\"ghostlookats\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostlookats\":true}"
+        ]
+      },
+      "\"ghostlookats\":true": {
+        "match": [
+          "{\"ghostlookats\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostlookats\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghostlookats result (switch off): would 63069=1, fixed 63070=0, errors 63071=0"
+        ],
+        "noMatch": [
+          "ghostlookats result (switch on): would 63069=1, fixed 63070=1, errors 63071=0",
+          "ghostlookats result (switch off): would 63069=0, fixed 63070=0, errors 63071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ghostlookats result (switch on): would 63069=1, fixed 63070=1, errors 63071=0"
+        ],
+        "noMatch": [
+          "ghostlookats result (switch off): would 63069=1, fixed 63070=0, errors 63071=0",
+          "ghostlookats result (switch on): would 63069=1, fixed 63070=1, errors 63071=2",
+          "ghostlookats result (switch on): would 63069=1, fixed 63070=0, errors 63071=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ghostinvest-force",
+    "bug": "RabbitHole.InvestInRabbithole.Definition.Test asks for no death type, so a household of one ghost is locked out without a tooltip (docs/7402)",
+    "fix": "ts3fixes GhostAlive.cs: ghostinvest (default on, EA bug fix), docs/7402",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: no other money path asks it, and the partnership belongs to the household. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 63072 up). on: 'verdict: FIXED' (fixed 63073 up). errors 63074 = 0.",
+    "switches": [
+      "ghostinvest"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostinvest": false
+        },
+        "mustMatch": "\"ghostinvest\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ghostinvest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a home"
+      },
+      {
+        "cmd": "ghostinvest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives the household money and asks EA whether the NPC, marked as a playable ghost, may invest"
+      },
+      {
+        "cmd": "ghostinvest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostInvestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostinvest_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostinvest": true
+        },
+        "mustMatch": "\"ghostinvest\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ghostinvest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a home"
+      },
+      {
+        "cmd": "ghostinvest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives the household money and asks EA whether the NPC, marked as a playable ghost, may invest"
+      },
+      {
+        "cmd": "ghostinvest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostInvestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostinvest_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostinvest": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostinvest": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ghostinvest_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghostinvest force (switch off): ghost may invest False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostinvest force (switch on): ghost may invest False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ghostinvest force (switch off): ghost may invest False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghostinvest force (switch on): ghost may invest False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostinvest force (switch off): ghost may invest False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ghostinvest force (switch on): ghost may invest False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ghostinvest\":false": {
+        "match": [
+          "{\"ghostinvest\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostinvest\":true}"
+        ]
+      },
+      "\"ghostinvest\":true": {
+        "match": [
+          "{\"ghostinvest\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostinvest\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghostinvest result (switch off): would 63072=1, fixed 63073=0, errors 63074=0"
+        ],
+        "noMatch": [
+          "ghostinvest result (switch on): would 63072=1, fixed 63073=1, errors 63074=0",
+          "ghostinvest result (switch off): would 63072=0, fixed 63073=0, errors 63074=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ghostinvest result (switch on): would 63072=1, fixed 63073=1, errors 63074=0"
+        ],
+        "noMatch": [
+          "ghostinvest result (switch off): would 63072=1, fixed 63073=0, errors 63074=0",
+          "ghostinvest result (switch on): would 63072=1, fixed 63073=1, errors 63074=2",
+          "ghostinvest result (switch on): would 63072=1, fixed 63073=0, errors 63074=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ghostromance-force",
+    "bug": "PromSituation, AttractionNPCBehaviorController, Mailbox, BoxOfMystery and UnderwaterCave ask for no death type, although CanGetRomantic allows ghosts (docs/7402)",
+    "fix": "ts3fixes GhostAlive.cs: ghostromance (default on, EA bug fix), docs/7402",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA's other WooHoo spots and the phone have the exception for playable ghosts or no such test. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 63075 up). on: 'verdict: FIXED' (fixed 63076 up). errors 63077 = 0.",
+    "switches": [
+      "ghostromance"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostromance": false
+        },
+        "mustMatch": "\"ghostromance\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ghostromance_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs of different households who have never met"
+      },
+      {
+        "cmd": "ghostromance_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA whether one may write a love letter to the other, marked as a playable ghost"
+      },
+      {
+        "cmd": "ghostromance_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostRomanceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostromance_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostromance": true
+        },
+        "mustMatch": "\"ghostromance\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ghostromance_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs of different households who have never met"
+      },
+      {
+        "cmd": "ghostromance_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA whether one may write a love letter to the other, marked as a playable ghost"
+      },
+      {
+        "cmd": "ghostromance_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostRomanceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostromance_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostromance": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostromance": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ghostromance_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghostromance force (switch off): love letter to the ghost allowed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostromance force (switch on): love letter to the ghost allowed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ghostromance force (switch off): love letter to the ghost allowed False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghostromance force (switch on): love letter to the ghost allowed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostromance force (switch off): love letter to the ghost allowed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ghostromance force (switch on): love letter to the ghost allowed False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ghostromance\":false": {
+        "match": [
+          "{\"ghostromance\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostromance\":true}"
+        ]
+      },
+      "\"ghostromance\":true": {
+        "match": [
+          "{\"ghostromance\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostromance\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghostromance result (switch off): would 63075=1, fixed 63076=0, errors 63077=0"
+        ],
+        "noMatch": [
+          "ghostromance result (switch on): would 63075=1, fixed 63076=1, errors 63077=0",
+          "ghostromance result (switch off): would 63075=0, fixed 63076=0, errors 63077=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ghostromance result (switch on): would 63075=1, fixed 63076=1, errors 63077=0"
+        ],
+        "noMatch": [
+          "ghostromance result (switch off): would 63075=1, fixed 63076=0, errors 63077=0",
+          "ghostromance result (switch on): would 63075=1, fixed 63076=1, errors 63077=2",
+          "ghostromance result (switch on): would 63075=1, fixed 63076=0, errors 63077=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ghostplaydate-force",
+    "bug": "PlayDateManager.OnDailyPlayDateCheckAlarm skips every child and parent with a death type (docs/7402)",
+    "fix": "ts3fixes GhostAlive.cs: ghostplaydate (default on, EA bug fix), docs/7402",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: all five tests ask IsDead; the call itself and the visit have no test for ghosts. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 63078 up). on: 'verdict: FIXED' (fixed 63079 up). errors 63080 = 0.",
+    "switches": [
+      "ghostplaydate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostplaydate": false
+        },
+        "mustMatch": "\"ghostplaydate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ghostplaydate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a child of the selected Sim and a child of an NPC, friends, both made for the test"
+      },
+      {
+        "cmd": "ghostplaydate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: marks the NPC's child as a playable ghost and runs EA's weekend alarm up to 40 times"
+      },
+      {
+        "cmd": "ghostplaydate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostPlayDateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostplaydate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostplaydate": true
+        },
+        "mustMatch": "\"ghostplaydate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ghostplaydate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a child of the selected Sim and a child of an NPC, friends, both made for the test"
+      },
+      {
+        "cmd": "ghostplaydate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: marks the NPC's child as a playable ghost and runs EA's weekend alarm up to 40 times"
+      },
+      {
+        "cmd": "ghostplaydate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostPlayDateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostplaydate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostplaydate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostplaydate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ghostplaydate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghostplaydate force (switch off): the ghost child's parent called about a play date False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostplaydate force (switch on): the ghost child's parent called about a play date False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ghostplaydate force (switch off): the ghost child's parent called about a play date False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghostplaydate force (switch on): the ghost child's parent called about a play date False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostplaydate force (switch off): the ghost child's parent called about a play date False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ghostplaydate force (switch on): the ghost child's parent called about a play date False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ghostplaydate\":false": {
+        "match": [
+          "{\"ghostplaydate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostplaydate\":true}"
+        ]
+      },
+      "\"ghostplaydate\":true": {
+        "match": [
+          "{\"ghostplaydate\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostplaydate\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghostplaydate result (switch off): would 63078=1, fixed 63079=0, errors 63080=0"
+        ],
+        "noMatch": [
+          "ghostplaydate result (switch on): would 63078=1, fixed 63079=1, errors 63080=0",
+          "ghostplaydate result (switch off): would 63078=0, fixed 63079=0, errors 63080=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ghostplaydate result (switch on): would 63078=1, fixed 63079=1, errors 63080=0"
+        ],
+        "noMatch": [
+          "ghostplaydate result (switch off): would 63078=1, fixed 63079=0, errors 63080=0",
+          "ghostplaydate result (switch on): would 63078=1, fixed 63079=1, errors 63080=2",
+          "ghostplaydate result (switch on): would 63078=1, fixed 63079=0, errors 63080=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ghostnpcparty-force",
+    "bug": "NpcParty.RemoveInvalidHosts and NpcGuestTest ask IsDead, while HouseParty has the exception for playable ghosts (docs/7402)",
+    "fix": "ts3fixes GhostAlive.cs: ghostnpcparty (default on, EA bug fix), docs/7402",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: graves stay out: their Sims are never selectable or have no household. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 63081 up). on: 'verdict: FIXED' (fixed 63082 up). errors 63083 = 0.",
+    "switches": [
+      "ghostnpcparty"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostnpcparty": false
+        },
+        "mustMatch": "\"ghostnpcparty\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ghostnpcparty_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs of different households who have never met"
+      },
+      {
+        "cmd": "ghostnpcparty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA whether one, marked as a playable ghost, may be a guest at the other's party"
+      },
+      {
+        "cmd": "ghostnpcparty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostNpcPartyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostnpcparty_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostnpcparty": true
+        },
+        "mustMatch": "\"ghostnpcparty\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ghostnpcparty_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs of different households who have never met"
+      },
+      {
+        "cmd": "ghostnpcparty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA whether one, marked as a playable ghost, may be a guest at the other's party"
+      },
+      {
+        "cmd": "ghostnpcparty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostNpcPartyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostnpcparty_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostnpcparty": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostnpcparty": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ghostnpcparty_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghostnpcparty force (switch off): ghost may be a party guest False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostnpcparty force (switch on): ghost may be a party guest False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ghostnpcparty force (switch off): ghost may be a party guest False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghostnpcparty force (switch on): ghost may be a party guest False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostnpcparty force (switch off): ghost may be a party guest False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ghostnpcparty force (switch on): ghost may be a party guest False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ghostnpcparty\":false": {
+        "match": [
+          "{\"ghostnpcparty\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostnpcparty\":true}"
+        ]
+      },
+      "\"ghostnpcparty\":true": {
+        "match": [
+          "{\"ghostnpcparty\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostnpcparty\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghostnpcparty result (switch off): would 63081=1, fixed 63082=0, errors 63083=0"
+        ],
+        "noMatch": [
+          "ghostnpcparty result (switch on): would 63081=1, fixed 63082=1, errors 63083=0",
+          "ghostnpcparty result (switch off): would 63081=0, fixed 63082=0, errors 63083=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ghostnpcparty result (switch on): would 63081=1, fixed 63082=1, errors 63083=0"
+        ],
+        "noMatch": [
+          "ghostnpcparty result (switch off): would 63081=1, fixed 63082=0, errors 63083=0",
+          "ghostnpcparty result (switch on): would 63081=1, fixed 63082=1, errors 63083=2",
+          "ghostnpcparty result (switch on): would 63081=1, fixed 63082=0, errors 63083=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ghostwork-force",
+    "bug": "LawEnforcement.HasValidPartner refuses a partner with a death type, so a new one is drawn each day; GenericPerformanceObject.CheckIfLost gives up on a ghost's box (docs/7402)",
+    "fix": "ts3fixes GhostAlive.cs: ghostwork (default on, EA bug fix), docs/7402",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA lets playable ghosts have both careers. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 63084 up). on: 'verdict: FIXED' (fixed 63085 up). errors 63086 = 0.",
+    "switches": [
+      "ghostwork"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostwork": false
+        },
+        "mustMatch": "\"ghostwork\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ghostwork_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a home"
+      },
+      {
+        "cmd": "ghostwork_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA whether a police partner who is a playable ghost is valid, with two career objects that belong to nobody"
+      },
+      {
+        "cmd": "ghostwork_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostWorkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostwork": true
+        },
+        "mustMatch": "\"ghostwork\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ghostwork_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a home"
+      },
+      {
+        "cmd": "ghostwork_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA whether a police partner who is a playable ghost is valid, with two career objects that belong to nobody"
+      },
+      {
+        "cmd": "ghostwork_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostWorkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghostwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostwork": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghostwork": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ghostwork_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghostwork force (switch off): ghost is a valid police partner False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostwork force (switch on): ghost is a valid police partner False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ghostwork force (switch off): ghost is a valid police partner False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghostwork force (switch on): ghost is a valid police partner False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghostwork force (switch off): ghost is a valid police partner False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ghostwork force (switch on): ghost is a valid police partner False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ghostwork\":false": {
+        "match": [
+          "{\"ghostwork\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostwork\":true}"
+        ]
+      },
+      "\"ghostwork\":true": {
+        "match": [
+          "{\"ghostwork\":true}"
+        ],
+        "noMatch": [
+          "{\"ghostwork\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghostwork result (switch off): would 63084=1, fixed 63085=0, errors 63086=0"
+        ],
+        "noMatch": [
+          "ghostwork result (switch on): would 63084=1, fixed 63085=1, errors 63086=0",
+          "ghostwork result (switch off): would 63084=0, fixed 63085=0, errors 63086=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ghostwork result (switch on): would 63084=1, fixed 63085=1, errors 63086=0"
+        ],
+        "noMatch": [
+          "ghostwork result (switch off): would 63084=1, fixed 63085=0, errors 63086=0",
+          "ghostwork result (switch on): would 63084=1, fixed 63085=1, errors 63086=2",
+          "ghostwork result (switch on): would 63084=1, fixed 63085=0, errors 63086=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ghosturnkeep-force",
+    "bug": "Urnstone.GhostToPlayableGhost ignores a failed TryToAdd, and ReturnToGrave.RunFromInventory destroys the urn when it finds no spot for it, while the ghost stays (docs/7402)",
+    "fix": "ts3fixes GhostAlive.cs: ghosturnkeep (default on, EA bug fix), docs/7402",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: age-up, return to the grave and resurrection all look for that urn. A failed placement cannot be forced reliably, so the repro runs the step after EA's code. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 63087 up). on: 'verdict: FIXED' (fixed 63088 up). errors 63089 = 0.",
+    "switches": [
+      "ghosturnkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosturnkeep": false
+        },
+        "mustMatch": "\"ghosturnkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ghosturnkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a home"
+      },
+      {
+        "cmd": "ghosturnkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes an urn for the NPC, marked as a playable ghost, takes it out of the world and runs the step after EA's binding"
+      },
+      {
+        "cmd": "ghosturnkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostUrnKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghosturnkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosturnkeep": true
+        },
+        "mustMatch": "\"ghosturnkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ghosturnkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a home"
+      },
+      {
+        "cmd": "ghosturnkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes an urn for the NPC, marked as a playable ghost, takes it out of the world and runs the step after EA's binding"
+      },
+      {
+        "cmd": "ghosturnkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhostUrnKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghosturnkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosturnkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosturnkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ghosturnkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghosturnkeep force (switch off): urn is in an inventory False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghosturnkeep force (switch on): urn is in an inventory False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ghosturnkeep force (switch off): urn is in an inventory False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghosturnkeep force (switch on): urn is in an inventory False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghosturnkeep force (switch off): urn is in an inventory False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ghosturnkeep force (switch on): urn is in an inventory False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ghosturnkeep\":false": {
+        "match": [
+          "{\"ghosturnkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ghosturnkeep\":true}"
+        ]
+      },
+      "\"ghosturnkeep\":true": {
+        "match": [
+          "{\"ghosturnkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"ghosturnkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghosturnkeep result (switch off): would 63087=1, fixed 63088=0, errors 63089=0"
+        ],
+        "noMatch": [
+          "ghosturnkeep result (switch on): would 63087=1, fixed 63088=1, errors 63089=0",
+          "ghosturnkeep result (switch off): would 63087=0, fixed 63088=0, errors 63089=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ghosturnkeep result (switch on): would 63087=1, fixed 63088=1, errors 63089=0"
+        ],
+        "noMatch": [
+          "ghosturnkeep result (switch off): would 63087=1, fixed 63088=0, errors 63089=0",
+          "ghosturnkeep result (switch on): would 63087=1, fixed 63088=1, errors 63089=2",
+          "ghosturnkeep result (switch on): would 63087=1, fixed 63088=0, errors 63089=0"
+        ]
+      }
+    }
   }
 ]

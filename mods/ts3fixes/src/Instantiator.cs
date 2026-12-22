@@ -10,6 +10,16 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kOppGhostTarget = true;  // ON by default (EA bug fix); oppghosttarget (docs/7402): an opportunity about a playable ghost is no longer thrown away at once
+        [Tunable] public static bool kGhostPlayableAway = true;  // ON by default (EA bug fix); ghostplayableaway (docs/7402): a playable ghost at boarding school, on a trip or while a world loads is still a playable ghost
+        [Tunable] public static bool kGhostAnniversary = true;  // ON by default (EA bug fix); ghostanniversary (docs/7402): a married couple with a playable ghost has its wedding anniversary
+        [Tunable] public static bool kGhostLookAts = true;  // ON by default (EA bug fix); ghostlookats (docs/7402): playable ghosts look around, and others wave at them
+        [Tunable] public static bool kGhostInvest = true;  // ON by default (EA bug fix); ghostinvest (docs/7402): a playable ghost can invest in and buy out a business
+        [Tunable] public static bool kGhostRomance = true;  // ON by default (EA bug fix); ghostromance (docs/7402): playable ghosts as prom dates, admirers, love letter friends and WooHoo partners in two more spots
+        [Tunable] public static bool kGhostPlayDate = true;  // ON by default (EA bug fix); ghostplaydate (docs/7402): ghost children, and children of a ghost parent, get play dates
+        [Tunable] public static bool kGhostNpcParty = true;  // ON by default (EA bug fix); ghostnpcparty (docs/7402): ghost townies host and attend NPC parties
+        [Tunable] public static bool kGhostWork = true;  // ON by default (EA bug fix); ghostwork (docs/7402): a ghost stays the partner of a police officer, and a ghost magician gets lost boxes back
+        [Tunable] public static bool kGhostUrnKeep = true;  // ON by default (EA bug fix); ghosturnkeep (docs/7402): the urn of a playable ghost is not lost when it does not fit or cannot be put down
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
