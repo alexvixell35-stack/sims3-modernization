@@ -38,6 +38,7 @@ namespace Ts3Fixes
         }
         public static Sim sTkoTest;  // forced repro: this NPC counts as a Sim of the player
 
+        static readonly FieldInfo sTkoLocked = typeof(InteractionQueue).GetField("mIsHeadInteractionLocked", kTkoAll);
         static readonly FieldInfo sTkoPaired = typeof(SocialInteraction).GetField("mbPairedSocial", kTkoAll);
 
         static void ApplyTalkOrders()
@@ -95,6 +96,13 @@ namespace Ts3Fixes
             return true;
         }
 
+        // Has the first action begun? One that only waits at the head of the queue has not: the social goes in front of it, or the
+        // two Sims could set off to each other and each wait for the other one.
+        static bool TkoBegun(InteractionQueue q)
+        {
+            return sTkoLocked == null || (bool)sTkoLocked.GetValue(q) || q.TransitionInteraction != null;
+        }
+
         // The answering part of this social goes in front of the orders that stay: both Sims are free for the orders afterwards.
         static void TkoFront(SocialInteraction a, Sim s, List<InteractionInstance> keep)
         {
@@ -112,7 +120,7 @@ namespace Ts3Fixes
             if (at < 0) return;
             InteractionInstance answer = l[at];
             foreach (InteractionInstance i in keep) urgent |= i.GetPriority().CompareTo(answer.GetPriority()) > 0;  // EA would cancel the answer in front of them
-            int to = TkoPlace(first, at, q.IsRunning(l[0], true) ? 1 : 0, a.Autonomous, urgent);
+            int to = TkoPlace(first, at, TkoBegun(q) ? 1 : 0, a.Autonomous, urgent);
             if (to < 0) return;
             l.RemoveAt(at);
             l.Insert(to, answer);

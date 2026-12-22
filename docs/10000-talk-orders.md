@@ -18,7 +18,7 @@ The rule of `socialorders` is the one of docs/9000 (`queueorders1222`): the even
 
 - Cause: when a Sim sets off to talk to somebody, EA cancels every social that person was going to start himself, whoever it was for and whoever ordered it (`SocialInteraction.CancelNonBSocialInteractionsFromQueue`).
 - When: Queue three talks for the second Sim of the family, then let the first one say something to him: the three orders are gone without a message.
-- Fix: socials with the player's order flag stay in the queue; everything else is cancelled as before. The answer to the other Sim goes in front of the first order that EA would have deleted, so the other Sim is served as soon as in EA's game, and both are free for the orders afterwards. Orders for something else that stood further ahead keep their place, as in EA's game. When the other Sim comes by his own choice, or an order is more urgent than the social, his social waits behind the orders. Only Sims of the player; NPCs are unchanged.
+- Fix: socials with the player's order flag stay in the queue; everything else is cancelled as before. The answer to the other Sim goes in front of the first order that EA would have deleted, also before an order that only waits at the head of the queue. So the other Sim is served as soon as in EA's game, two Sims who are to talk to each other never wait for each other, and both are free for the orders afterwards. Orders for something else that stood further ahead keep their place, as in EA's game. When the other Sim comes by his own choice, or an order is more urgent than the social, his social waits behind the orders. Only Sims of the player; NPCs are unchanged.
 
 ## petjoinstalk
 
