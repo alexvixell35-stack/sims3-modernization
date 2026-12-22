@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro borrowbed-force (2026-12-22): borrowbed off then on (runtime switch, default on): asks whether he may sleep in it; off = BROKEN (would 86026), on = FIXED (fixed 86027). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-borrowbed",
+      "note": "[est 8 min] borrowbed off then on (runtime switch, default on): asks whether he may sleep in it; off = BROKEN (would 86026), on = FIXED (fixed 86027).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "borrowbed-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBorrowbed(, |$)": 1,
+        "^ts3fixes: borrowbed result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: borrowbed result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: borrowbed result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBorrowbed(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBorrowbed, kZzz",
+            "ts3fixes: settings on: kBorrowbed"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBorrowbedX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: borrowbed result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: borrowbed result (switch off): would 86026=1, fixed 86027=0, errors 86028=0"
+          ],
+          "noMatch": [
+            "ts3fixes: borrowbed result (switch off): would 86026=0, fixed 86027=0, errors 86028=0",
+            "ts3fixes: borrowbed result (switch on): would 86026=1, fixed 86027=1, errors 86028=0",
+            "borrowbed result (switch off): would 86026=1, fixed 86027=0, errors 86028=0"
+          ]
+        },
+        "^ts3fixes: borrowbed result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: borrowbed result (switch on): would 86026=1, fixed 86027=1, errors 86028=0"
+          ],
+          "noMatch": [
+            "ts3fixes: borrowbed result (switch on): would 86026=1, fixed 86027=0, errors 86028=0",
+            "ts3fixes: borrowbed result (switch off): would 86026=1, fixed 86027=0, errors 86028=0",
+            "borrowbed result (switch on): would 86026=1, fixed 86027=1, errors 86028=0"
+          ]
+        },
+        "^ts3fixes: borrowbed result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: borrowbed result (switch on): would 86026=1, fixed 86027=1, errors 86028=2"
+          ],
+          "noMatch": [
+            "ts3fixes: borrowbed result (switch on): would 86026=1, fixed 86027=1, errors 86028=0",
+            "ts3fixes: borrowbed result (switch off): would 86026=1, fixed 86027=0, errors 86028=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

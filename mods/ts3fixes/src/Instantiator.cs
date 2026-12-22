@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kOwnbedside = true;  // ON by default (better logic; EA saves who owns which side); ownbedside (docs/9901): in a double bed a Sim lies on his own side, not on the one he happens to stand next to
+        [Tunable] public static bool kOtherownerbed = true;  // ON by default (EA bug fix); otherownerbed (docs/9901): the free half of somebody else's bed is rated as somebody else's bed
+        [Tunable] public static bool kBorrowbed = true;  // ON by default (better logic; EA tuned a value for this case); borrowbed (docs/9901): a Tired or Exhausted Sim without a usable bed may take an empty one of his own family
+        [Tunable] public static bool kLastnightbed = true;  // ON by default (better logic); lastnightbed (docs/9901): a Sim without a bed of his own goes back to the one he slept in last night
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
