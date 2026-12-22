@@ -27,6 +27,17 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kToadBackfire value="True" />
+    <kFreezeZombieSocial value="True" />
+    <kConvertFishKeep value="True" />
+    <kRestoreLot value="True" />
+    <kMotiveCharmOccult value="True" />
+    <kSunlightMagic value="True" />
+    <kUnbreakableSpell value="True" />
+    <kPlagueGoHomeHh value="True" />
+    <kAppleQualityStep value="True" />
+    <kTrashPileLeak value="True" />
+    <kHauntRepick value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

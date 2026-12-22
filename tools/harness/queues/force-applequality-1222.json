@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro applequality-force (2026-12-22): applequality off then on (runtime switch, default on): asks EA's GetQualityFromWeights with the range set to table entry 4 (Neutral); off = BROKEN (would 52024), on = FIXED (fixed 52025). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-applequality",
+      "note": "[est 8 min] applequality off then on (runtime switch, default on): asks EA's GetQualityFromWeights with the range set to table entry 4 (Neutral); off = BROKEN (would 52024), on = FIXED (fixed 52025).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "applequality-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAppleQualityStep(, |$)": 1,
+        "^ts3fixes: applequality result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: applequality result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: applequality result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAppleQualityStep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAppleQualityStep, kZzz",
+            "ts3fixes: settings on: kAppleQualityStep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kAppleQualityStepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: applequality result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: applequality result (switch off): would 52024=1, fixed 52025=0, errors 52026=0"
+          ],
+          "noMatch": [
+            "ts3fixes: applequality result (switch off): would 52024=0, fixed 52025=0, errors 52026=0",
+            "ts3fixes: applequality result (switch on): would 52024=1, fixed 52025=1, errors 52026=0",
+            "applequality result (switch off): would 52024=1, fixed 52025=0, errors 52026=0"
+          ]
+        },
+        "^ts3fixes: applequality result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: applequality result (switch on): would 52024=1, fixed 52025=1, errors 52026=0"
+          ],
+          "noMatch": [
+            "ts3fixes: applequality result (switch on): would 52024=1, fixed 52025=0, errors 52026=0",
+            "ts3fixes: applequality result (switch off): would 52024=1, fixed 52025=0, errors 52026=0",
+            "applequality result (switch on): would 52024=1, fixed 52025=1, errors 52026=0"
+          ]
+        },
+        "^ts3fixes: applequality result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: applequality result (switch on): would 52024=1, fixed 52025=1, errors 52026=2"
+          ],
+          "noMatch": [
+            "ts3fixes: applequality result (switch on): would 52024=1, fixed 52025=1, errors 52026=0",
+            "ts3fixes: applequality result (switch off): would 52024=1, fixed 52025=0, errors 52026=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

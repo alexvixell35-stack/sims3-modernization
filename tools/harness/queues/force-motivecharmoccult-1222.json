@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro motivecharmoccult-force (2026-12-22): motivecharmoccult off then on (runtime switch, default on): runs EA's CastMotiveCharm.OnSpellSuccess for a Hygiene charm on the mermaid; off = BROKEN (would 52012), on = FIXED (fixed 52013). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-motivecharmoccult",
+      "note": "[est 8 min] motivecharmoccult off then on (runtime switch, default on): runs EA's CastMotiveCharm.OnSpellSuccess for a Hygiene charm on the mermaid; off = BROKEN (would 52012), on = FIXED (fixed 52013).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "motivecharmoccult-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMotiveCharmOccult(, |$)": 1,
+        "^ts3fixes: motivecharmoccult result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: motivecharmoccult result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: motivecharmoccult result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMotiveCharmOccult(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMotiveCharmOccult, kZzz",
+            "ts3fixes: settings on: kMotiveCharmOccult"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMotiveCharmOccultX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: motivecharmoccult result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: motivecharmoccult result (switch off): would 52012=1, fixed 52013=0, errors 52014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: motivecharmoccult result (switch off): would 52012=0, fixed 52013=0, errors 52014=0",
+            "ts3fixes: motivecharmoccult result (switch on): would 52012=1, fixed 52013=1, errors 52014=0",
+            "motivecharmoccult result (switch off): would 52012=1, fixed 52013=0, errors 52014=0"
+          ]
+        },
+        "^ts3fixes: motivecharmoccult result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: motivecharmoccult result (switch on): would 52012=1, fixed 52013=1, errors 52014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: motivecharmoccult result (switch on): would 52012=1, fixed 52013=0, errors 52014=0",
+            "ts3fixes: motivecharmoccult result (switch off): would 52012=1, fixed 52013=0, errors 52014=0",
+            "motivecharmoccult result (switch on): would 52012=1, fixed 52013=1, errors 52014=0"
+          ]
+        },
+        "^ts3fixes: motivecharmoccult result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: motivecharmoccult result (switch on): would 52012=1, fixed 52013=1, errors 52014=2"
+          ],
+          "noMatch": [
+            "ts3fixes: motivecharmoccult result (switch on): would 52012=1, fixed 52013=1, errors 52014=0",
+            "ts3fixes: motivecharmoccult result (switch off): would 52012=1, fixed 52013=0, errors 52014=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

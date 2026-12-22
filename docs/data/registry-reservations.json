@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-6300",
+      "kind": "doc",
+      "from": 6300,
+      "to": 6300,
+      "by": "witch-build-1222",
+      "what": "toadbackfire, freezezombiesocial, convertfishkeep, restorelot, motivecharmoccult, sunlightmagic, unbreakablespell, plaguegohomehh, applequality, trashpileleak, hauntrepick",
+      "at": "2026-12-22T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-52000",
+      "kind": "fixes",
+      "from": 52000,
+      "to": 52039,
+      "by": "witch-build-1222",
+      "what": "toadbackfire 52000-52002, freezezombiesocial 52003-52005, convertfishkeep 52006-52008, restorelot 52009-52011, motivecharmoccult 52012-52014, sunlightmagic 52015-52017, unbreakablespell 52018-52020, plaguegohomehh 52021-52023, applequality 52024-52026, trashpileleak 52027-52029, hauntrepick 52030-52032, the rest spare",
+      "at": "2026-12-22T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
