@@ -693,6 +693,7 @@ namespace Ts3Fixes
                 case "putdownplaced": return EpJoin(EpLive(typeof(B12PpHook), 1), EpLive(typeof(B12PpTrigger), 1));
                 case "putdownsurfaceuse": return EpLive(typeof(PduSurfaceHook), 1);
                 case "queueproximity": return EpLive(typeof(SqPlaceHook), 1);
+                case "raidnotice": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CnwFilmHook), 0), EpLive(typeof(CnwGhostHook), 0)), EpLive(typeof(CnwLawHook), 0, "sCnwRaid", sCnwRaid, null)), EpLive(typeof(CnwMeteorHook), 0)), EpLive(typeof(CnwPressHook), 0)), EpLive(typeof(CnwSportHook), 0));
                 case "rainsheltercheap": return EpLive(typeof(RfHook), 1, "sRfNextField", sRfNextField, null, "sRfSchedule", sRfSchedule, 1);
                 case "randposbasement": return EpJoin(EpLive(typeof(RandPosBasementHook), 1), EpLive(typeof(SprinklerSnowHook), 1));
                 case "reachmemodish": return EpLive(typeof(RmdHook), 0);
@@ -888,6 +889,7 @@ namespace Ts3Fixes
                 case "stcsocialscheck": return EpLive(typeof(SocialStcHook), 1);
                 case "steadygigmiss": return EpLive(typeof(SteadyGigHook), 1, "sFtcSpec", sFtcSpec, null);
                 case "stereoupgrade": return EpJoin(EpJoin(EpLive(typeof(BSuDanceHook), 1), EpLive(typeof(BSuSpeakerHook), 1)), EpLive(typeof(BSuUpHook), 1));
+                case "strangernotes": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CnwFilmHook), 0), EpLive(typeof(CnwGhostHook), 0)), EpLive(typeof(CnwLawHook), 0, "sCnwRaid", sCnwRaid, null)), EpLive(typeof(CnwMeteorHook), 0)), EpLive(typeof(CnwPressHook), 0)), EpLive(typeof(CnwSportHook), 0));
                 case "straycap": return EpLive(typeof(ScGateHook), 4);
                 case "strayleave": return EpLive(typeof(StrayLeaveHook), 1);
                 case "streetparkinglisten": return EpLive(typeof(SplDelHook), 1);
@@ -901,6 +903,7 @@ namespace Ts3Fixes
                 case "surfline": return EpLive(typeof(SurfLineHook), 1, "sSuQueue", sSuQueue, null);
                 case "swapdelegates": return EpJoin(EpLive(typeof(SnManyHook), 2), EpLive(typeof(SnOneHook), 2));
                 case "swapinvokediag": return EpLive(typeof(SidHook), 1);
+                case "swdaycareempty": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CnwCareHook), 0), EpLive(typeof(CnwFilmHook), 0)), EpLive(typeof(CnwGhostHook), 0)), EpLive(typeof(CnwLawHook), 0, "sCnwRaid", sCnwRaid, null)), EpLive(typeof(CnwMeteorHook), 0)), EpLive(typeof(CnwPressHook), 0)), EpLive(typeof(CnwSportHook), 0));
                 case "swiperestore": return EpLive(typeof(SwrRunHook), 1, "sSwrObj", sSwrObj, null, "sSwrFinal", sSwrFinal, null, "sSwrParent", sSwrParent, null, "sSwrSlot", sSwrSlot, null);
                 case "synctime": return EpLive(typeof(SfHook), 1);
                 case "tagunseen": return EpLive(typeof(TagLoopHook), 2);

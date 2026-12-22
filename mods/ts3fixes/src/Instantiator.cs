@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kRaidnotice = true;  // ON by default (EA bug fix); raidnotice (docs/11801): a promotion whose reward needs the Sim in the world goes on without him, and "may now raid criminals" is told for the player's Sims only
+        [Tunable] public static bool kStrangernotes = true;  // ON by default (EA bug fix); strangernotes (docs/11801): "his time has come" and "found a falling meteor" are told for the player's Sims only
+        [Tunable] public static bool kSwdaycareempty = true;  // ON by default (EA bug fix); swdaycareempty (docs/11801): the social worker leaves a day care when there is nobody to scold and nobody to take
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

@@ -273863,5 +273863,413 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "raidnotice-force",
+    "bug": "the reward of Special Agent level 10 shows a notice with no test whose Sim it is, and takes the id of the Sim in the world without a test. The reward comes before the new level is set (docs/11801)",
+    "fix": "ts3fixes CareerNews.cs: raidnotice (default on, EA bug fix), docs/11801",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Any townie who reaches that level: the player is told about a stranger. If the townie is not in the world, the promotion ends in a script error: he stays at level 9, has the promotion bonus already, and gets it again at each new try. Journalist, film and sports agent rewards fail in the same way. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 105030 up). on: 'verdict: FIXED' (fixed 105031 up). errors 105032 = 0.",
+    "switches": [
+      "raidnotice"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "raidnotice": false
+        },
+        "mustMatch": "\"raidnotice\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "raidnotice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a police agent who is not in the world, one level below the raids"
+      },
+      {
+        "cmd": "raidnotice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: he is promoted with EA's own PromoteSim"
+      },
+      {
+        "cmd": "raidnotice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RaidnoticeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "raidnotice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "raidnotice": true
+        },
+        "mustMatch": "\"raidnotice\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "raidnotice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a police agent who is not in the world, one level below the raids"
+      },
+      {
+        "cmd": "raidnotice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: he is promoted with EA's own PromoteSim"
+      },
+      {
+        "cmd": "raidnotice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RaidnoticeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "raidnotice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "raidnotice": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "raidnotice": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "raidnotice_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"raidnotice force (switch off): an agent out of the world is promoted: level 9 then 9, script error NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"raidnotice force (switch on): an agent out of the world is promoted: level 9 then 9, script error NullReferenceException; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"raidnotice force (switch off): an agent out of the world is promoted: level 9 then 9, script error NullReferenceException; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"raidnotice force (switch on): an agent out of the world is promoted: level 9 then 9, script error NullReferenceException; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"raidnotice force (switch off): an agent out of the world is promoted: level 9 then 9, script error NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"raidnotice force (switch on): an agent out of the world is promoted: level 9 then 9, script error NullReferenceException; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"raidnotice\":false": {
+        "match": [
+          "{\"raidnotice\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"raidnotice\":true}"
+        ]
+      },
+      "\"raidnotice\":true": {
+        "match": [
+          "{\"raidnotice\":true}"
+        ],
+        "noMatch": [
+          "{\"raidnotice\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "raidnotice result (switch off): would 105030=1, fixed 105031=0, errors 105032=0"
+        ],
+        "noMatch": [
+          "raidnotice result (switch on): would 105030=1, fixed 105031=1, errors 105032=0",
+          "raidnotice result (switch off): would 105030=0, fixed 105031=0, errors 105032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "raidnotice result (switch on): would 105030=1, fixed 105031=1, errors 105032=0"
+        ],
+        "noMatch": [
+          "raidnotice result (switch off): would 105030=1, fixed 105031=0, errors 105032=0",
+          "raidnotice result (switch on): would 105030=1, fixed 105031=1, errors 105032=2",
+          "raidnotice result (switch on): would 105030=1, fixed 105031=0, errors 105032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "strangernotes-force",
+    "bug": "both messages have no test whose Sim it is (docs/11801)",
+    "fix": "ts3fixes CareerNews.cs: strangernotes (default on, EA bug fix), docs/11801",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A playable elder ghost of another family goes back to his grave; a guest or passer-by finds a meteor at a telescope. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 105033 up). on: 'verdict: FIXED' (fixed 105034 up). errors 105035 = 0.",
+    "switches": [
+      "strangernotes"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "strangernotes": false
+        },
+        "mustMatch": "\"strangernotes\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "strangernotes_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC"
+      },
+      {
+        "cmd": "strangernotes_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: he finds a falling meteor at a telescope (EA's own message method)"
+      },
+      {
+        "cmd": "strangernotes_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StrangernotesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "strangernotes_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "strangernotes": true
+        },
+        "mustMatch": "\"strangernotes\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "strangernotes_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC"
+      },
+      {
+        "cmd": "strangernotes_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: he finds a falling meteor at a telescope (EA's own message method)"
+      },
+      {
+        "cmd": "strangernotes_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StrangernotesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "strangernotes_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "strangernotes": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "strangernotes": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "strangernotes_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"strangernotes force (switch off): a stranger finds a falling meteor and the player is told True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"strangernotes force (switch on): a stranger finds a falling meteor and the player is told True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"strangernotes force (switch off): a stranger finds a falling meteor and the player is told True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"strangernotes force (switch on): a stranger finds a falling meteor and the player is told True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"strangernotes force (switch off): a stranger finds a falling meteor and the player is told True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"strangernotes force (switch on): a stranger finds a falling meteor and the player is told True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"strangernotes\":false": {
+        "match": [
+          "{\"strangernotes\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"strangernotes\":true}"
+        ]
+      },
+      "\"strangernotes\":true": {
+        "match": [
+          "{\"strangernotes\":true}"
+        ],
+        "noMatch": [
+          "{\"strangernotes\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "strangernotes result (switch off): would 105033=1, fixed 105034=0, errors 105035=0"
+        ],
+        "noMatch": [
+          "strangernotes result (switch on): would 105033=1, fixed 105034=1, errors 105035=0",
+          "strangernotes result (switch off): would 105033=0, fixed 105034=0, errors 105035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "strangernotes result (switch on): would 105033=1, fixed 105034=1, errors 105035=0"
+        ],
+        "noMatch": [
+          "strangernotes result (switch off): would 105033=1, fixed 105034=0, errors 105035=0",
+          "strangernotes result (switch on): would 105033=1, fixed 105034=1, errors 105035=2",
+          "strangernotes result (switch on): would 105033=1, fixed 105034=0, errors 105035=0"
+        ]
+      }
+    }
   }
 ]
