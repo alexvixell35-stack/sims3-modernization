@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro secondtrip-force (2026-12-22): secondtrip off then on (runtime switch, default on): orders to pick up the first one; off = BROKEN (would 83156), on = FIXED (fixed 83157). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-secondtrip",
+      "note": "[est 8 min] secondtrip off then on (runtime switch, default on): orders to pick up the first one; off = BROKEN (would 83156), on = FIXED (fixed 83157).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "secondtrip-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSecondtrip(, |$)": 1,
+        "^ts3fixes: secondtrip result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: secondtrip result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: secondtrip result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSecondtrip(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSecondtrip, kZzz",
+            "ts3fixes: settings on: kSecondtrip"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSecondtripX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: secondtrip result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: secondtrip result (switch off): would 83156=1, fixed 83157=0, errors 83158=0"
+          ],
+          "noMatch": [
+            "ts3fixes: secondtrip result (switch off): would 83156=0, fixed 83157=0, errors 83158=0",
+            "ts3fixes: secondtrip result (switch on): would 83156=1, fixed 83157=1, errors 83158=0",
+            "secondtrip result (switch off): would 83156=1, fixed 83157=0, errors 83158=0"
+          ]
+        },
+        "^ts3fixes: secondtrip result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: secondtrip result (switch on): would 83156=1, fixed 83157=1, errors 83158=0"
+          ],
+          "noMatch": [
+            "ts3fixes: secondtrip result (switch on): would 83156=1, fixed 83157=0, errors 83158=0",
+            "ts3fixes: secondtrip result (switch off): would 83156=1, fixed 83157=0, errors 83158=0",
+            "secondtrip result (switch on): would 83156=1, fixed 83157=1, errors 83158=0"
+          ]
+        },
+        "^ts3fixes: secondtrip result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: secondtrip result (switch on): would 83156=1, fixed 83157=1, errors 83158=2"
+          ],
+          "noMatch": [
+            "ts3fixes: secondtrip result (switch on): would 83156=1, fixed 83157=1, errors 83158=0",
+            "ts3fixes: secondtrip result (switch off): would 83156=1, fixed 83157=0, errors 83158=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

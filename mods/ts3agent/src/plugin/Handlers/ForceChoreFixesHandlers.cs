@@ -1,0 +1,391 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.SimIFace;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Utilities;
+using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Controllers;
+using Sims3.Gameplay.Objects.Appliances;
+using Sims3.Gameplay.Objects.Miscellaneous;
+using Sims3.Gameplay.Objects.Pets;
+using Sims3.SimIFace.CAS;
+using Sims3.SimIFace.Enums;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/9603 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
+    // On the home lot, with grown Sims of the household (NPCs when there are too few); undo puts everything back.
+    public static partial class Handlers
+    {
+        static void RegisterForceChoreFixes()
+        {
+            Dispatcher.Register("freshforall_force", delegate (Args a) { return FhxRun(a, 0); });
+            Dispatcher.Register("binwait_force", delegate (Args a) { return FhxRun(a, 1); });
+            Dispatcher.Register("secondtrip_force", delegate (Args a) { return FhxRun(a, 2); });
+            Dispatcher.Register("laundryskip_force", delegate (Args a) { return FhxRun(a, 3); });
+            Dispatcher.Register("toyskip_force", delegate (Args a) { return FhxRun(a, 4); });
+            Dispatcher.Register("billaway_force", delegate (Args a) { return FhxRun(a, 5); });
+        }
+
+        static readonly string[] kFhxSwitch = { "freshforall", "binwait", "secondtrip", "laundryskip", "toyskip", "billaway" };
+        static readonly int[] kFhxWould = { 83150, 83153, 83156, 83159, 83162, 83165 };
+        const BindingFlags kFhxAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFhxBase;
+        static bool sFhxSet;
+        // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
+        static Sim FhxPick(params Sim[] not)
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
+                    && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
+                    && !s.IsSleeping && s.Household != null && s.Parent == null)
+                {
+                    s.InteractionQueue.CancelAllInteractions();
+                    return s;
+                }
+            throw new McpException("no idle adult NPC on a lot");
+        }
+
+        // An object of this class: a new one out of the world, else one that is in town already.
+        static T FhxObj<T>(params string[] names) where T : GameObject
+        {
+            foreach (string n in names)
+            {
+                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
+                T t = g as T;
+                if (t != null) { sFhxMade.Add(t); return t; }
+                if (g != null) g.Destroy();
+            }
+            foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>()) if (t != null && !t.HasBeenDestroyed && !t.InUse) return t;
+            throw new McpException("no object of class " + typeof(T).Name + " (put one on a lot, or the pack is not installed)");
+        }
+
+        static readonly List<GameObject> sFhxMade = new List<GameObject>();
+        delegate void FhxVoidFn();
+        static object FhxGet(object o, Type t, string f) { return t.GetField(f, kFhxAll).GetValue(o); }
+        static void FhxSet(object o, Type t, string f, object v) { t.GetField(f, kFhxAll).SetValue(o, v); }
+        static Delegate FhxFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFhxAll)); }  // bind-ok: EA's concrete methods
+        static InteractionInstance FhxMake(Type t, IGameObject target, Sim actor)
+        {
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFhxAll | BindingFlags.DeclaredOnly).GetValue(null);
+            return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+        }
+        // A baby of the player's household, awake, next to this place; undo takes it away.
+        static readonly List<Sim> sFhxKids = new List<Sim>();
+        static Sim FhxKid(CASAgeGenderFlags age, Vector3 near)
+        {
+            SimDescription d = Genetics.MakeSim(age, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
+            if (d == null) throw new McpException("the game made no " + age);
+            d.FirstName = "Test"; d.LastName = Household.ActiveHousehold.Name;
+            Household.ActiveHousehold.Add(d);
+            Sim s = d.Instantiate(near);
+            if (s == null) { Household.ActiveHousehold.RemoveSimKeepHousehold(d); d.Dispose(); throw new McpException("the " + age + " did not appear"); }
+            sFhxKids.Add(s);
+            Vector3 at = near, to = Vector3.UnitZ;
+            if (GlobalFunctions.FindGoodLocationNearby(s, ref at, ref to)) { s.SetPosition(at); s.SetForward(to); }
+            foreach (CommodityKind k in new CommodityKind[] { CommodityKind.Hunger, CommodityKind.Hygiene, CommodityKind.Social, CommodityKind.Energy, CommodityKind.Fun, CommodityKind.Bladder }) if (s.Motives.HasMotive(k)) s.Motives.SetMax(k);
+            return s;
+        }
+
+        static void FhxKidsAway()
+        {
+            foreach (Sim s in sFhxKids)
+            {
+                if (s == null || s.HasBeenDestroyed) continue;
+                SimDescription d = s.SimDescription;
+                s.Destroy();
+                if (d.Household != null) d.Household.RemoveSimKeepHousehold(d);
+                d.Dispose();
+            }
+            sFhxKids.Clear();
+        }
+
+        // Grown Sims for a test on the player's home lot: NPCs from town (npc), else members of the household. Their own choices are
+        // off until undo, unless auto is given.
+        static readonly List<Sim> sFhxHeld = new List<Sim>();
+        static Sim FhxGrown(Vector3 near, bool auto)
+        {
+            foreach (Sim s in Household.ActiveHousehold.Sims)
+            {
+                if (s.HasBeenDestroyed || !s.InWorld || !s.SimDescription.YoungAdultOrAbove || !s.IsHuman || s.SimDescription.IsPregnant || s.SimDescription.IsRobot || Array.IndexOf(sFhxSims, s) >= 0) continue;
+                s.InteractionQueue.CancelAllInteractions();
+                FhxTo(s, near);
+                if (!auto) { s.Autonomy.IncrementAutonomyDisabled(); sFhxHeld.Add(s); }
+                return s;
+            }
+            Sim n = FhxPick(sFhxSims);
+            FhxTo(n, near);
+            if (!auto) { n.Autonomy.IncrementAutonomyDisabled(); sFhxHeld.Add(n); }
+            return n;
+        }
+
+        static void FhxTo(GameObject s, Vector3 near)
+        {
+            Vector3 at = near, to = Vector3.UnitZ;
+            if (!GlobalFunctions.FindGoodLocationNearby(s, ref at, ref to)) throw new McpException("no room there for " + s.GetType().Name);
+            s.SetPosition(at); s.SetForward(to);
+        }
+
+        static void FhxLetGo()
+        {
+            foreach (Sim s in sFhxHeld) if (s != null && !s.HasBeenDestroyed) { s.InteractionQueue.CancelAllInteractions(); s.Autonomy.DecrementAutonomyDisabled(); }
+            sFhxHeld.Clear();
+        }
+
+        // An object of this class on the player's home lot (the repro's buy_object step buys one).
+        static T FhxHome<T>() where T : class, IGameObject
+        {
+            foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>(Household.ActiveHousehold.LotHome)) if (t.InWorld && !t.InUse) return t;
+            throw new McpException("no free " + typeof(T).Name + " on the home lot (the repro's buy_object step buys one)");
+        }
+        static readonly Sim[] sFhxSims = new Sim[2];
+        static GameObject sFhxObj, sFhxCan, sFhxWasher;
+        static object sFhxOld;
+        static int sFhxUnits, sFhxNear;
+        static AlarmHandle sFhxAlarm = AlarmHandle.kInvalidHandle;
+        static bool sFhxBug;
+        static string sFhxWhat;
+        delegate void FhxToyFn(PetToy toy);
+        delegate bool FhxPayFn(Sims3.Gameplay.Core.Mailbox box, bool fromInventory);
+
+        // The other Sim leaves the outdoor can two minutes after the one with the bag has come near.
+        static void FhxBinTick()
+        {
+            Sim s = sFhxSims[0];
+            if (s == null || s.HasBeenDestroyed || sFhxCan == null) return;
+            if (s.GetObjectInRightHand() is TrashPile && (s.Position - sFhxCan.Position).Length() < 4f) sFhxNear++;
+            if (sFhxNear == 2) sFhxCan.RemoveFromUseList(sFhxSims[1]);
+        }
+
+        static object FhxRun(Args a, int part)
+        {
+            RequireLive();
+            string sw = kFhxSwitch[part], op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "setup") { FhxUndo(); sFhxSet = true; FhxSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFhxSet; FhxUndo(); return r; }
+            if (!sFhxSet) throw new McpException(sw + "_force: run op setup first");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 83167) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger") { sFhxBase = (int[])c.Clone(); FhxTrigger(part, r); return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (sFhxBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFhxWould[part];
+            int would = c[ws] - sFhxBase[ws], fixd = c[ws + 1] - sFhxBase[ws + 1], err = c[ws + 2] - sFhxBase[ws + 2];
+            bool bug;
+            string detail = FhxRead(part, out bug);
+            bool? on = ModOn(sw);
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        static void FhxSetup(int part, Dictionary<string, object> r)
+        {
+            string sw = kFhxSwitch[part];
+            switch (sw)
+            {
+                case "freshforall":
+                {
+                    LaundryManager m = Household.ActiveHousehold.LotHome.LaundryManager;
+                    if (m == null) throw new McpException("freshforall_force: the home lot has no laundry manager");
+                    sFhxSims[0] = FhxGrown(Household.ActiveHousehold.LotHome.EntryPoint(), false);
+                    sFhxSims[1] = FhxGrown(Household.ActiveHousehold.LotHome.EntryPoint(), false);
+                    if (sFhxSims[0].LotHome != sFhxSims[1].LotHome) throw new McpException("freshforall_force: the household has only one grown Sim");
+                    sFhxOld = FhxGet(m, typeof(LaundryManager), "mMoodMultiplier");
+                    FhxSet(m, typeof(LaundryManager), "mMoodMultiplier", 1.3f);  // EA's value for a delicate wash
+                    FhxSet(m, typeof(LaundryManager), "mIsMoodMultiplierApplied", false);
+                    foreach (Sim s in sFhxSims) { s.BuffManager.RemoveElement(BuffNames.FreshClothing); s.BuffManager.RemoveElement(BuffNames.VeryFreshClothing); }
+                    FhxSet(m, typeof(LaundryManager), "mIsMoodMultiplierApplied", false);
+                    break;
+                }
+                case "binwait":
+                {
+                    sFhxCan = FhxHome<TrashcanOutside>();
+                    sFhxObj = FhxHome<TrashcanIndoor>();
+                    TrashcanIndoor bin = (TrashcanIndoor)sFhxObj;
+                    sFhxUnits = bin.TrashUnitsUsed;
+                    bin.TrashUnitsUsed = bin.TrashUnitCapacity;
+                    sFhxSims[1] = FhxGrown(Household.ActiveHousehold.LotHome.EntryPoint(), false);
+                    sFhxSims[0] = FhxGrown(bin.Position, false);
+                    break;
+                }
+                case "secondtrip":
+                {
+                    Hamper h = FhxHome<Hamper>();
+                    sFhxSims[0] = FhxGrown(h.Position, false);
+                    for (int n = 0; n < 2; n++)
+                    {
+                        ClothingPileDry p = GlobalFunctions.CreateObjectOutOfWorld("clothingPileDry") as ClothingPileDry;
+                        if (p == null) throw new McpException("secondtrip_force: no clothes (Ambitions is not installed)");
+                        sFhxMade.Add(p);
+                        FhxTo(p, h.Position); p.AddToWorld();
+                        FhxSet(p, typeof(ClothingPileDry), "mCount", n == 0 ? 5 : 4);  // together more than the six that fit into the hands
+                        if (n == 0) sFhxObj = p; else sFhxCan = p;
+                    }
+                    break;
+                }
+                case "laundryskip":
+                {
+                    WashingMachine w = FhxHome<WashingMachine>();
+                    sFhxSims[0] = FhxGrown(Household.ActiveHousehold.LotHome.EntryPoint(), false);
+                    for (int n = 0; n < 2; n++)
+                    {
+                        ClothingPileDry p = GlobalFunctions.CreateObjectOutOfWorld("clothingPileDry") as ClothingPileDry;
+                        if (p == null) throw new McpException("laundryskip_force: no clothes");
+                        sFhxMade.Add(p);
+                        FhxTo(p, n == 0 ? sFhxSims[0].Position : w.Position); p.AddToWorld();
+                        if (n == 0) { p.SetPosition(p.Position + new Vector3(0f, 40f, 0f)); sFhxObj = p; } else sFhxCan = p;  // the nearest pile hangs in the air: no way there
+                    }
+                    sFhxWasher = w;
+                    break;
+                }
+                case "toyskip":
+                {
+                    sFhxObj = FhxHome<PetToyCrate>();
+                    sFhxSims[0] = FhxGrown(sFhxObj.Position, false);
+                    sFhxSims[1] = FhxPick(sFhxSims[0]);
+                    sFhxCan = GlobalFunctions.CreateObjectOutOfWorld("petToyBallYarn", ProductVersion.EP5) as GameObject;
+                    if (!(sFhxCan is PetToy)) throw new McpException("toyskip_force: no pet toy (Pets is not installed)");
+                    sFhxMade.Add(sFhxCan);
+                    sFhxCan.AddToUseList(sFhxSims[1]);  // cannot be picked up now
+                    break;
+                }
+                case "billaway":
+                {
+                    Sims3.Gameplay.Core.Mailbox box = Sims3.Gameplay.Core.Mailbox.GetMailboxOnHomeLot(Household.ActiveHousehold.Sims[0]);
+                    if (box == null) throw new McpException("billaway_force: no mailbox");
+                    sFhxCan = box;
+                    sFhxSims[0] = FhxGrown(box.Position, false);
+                    sFhxSims[1] = FhxPick(sFhxSims[0]);
+                    sFhxObj = GlobalFunctions.CreateObjectOutOfWorld("Bill") as GameObject;
+                    if (!(sFhxObj is Bill)) throw new McpException("billaway_force: no bill");
+                    sFhxMade.Add(sFhxObj);
+                    ((Bill)sFhxObj).Amount = 1;
+                    ((Bill)sFhxObj).OriginatingHousehold = Household.ActiveHousehold;
+                    break;
+                }
+            }
+        }
+
+        static void FhxTrigger(int part, Dictionary<string, object> r)
+        {
+            string sw = kFhxSwitch[part];
+            switch (sw)
+            {
+                case "freshforall":
+                {
+                    int[] mood = new int[2];
+                    for (int n = 0; n < 2; n++)
+                    {
+                        LaundryManager.AddLaundryBuff(sFhxSims[n]);
+                        BuffInstance b = sFhxSims[n].BuffManager.GetElement(BuffNames.FreshClothing) ?? sFhxSims[n].BuffManager.GetElement(BuffNames.VeryFreshClothing);
+                        mood[n] = b == null ? -1 : b.mEffectValue;
+                    }
+                    sFhxBug = mood[0] != mood[1];
+                    sFhxWhat = "the second family member gets less mood from the same wash " + sFhxBug;
+                    r["first"] = mood[0]; r["second"] = mood[1];
+                    break;
+                }
+                case "binwait":
+                {
+                    sFhxCan.AddToUseList(sFhxSims[1]);  // somebody is at the outdoor can
+                    sFhxNear = 0;
+                    sFhxAlarm = AlarmManager.Global.AddAlarmRepeating(1f, TimeUnit.Minutes, FhxBinTick, 1f, TimeUnit.Minutes, "Ts3Agent.binwait", AlarmType.NeverPersisted, null);
+                    if (!sFhxSims[0].InteractionQueue.Add(FhxMake(typeof(TrashcanIndoor.EmptyTrash), sFhxObj, sFhxSims[0]))) throw new McpException("binwait_force: the order was refused");
+                    break;
+                }
+                case "secondtrip":
+                {
+                    Type clean = typeof(ClothingPileDry).GetNestedType("CleanUp", kFhxAll);
+                    if (!sFhxSims[0].InteractionQueue.Add(FhxMake(clean, sFhxObj, sFhxSims[0]))) throw new McpException("secondtrip_force: the order was refused");
+                    break;
+                }
+                case "laundryskip":
+                {
+                    if (!sFhxSims[0].InteractionQueue.Add(FhxMake(typeof(WashingMachine.DoLaundry), sFhxWasher, sFhxSims[0]))) throw new McpException("laundryskip_force: the order was refused");
+                    break;
+                }
+                case "toyskip":
+                {
+                    Sim s = sFhxSims[0];
+                    InteractionInstance i = PetToyCrate.PutAwayToys.Singleton.CreateInstance(sFhxObj, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    s.ClearExitReasons();
+                    ((FhxToyFn)FhxFn(typeof(FhxToyFn), i, typeof(PetToyCrate.PutAwayToys), "PutOneToyAway"))((PetToy)sFhxCan);
+                    sFhxBug = s.HasExitReason(ExitReason.Finished);
+                    sFhxWhat = "one toy that cannot be picked up ends the whole round " + sFhxBug;
+                    s.ClearExitReasons();
+                    break;
+                }
+                case "billaway":
+                {
+                    Sim s = sFhxSims[0];
+                    sFhxCan.AddToUseList(sFhxSims[1]);  // somebody else is at the mailbox
+                    CarrySystem.EnterWhileHolding(s, (ICarryable)sFhxObj);
+                    Type pay = typeof(Bill).GetNestedType("PayBill", kFhxAll);
+                    InteractionInstance i = FhxMake(pay, sFhxObj, s);
+                    FhxPayFn f = (FhxPayFn)FhxFn(typeof(FhxPayFn), i, pay, "AnimatePayBillAndUpdateFamilyFunds");
+                    s.ClearExitReasons();
+                    sFhxWhat = "the payment has not ended";
+                    Simulator.AddObject(new OneShotFunctionTask(delegate
+                    {
+                        f((Sims3.Gameplay.Core.Mailbox)sFhxCan, false);
+                        sFhxBug = sFhxObj.Parent == s;
+                        sFhxWhat = "the bill stays in the hand at a busy mailbox " + sFhxBug;
+                    }));
+                    break;
+                }
+            }
+        }
+
+        static string FhxRead(int part, out bool bug)
+        {
+            switch (kFhxSwitch[part])
+            {
+                case "binwait":
+                    foreach (TrashPile p in sFhxObj.LotCurrent.GetObjects<TrashPile>()) if (p.InWorld && !(p.Parent is Sim) && (p.Position - sFhxCan.Position).Length() < 8f) sFhxBug = true;
+                    sFhxWhat = "the bag lies on the ground next to the can " + sFhxBug;
+                    break;
+                case "secondtrip":
+                    sFhxBug = !sFhxCan.HasBeenDestroyed && sFhxCan.InWorld && sFhxCan.Parent == null && sFhxSims[0].InteractionQueue.Count == 0;
+                    sFhxWhat = "the second pile is left on the floor " + sFhxBug;
+                    break;
+                case "laundryskip":
+                    sFhxBug = !sFhxCan.HasBeenDestroyed && sFhxCan.InWorld && sFhxCan.Parent == null && sFhxSims[0].InteractionQueue.Count == 0;
+                    sFhxWhat = "the pile that can be reached was not washed " + sFhxBug;
+                    break;
+            }
+            bug = sFhxBug;
+            return sFhxWhat;
+        }
+
+        static void FhxUndo()
+        {
+            AlarmManager.Global.RemoveAlarm(sFhxAlarm);
+            sFhxAlarm = AlarmHandle.kInvalidHandle;
+            if (sFhxCan != null && !sFhxCan.HasBeenDestroyed && sFhxSims[1] != null) sFhxCan.RemoveFromUseList(sFhxSims[1]);
+            if (sFhxObj is TrashcanIndoor && !sFhxObj.HasBeenDestroyed) ((TrashcanIndoor)sFhxObj).TrashUnitsUsed = sFhxUnits;
+            if (sFhxOld != null)
+            {
+                foreach (Sim s in sFhxSims) if (s != null) { s.BuffManager.RemoveElement(BuffNames.FreshClothing); s.BuffManager.RemoveElement(BuffNames.VeryFreshClothing); }
+                FhxSet(Household.ActiveHousehold.LotHome.LaundryManager, typeof(LaundryManager), "mMoodMultiplier", sFhxOld);
+            }
+            FhxLetGo();
+            foreach (GameObject o in sFhxMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
+            sFhxMade.Clear();
+            sFhxSims[0] = sFhxSims[1] = null; sFhxObj = sFhxCan = sFhxWasher = null; sFhxOld = null; sFhxWhat = null; sFhxBug = false;
+            sFhxSet = false; sFhxBase = null;
+        }
+    }
+}
