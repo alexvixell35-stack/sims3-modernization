@@ -66,6 +66,19 @@ namespace Ts3Fixes
             return on;
         }
 
+        // As GlAct, for a change that can fail: counts only "would". GlDone counts fixed, or errors when the changed state read back is not there.
+        static bool GlTry(string sw, int would)
+        {
+            if (ShortcutOn(sw)) return true;
+            PatchCounters()[would]++;
+            return false;
+        }
+
+        static void GlDone(bool there, int would) { PatchCounters()[there ? would + 1 : would + 2]++; }
+
+        // Moved out as asked, with a home. A world without a free shell lot has no home to give (Household.FindSuitableVirtualHome).
+        static bool GlHoused(SimDescription d, Household h) { return d.Household == h && (h.VirtualLotHome != null || LotManager.AllHabitableShellLots.Count == 0); }
+
         static bool GlHave(string sw, object m, string name)
         {
             if (m != null) return true;
@@ -138,10 +151,11 @@ namespace Ts3Fixes
             ulong id = d == null ? GlWaiting(l) : d.IsValidDescription ? d.SimDescriptionId : 0uL;
             bool wished = (bool)sGlWished.GetValue(l);
             if (id == 0uL && !wished) return;  // a lamp nobody rubbed
-            if (!GlAct("lampkeep", kGlKeep)) return;
-            w.WriteInt32(sGlKeyWishes, l.mRemainingWishes);
-            w.WriteBool(sGlKeyWished, wished);
-            w.WriteUint64(sGlKeyGenie, id);
+            if (!GlTry("lampkeep", kGlKeep)) return;
+            bool ok = w.WriteInt32(sGlKeyWishes, l.mRemainingWishes);
+            ok &= w.WriteBool(sGlKeyWished, wished);
+            ok &= w.WriteUint64(sGlKeyGenie, id);
+            GlDone(ok, kGlKeep);  // the stream took them; the import reads them back
         }
 
         static void GlLampIn(GenieLamp l, IPropertyStreamReader r)
@@ -208,7 +222,7 @@ namespace Ts3Fixes
                 {
                     if (l != null) { if (sGlSocial != null && sGlWished != null) GlLampOut(l, writer); return r; }
                     int n = GlUsed(o);
-                    if (n >= 0 && GlAct("itemstatekeep", kGlItem)) writer.WriteInt32(sGlKeyItem, n);
+                    if (n >= 0 && GlTry("itemstatekeep", kGlItem)) GlDone(writer.WriteInt32(sGlKeyItem, n), kGlItem);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[(l != null ? kGlKeep : kGlItem) + 2]++; }
@@ -253,11 +267,12 @@ namespace Ts3Fixes
         public static void GlGift(Sim s, ShowStage stage, PerformanceMeter.PerformanceResult result)
         {
             if (s == null || stage == null || s.IsNPC || (int)result < (int)ShowStage.kPerformanceValueToGetGenieLamp || stage.PerforingSimCanGetGenieLampAsGift != AlarmHandle.kInvalidHandle
-                || s.Inventory == null || s.Inventory.ContainsType(typeof(GenieLamp), 1) || !GlAct("showlampgift", kGlGift)) return;
+                || s.Inventory == null || s.Inventory.ContainsType(typeof(GenieLamp), 1) || !GlTry("showlampgift", kGlGift)) return;
             IGameObject lamp = GlobalFunctions.CreateObjectOutOfWorld("GenieLamp", ProductVersion.EP6);
-            if (!(lamp is GenieLamp) || !s.Inventory.TryToAdd(lamp)) { if (lamp != null) lamp.Destroy(); return; }
+            if (!(lamp is GenieLamp) || !s.Inventory.TryToAdd(lamp)) { if (lamp != null) lamp.Destroy(); GlDone(false, kGlGift); return; }
             stage.PerforingSimCanGetGenieLampAsGift = stage.AddAlarm(ShowStage.kTimeBeforePerformanceGiftGenieLamp, TimeUnit.Days, (AlarmTimerCallback)Bind(typeof(AlarmTimerCallback), stage, sGlGiftEnd),
                 "Alarm to allow genie lamp as performance gift", AlarmType.AlwaysPersisted);
+            GlDone(s.Inventory.Contains(lamp), kGlGift);
             s.ShowTNSIfSelectable(TNSNames.GenieLampGiftFromPerformanceTNS);
         }
 
@@ -299,11 +314,14 @@ namespace Ts3Fixes
             public bool TestHook(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback cb)
             {
                 GenieLamp l = GlLampOf(target);
-                if (l == null || l.mRemainingWishes > 0 || !GlStuck(l, a) || !GlAct("lampquestagain", kGlQuest)) return TestOrig(a, target, isAutonomous, ref cb);
+                if (l == null || l.mRemainingWishes > 0 || !GlStuck(l, a) || !GlTry("lampquestagain", kGlQuest)) return TestOrig(a, target, isAutonomous, ref cb);
                 int n = l.mRemainingWishes;
                 l.mRemainingWishes = 1;  // EA's other tests: who summoned her, once a day
-                try { return TestOrig(a, target, isAutonomous, ref cb); }
+                bool yes;
+                try { yes = TestOrig(a, target, isAutonomous, ref cb); }
                 finally { l.mRemainingWishes = n; }
+                if (yes) GlDone(true, kGlQuest);  // no: one of EA's other tests refuses
+                return yes;
             }
             public bool TestOrig(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback cb) { return false; }
         }
@@ -434,13 +452,14 @@ namespace Ts3Fixes
                 try
                 {
                     SimDescription d = genie != null ? genie.SimDescription : null;
-                    if (!full || d == null || d.Household == null || d.Household != Household.NpcHousehold || !GlAct("geniefreehome", kGlFree)) return;
+                    if (!full || d == null || d.Household == null || d.Household != Household.NpcHousehold || !GlTry("geniefreehome", kGlFree)) return;
                     // what EA does with a SimBot nobody adopts (OccultFrankenstein.AdoptFrankenSim)
                     Household.NpcHousehold.RemoveSimKeepHousehold(d);
                     Household h = Household.Create();
                     h.Name = d.LastName;
                     h.Add(d);
                     h.FindSuitableVirtualHome();
+                    GlDone(GlHoused(d, h), kGlFree);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kGlFree + 2]++; }

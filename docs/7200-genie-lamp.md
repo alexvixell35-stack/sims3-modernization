@@ -94,6 +94,13 @@ virtual home. The household cap is not touched, and the quest is not blocked.
   must come first, so this may be design.
 - `ensorcelhome` from an older lead list is wrong: Ensorcelled is never added again after a trip.
 
+## What "fixed" counts
+
+`fixed` goes up only after the hook has read the changed state back. When it is not there, `errors` goes up instead. Read back: the lamp is in the inventory, the
+genie is in her own household and has a home (when the world has a shell lot), Make a Wish is now allowed. **Written, not read back at that
+point:** `lampkeep` and `itemstatekeep` count when the stream has taken the values; the force steps read them back by importing.
+`raisedeadlist` and `ltrorder` change an answer only.
+
 ## Forced repros
 
 | Repro | What it does | Off | On |
