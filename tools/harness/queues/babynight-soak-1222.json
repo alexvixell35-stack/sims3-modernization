@@ -1,0 +1,85 @@
+{
+  "note": "Soak for docs/9600 (2026-12-22): one night of a family of six with a baby, the switches off, then on, from the same start. Compare the two babynight lines: crib trips, grown Sims who got up, hours slept, minutes the baby cried. One night each is a sample, not a proof: repeat both jobs when the difference is small. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "babynight-off",
+      "note": "[est 20 min] One night (21:00 to 7:00) with a family of six and a baby, the four baby switches off. Read the babynight line: crib trips, grown Sims who got up, hours slept.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "babynight-off"
+      },
+      "timeoutMin": 60,
+      "logRequire": {
+        "babynight \\(babyneedfirst off, backtobed off\\): minutes \\d+, crib trips \\d+": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "babynight \\(babyneedfirst off, backtobed off\\): minutes \\d+, crib trips \\d+": {
+          "match": [
+            "babynight (babyneedfirst off, backtobed off): minutes 601, crib trips 6, picked up 9, grown Sims who got up 4 (11 times), hours slept 21.5, baby cried 95 min, hungry 60 min; each: Ann 4.0 h/3"
+          ],
+          "noMatch": [
+            "babynight (babyneedfirst on, backtobed on): minutes 601, crib trips 6, picked up 9, grown Sims who got up 4 (11 times), hours slept 21.5, baby cried 95 min, hungry 60 min; each: Ann 4.0 h/3"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "babynight-on",
+      "note": "[est 20 min] One night (21:00 to 7:00) with a family of six and a baby, the four baby switches on. Read the babynight line: crib trips, grown Sims who got up, hours slept.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "babynight-on"
+      },
+      "timeoutMin": 60,
+      "logRequire": {
+        "babynight \\(babyneedfirst on, backtobed on\\): minutes \\d+, crib trips \\d+": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "babynight \\(babyneedfirst on, backtobed on\\): minutes \\d+, crib trips \\d+": {
+          "match": [
+            "babynight (babyneedfirst on, backtobed on): minutes 601, crib trips 6, picked up 9, grown Sims who got up 4 (11 times), hours slept 21.5, baby cried 95 min, hungry 60 min; each: Ann 4.0 h/3"
+          ],
+          "noMatch": [
+            "babynight (babyneedfirst off, backtobed off): minutes 601, crib trips 6, picked up 9, grown Sims who got up 4 (11 times), hours slept 21.5, baby cried 95 min, hungry 60 min; each: Ann 4.0 h/3"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -49,7 +49,11 @@ namespace Ts3Fixes
                 case "autslicetime": return EpJoin(EpLive(typeof(ArmLotCacheHook), 0), EpLive(typeof(ArmPairHook), 0));
                 case "awardkeep": return EpLive(typeof(AwardKeepHook), 1);
                 case "awkwardscience": return EpLive(typeof(B12AsHook), 1, "sAsOwner", sAsOwner, null);
+                case "babyneedfirst": return EpJoin(EpJoin(EpLive(typeof(BbnCareHook), 0), EpLive(typeof(BbnCribHook), 0)), EpLive(typeof(BbnNoiseHook), 0));
+                case "babyoneclaim": return EpJoin(EpJoin(EpLive(typeof(BbnClaimHook), 0), EpLive(typeof(BbnCribHook), 0)), EpLive(typeof(BbnNoiseHook), 0));
+                case "babywalkone": return EpJoin(EpJoin(EpLive(typeof(BbnCribHook), 0), EpLive(typeof(BbnNoiseHook), 0)), EpLive(typeof(BbnWalkHook), 0));
                 case "backoff": return EpLive(typeof(RouteBackoffHook), 4);
+                case "backtobed": return EpJoin(EpJoin(EpLive(typeof(BbnCribHook), 0), EpLive(typeof(BbnNoiseHook), 0)), EpLive(typeof(BbnSleepyHook), 0));
                 case "badsecretkey": return EpLive(typeof(BSxHook), 1);
                 case "bakesaleseller": return EpLive(typeof(BakeSaleHook), 3, "sBstNpc", sBstNpc, null);
                 case "balloondepth": return EpLive(typeof(BdHook), 1);

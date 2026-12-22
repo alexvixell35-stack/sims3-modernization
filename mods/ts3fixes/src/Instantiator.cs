@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kBabyneedfirst = true;  // ON by default (EA bug fix); babyneedfirst (docs/9600): a hungry, dirty or lonely baby on the floor is cared for first, the crib comes after
+        [Tunable] public static bool kBabyoneclaim = true;  // ON by default (EA bug fix); babyoneclaim (docs/9600): a Sim's own choice leaves a baby or toddler alone while somebody is on the way to care for it
+        [Tunable] public static bool kBabywalkone = true;  // ON by default (EA bug fix); babywalkone (docs/9600): at night one teen or adult walks over to the crying baby, not everyone who was woken
+        [Tunable] public static bool kBacktobed = true;  // ON by default (EA bug fix); backtobed (docs/9600): a Sim woken by noise at night goes back to the same bed when it is quiet
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

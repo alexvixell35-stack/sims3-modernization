@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro backtobed-force (2026-12-22): backtobed off then on (runtime switch, default on): lets the baby cry once and waits; off = BROKEN (would 83009), on = FIXED (fixed 83010). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-backtobed",
+      "note": "[est 8 min] backtobed off then on (runtime switch, default on): lets the baby cry once and waits; off = BROKEN (would 83009), on = FIXED (fixed 83010).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "backtobed-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBacktobed(, |$)": 1,
+        "^ts3fixes: backtobed result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: backtobed result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: backtobed result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBacktobed(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBacktobed, kZzz",
+            "ts3fixes: settings on: kBacktobed"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBacktobedX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: backtobed result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: backtobed result (switch off): would 83009=1, fixed 83010=0, errors 83011=0"
+          ],
+          "noMatch": [
+            "ts3fixes: backtobed result (switch off): would 83009=0, fixed 83010=0, errors 83011=0",
+            "ts3fixes: backtobed result (switch on): would 83009=1, fixed 83010=1, errors 83011=0",
+            "backtobed result (switch off): would 83009=1, fixed 83010=0, errors 83011=0"
+          ]
+        },
+        "^ts3fixes: backtobed result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: backtobed result (switch on): would 83009=1, fixed 83010=1, errors 83011=0"
+          ],
+          "noMatch": [
+            "ts3fixes: backtobed result (switch on): would 83009=1, fixed 83010=0, errors 83011=0",
+            "ts3fixes: backtobed result (switch off): would 83009=1, fixed 83010=0, errors 83011=0",
+            "backtobed result (switch on): would 83009=1, fixed 83010=1, errors 83011=0"
+          ]
+        },
+        "^ts3fixes: backtobed result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: backtobed result (switch on): would 83009=1, fixed 83010=1, errors 83011=2"
+          ],
+          "noMatch": [
+            "ts3fixes: backtobed result (switch on): would 83009=1, fixed 83010=1, errors 83011=0",
+            "ts3fixes: backtobed result (switch off): would 83009=1, fixed 83010=0, errors 83011=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
