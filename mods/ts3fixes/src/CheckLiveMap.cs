@@ -280,6 +280,7 @@ namespace Ts3Fixes
                 case "familybath": return EpLive(typeof(FbHook), 1);
                 case "familybathhh": return EpLive(typeof(FbHook), 1);
                 case "familybathlog": return EpLive(typeof(FbHook), 1);
+                case "familyfits": return EpJoin(EpLive(typeof(TscFamilyHook), 0), EpLive(typeof(TscRuledHook), 0));
                 case "familyinvghost": return EpLive(typeof(FigHook), 1);
                 case "farhold": return EpLive(typeof(FhAlarmHook), 0);
                 case "farholdshadow": return EpLive(typeof(FhAlarmHook), 0);
@@ -457,6 +458,7 @@ namespace Ts3Fixes
                 case "laddershare": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
                 case "lanewaitlog": return EpJoin(EpLive(typeof(ShlAcquireHook), 0), EpLive(typeof(ShlLaneHook), 1));
                 case "lasttriptime": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrvCarHook), 2), EpLive(typeof(TrvCountHook), 2)), EpLive(typeof(TrvDayHook), 1)), EpLive(typeof(TrvDeedsHook), 1)), EpLive(typeof(TrvMergeHook), 1)), EpLive(typeof(TrvPortalHook), 1)), EpLive(typeof(TrvVanHook), 2));
+                case "laundryleave": return EpLive(typeof(TscRuledHook), 0);
                 case "lazyracing": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfGreetHook), 1), EpLive(typeof(PfLazyHook), 1)), EpLive(typeof(PfNauseaHook), 1)), EpLive(typeof(PfShooHook), 0)), EpLive(typeof(PfSniffHook), 1)), EpLive(typeof(PfSpotHook), 1)), EpLive(typeof(PfThrowHook), 0)), EpLive(typeof(PfTreatHook), 1));
                 case "lazyracinghh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfGreetHook), 1), EpLive(typeof(PfLazyHook), 1)), EpLive(typeof(PfNauseaHook), 1)), EpLive(typeof(PfShooHook), 0)), EpLive(typeof(PfSniffHook), 1)), EpLive(typeof(PfSpotHook), 1)), EpLive(typeof(PfThrowHook), 0)), EpLive(typeof(PfTreatHook), 1));
                 case "leafburnfail": return EpLive(typeof(B12LbHook), 1, "sLbFlag", sLbFlag, typeof(bool), "sLbFlag", sLbFlag, null);
@@ -576,6 +578,7 @@ namespace Ts3Fixes
                 case "newbornparentltrhh": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
                 case "newcartest": return EpJoin(EpLive(typeof(NcCarHook), 0), EpLive(typeof(NcTestHook), 2));
                 case "newspaperdef": return EpLive(typeof(B12NdHook), 1);
+                case "nightday": return EpJoin(EpLive(typeof(TscDayHook), 0), EpLive(typeof(TscRuledHook), 0));
                 case "nocommercialcar": return EpLive(typeof(BNcHook), 1, "sNcCar", sNcCar, null);
                 case "notraittips": return EpLive(typeof(NttHook), 1);
                 case "npcageoccult": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
@@ -878,6 +881,7 @@ namespace Ts3Fixes
                 case "sprinklerbasement": return EpLive(typeof(SprinklerBasementHook), 1);
                 case "sprinklersnowshelter": return EpJoin(EpLive(typeof(RandPosBasementHook), 1), EpLive(typeof(SprinklerSnowHook), 1));
                 case "sproommatejob": return EpLive(typeof(BSpRoommateHook), 1, "sRjSd", sRjSd, null);
+                case "staffguests": return EpJoin(EpLive(typeof(TscRuledHook), 0), EpLive(typeof(TscStaffHook), 0));
                 case "stairwaitend": return EpLive(typeof(SwePortalHook), 1);
                 case "starlightreset": return EpJoin(EpLive(typeof(BSlHook), 1), EpLive(typeof(BSlUseHook), 1));
                 case "stations": return EpLive(typeof(StationsHook), 1);
@@ -1016,7 +1020,10 @@ namespace Ts3Fixes
                 case "vehprotestcar": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatPlaceHook), 0), EpLive(typeof(VlGetInBoatHook), 0, "sVlGiBoatSim", sVlGiBoatSim, null, "sVlGiBoatId", sVlGiBoatId, null)), EpLive(typeof(VlGetInCarHook), 0, "sVlGiCarSim", sVlGiCarSim, null)), EpLive(typeof(VlGetVehicleHook), 0)), EpLive(typeof(VlParkHook), 1)), EpLive(typeof(VlProtestHook), 1));
                 case "vehseatdestroy": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatPlaceHook), 0), EpLive(typeof(VlGetInBoatHook), 0, "sVlGiBoatSim", sVlGiBoatSim, null, "sVlGiBoatId", sVlGiBoatId, null)), EpLive(typeof(VlGetInCarHook), 0, "sVlGiCarSim", sVlGiCarSim, null)), EpLive(typeof(VlGetVehicleHook), 0)), EpLive(typeof(VlParkHook), 1)), EpLive(typeof(VlProtestHook), 1));
                 case "venueintensity": return EpLive(typeof(VenueIntensityHook), 1);
+                case "venuelastplace": return EpJoin(EpLive(typeof(TscLastHook), 0), EpLive(typeof(TscRuledHook), 0));
                 case "venuememo": return EpJoin(EpLive(typeof(TuningMemoHook), 0), EpLive(typeof(VenueScoreHook), 0));
+                case "venuenowant": return EpJoin(EpLive(typeof(TscNowantHook), 0), EpLive(typeof(TscRuledHook), 0));
+                case "venuenowantverify": return EpJoin(EpLive(typeof(TscNowantHook), 0), EpLive(typeof(TscRuledHook), 0));
                 case "venuepickfast": return EpLive(typeof(VenuePickHook), 2);
                 case "venuepicktime": return EpLive(typeof(VenuePickHook), 2);
                 case "vhomefadewalk": return EpJoin(EpJoin(EpJoin(EpLive(typeof(SfwCleanHook), 0, "sSsDestroy", sSsDestroy, null), EpLive(typeof(VfwFadeHook), 0)), EpLive(typeof(VfwLotHook), 1)), EpLive(typeof(VfwShellHook), 1));

@@ -1,0 +1,83 @@
+{
+  "note": "Forced repro staffguests-force (2026-12-22): staffguests off then on (runtime switch, default off, turned on at load for the job): EA's count of the Sims at a place with staff; off = BROKEN (would 102055), on = FIXED (fixed 102056). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-staffguests",
+      "note": "[est 8 min] staffguests off then on (runtime switch, default off, turned on at load for the job): EA's count of the Sims at a place with staff; off = BROKEN (would 102055), on = FIXED (fixed 102056).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "staffguests-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStaffguests(, |$)": 1,
+        "^ts3fixes: staffguests result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: staffguests result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: staffguests result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStaffguests(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStaffguests, kZzz",
+            "ts3fixes: settings on: kStaffguests"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStaffguestsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: staffguests result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: staffguests result (switch off): would 102055=1, fixed 102056=0, errors 102057=0"
+          ],
+          "noMatch": [
+            "ts3fixes: staffguests result (switch off): would 102055=0, fixed 102056=0, errors 102057=0",
+            "ts3fixes: staffguests result (switch on): would 102055=1, fixed 102056=1, errors 102057=0",
+            "staffguests result (switch off): would 102055=1, fixed 102056=0, errors 102057=0"
+          ]
+        },
+        "^ts3fixes: staffguests result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: staffguests result (switch on): would 102055=1, fixed 102056=1, errors 102057=0"
+          ],
+          "noMatch": [
+            "ts3fixes: staffguests result (switch on): would 102055=1, fixed 102056=0, errors 102057=0",
+            "ts3fixes: staffguests result (switch off): would 102055=1, fixed 102056=0, errors 102057=0",
+            "staffguests result (switch on): would 102055=1, fixed 102056=1, errors 102057=0"
+          ]
+        },
+        "^ts3fixes: staffguests result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: staffguests result (switch on): would 102055=1, fixed 102056=1, errors 102057=2"
+          ],
+          "noMatch": [
+            "ts3fixes: staffguests result (switch on): would 102055=1, fixed 102056=1, errors 102057=0",
+            "ts3fixes: staffguests result (switch off): would 102055=1, fixed 102056=0, errors 102057=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "fixesPackage": "game-copy/ts3fixes.package.staffguests",
+      "pinReason": "staffguests is off by default and its hooks install only when it is on at load: package built with build-fixes.ts --on kStaffguests"
+    }
+  ]
+}

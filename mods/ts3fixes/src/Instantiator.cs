@@ -10,6 +10,12 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kLaundryleave = true;  // ON by default (EA bug fix); laundryleave (docs/11503): a townie at the laundromat whose washer or dryer is done takes his clothes and may leave when nobody watches him
+        [Tunable] public static bool kVenuelastplace = true;  // ON by default (better logic with EA's own share); venuelastplace (docs/11503): the last free place of a venue pulls by EA's share like every other, not as hard as an empty venue
+        [Tunable] public static bool kNightday = true;  // ON by default (better logic, no number of our own); nightday (docs/11503): after midnight a bar or club has the pull of the day it opened on
+        [Tunable] public static bool kVenuenowant = true;  // ON by default (same answer, less work); venuenowant (docs/11503): a lot that wants nobody now is not tested and scored for every Sim that looks for a place; the answer is 0 for all of them
+        [Tunable] public static bool kFamilyfits = false;  // off by default; familyfits (docs/11503): a townie takes only as many of the family along as the place still wants, by EA's rule for buildings
+        [Tunable] public static bool kStaffguests = false;  // off by default; staffguests (docs/11503): bartenders, bouncers and other staff do not take the places of the guests in EA's count of a lot
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

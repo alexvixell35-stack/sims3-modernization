@@ -273863,5 +273863,1841 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "laundryleave-force",
+    "bug": "a townie who does his laundry at the laundromat is stuck there once the player leaves. EA keeps him on the lot while a machine is his, and the next step is free will on the lot, which stops when nobody watches; the machine stays taken, too (docs/11503)",
+    "fix": "ts3fixes TownScore.cs: laundryleave (default on, EA bug fix), docs/11503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Player at the laundromat with townies washing, then drives home. Sim.IsSimInSituationWhichRulesOutMetaAutonomy. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 102040 up). on: 'verdict: FIXED' (fixed 102041 up). errors 102042 = 0.",
+    "switches": [
+      "laundryleave"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laundryleave": false
+        },
+        "mustMatch": "\"laundryleave\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "laundryleave_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a townie on a lot without the player, whose washer there is done"
+      },
+      {
+        "cmd": "laundryleave_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's question whether he may choose a place"
+      },
+      {
+        "cmd": "laundryleave_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaundryleaveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "laundryleave_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laundryleave": true
+        },
+        "mustMatch": "\"laundryleave\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "laundryleave_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a townie on a lot without the player, whose washer there is done"
+      },
+      {
+        "cmd": "laundryleave_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's question whether he may choose a place"
+      },
+      {
+        "cmd": "laundryleave_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaundryleaveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "laundryleave_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laundryleave": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "laundryleave": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "laundryleave_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"laundryleave force (switch off): an unwatched townie whose washer is done: may not leave False, washer still his False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"laundryleave force (switch on): an unwatched townie whose washer is done: may not leave False, washer still his False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"laundryleave force (switch off): an unwatched townie whose washer is done: may not leave False, washer still his False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"laundryleave force (switch on): an unwatched townie whose washer is done: may not leave False, washer still his False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"laundryleave force (switch off): an unwatched townie whose washer is done: may not leave False, washer still his False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"laundryleave force (switch on): an unwatched townie whose washer is done: may not leave False, washer still his False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"laundryleave\":false": {
+        "match": [
+          "{\"laundryleave\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"laundryleave\":true}"
+        ]
+      },
+      "\"laundryleave\":true": {
+        "match": [
+          "{\"laundryleave\":true}"
+        ],
+        "noMatch": [
+          "{\"laundryleave\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "laundryleave result (switch off): would 102040=1, fixed 102041=0, errors 102042=0"
+        ],
+        "noMatch": [
+          "laundryleave result (switch on): would 102040=1, fixed 102041=1, errors 102042=0",
+          "laundryleave result (switch off): would 102040=0, fixed 102041=0, errors 102042=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "laundryleave result (switch on): would 102040=1, fixed 102041=1, errors 102042=0"
+        ],
+        "noMatch": [
+          "laundryleave result (switch off): would 102040=1, fixed 102041=0, errors 102042=0",
+          "laundryleave result (switch on): would 102040=1, fixed 102041=1, errors 102042=2",
+          "laundryleave result (switch on): would 102040=1, fixed 102041=0, errors 102042=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "venuelastplace-force",
+    "bug": "a nearly full park pulls as hard as an empty one. With less than one Sim missing EA gives the full pull; that is meant for places that want half a Sim, but the wanted number is multiplied by the size of the town and nearly never whole (docs/11503)",
+    "fix": "ts3fixes TownScore.cs: venuelastplace (default on, better logic with EA's own share), docs/11503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: All day, every venue, building, pond and garden. Autonomy.ScoreMetaObject. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 102043 up). on: 'verdict: FIXED' (fixed 102044 up). errors 102045 = 0.",
+    "switches": [
+      "venuelastplace"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuelastplace": false
+        },
+        "mustMatch": "\"venuelastplace\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "venuelastplace_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to set up"
+      },
+      {
+        "cmd": "venuelastplace_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's score for a park that wants 5.6 Sims, with 0, 4 and 5 visitors"
+      },
+      {
+        "cmd": "venuelastplace_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenuelastplaceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "venuelastplace_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuelastplace": true
+        },
+        "mustMatch": "\"venuelastplace\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "venuelastplace_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to set up"
+      },
+      {
+        "cmd": "venuelastplace_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's score for a park that wants 5.6 Sims, with 0, 4 and 5 visitors"
+      },
+      {
+        "cmd": "venuelastplace_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenuelastplaceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "venuelastplace_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuelastplace": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "venuelastplace": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "venuelastplace_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"venuelastplace force (switch off): a park that wants 5.6 pulls 30 empty, 8.6 with four, 3.2 with five visitors; a quiet place that wants half a Sim 30; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"venuelastplace force (switch on): a park that wants 5.6 pulls 30 empty, 8.6 with four, 3.2 with five visitors; a quiet place that wants half a Sim 30; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"venuelastplace force (switch off): a park that wants 5.6 pulls 30 empty, 8.6 with four, 3.2 with five visitors; a quiet place that wants half a Sim 30; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"venuelastplace force (switch on): a park that wants 5.6 pulls 30 empty, 8.6 with four, 3.2 with five visitors; a quiet place that wants half a Sim 30; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"venuelastplace force (switch off): a park that wants 5.6 pulls 30 empty, 8.6 with four, 3.2 with five visitors; a quiet place that wants half a Sim 30; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"venuelastplace force (switch on): a park that wants 5.6 pulls 30 empty, 8.6 with four, 3.2 with five visitors; a quiet place that wants half a Sim 30; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"venuelastplace\":false": {
+        "match": [
+          "{\"venuelastplace\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"venuelastplace\":true}"
+        ]
+      },
+      "\"venuelastplace\":true": {
+        "match": [
+          "{\"venuelastplace\":true}"
+        ],
+        "noMatch": [
+          "{\"venuelastplace\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "venuelastplace result (switch off): would 102043=1, fixed 102044=0, errors 102045=0"
+        ],
+        "noMatch": [
+          "venuelastplace result (switch on): would 102043=1, fixed 102044=1, errors 102045=0",
+          "venuelastplace result (switch off): would 102043=0, fixed 102044=0, errors 102045=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "venuelastplace result (switch on): would 102043=1, fixed 102044=1, errors 102045=0"
+        ],
+        "noMatch": [
+          "venuelastplace result (switch off): would 102043=1, fixed 102044=0, errors 102045=0",
+          "venuelastplace result (switch on): would 102043=1, fixed 102044=1, errors 102045=2",
+          "venuelastplace result (switch on): would 102043=1, fixed 102044=0, errors 102045=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "nightday-force",
+    "bug": "the party night ends at midnight. The clubs have five times the pull on Saturday, but at 0:00 it is Sunday, although they are open until 4:00; and the night to Friday already has the pull of Friday (docs/11503)",
+    "fix": "ts3fixes TownScore.cs: nightday (default on, better logic, no number of our own), docs/11503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: MetaAutonomyTuning.GetIntensity reads the calendar day. Shipped EncouragedDays: lounges and clubs Friday 4, Saturday 5. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 102046 up). on: 'verdict: FIXED' (fixed 102047 up). errors 102048 = 0.",
+    "switches": [
+      "nightday"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 1
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "after midnight"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nightday": false
+        },
+        "mustMatch": "\"nightday\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "nightday_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a townie nobody plays"
+      },
+      {
+        "cmd": "nightday_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the pull of a club that closes at 4:00, asked at 1:00"
+      },
+      {
+        "cmd": "nightday_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NightdayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nightday_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nightday": true
+        },
+        "mustMatch": "\"nightday\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "nightday_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a townie nobody plays"
+      },
+      {
+        "cmd": "nightday_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the pull of a club that closes at 4:00, asked at 1:00"
+      },
+      {
+        "cmd": "nightday_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NightdayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nightday_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nightday": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nightday": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "nightday_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"nightday force (switch off): a club that is open from 17 to 4, five times the pull on the day it opened: at 1.0 it pulls 300; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nightday force (switch on): a club that is open from 17 to 4, five times the pull on the day it opened: at 1.0 it pulls 300; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"nightday force (switch off): a club that is open from 17 to 4, five times the pull on the day it opened: at 1.0 it pulls 300; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"nightday force (switch on): a club that is open from 17 to 4, five times the pull on the day it opened: at 1.0 it pulls 300; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nightday force (switch off): a club that is open from 17 to 4, five times the pull on the day it opened: at 1.0 it pulls 300; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"nightday force (switch on): a club that is open from 17 to 4, five times the pull on the day it opened: at 1.0 it pulls 300; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"nightday\":false": {
+        "match": [
+          "{\"nightday\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"nightday\":true}"
+        ]
+      },
+      "\"nightday\":true": {
+        "match": [
+          "{\"nightday\":true}"
+        ],
+        "noMatch": [
+          "{\"nightday\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "nightday result (switch off): would 102046=1, fixed 102047=0, errors 102048=0"
+        ],
+        "noMatch": [
+          "nightday result (switch on): would 102046=1, fixed 102047=1, errors 102048=0",
+          "nightday result (switch off): would 102046=0, fixed 102047=0, errors 102048=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "nightday result (switch on): would 102046=1, fixed 102047=1, errors 102048=0"
+        ],
+        "noMatch": [
+          "nightday result (switch off): would 102046=1, fixed 102047=0, errors 102048=0",
+          "nightday result (switch on): would 102046=1, fixed 102047=1, errors 102048=2",
+          "nightday result (switch on): would 102046=1, fixed 102047=0, errors 102048=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "venuenowant-force",
+    "bug": "a lot that is full or wants nobody is tested and scored again for every Sim, although every answer is 0. At night that is nearly every lot, and most townies are at home and ask every few minutes (docs/11503)",
+    "fix": "ts3fixes TownScore.cs: venuenowant (default on, same answer, less work), docs/11503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Autonomy.ScoreInteractionsForMetaObject, Lot.HowMuchItWantsSimToCome. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 102049 up). on: 'verdict: FIXED' (fixed 102050 up). errors 102051 = 0.",
+    "switches": [
+      "venuenowant"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuenowant": false
+        },
+        "mustMatch": "\"venuenowant\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "venuenowant_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a townie nobody watches"
+      },
+      {
+        "cmd": "venuenowant_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's look at a lot that wants nobody"
+      },
+      {
+        "cmd": "venuenowant_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenuenowantCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "venuenowant_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuenowant": true
+        },
+        "mustMatch": "\"venuenowant\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "venuenowant_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a townie nobody watches"
+      },
+      {
+        "cmd": "venuenowant_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's look at a lot that wants nobody"
+      },
+      {
+        "cmd": "venuenowant_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenuenowantCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "venuenowant_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuenowant": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "venuenowant": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "venuenowant_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"venuenowant force (switch off): DanceClubRave wants nobody now: its visits were tested and scored False, their scores are 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"venuenowant force (switch on): DanceClubRave wants nobody now: its visits were tested and scored False, their scores are 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"venuenowant force (switch off): DanceClubRave wants nobody now: its visits were tested and scored False, their scores are 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"venuenowant force (switch on): DanceClubRave wants nobody now: its visits were tested and scored False, their scores are 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"venuenowant force (switch off): DanceClubRave wants nobody now: its visits were tested and scored False, their scores are 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"venuenowant force (switch on): DanceClubRave wants nobody now: its visits were tested and scored False, their scores are 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"venuenowant\":false": {
+        "match": [
+          "{\"venuenowant\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"venuenowant\":true}"
+        ]
+      },
+      "\"venuenowant\":true": {
+        "match": [
+          "{\"venuenowant\":true}"
+        ],
+        "noMatch": [
+          "{\"venuenowant\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "venuenowant result (switch off): would 102049=1, fixed 102050=0, errors 102051=0"
+        ],
+        "noMatch": [
+          "venuenowant result (switch on): would 102049=1, fixed 102050=1, errors 102051=0",
+          "venuenowant result (switch off): would 102049=0, fixed 102050=0, errors 102051=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "venuenowant result (switch on): would 102049=1, fixed 102050=1, errors 102051=0"
+        ],
+        "noMatch": [
+          "venuenowant result (switch off): would 102049=1, fixed 102050=0, errors 102051=0",
+          "venuenowant result (switch on): would 102049=1, fixed 102050=1, errors 102051=2",
+          "venuenowant result (switch on): would 102049=1, fixed 102050=0, errors 102051=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "familyfits-force",
+    "bug": "a bar that wants two guests gets a family of five. EA's own code for buildings stops when the place is full, the code for lots does not (docs/11503)",
+    "fix": "ts3fixes TownScore.cs: familyfits (default off), docs/11503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: VisitCommunityLot.GetFollowers against RabbitHole.ConsiderAddingFollowers. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 102052 up). on: 'verdict: FIXED' (fixed 102053 up). errors 102054 = 0.",
+    "switches": [
+      "familyfits"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "familyfits": false
+        },
+        "mustMatch": "\"familyfits\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "familyfits_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to set up"
+      },
+      {
+        "cmd": "familyfits_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's list of who comes along to a place that wants nobody more"
+      },
+      {
+        "cmd": "familyfits_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamilyfitsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "familyfits_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "familyfits": true
+        },
+        "mustMatch": "\"familyfits\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "familyfits_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to set up"
+      },
+      {
+        "cmd": "familyfits_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's list of who comes along to a place that wants nobody more"
+      },
+      {
+        "cmd": "familyfits_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamilyfitsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "familyfits_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "familyfits": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "familyfits": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "familyfits_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"familyfits force (switch off): Ann Lee goes to a DiveBarSports that wants nobody more and takes 0 of 3 along; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"familyfits force (switch on): Ann Lee goes to a DiveBarSports that wants nobody more and takes 0 of 3 along; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"familyfits force (switch off): Ann Lee goes to a DiveBarSports that wants nobody more and takes 0 of 3 along; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"familyfits force (switch on): Ann Lee goes to a DiveBarSports that wants nobody more and takes 0 of 3 along; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"familyfits force (switch off): Ann Lee goes to a DiveBarSports that wants nobody more and takes 0 of 3 along; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"familyfits force (switch on): Ann Lee goes to a DiveBarSports that wants nobody more and takes 0 of 3 along; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"familyfits\":false": {
+        "match": [
+          "{\"familyfits\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"familyfits\":true}"
+        ]
+      },
+      "\"familyfits\":true": {
+        "match": [
+          "{\"familyfits\":true}"
+        ],
+        "noMatch": [
+          "{\"familyfits\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "familyfits result (switch off): would 102052=1, fixed 102053=0, errors 102054=0"
+        ],
+        "noMatch": [
+          "familyfits result (switch on): would 102052=1, fixed 102053=1, errors 102054=0",
+          "familyfits result (switch off): would 102052=0, fixed 102053=0, errors 102054=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "familyfits result (switch on): would 102052=1, fixed 102053=1, errors 102054=0"
+        ],
+        "noMatch": [
+          "familyfits result (switch off): would 102052=1, fixed 102053=0, errors 102054=0",
+          "familyfits result (switch on): would 102052=1, fixed 102053=1, errors 102054=2",
+          "familyfits result (switch on): would 102052=1, fixed 102053=0, errors 102054=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "staffguests-force",
+    "bug": "staff counts as guests: a club that wants four has four people at work, so nobody comes before the player does (docs/11503)",
+    "fix": "ts3fixes TownScore.cs: staffguests (default off), docs/11503",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Lot.NumSimsGoingToOrAtThisLot. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 102055 up). on: 'verdict: FIXED' (fixed 102056 up). errors 102057 = 0.",
+    "switches": [
+      "staffguests"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 22
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "bars and clubs are staffed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "staffguests": false
+        },
+        "mustMatch": "\"staffguests\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "staffguests_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to set up"
+      },
+      {
+        "cmd": "staffguests_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's count of the Sims at a place with staff"
+      },
+      {
+        "cmd": "staffguests_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StaffguestsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "staffguests_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "staffguests": true
+        },
+        "mustMatch": "\"staffguests\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "staffguests_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to set up"
+      },
+      {
+        "cmd": "staffguests_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's count of the Sims at a place with staff"
+      },
+      {
+        "cmd": "staffguests_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StaffguestsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "staffguests_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "staffguests": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "staffguests": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "staffguests_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"staffguests force (switch off): DanceClubRave with 6 Sims, 4 of them staff: EA's count 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"staffguests force (switch on): DanceClubRave with 6 Sims, 4 of them staff: EA's count 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"staffguests force (switch off): DanceClubRave with 6 Sims, 4 of them staff: EA's count 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"staffguests force (switch on): DanceClubRave with 6 Sims, 4 of them staff: EA's count 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"staffguests force (switch off): DanceClubRave with 6 Sims, 4 of them staff: EA's count 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"staffguests force (switch on): DanceClubRave with 6 Sims, 4 of them staff: EA's count 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"staffguests\":false": {
+        "match": [
+          "{\"staffguests\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"staffguests\":true}"
+        ]
+      },
+      "\"staffguests\":true": {
+        "match": [
+          "{\"staffguests\":true}"
+        ],
+        "noMatch": [
+          "{\"staffguests\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "staffguests result (switch off): would 102055=1, fixed 102056=0, errors 102057=0"
+        ],
+        "noMatch": [
+          "staffguests result (switch on): would 102055=1, fixed 102056=1, errors 102057=0",
+          "staffguests result (switch off): would 102055=0, fixed 102056=0, errors 102057=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "staffguests result (switch on): would 102055=1, fixed 102056=1, errors 102057=0"
+        ],
+        "noMatch": [
+          "staffguests result (switch off): would 102055=1, fixed 102056=0, errors 102057=0",
+          "staffguests result (switch on): would 102055=1, fixed 102056=1, errors 102057=2",
+          "staffguests result (switch on): would 102055=1, fixed 102056=0, errors 102057=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "town-scores-before",
+    "bug": "soak, not a forced case: what the bars and clubs look like from 18:00 to 04:00 (docs/11503)",
+    "fix": "arm before: laundryleave, venuelastplace, nightday, venuenowant off",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "laundryleave",
+      "venuelastplace",
+      "nightday",
+      "venuenowant"
+    ],
+    "note": "Read-only looks (town_evening). Compare the two arms by the lines 'town evening (arm) day hour H: venue'. Built 2026-12-22, not yet run in game.",
+    "expect": "ten 'all:' lines. After against before: lost groups and Sims at closed doors down to about 0, fewer short visits, guests from 22:00 on not above wanted by more than EA's own fraction rule allows.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "normal",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "optional": true,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 18
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "the evening begins"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laundryleave": false
+        },
+        "mustMatch": "\"laundryleave\":false",
+        "waitS": 1,
+        "note": "arm before"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuelastplace": false
+        },
+        "mustMatch": "\"venuelastplace\":false",
+        "waitS": 1,
+        "note": "arm before"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nightday": false
+        },
+        "mustMatch": "\"nightday\":false",
+        "waitS": 1,
+        "note": "arm before"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuenowant": false
+        },
+        "mustMatch": "\"venuenowant\":false",
+        "waitS": 1,
+        "note": "arm before"
+      },
+      {
+        "cmd": "town_evening",
+        "args": {
+          "op": "start",
+          "hours": 10,
+          "arm": "before",
+          "player": true
+        },
+        "waitS": 2,
+        "mustMatch": "\"running\":\\s*true",
+        "note": "the player's Sim into the club that wants the most guests; a look every 10 sim-minutes, one line per venue and hour"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "town_evening",
+        "args": {
+          "op": "status"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "town_evening",
+          "args": {
+            "op": "status"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 20,
+          "maxS": 2400
+        },
+        "note": "18:00 to 04:00"
+      },
+      {
+        "cmd": "town_evening",
+        "args": {
+          "op": "status"
+        },
+        "mustMatch": "\"errors\":\\s*0\\b",
+        "note": "ten hours logged, no error"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "town_evening",
+        "args": {
+          "op": "stop"
+        },
+        "note": "stop looking"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laundryleave": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuelastplace": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nightday": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuenowant": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"running\":\\s*true": {
+        "match": [
+          "{\"running\": true,\"done\": false}"
+        ],
+        "noMatch": [
+          "{\"running\": false,\"done\": false}"
+        ]
+      },
+      "\"errors\":\\s*0\\b": {
+        "match": [
+          "{\"hours\": 10,\"errors\": 0,\"hour\": 4.1}"
+        ],
+        "noMatch": [
+          "{\"hours\": 10,\"errors\": 2,\"hour\": 4.1}"
+        ]
+      },
+      "\"laundryleave\":false": {
+        "match": [
+          "{\"laundryleave\":false}"
+        ],
+        "noMatch": [
+          "{\"laundryleave\":true}"
+        ]
+      },
+      "\"venuelastplace\":false": {
+        "match": [
+          "{\"venuelastplace\":false}"
+        ],
+        "noMatch": [
+          "{\"venuelastplace\":true}"
+        ]
+      },
+      "\"nightday\":false": {
+        "match": [
+          "{\"nightday\":false}"
+        ],
+        "noMatch": [
+          "{\"nightday\":true}"
+        ]
+      },
+      "\"venuenowant\":false": {
+        "match": [
+          "{\"venuenowant\":false}"
+        ],
+        "noMatch": [
+          "{\"venuenowant\":true}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "town-scores-after",
+    "bug": "soak, not a forced case: what the bars and clubs look like from 18:00 to 04:00 (docs/11503)",
+    "fix": "arm after: laundryleave, venuelastplace, nightday, venuenowant on",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "laundryleave",
+      "venuelastplace",
+      "nightday",
+      "venuenowant"
+    ],
+    "note": "Read-only looks (town_evening). Compare the two arms by the lines 'town evening (arm) day hour H: venue'. Built 2026-12-22, not yet run in game.",
+    "expect": "ten 'all:' lines. After against before: lost groups and Sims at closed doors down to about 0, fewer short visits, guests from 22:00 on not above wanted by more than EA's own fraction rule allows.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "normal",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "optional": true,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 18
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "the evening begins"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laundryleave": true
+        },
+        "mustMatch": "\"laundryleave\":true",
+        "waitS": 1,
+        "note": "arm after"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuelastplace": true
+        },
+        "mustMatch": "\"venuelastplace\":true",
+        "waitS": 1,
+        "note": "arm after"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nightday": true
+        },
+        "mustMatch": "\"nightday\":true",
+        "waitS": 1,
+        "note": "arm after"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuenowant": true
+        },
+        "mustMatch": "\"venuenowant\":true",
+        "waitS": 1,
+        "note": "arm after"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuenowantverify": true
+        },
+        "mustMatch": "\"venuenowantverify\":true",
+        "waitS": 1,
+        "note": "shadow: every lot venuenowant skips is scored by EA as well"
+      },
+      {
+        "cmd": "town_evening",
+        "args": {
+          "op": "start",
+          "hours": 10,
+          "arm": "staff",
+          "player": true
+        },
+        "waitS": 2,
+        "mustMatch": "\"running\":\\s*true",
+        "note": "the player's Sim into the club that wants the most guests; a look every 10 sim-minutes, one line per venue and hour"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "town_evening",
+        "args": {
+          "op": "status"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "town_evening",
+          "args": {
+            "op": "status"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 20,
+          "maxS": 2400
+        },
+        "note": "18:00 to 04:00"
+      },
+      {
+        "cmd": "town_evening",
+        "args": {
+          "op": "status"
+        },
+        "mustMatch": "\"errors\":\\s*0\\b",
+        "note": "ten hours logged, no error"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenuenowantShadow",
+          "args": []
+        },
+        "mustMatch": "checked \\d+=[1-9]\\d*, mismatches \\d+=0\\b",
+        "note": "same answer in the whole evening: no skipped lot had a score"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "town_evening",
+        "args": {
+          "op": "stop"
+        },
+        "note": "stop looking"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laundryleave": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuelastplace": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nightday": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuenowant": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuenowantverify": false
+        },
+        "note": "shadow off"
+      }
+    ],
+    "regexCases": {
+      "\"running\":\\s*true": {
+        "match": [
+          "{\"running\": true,\"done\": false}"
+        ],
+        "noMatch": [
+          "{\"running\": false,\"done\": false}"
+        ]
+      },
+      "\"errors\":\\s*0\\b": {
+        "match": [
+          "{\"hours\": 10,\"errors\": 0,\"hour\": 4.1}"
+        ],
+        "noMatch": [
+          "{\"hours\": 10,\"errors\": 2,\"hour\": 4.1}"
+        ]
+      },
+      "\"laundryleave\":true": {
+        "match": [
+          "{\"laundryleave\":true}"
+        ],
+        "noMatch": [
+          "{\"laundryleave\":false}"
+        ]
+      },
+      "\"venuelastplace\":true": {
+        "match": [
+          "{\"venuelastplace\":true}"
+        ],
+        "noMatch": [
+          "{\"venuelastplace\":false}"
+        ]
+      },
+      "\"nightday\":true": {
+        "match": [
+          "{\"nightday\":true}"
+        ],
+        "noMatch": [
+          "{\"nightday\":false}"
+        ]
+      },
+      "\"venuenowant\":true": {
+        "match": [
+          "{\"venuenowant\":true}"
+        ],
+        "noMatch": [
+          "{\"venuenowant\":false}"
+        ]
+      },
+      "\"venuenowantverify\":true": {
+        "match": [
+          "{\"venuenowantverify\":true}"
+        ],
+        "noMatch": [
+          "{\"venuenowantverify\":false}"
+        ]
+      },
+      "checked \\d+=[1-9]\\d*, mismatches \\d+=0\\b": {
+        "match": [
+          "venuenowant shadow: checked 102058=5120, mismatches 102059=0"
+        ],
+        "noMatch": [
+          "venuenowant shadow: checked 102058=5120, mismatches 102059=3",
+          "venuenowant shadow: checked 102058=0, mismatches 102059=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "town-scores-staff",
+    "bug": "soak, not a forced case: what the bars and clubs look like from 18:00 to 04:00 (docs/11503)",
+    "fix": "arm staff: staffguests on (package built with it on), the rest at the default",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "staffguests"
+    ],
+    "note": "Read-only looks (town_evening): guests and staff per hour with staffguests on. Compare with the lines of town-scores-after. Needs game-copy/ts3fixes.package.staffguests.",
+    "expect": "guests per club up by about the number of its staff; guests plus staff above EA's wanted number, that is the point of the switch and why it is off by default.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "normal",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "optional": true,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 18
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "the evening begins"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "staffguests": true
+        },
+        "mustMatch": "\"staffguests\":true",
+        "waitS": 1,
+        "note": "arm staff"
+      },
+      {
+        "cmd": "town_evening",
+        "args": {
+          "op": "start",
+          "hours": 10,
+          "arm": "staff",
+          "player": true
+        },
+        "waitS": 2,
+        "mustMatch": "\"running\":\\s*true",
+        "note": "the player's Sim into the club that wants the most guests; a look every 10 sim-minutes, one line per venue and hour"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "town_evening",
+        "args": {
+          "op": "status"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "town_evening",
+          "args": {
+            "op": "status"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 20,
+          "maxS": 2400
+        },
+        "note": "18:00 to 04:00"
+      },
+      {
+        "cmd": "town_evening",
+        "args": {
+          "op": "status"
+        },
+        "mustMatch": "\"errors\":\\s*0\\b",
+        "note": "ten hours logged, no error"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "town_evening",
+        "args": {
+          "op": "stop"
+        },
+        "note": "stop looking"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "staffguests": false
+        },
+        "note": "back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"running\":\\s*true": {
+        "match": [
+          "{\"running\": true,\"done\": false}"
+        ],
+        "noMatch": [
+          "{\"running\": false,\"done\": false}"
+        ]
+      },
+      "\"errors\":\\s*0\\b": {
+        "match": [
+          "{\"hours\": 10,\"errors\": 0,\"hour\": 4.1}"
+        ],
+        "noMatch": [
+          "{\"hours\": 10,\"errors\": 2,\"hour\": 4.1}"
+        ]
+      },
+      "\"staffguests\":true": {
+        "match": [
+          "{\"staffguests\":true}"
+        ],
+        "noMatch": [
+          "{\"staffguests\":false}"
+        ]
+      }
+    }
   }
 ]

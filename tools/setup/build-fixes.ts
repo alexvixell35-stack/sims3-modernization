@@ -27,6 +27,12 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kLaundryleave value="True" />
+    <kVenuelastplace value="True" />
+    <kNightday value="True" />
+    <kVenuenowant value="True" />
+    <kFamilyfits value="False" />
+    <kStaffguests value="False" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
