@@ -56,6 +56,19 @@ namespace Ts3Agent
             return (PtfHours)Delegate.CreateDelegate(typeof(PtfHours), tree, m);  // bind-ok: EA's concrete, non-generic method on its own class
         }
 
+        // Does this Sim's Hunger take a change? Motive.SetValue does nothing while the need is switched off or frozen (12-22 load: the pass
+        // gave 0.00 minutes because the NPC's Hunger stood still).
+        static bool PtfTakes(Sim s)
+        {
+            Motive h = s.Motives.GetMotive(CommodityKind.Hunger);
+            if (h == null) return false;
+            float was = h.Value, other = was > 0f ? was - 1f : was + 1f;
+            h.SetValue(s, other, 0f);
+            bool ok = Math.Abs(h.Value - other) < 0.01f;
+            h.SetValue(s, was, 0f);
+            return ok;
+        }
+
         static void PtfTrigger(int part)
         {
             TreeOfProsperity tree = new TreeOfProsperity();
@@ -76,6 +89,7 @@ namespace Ts3Agent
             sPtfHunger = h.Value; sPtfMoved = true;
             h.SetValue(sPtfSim, 0f, 0f);
             float from = h.Value;
+            if (Math.Abs(from) > 0.01f) throw new McpException("treeaoerate_force: the NPC's Hunger does not take a change");
             PtfField("mCurrentFruitType").SetValue(tree, TreeOfProsperity.FruitType.Harvest);
             float hourly = ((float[])PtfField("kFruitMotiveBonuses").GetValue(null))[0];
             PtfMethod(tree, "UpdateAOEBenefits")(two);
@@ -96,8 +110,8 @@ namespace Ts3Agent
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                     if (s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.IsHuman && s.SimDescription.YoungAdultOrAbove && !s.IsSelectable
                         && !s.SimDescription.IsVampire && !s.SimDescription.IsGhost && !s.SimDescription.IsEP11Bot && s.Service == null && s.Motives != null
-                        && s.Motives.GetMotive(CommodityKind.Hunger) != null) { sPtfSim = s; break; }
-                if (sPtfSim == null) throw new McpException(sw + "_force: no adult NPC with a Hunger motive in the world");
+                        && PtfTakes(s)) { sPtfSim = s; break; }
+                if (sPtfSim == null) throw new McpException(sw + "_force: no adult NPC whose Hunger takes a change in the world");
                 r["sim"] = sPtfSim.FullName;
                 return r;
             }

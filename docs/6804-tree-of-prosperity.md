@@ -61,4 +61,9 @@ made for the test.
 Off must read `verdict: BROKEN` with `would` up, on `verdict: FIXED` with `fixed` up, errors 0. `undo` puts the motive back. The light
 show is not forced.
 
-Repro built, not yet run in game.
+Load of 2026-12-22: `treeaoeleave` BROKEN off, FIXED on. `treeaoerate` has no verdict: the pass gave 0.00 minutes, because the chosen NPC's Hunger was
+switched off or frozen (`Motive.SetValue` then does nothing). The step now takes an NPC whose Hunger takes a change.
+
+The claim was checked again in the code [verified, decompiled]: `SimulateTree` computes the hours since the last look around once a pass, looks around
+when they exceed 1/30 (two minutes), sets the mark only then, and calls `UpdateAOEBenefits` with those hours in every pass. With a pass every 0.25
+minutes a window has nine passes of 0.25 to 2.25 minutes: 11.25 minutes of bonus in 2.25 minutes, five times the tuned 20 points an hour.
