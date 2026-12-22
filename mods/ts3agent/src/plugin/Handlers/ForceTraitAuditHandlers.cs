@@ -539,13 +539,17 @@ namespace Ts3Agent
                 case 7:
                 {
                     FieldInfo one = TfField(typeof(CASLogic), "sSingleton", true);
-                    if (one.GetValue(null) != null) throw new McpException("traitcaskeep_force: CAS is open (CASLogic.sSingleton set)");
+                    // EA never clears the singleton after the new-game CAS (Dispose runs only on shutdown), so a set field
+                    // in live mode is a parked CASLogic, not an open CAS: it is put back after the call.
+                    if (GameStates.IsCasState) throw new McpException("traitcaskeep_force: CAS is open (game state)");
+                    object parked = one.GetValue(null);
                     object logic = FormatterServices.GetUninitializedObject(typeof(CASLogic));
                     TfField(typeof(CASLogic), "mSimDescEditExisting", false).SetValue(logic, st.Desc);
                     TfField(typeof(CASLogic), "mCurrentSimData", false).SetValue(logic, st.Desc2);
                     one.SetValue(null, logic);  // only for this synchronous call: CAS editing the NPC
                     try { st.Desc2.TraitManager.RemoveAllNonOccultTraitsForCAS(); }  // ExecuteSetTraits' clear
-                    finally { one.SetValue(null, null); }
+                    finally { one.SetValue(null, parked); }
+                    st.Facts += parked != null ? "; a parked CASLogic was set aside and put back" : "";
                     List<ulong> keep = (List<ulong>)st.Obj, now = TfNotVisible(st.Desc2.TraitManager);
                     int kept = 0;
                     foreach (ulong g in keep) if (now.Contains(g)) kept++;
@@ -611,7 +615,14 @@ namespace Ts3Agent
                     Inventory inv = st.Sim.Inventory;
                     if (!inv.TryToAdd(t)) throw new McpException("traitfestivaltickets_force: ticket not added");
                     int n1 = t.NumTickets;
-                    if (!inv.TryToRemove(t) || !inv.TryToAdd(t)) throw new McpException("traitfestivaltickets_force: ticket not moved out and back");
+                    // out without placing it in the world (TryToRemove's default adds it to the scene, and the 12-21b
+                    // loads refused the move there); RemoveByForce when the stack or item is marked in use
+                    bool outOk = inv.TryToRemove(t, false);
+                    if (!outOk) { inv.RemoveByForce(t); outOk = !inv.Contains(t); }
+                    if (!outOk) throw new McpException("traitfestivaltickets_force: ticket not taken out (in use)");
+                    // back in: EA's TryToAdd (Inventory.AddInternal, the path that fires OnAddToInventoryEvent), or its no-purge twin
+                    if (!inv.TryToAdd(t) && !inv.TryToAddTemporary(t))
+                        throw new McpException("traitfestivaltickets_force: ticket taken out but not added back (CanAdd " + inv.CanAdd(t) + ")");
                     int n2 = t.NumTickets;
                     st.Broken = n2 > n1 ? 1 : n2 == n1 ? 0 : -1;
                     st.Facts += "; first add " + n1 + " tickets, after the same stack is added again " + n2;
