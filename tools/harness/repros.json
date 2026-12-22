@@ -273863,5 +273863,209 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "skillmeterleak-force",
+    "bug": "EA's SkillManager.ShowSkillMeter overwrites the current skill meter on a second visible skill gain without HideMeter: the old meter keeps its state machine on the Sim, posture handler, level-up hook and repeating Plus Plus Alarm (docs/4501)",
+    "fix": "ts3fixes SkillMeterLeak.cs: skillmeterleak (default on, restores EA intent), docs/4501",
+    "save": "Baseline-BP-Spring (a selectable teen-or-older human Sim in the world)",
+    "note": "Case trace: EA's ShowSkillMeter only skips when the current meter is for the same skill; otherwise it stores SkillMeter.StartSkillGain's result over the old one (IL ldfld; pop; stfld). The old meter's only self-cleanup is ShowPlusPlus when the Sim has no current meter, so with a new current meter nothing hides it. The step runs EA's Skill.StartSkillGain on two visible skills of a household Sim (non-NPC, so EA shows meters) and counts that Sim's meters that are not its current one, then stops both gains and hides any leftover.",
+    "expect": "off: 'verdict: BROKEN' (1 meter orphaned). on: 'verdict: FIXED' (0). errors 0. Counters: off would 40612 up; on hidden 40610 up; errors 40613 = 0.",
+    "switches": [
+      "skillmeterleak"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillmeterleak": false
+        },
+        "mustMatch": "\"skillmeterleak\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "skillmeterleak_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a selectable Sim with two visible skills below max (added if missing), no meter up"
+      },
+      {
+        "cmd": "skillmeterleak_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's StartSkillGain on skill A then B, count orphaned meters, stop both, hide leftovers"
+      },
+      {
+        "cmd": "skillmeterleak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillMeterLeakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skillmeterleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: remove skills setup added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillmeterleak": true
+        },
+        "mustMatch": "\"skillmeterleak\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "skillmeterleak_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a selectable Sim with two visible skills below max (added if missing), no meter up"
+      },
+      {
+        "cmd": "skillmeterleak_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's StartSkillGain on skill A then B, count orphaned meters, stop both, hide leftovers"
+      },
+      {
+        "cmd": "skillmeterleak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkillMeterLeakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed hidden \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skillmeterleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: remove skills setup added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skillmeterleak": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "skillmeterleak": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "skillmeterleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove skills setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"skillmeterleak force (switch off): Ann Lee, StartSkillGain Charisma then Logic; meters left orphaned 1; would 1, hidden 0, kept 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"skillmeterleak force (switch on): Ann Lee, StartSkillGain Charisma then Logic; meters left orphaned 0; would 0, hidden 1, kept 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"skillmeterleak force (switch off): Ann Lee, StartSkillGain Charisma then Logic; meters left orphaned 0; would 0, hidden 0, kept 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "skillmeterleak result (switch off): would 40612=1, fixed hidden 40610=0, kept 40611=0, errors 40613=0"
+        ],
+        "noMatch": [
+          "skillmeterleak result (switch off): would 40612=0, fixed hidden 40610=0, kept 40611=0, errors 40613=0",
+          "skillmeterleak result (switch on): would 40612=1, fixed hidden 40610=1, kept 40611=0, errors 40613=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"skillmeterleak force (switch on): Ann Lee, StartSkillGain Charisma then Logic; meters left orphaned 0; would 0, hidden 1, kept 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"skillmeterleak force (switch off): Ann Lee, StartSkillGain Charisma then Logic; meters left orphaned 1; would 1, hidden 0, kept 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"skillmeterleak force (switch on): Ann Lee, StartSkillGain Charisma then Logic; meters left orphaned 1; would 0, hidden 0, kept 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed hidden \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "skillmeterleak result (switch on): would 40612=1, fixed hidden 40610=1, kept 40611=0, errors 40613=0"
+        ],
+        "noMatch": [
+          "skillmeterleak result (switch on): would 40612=1, fixed hidden 40610=1, kept 40611=0, errors 40613=2",
+          "skillmeterleak result (switch on): would 40612=1, fixed hidden 40610=0, kept 40611=0, errors 40613=0",
+          "skillmeterleak result (switch off): would 40612=1, fixed hidden 40610=1, kept 40611=0, errors 40613=0"
+        ]
+      },
+      "\"skillmeterleak\":false": {
+        "match": [
+          "{\"skillmeterleak\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"skillmeterleak\":true}"
+        ]
+      },
+      "\"skillmeterleak\":true": {
+        "match": [
+          "{\"skillmeterleak\":true}"
+        ],
+        "noMatch": [
+          "{\"skillmeterleak\":false}"
+        ]
+      }
+    }
   }
 ]

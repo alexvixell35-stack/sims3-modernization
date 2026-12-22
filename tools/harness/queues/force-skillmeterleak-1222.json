@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro skillmeterleak-force (2026-12-22): skillmeterleak off then on (runtime switch, default on): EA's StartSkillGain on two visible skills of a household Sim; off = the first meter is left orphaned (would 40612), on = it is hidden with EA's HideMeter (fixed 40610). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-skillmeterleak",
+      "note": "[est 8 min] skillmeterleak off then on (runtime switch, default on): EA's StartSkillGain on two visible skills of a household Sim; off = the first meter is left orphaned (would 40612), on = it is hidden with EA's HideMeter (fixed 40610).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "skillmeterleak-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSkillMeterLeak(, |$)": 1,
+        "^ts3fixes: skillmeterleak result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: skillmeterleak result \\(switch on\\): .*fixed hidden \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: skillmeterleak result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSkillMeterLeak(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSkillMeterLeak, kZzz",
+            "ts3fixes: settings on: kSkillMeterLeak"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSkillMeterLeakX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: skillmeterleak result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skillmeterleak result (switch off): would 40612=1, fixed hidden 40610=0, kept 40611=0, errors 40613=0"
+          ],
+          "noMatch": [
+            "ts3fixes: skillmeterleak result (switch off): would 40612=0, fixed hidden 40610=0, kept 40611=0, errors 40613=0",
+            "ts3fixes: skillmeterleak result (switch on): would 40612=1, fixed hidden 40610=1, kept 40611=0, errors 40613=0",
+            "skillmeterleak result (switch off): would 40612=1, fixed hidden 40610=0, kept 40611=0, errors 40613=0"
+          ]
+        },
+        "^ts3fixes: skillmeterleak result \\(switch on\\): .*fixed hidden \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skillmeterleak result (switch on): would 40612=1, fixed hidden 40610=1, kept 40611=0, errors 40613=0"
+          ],
+          "noMatch": [
+            "ts3fixes: skillmeterleak result (switch on): would 40612=1, fixed hidden 40610=0, kept 40611=0, errors 40613=0",
+            "ts3fixes: skillmeterleak result (switch off): would 40612=1, fixed hidden 40610=1, kept 40611=0, errors 40613=0",
+            "skillmeterleak result (switch on): would 40612=1, fixed hidden 40610=1, kept 40611=0, errors 40613=0"
+          ]
+        },
+        "^ts3fixes: skillmeterleak result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: skillmeterleak result (switch on): would 40612=1, fixed hidden 40610=1, kept 40611=0, errors 40613=1"
+          ],
+          "noMatch": [
+            "ts3fixes: skillmeterleak result (switch on): would 40612=1, fixed hidden 40610=1, kept 40611=0, errors 40613=0",
+            "ts3fixes: skillmeterleak result (switch off): would 40612=1, fixed hidden 40610=0, kept 40611=0, errors 40613=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
