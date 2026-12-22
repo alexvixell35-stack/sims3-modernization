@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro islandresortevent-force (2026-12-22): islandresortevent off then on (runtime switch, default on): gives a hidden island to a household as the five-star award does; off = BROKEN (would 70060), on = FIXED (fixed 70061). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-islandresortevent",
+      "note": "[est 8 min] islandresortevent off then on (runtime switch, default on): gives a hidden island to a household as the five-star award does; off = BROKEN (would 70060), on = FIXED (fixed 70061).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "islandresortevent-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kIslandresortevent(, |$)": 1,
+        "^ts3fixes: islandresortevent result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: islandresortevent result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: islandresortevent result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kIslandresortevent(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kIslandresortevent, kZzz",
+            "ts3fixes: settings on: kIslandresortevent"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kIslandresorteventX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: islandresortevent result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: islandresortevent result (switch off): would 70060=1, fixed 70061=0, errors 70062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: islandresortevent result (switch off): would 70060=0, fixed 70061=0, errors 70062=0",
+            "ts3fixes: islandresortevent result (switch on): would 70060=1, fixed 70061=1, errors 70062=0",
+            "islandresortevent result (switch off): would 70060=1, fixed 70061=0, errors 70062=0"
+          ]
+        },
+        "^ts3fixes: islandresortevent result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: islandresortevent result (switch on): would 70060=1, fixed 70061=1, errors 70062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: islandresortevent result (switch on): would 70060=1, fixed 70061=0, errors 70062=0",
+            "ts3fixes: islandresortevent result (switch off): would 70060=1, fixed 70061=0, errors 70062=0",
+            "islandresortevent result (switch on): would 70060=1, fixed 70061=1, errors 70062=0"
+          ]
+        },
+        "^ts3fixes: islandresortevent result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: islandresortevent result (switch on): would 70060=1, fixed 70061=1, errors 70062=2"
+          ],
+          "noMatch": [
+            "ts3fixes: islandresortevent result (switch on): would 70060=1, fixed 70061=1, errors 70062=0",
+            "ts3fixes: islandresortevent result (switch off): would 70060=1, fixed 70061=0, errors 70062=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

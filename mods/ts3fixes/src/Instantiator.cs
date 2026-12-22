@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kIslandresortevent = true;  // ON by default (EA bug fix); islandresortevent (docs/8302): the Grand Explorer wish sees the resort island, islands that were bought back, and old saves
+        [Tunable] public static bool kIslandfogfade = true;  // ON by default (EA bug fix); islandfogfade (docs/8302): the fog of the last hidden island fades like the others
+        [Tunable] public static bool kChestmapfrag = true;  // ON by default (EA bug fix); chestmapfrag (docs/8302): a map fragment from a chest counts for the map fragment wishes
+        [Tunable] public static bool kChestrefill = true;  // ON by default (EA bug fix; players lose a free refill); chestrefill (docs/8302): chests refill when another household is played, not when the same one is selected again
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

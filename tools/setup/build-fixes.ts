@@ -27,6 +27,10 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kIslandresortevent value="True" />
+    <kIslandfogfade value="True" />
+    <kChestmapfrag value="True" />
+    <kChestrefill value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
