@@ -419,7 +419,9 @@ static u8 UtSkipQuery(DWORD code, DWORD lo);
 static bool g_utInOpen;
 static DWORD g_utInHave;
 static float g_utInCur[3];
+static void IcGuardRegister();  // icguard.inl (docs/67 §51)
 static u8 UtViewerMsg(DWORD lo, DWORD hi) {
+    IcGuardRegister();
     Ts3nCounters& k = ts3native_counters;
     const DWORD code = (hi >> 16) & 0xFF;
     if (code == 25 || code == 26) return UtbReadyMsg(code);
