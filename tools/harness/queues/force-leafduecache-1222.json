@@ -1,0 +1,67 @@
+{
+  "note": "Forced repro of leafduecache (2026-12-22, docs/4704): the live Seasons leaf tick called three times at one sim time; off counts would-skip, on skips; no lot may be due after a skipped tick. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-leafduecache",
+      "note": "[est 14 min] leafduecache off then on: Seasons leaf drop tick with nothing due",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "repro": "leafduecache-force"
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3fixes: leafduecache result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: leafduecache result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: leafduecache result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: leafduecache result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: leafduecache result (switch off): would 41841=40, fixed 41840=0, walks 41843=0, due on skip 41844=0, errors 41842=0"
+          ],
+          "noMatch": [
+            "ts3fixes: leafduecache result (switch on): would 41841=40, fixed 41840=0, walks 41843=0, due on skip 41844=0, errors 41842=0",
+            "ts3fixes: leafduecache result (switch off): would 41841=0, fixed 41840=0, walks 41843=0, due on skip 41844=0, errors 41842=0"
+          ]
+        },
+        "^ts3fixes: leafduecache result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: leafduecache result (switch on): would 41841=40, fixed 41840=30, walks 41843=2, due on skip 41844=0, errors 41842=0"
+          ],
+          "noMatch": [
+            "ts3fixes: leafduecache result (switch off): would 41841=40, fixed 41840=30, walks 41843=2, due on skip 41844=0, errors 41842=0",
+            "ts3fixes: leafduecache result (switch on): would 41841=0, fixed 41840=0, walks 41843=2, due on skip 41844=0, errors 41842=0"
+          ]
+        },
+        "^ts3fixes: leafduecache result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: leafduecache result (switch on): would 41841=40, fixed 41840=30, walks 41843=2, due on skip 41844=0, errors 41842=2"
+          ],
+          "noMatch": [
+            "ts3fixes: leafduecache result (switch on): would 41841=40, fixed 41840=30, walks 41843=2, due on skip 41844=0, errors 41842=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
