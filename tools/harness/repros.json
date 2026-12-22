@@ -273863,5 +273863,151 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "shellbottle-force",
+    "bug": "EA's ChallengeDelegateFunctions.ForcedMatchSeashellTypeIfNotBottle joins three != tests with ||, which is always true, so a message in a bottle is handed back as its own seashell type and counted by the 'Collect a $SeashellType' challenge circumstance (docs/2901)",
+    "fix": "ts3fixes ShellBottle.cs: shellbottle (default on, restores EA intent), docs/2901",
+    "save": "Baseline-BP-Spring (any world; the function is called directly, nothing in the world changes)",
+    "note": "Case trace: Collecting's shell pickup sends GuidEvent<SeashellTypes>(kShellCollected) for every Seashell, and MessageInABottle is a Seashell. The circumstance (id 4584, 25 completions) calls its start function, sets the node subject to the answer and runs SeashellTypeMatchesSubjectFeedbackFunction, which counts when the event's type equals the subject. There is no other bottle test on that path. The force step binds a delegate to the same static method EA binds by name, calls it for the three bottle types and for Conch, and applies EA's equality rule to each answer. The events are built for the call and never sent, so no challenge progress changes. Off: the three bottles come back as their own types (counted). On: they come back as subject 0 (not counted); Conch is counted in both arms.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 31011 up; on fixed 31010 up; errors 31012 = 0.",
+    "switches": [
+      "shellbottle"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "shellbottle": false
+        },
+        "mustMatch": "\"shellbottle\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShellBottleCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: EA's start function for three bottle types and a Conch; bottles counted"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShellBottleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shellbottle": true
+        },
+        "mustMatch": "\"shellbottle\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShellBottleCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: bottles get subject 0, the Conch is still counted"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShellBottleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shellbottle": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "shellbottle": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "shellbottle force (switch off): rows=True; subjects: MessageInABottle -> 158170872, MessageInABottleMapFrag -> 216661280, MessageInABottlePlumbobIsland -> 256761379, Conch -> 451904; bottles counted 3 of 3, shell counted True; would 31011 +3, fixed 31010 +0, errors 31012 +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "shellbottle force (switch on): rows=True; subjects: MessageInABottle -> 0, MessageInABottleMapFrag -> 0, MessageInABottlePlumbobIsland -> 0, Conch -> 451904; bottles counted 0 of 3, shell counted True; would 31011 +0, fixed 31010 +3, errors 31012 +0; verdict: FIXED",
+          "shellbottle force (switch off): rows=True; subjects: MessageInABottle -> 158170872, MessageInABottleMapFrag -> 216661280, MessageInABottlePlumbobIsland -> 256761379, Conch -> 451904; bottles counted 3 of 3, shell counted True; would 31011 +3, fixed 31010 +0, errors 31012 +0; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "shellbottle force (switch on): rows=True; subjects: MessageInABottle -> 0, MessageInABottleMapFrag -> 0, MessageInABottlePlumbobIsland -> 0, Conch -> 451904; bottles counted 0 of 3, shell counted True; would 31011 +0, fixed 31010 +3, errors 31012 +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "shellbottle force (switch off): rows=True; subjects: MessageInABottle -> 158170872, MessageInABottleMapFrag -> 216661280, MessageInABottlePlumbobIsland -> 256761379, Conch -> 451904; bottles counted 3 of 3, shell counted True; would 31011 +3, fixed 31010 +0, errors 31012 +0; verdict: BROKEN",
+          "shellbottle force (switch on): rows=True; subjects: MessageInABottle -> 0, MessageInABottleMapFrag -> 0, MessageInABottlePlumbobIsland -> 0, Conch -> 451904; bottles counted 0 of 3, shell counted True; would 31011 +0, fixed 31010 +3, errors 31012 +0; verdict: UNEXPECTED"
+        ]
+      },
+      "\"shellbottle\":false": {
+        "match": [
+          "{\"shellbottle\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"shellbottle\":true}"
+        ]
+      },
+      "\"shellbottle\":true": {
+        "match": [
+          "{\"shellbottle\":true}"
+        ],
+        "noMatch": [
+          "{\"shellbottle\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "shellbottle result (switch off): would 31011=3, fixed 31010=0, errors 31012=0"
+        ],
+        "noMatch": [
+          "shellbottle result (switch on): would 31011=3, fixed 31010=3, errors 31012=0",
+          "shellbottle result (switch off): would 31011=0, fixed 31010=0, errors 31012=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "shellbottle result (switch on): would 31011=3, fixed 31010=3, errors 31012=0"
+        ],
+        "noMatch": [
+          "shellbottle result (switch off): would 31011=3, fixed 31010=0, errors 31012=0",
+          "shellbottle result (switch on): would 31011=3, fixed 31010=3, errors 31012=2",
+          "shellbottle result (switch on): would 31011=3, fixed 31010=0, errors 31012=0"
+        ]
+      }
+    }
   }
 ]
