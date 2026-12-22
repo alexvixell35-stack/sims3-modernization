@@ -970,6 +970,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPhotoSubjectStars value="True" />
     <kResidentSpawnSlot value="True" />
     <kTalkOccupationChance value="True" />
+    <kStreakRadius value="False" />
     <kShellDoorSummon value="True" />
     <kDisposeBase value="True" />
     <kBoardingSchoolMoney value="True" />

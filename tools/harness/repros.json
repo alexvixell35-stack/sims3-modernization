@@ -270679,6 +270679,160 @@
     ]
   },
   {
+    "id": "streakradius-force",
+    "bug": "Sim+Streak.StreakLoop calls Actor.RouteToObjectRadialRange(stereo, kMaxRadiusToDance, kMinRadiusToDance) while the callee takes (destObj, minRadius, maxRadius): the dance route asks for min 8, max 2 instead of the 2-8 band (docs/2121)",
+    "fix": "ts3fixes StreakRadius.cs: streakradius (default off, routing) passes Streak's two tuned radii in order",
+    "save": "a save whose active Sim's lot has no teen or younger Sim; University Life; Baseline-BP",
+    "note": "Case trace: StreakLoop rolls kChanceToTryToDance each pass, takes the first stereo on the lot that is on and calls Sim.RouteToObjectRadialRange(stereo, max, min), which forwards to RoutingComponent.RouteToObjectRadialRange (the swapped method). The arm step runs EA's real Streak on the active Sim with the roll at 1 and a stereo on; the hook sees the owner's current interaction is Sim.Streak, the target is an IStereo and the radii are the two tuned values in each other's slot. Off: would 28512 per route; on: fixed 28513 per route and the radii passed in order. 45 s covers the outfit spin and the first loop passes. Not forced: the engine's result for min 8, max 2 (whether the route fails depends on the room). Streak ends at once with a teen or younger Sim on the lot: the arm step refuses and says so. The hook installs only with kStreakRadius True at load, so the queue pins a package built with --on kStreakRadius.",
+    "expect": "off: streakradius_would >= 1 and the force step answers BROKEN (EA's behaviour kept, would-fix counted); on: streakradius_fixed >= 1 and FIXED; streakradius_errors 0",
+    "fixesRequire": "streakradius_would>=1,streakradius_fixed>=1,streakradius_errors<1",
+    "switches": [
+      "streakradius"
+    ],
+    "regexCases": {
+      "\"streakradius\":false": {
+        "match": [
+          "{\"applied\":\"ok\",\"streakradius\":false,\"streakradius_would\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"streakradius\":true,\"streakradius_would\":0}"
+        ]
+      },
+      "\"streakradius\":true": {
+        "match": [
+          "{\"applied\":\"ok\",\"streakradius\":true,\"streakradius_fixed\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"streakradius\":false,\"streakradius_fixed\":0}"
+        ]
+      },
+      "\"streakradius_would\":[1-9]": {
+        "match": [
+          "{\"streakradius\":false,\"streakradius_would\":1,\"streakradius_errors\":0}",
+          "{\"streakradius_would\":12,\"streakradius_fixed\":0}"
+        ],
+        "noMatch": [
+          "{\"streakradius\":false,\"streakradius_would\":0,\"streakradius_errors\":0}"
+        ]
+      },
+      "\"streakradius_fixed\":[1-9]": {
+        "match": [
+          "{\"streakradius\":true,\"streakradius_fixed\":2,\"streakradius_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"streakradius\":true,\"streakradius_fixed\":0,\"streakradius_errors\":0}",
+          "{\"streakradius_fixedx\":3}"
+        ]
+      },
+      "\"streakradius_errors\":0[,}]": {
+        "match": [
+          "{\"streakradius_fixed\":2,\"streakradius_errors\":0}",
+          "{\"streakradius_errors\":0,\"streakradius_fixed\":2}"
+        ],
+        "noMatch": [
+          "{\"streakradius_fixed\":2,\"streakradius_errors\":1}",
+          "{\"streakradius_fixed\":2,\"streakradius_errors\":10}"
+        ]
+      },
+      "\"verdict\":\"BROKEN\"": {
+        "match": [
+          "{\"line\":\"streakradius force (switch off): Ann Bee, stereo Stereo; would 3, fixed 0, errors 0; verdict: BROKEN\",\"verdict\":\"BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"streakradius force (switch on): Ann Bee, stereo Stereo; would 0, fixed 2, errors 0; verdict: FIXED\",\"verdict\":\"FIXED\"}",
+          "{\"line\":\"x\",\"verdict\":\"NOBUG\"}"
+        ]
+      },
+      "\"verdict\":\"FIXED\"": {
+        "match": [
+          "{\"line\":\"streakradius force (switch on): Ann Bee, stereo Stereo; would 0, fixed 2, errors 0; verdict: FIXED\",\"verdict\":\"FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"streakradius force (switch off): Ann Bee, stereo Stereo; would 3, fixed 0, errors 0; verdict: BROKEN\",\"verdict\":\"BROKEN\"}",
+          "{\"line\":\"x\",\"verdict\":\"NOBUG\"}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "streakradius": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"streakradius\":false",
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "streakradius_arm",
+        "args": {},
+        "waitS": 45,
+        "mustMatch": "\"armed\":true",
+        "note": "EA's Streak queued on the active Sim, a stereo on, the dance roll forced; wait for the outfit change and the first loop passes"
+      },
+      {
+        "cmd": "streakradius_force",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"verdict\":\"BROKEN\"",
+        "note": "off: counter deltas since the arm step; the chance, the Streak and the stereo are put back"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"streakradius_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "streakradius": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"streakradius\":true",
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "streakradius_arm",
+        "args": {},
+        "waitS": 45,
+        "mustMatch": "\"armed\":true",
+        "note": "EA's Streak queued on the active Sim, a stereo on, the dance roll forced; wait for the outfit change and the first loop passes"
+      },
+      {
+        "cmd": "streakradius_force",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"verdict\":\"FIXED\"",
+        "note": "on: counter deltas since the arm step; the chance, the Streak and the stereo are put back"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"streakradius_fixed\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"streakradius_errors\":0[,}]",
+        "note": "errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "streakradius": false
+        },
+        "note": "back to the default (off)"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
