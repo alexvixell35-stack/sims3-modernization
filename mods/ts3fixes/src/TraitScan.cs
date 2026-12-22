@@ -224,6 +224,15 @@ namespace Ts3Fixes
                 try { AddOrig(NumberToAdd, duringGameplay); }
                 finally { TrfGiftExit(prevGift); if (entered) TrsExit(prevTm, prevPlayer, false); }
             }
+            // AddHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public void AddHook_v036(int NumberToAdd, bool duringGameplay)
+            {
+                TraitManager tm = (TraitManager)(object)this, prevTm = sTrsTm;
+                bool prevPlayer = sTrsPlayer, entered = false;
+                try { entered = TrsEnter(tm, IsPlayerDesc(sTrsTmDesc == null ? null : sTrsTmDesc.GetValue(tm) as SimDescription), false); } catch (Exception) { sTrsErrors++; entered = false; }
+                try { AddOrig(NumberToAdd, duringGameplay); }
+                finally { if (entered) TrsExit(prevTm, prevPlayer, false); }
+            }
             public void AddOrig(int NumberToAdd, bool duringGameplay) { } // receives TraitManager.AddRandomTrait(int, bool)'s original header
 
             public bool RandHook(int numberToRandomize)
@@ -234,6 +243,15 @@ namespace Ts3Fixes
                 TraitManager prevGift = TrfGiftEnter(tm);  // randomtraitflag (TraitLogic.cs, docs/2913)
                 try { return RandOrig(numberToRandomize); }
                 finally { TrfGiftExit(prevGift); if (entered) TrsExit(prevTm, prevPlayer, false); }
+            }
+            // RandHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool RandHook_v036(int numberToRandomize)
+            {
+                TraitManager tm = (TraitManager)(object)this, prevTm = sTrsTm;
+                bool prevPlayer = sTrsPlayer, entered = false;
+                try { entered = TrsEnter(tm, IsPlayerDesc(sTrsTmDesc == null ? null : sTrsTmDesc.GetValue(tm) as SimDescription), false); } catch (Exception) { sTrsErrors++; entered = false; }
+                try { return RandOrig(numberToRandomize); }
+                finally { if (entered) TrsExit(prevTm, prevPlayer, false); }
             }
             public bool RandOrig(int numberToRandomize) { return false; } // receives TraitManager.RandomizeTraitsDuringGameplay's original header
         }
@@ -258,6 +276,17 @@ namespace Ts3Fixes
                 bool r = ConfOrig(traitName, out conflictingTrait);
                 if (r || sTrsDepth == 0) return r;
                 if (sTrfGiftTm != null && TrfRefuse((TraitManager)(object)this, traitName)) return true;  // randomtraitflag (TraitLogic.cs, docs/2913)
+                Trait c = null;
+                try { c = TrsContra((TraitManager)(object)this, traitName); } catch (Exception) { sTrsErrors++; c = null; }
+                if (c == null) return r;
+                conflictingTrait = c;
+                return true;
+            }
+            // ConfHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool ConfHook_v036(TraitNames traitName, out Trait conflictingTrait)
+            {
+                bool r = ConfOrig(traitName, out conflictingTrait);
+                if (r || sTrsDepth == 0) return r;
                 Trait c = null;
                 try { c = TrsContra((TraitManager)(object)this, traitName); } catch (Exception) { sTrsErrors++; c = null; }
                 if (c == null) return r;
