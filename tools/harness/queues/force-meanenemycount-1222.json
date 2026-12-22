@@ -1,0 +1,76 @@
+{
+  "note": "Forced repro meanenemycount-force (2026-12-22): meanenemycount off then on (runtime switch, default on): 200 penalty calls on the active Sim, timed. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-meanenemycount",
+      "note": "[est 8 min] meanenemycount off then on: off = would 32858 +200, on = counted 32857 +1 and memo 32856 +199, same answer; us per arm.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "meanenemycount-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMeanEnemyCount(, |$)": 1,
+        "^ts3fixes: meanenemycount result \\(switch off\\): .*would \\d+=[1-9]": 1,
+        "^ts3fixes: meanenemycount result \\(switch on\\): memo \\d+=[1-9]\\d*, counted \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: meanenemycount (result .*errors \\d+=[1-9]|check .*verdict: UNEXPECTED)": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMeanEnemyCount(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMeanEnemyCount, kZzz",
+            "ts3fixes: settings on: kMeanEnemyCount"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMeanEnemyCountX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: meanenemycount result \\(switch off\\): .*would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: meanenemycount result (switch off): memo 32856=0, counted 32857=0, would 32858=200, errors 32859=0"
+          ],
+          "noMatch": [
+            "meanenemycount result (switch off): memo 32856=0, counted 32857=0, would 32858=200, errors 32859=0"
+          ]
+        },
+        "^ts3fixes: meanenemycount result \\(switch on\\): memo \\d+=[1-9]\\d*, counted \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: meanenemycount result (switch on): memo 32856=199, counted 32857=1, would 32858=200, errors 32859=0"
+          ],
+          "noMatch": [
+            "ts3fixes: meanenemycount result (switch on): memo 32856=0, counted 32857=1, would 32858=200, errors 32859=0"
+          ]
+        },
+        "^ts3fixes: meanenemycount (result .*errors \\d+=[1-9]|check .*verdict: UNEXPECTED)": {
+          "match": [
+            "ts3fixes: meanenemycount check (switch on): relationships 120, enemies 2, penalty 5, same answer False, us 400; memo +199, counted +1, would +0, errors +0; verdict: UNEXPECTED"
+          ],
+          "noMatch": [
+            "ts3fixes: meanenemycount check (switch on): relationships 120, enemies 2, penalty 10, same answer True, us 400; memo +199, counted +1, would +0, errors +0; verdict: FIXED"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

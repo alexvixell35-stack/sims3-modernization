@@ -270679,6 +270679,157 @@
     ]
   },
   {
+    "id": "meanenemycount-force",
+    "bug": "MoodManager.UpdateMoodLerp asks MeanTraitMoodPenaltyForEnemies for every Mean-Spirited Sim on each mood update, which copies all of the Sim's relationships into a new array; docs/3205",
+    "fix": "ts3fixes MeanEnemyCount.cs: meanenemycount (default on), docs/3205",
+    "save": "Baseline-BP-Spring (any save with an active Sim at home)",
+    "note": "Forced on the active Sim (Mean-Spirited added for the call when missing, removed again): 200 calls of MeanTraitMoodPenaltyForEnemies, timed, against EA's own count over a copied array. Off arm: EA's copying body (would). On arm: one in-place count, the rest from the sim-minute memo, the same answer.",
+    "expect": "off: 'same answer True ... verdict: BROKEN' (would 32858 +200). on: 'same answer True ... verdict: FIXED' (counted 32857, memo 32856), lower us. errors 32859 = 0.",
+    "switches": [
+      "meanenemycount"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meanenemycount": false
+        },
+        "mustMatch": "\"meanenemycount\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeanEnemyCountCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "note": "off arm: 200 penalty calls on the active Sim, timed",
+        "mustMatch": "meanenemycount check \\(switch off\\):.*same answer True.*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeanEnemyCountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): .*would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meanenemycount": true
+        },
+        "mustMatch": "\"meanenemycount\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeanEnemyCountCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "note": "on arm: 200 penalty calls on the active Sim, timed",
+        "mustMatch": "meanenemycount check \\(switch on\\):.*same answer True.*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeanEnemyCountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): memo \\d+=[1-9]\\d*, counted \\d+=[1-9].*errors \\d+=0$",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meanenemycount": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "meanenemycount": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"meanenemycount\":false": {
+        "match": [
+          "{\"meanenemycount\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"meanenemycount\":true,\"counters\":{}}"
+        ]
+      },
+      "\"meanenemycount\":true": {
+        "match": [
+          "{\"meanenemycount\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"meanenemycount\":false,\"counters\":{}}"
+        ]
+      },
+      "meanenemycount check \\(switch off\\):.*same answer True.*verdict: BROKEN": {
+        "match": [
+          "meanenemycount check (switch off): relationships 120, enemies 2, penalty 10, same answer True, us 9000; memo +0, counted +0, would +200, errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "meanenemycount check (switch on): relationships 120, enemies 2, penalty 10, same answer True, us 400; memo +199, counted +1, would +0, errors +0; verdict: FIXED"
+        ]
+      },
+      "meanenemycount check \\(switch on\\):.*same answer True.*verdict: FIXED": {
+        "match": [
+          "meanenemycount check (switch on): relationships 120, enemies 2, penalty 10, same answer True, us 400; memo +199, counted +1, would +0, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "meanenemycount check (switch off): relationships 120, enemies 2, penalty 10, same answer True, us 9000; memo +0, counted +0, would +200, errors +0; verdict: BROKEN",
+          "meanenemycount check (switch on): relationships 120, enemies 2, penalty 5, same answer False, us 400; memo +199, counted +1, would +0, errors +0; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\): .*would \\d+=[1-9]": {
+        "match": [
+          "meanenemycount result (switch off): memo 32856=0, counted 32857=0, would 32858=200, errors 32859=0"
+        ],
+        "noMatch": [
+          "meanenemycount result (switch off): memo 32856=0, counted 32857=0, would 32858=0, errors 32859=0"
+        ]
+      },
+      "\\(switch on\\): memo \\d+=[1-9]\\d*, counted \\d+=[1-9].*errors \\d+=0$": {
+        "match": [
+          "meanenemycount result (switch on): memo 32856=199, counted 32857=1, would 32858=200, errors 32859=0"
+        ],
+        "noMatch": [
+          "meanenemycount result (switch on): memo 32856=199, counted 32857=1, would 32858=200, errors 32859=1"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
