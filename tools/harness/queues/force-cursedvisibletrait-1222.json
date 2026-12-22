@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro cursedvisibletrait-force (2026-12-22): cursedvisibletrait off then on (runtime switch, default on): lets her wake up in the cursed sarcophagus, up to 40 times; off = BROKEN (would 65023), on = FIXED (fixed 65024). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-cursedvisibletrait",
+      "note": "[est 8 min] cursedvisibletrait off then on (runtime switch, default on): lets her wake up in the cursed sarcophagus, up to 40 times; off = BROKEN (would 65023), on = FIXED (fixed 65024).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "cursedvisibletrait-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCursedVisibleTrait(, |$)": 1,
+        "^ts3fixes: cursedvisibletrait result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: cursedvisibletrait result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: cursedvisibletrait result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCursedVisibleTrait(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCursedVisibleTrait, kZzz",
+            "ts3fixes: settings on: kCursedVisibleTrait"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCursedVisibleTraitX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: cursedvisibletrait result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cursedvisibletrait result (switch off): would 65023=1, fixed 65024=0, errors 65025=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cursedvisibletrait result (switch off): would 65023=0, fixed 65024=0, errors 65025=0",
+            "ts3fixes: cursedvisibletrait result (switch on): would 65023=1, fixed 65024=1, errors 65025=0",
+            "cursedvisibletrait result (switch off): would 65023=1, fixed 65024=0, errors 65025=0"
+          ]
+        },
+        "^ts3fixes: cursedvisibletrait result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cursedvisibletrait result (switch on): would 65023=1, fixed 65024=1, errors 65025=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cursedvisibletrait result (switch on): would 65023=1, fixed 65024=0, errors 65025=0",
+            "ts3fixes: cursedvisibletrait result (switch off): would 65023=1, fixed 65024=0, errors 65025=0",
+            "cursedvisibletrait result (switch on): would 65023=1, fixed 65024=1, errors 65025=0"
+          ]
+        },
+        "^ts3fixes: cursedvisibletrait result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cursedvisibletrait result (switch on): would 65023=1, fixed 65024=1, errors 65025=2"
+          ],
+          "noMatch": [
+            "ts3fixes: cursedvisibletrait result (switch on): would 65023=1, fixed 65024=1, errors 65025=0",
+            "ts3fixes: cursedvisibletrait result (switch off): would 65023=1, fixed 65024=0, errors 65025=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

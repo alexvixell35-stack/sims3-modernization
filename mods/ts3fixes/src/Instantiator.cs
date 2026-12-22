@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kSarcWooHooBaby = true;  // ON by default (EA bug fix); sarcwoohoobaby (docs/7601): Try for Baby in a sarcophagus rolls for a pregnancy only after a WooHoo that happened
+        [Tunable] public static bool kCursedVisibleTrait = true;  // ON by default (EA bug fix); cursedvisibletrait (docs/7601): the cursed sarcophagus takes a visible trait, never a hidden one
+        [Tunable] public static bool kPleadSound = true;  // ON by default (EA bug fix); pleadsound (docs/7601): the meditation sound of an interrupted plead at the Sphinx stops
+        [Tunable] public static bool kCurseStageTime = true;  // ON by default (EA bug fix); cursestagetime (docs/7601): the screen effects of the mummy's curse follow the time that is left, also after a plead
+        [Tunable] public static bool kMummyLosesAway = true;  // ON by default (EA bug fix); mummylosesaway (docs/7601): a tomb mummy that loses a fight outside the room of its sarcophagus disintegrates, without a script error
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

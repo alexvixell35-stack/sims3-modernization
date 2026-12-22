@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro cursestagetime-force (2026-12-22): cursestagetime off then on (runtime switch, default on): lets the stage alarm go off four hours before the stage is due; off = BROKEN (would 65029), on = FIXED (fixed 65030). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-cursestagetime",
+      "note": "[est 8 min] cursestagetime off then on (runtime switch, default on): lets the stage alarm go off four hours before the stage is due; off = BROKEN (would 65029), on = FIXED (fixed 65030).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "cursestagetime-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCurseStageTime(, |$)": 1,
+        "^ts3fixes: cursestagetime result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: cursestagetime result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: cursestagetime result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCurseStageTime(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCurseStageTime, kZzz",
+            "ts3fixes: settings on: kCurseStageTime"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCurseStageTimeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: cursestagetime result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cursestagetime result (switch off): would 65029=1, fixed 65030=0, errors 65031=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cursestagetime result (switch off): would 65029=0, fixed 65030=0, errors 65031=0",
+            "ts3fixes: cursestagetime result (switch on): would 65029=1, fixed 65030=1, errors 65031=0",
+            "cursestagetime result (switch off): would 65029=1, fixed 65030=0, errors 65031=0"
+          ]
+        },
+        "^ts3fixes: cursestagetime result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cursestagetime result (switch on): would 65029=1, fixed 65030=1, errors 65031=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cursestagetime result (switch on): would 65029=1, fixed 65030=0, errors 65031=0",
+            "ts3fixes: cursestagetime result (switch off): would 65029=1, fixed 65030=0, errors 65031=0",
+            "cursestagetime result (switch on): would 65029=1, fixed 65030=1, errors 65031=0"
+          ]
+        },
+        "^ts3fixes: cursestagetime result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cursestagetime result (switch on): would 65029=1, fixed 65030=1, errors 65031=2"
+          ],
+          "noMatch": [
+            "ts3fixes: cursestagetime result (switch on): would 65029=1, fixed 65030=1, errors 65031=0",
+            "ts3fixes: cursestagetime result (switch off): would 65029=1, fixed 65030=0, errors 65031=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

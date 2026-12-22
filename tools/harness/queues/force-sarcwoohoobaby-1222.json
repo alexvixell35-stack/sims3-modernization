@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro sarcwoohoobaby-force (2026-12-22): sarcwoohoobaby off then on (runtime switch, default on): starts Try for Baby and calls the partner off on the way; off = BROKEN (would 65020), on = FIXED (fixed 65021). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-sarcwoohoobaby",
+      "note": "[est 8 min] sarcwoohoobaby off then on (runtime switch, default on): starts Try for Baby and calls the partner off on the way; off = BROKEN (would 65020), on = FIXED (fixed 65021).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "sarcwoohoobaby-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSarcWooHooBaby(, |$)": 1,
+        "^ts3fixes: sarcwoohoobaby result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: sarcwoohoobaby result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: sarcwoohoobaby result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSarcWooHooBaby(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSarcWooHooBaby, kZzz",
+            "ts3fixes: settings on: kSarcWooHooBaby"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSarcWooHooBabyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: sarcwoohoobaby result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sarcwoohoobaby result (switch off): would 65020=1, fixed 65021=0, errors 65022=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sarcwoohoobaby result (switch off): would 65020=0, fixed 65021=0, errors 65022=0",
+            "ts3fixes: sarcwoohoobaby result (switch on): would 65020=1, fixed 65021=1, errors 65022=0",
+            "sarcwoohoobaby result (switch off): would 65020=1, fixed 65021=0, errors 65022=0"
+          ]
+        },
+        "^ts3fixes: sarcwoohoobaby result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sarcwoohoobaby result (switch on): would 65020=1, fixed 65021=1, errors 65022=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sarcwoohoobaby result (switch on): would 65020=1, fixed 65021=0, errors 65022=0",
+            "ts3fixes: sarcwoohoobaby result (switch off): would 65020=1, fixed 65021=0, errors 65022=0",
+            "sarcwoohoobaby result (switch on): would 65020=1, fixed 65021=1, errors 65022=0"
+          ]
+        },
+        "^ts3fixes: sarcwoohoobaby result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: sarcwoohoobaby result (switch on): would 65020=1, fixed 65021=1, errors 65022=2"
+          ],
+          "noMatch": [
+            "ts3fixes: sarcwoohoobaby result (switch on): would 65020=1, fixed 65021=1, errors 65022=0",
+            "ts3fixes: sarcwoohoobaby result (switch off): would 65020=1, fixed 65021=0, errors 65022=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
