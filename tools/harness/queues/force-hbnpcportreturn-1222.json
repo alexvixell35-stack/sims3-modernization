@@ -1,0 +1,78 @@
+{
+  "note": "Forced repro hbnpcportreturn-force (2026-12-22): hbnpcportreturn off then on (runtime switch, default on): an NPC houseboat at sea, every other port taken, EA's NpcMovePortCallback until its move roll wins; off = no order (would 28711), on = EA's Return To Port pushed (28710). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "hbnpcportreturn-force",
+      "note": "[est 10 min] Forced repro hbnpcportreturn-force (2026-12-22): hbnpcportreturn off then on (runtime switch, default on): an NPC houseboat at sea, every other port taken, EA's NpcMovePortCallback until its move roll wins; off = no order (would 28711), on = EA's Return To Port pushed (28710). Built from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "hbnpcportreturn-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHbNpcPortReturn(, |$)": 1,
+        "^ts3fixes: hbnpcportreturn result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: hbnpcportreturn result \\(switch on\\): .*pushed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: hbnpcportreturn result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHbNpcPortReturn(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHbNpcPortReturn, kZzz",
+            "ts3fixes: settings on: kHbNpcPortReturn"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHbNpcPortReturnX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: hbnpcportreturn result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hbnpcportreturn result (switch off): would 28711=1, pushed 28710=0, refused 28713=0, errors 28712=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hbnpcportreturn result (switch off): would 28711=0, pushed 28710=0, refused 28713=0, errors 28712=0",
+            "hbnpcportreturn result (switch off): would 28711=1, pushed 28710=0, refused 28713=0, errors 28712=0"
+          ]
+        },
+        "^ts3fixes: hbnpcportreturn result \\(switch on\\): .*pushed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hbnpcportreturn result (switch on): would 28711=1, pushed 28710=1, refused 28713=0, errors 28712=0"
+          ],
+          "noMatch": [
+            "ts3fixes: hbnpcportreturn result (switch on): would 28711=1, pushed 28710=0, refused 28713=1, errors 28712=0",
+            "ts3fixes: hbnpcportreturn result (switch off): would 28711=1, pushed 28710=1, refused 28713=0, errors 28712=0"
+          ]
+        },
+        "^ts3fixes: hbnpcportreturn result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: hbnpcportreturn result (switch on): would 28711=1, pushed 28710=1, refused 28713=0, errors 28712=2"
+          ],
+          "noMatch": [
+            "ts3fixes: hbnpcportreturn result (switch on): would 28711=1, pushed 28710=1, refused 28713=0, errors 28712=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
