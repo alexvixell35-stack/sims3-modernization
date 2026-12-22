@@ -126,6 +126,10 @@ namespace Ts3Agent
         {
             if (part == 0)
             {
+                // EA's CheckForSpawn (every 5 minutes) drops the alarm when the lot has something to clean: start it again just before
+                sBnfCoffin.SetCoffinActive(true);
+                sBnfCoffin.StartLooking();
+                if (!BnfHasAlarm()) throw new McpException("force: the coffin does not look for work");
                 sBnfCoffin.SetCoffinActive(false);
                 bool looks = BnfHasAlarm();
                 sBnfBroken = looks; sBnfOk = !looks;
