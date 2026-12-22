@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kDoctorcarryon = true;  // ON by default (improvement: fewer clicks, with EA's own actions); doctorcarryon (docs/9203): a doctor takes the next patient, comes back from a break, and goes back to the hospital
+        [Tunable] public static bool kFilmcarryon = true;  // ON by default (improvement: fewer clicks, with EA's own actions); filmcarryon (docs/9203): a film star promotes to or auditions the next Sim, and comes back from a break
+        [Tunable] public static bool kStylistcarryon = true;  // ON by default (improvement: fewer clicks, with EA's own actions); stylistcarryon (docs/9203): a stylist comes back to the client after a break
+        [Tunable] public static bool kJobfrommap = true;  // ON by default (EA's own way, for the second button, too); jobfrommap (docs/9203): "go to the job" on the map starts at once, also during the shift at the workplace
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

@@ -273863,5 +273863,413 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "doctorcarryon-force",
+    "bug": "after each patient the doctor waits for the next click, although EA wrote a method that finds the nearest patient; after a job outside the hospital only the film career sends its Sim back to work (docs/9203)",
+    "fix": "ts3fixes JobCarryOn.cs: doctorcarryon (default on, improvement: fewer clicks, with EA's own actions), docs/9203",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A clinic of two hours needs a click for every patient, and a TV near by wins against them. After it the doctor stands in the park, \"missing work\", until somebody notices. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79180 up). on: 'verdict: FIXED' (fixed 79181 up). errors 79182 = 0.",
+    "switches": [
+      "doctorcarryon"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "doctorcarryon": false
+        },
+        "mustMatch": "\"doctorcarryon\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "doctorcarryon_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC doctor at a clinic with one waiting patient"
+      },
+      {
+        "cmd": "doctorcarryon_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: looks at the doctor as every minute"
+      },
+      {
+        "cmd": "doctorcarryon_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoctorcarryonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "doctorcarryon_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "doctorcarryon": true
+        },
+        "mustMatch": "\"doctorcarryon\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "doctorcarryon_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC doctor at a clinic with one waiting patient"
+      },
+      {
+        "cmd": "doctorcarryon_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: looks at the doctor as every minute"
+      },
+      {
+        "cmd": "doctorcarryon_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DoctorcarryonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "doctorcarryon_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "doctorcarryon": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "doctorcarryon": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "doctorcarryon_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"doctorcarryon force (switch off): the doctor stands idle while a patient waits True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"doctorcarryon force (switch on): the doctor stands idle while a patient waits True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"doctorcarryon force (switch off): the doctor stands idle while a patient waits True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"doctorcarryon force (switch on): the doctor stands idle while a patient waits True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"doctorcarryon force (switch off): the doctor stands idle while a patient waits True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"doctorcarryon force (switch on): the doctor stands idle while a patient waits True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"doctorcarryon\":false": {
+        "match": [
+          "{\"doctorcarryon\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"doctorcarryon\":true}"
+        ]
+      },
+      "\"doctorcarryon\":true": {
+        "match": [
+          "{\"doctorcarryon\":true}"
+        ],
+        "noMatch": [
+          "{\"doctorcarryon\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "doctorcarryon result (switch off): would 79180=1, fixed 79181=0, errors 79182=0"
+        ],
+        "noMatch": [
+          "doctorcarryon result (switch on): would 79180=1, fixed 79181=1, errors 79182=0",
+          "doctorcarryon result (switch off): would 79180=0, fixed 79181=0, errors 79182=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "doctorcarryon result (switch on): would 79180=1, fixed 79181=1, errors 79182=0"
+        ],
+        "noMatch": [
+          "doctorcarryon result (switch off): would 79180=1, fixed 79181=0, errors 79182=0",
+          "doctorcarryon result (switch on): would 79180=1, fixed 79181=1, errors 79182=2",
+          "doctorcarryon result (switch on): would 79180=1, fixed 79181=0, errors 79182=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stylistcarryon-force",
+    "bug": "a Sim who leaves a job for a need stays away, and nothing sends him back (docs/9203)",
+    "fix": "ts3fixes JobCarryOn.cs: stylistcarryon (default on, improvement: fewer clicks, with EA's own actions), docs/9203",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The stylist goes home to eat and then watches TV, the client waits, the time of the job runs out. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79186 up). on: 'verdict: FIXED' (fixed 79187 up). errors 79188 = 0.",
+    "switches": [
+      "stylistcarryon"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistcarryon": false
+        },
+        "mustMatch": "\"stylistcarryon\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stylistcarryon_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC stylist who has left the client of a begun makeover"
+      },
+      {
+        "cmd": "stylistcarryon_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: looks at the stylist twice, a minute apart"
+      },
+      {
+        "cmd": "stylistcarryon_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StylistcarryonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stylistcarryon_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistcarryon": true
+        },
+        "mustMatch": "\"stylistcarryon\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stylistcarryon_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC stylist who has left the client of a begun makeover"
+      },
+      {
+        "cmd": "stylistcarryon_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: looks at the stylist twice, a minute apart"
+      },
+      {
+        "cmd": "stylistcarryon_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StylistcarryonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stylistcarryon_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistcarryon": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistcarryon": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stylistcarryon_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stylistcarryon force (switch off): the stylist does not go back to the client True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stylistcarryon force (switch on): the stylist does not go back to the client True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stylistcarryon force (switch off): the stylist does not go back to the client True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stylistcarryon force (switch on): the stylist does not go back to the client True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stylistcarryon force (switch off): the stylist does not go back to the client True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stylistcarryon force (switch on): the stylist does not go back to the client True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stylistcarryon\":false": {
+        "match": [
+          "{\"stylistcarryon\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stylistcarryon\":true}"
+        ]
+      },
+      "\"stylistcarryon\":true": {
+        "match": [
+          "{\"stylistcarryon\":true}"
+        ],
+        "noMatch": [
+          "{\"stylistcarryon\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stylistcarryon result (switch off): would 79186=1, fixed 79187=0, errors 79188=0"
+        ],
+        "noMatch": [
+          "stylistcarryon result (switch on): would 79186=1, fixed 79187=1, errors 79188=0",
+          "stylistcarryon result (switch off): would 79186=0, fixed 79187=0, errors 79188=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stylistcarryon result (switch on): would 79186=1, fixed 79187=1, errors 79188=0"
+        ],
+        "noMatch": [
+          "stylistcarryon result (switch off): would 79186=1, fixed 79187=0, errors 79188=0",
+          "stylistcarryon result (switch on): would 79186=1, fixed 79187=1, errors 79188=2",
+          "stylistcarryon result (switch on): would 79186=1, fixed 79187=0, errors 79188=0"
+        ]
+      }
+    }
   }
 ]
