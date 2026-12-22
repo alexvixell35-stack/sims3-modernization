@@ -152,7 +152,7 @@ namespace Ts3Fixes
                     {
                         AlarmManager.Global.RemoveAlarm(fresh);
                         AlarmManager.Global.RemoveAlarm(had);
-                        AlarmTimerCallback cb = (AlarmTimerCallback)Delegate.CreateDelegate(typeof(AlarmTimerCallback), now, sMnaBuff);  // bind-ok: EA's concrete private method
+                        AlarmTimerCallback cb = (AlarmTimerCallback)Bind(typeof(AlarmTimerCallback), now, sMnaBuff);
                         fresh = AlarmManager.Global.AddAlarm(left, TimeUnit.Hours, cb, "Diving Deficiency Buff Alarm for Mermaids", AlarmType.AlwaysPersisted, null);
                     }
                     sMnaAlarm.SetValue(old, AlarmHandle.kInvalidHandle);
