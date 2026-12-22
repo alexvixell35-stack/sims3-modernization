@@ -14,6 +14,9 @@ namespace Ts3Fixes
         public const float kMaxGap = 5f;
         public const float kGiveUpMinutes = 15f;  // the game's own age for an exit slot reservation (GetExitSlot)
 
+        // Household, selected and unknown-scope Sims (isPlayerSim) are teleported onto a held slot (SetPosition): only with the hh switch (docs/1024).
+        public static bool Scope(bool hhSwitchOn, bool isPlayerSim) { return hhSwitchOn || !isPlayerSim; }
+
         // allHeld: every exit slot of the kind (standing or mounted) is reserved when the Sim asks.
         public static int Exit(bool on, bool allHeld, bool mounted, bool simKnown, bool simScope, bool simPlain)
         {
