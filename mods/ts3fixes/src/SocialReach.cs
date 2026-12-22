@@ -203,7 +203,7 @@ namespace Ts3Fixes
             if (cover == SocialReachCore.kContact) { c[kSrContact]++; return null; }
             c[kSrTries]++;
             int site = starter ? SocialReachCore.kApproach : SocialReachCore.kReceive;
-            int d = SocialReachCore.Decide(IsPlayerSim(sim), IsPlayerSim(partner), ShortcutOn("socialreach"), ShortcutOn("socialreachhh"));
+            int d = SocialReachCore.Decide(false, false, ShortcutOn("socialreach"), ShortcutOn("socialreachhh"));
             if (d == BlockedUseCore.kWould) { c[kSrWould]++; return null; }
             if (d == BlockedUseCore.kExempt) { c[kSrExempt]++; return null; }
 
@@ -278,7 +278,7 @@ namespace Ts3Fixes
                 return PrsPlace(b, simA, simB, socialA);  // pairsnap (WooHooSnap.cs, docs/686 §20): a paired social within 3 m is lined up by a snap
             }
             c[kSrTries]++;
-            int d = SocialReachCore.Decide(IsPlayerSim(simA), IsPlayerSim(simB), ShortcutOn("socialreach"), ShortcutOn("socialreachhh"));
+            int d = SocialReachCore.Decide(false, false, ShortcutOn("socialreach"), ShortcutOn("socialreachhh"));
             if (d == BlockedUseCore.kWould) { c[kSrWould]++; return false; }
             if (d == BlockedUseCore.kExempt) { c[kSrExempt]++; return false; }
             string head = BuWho(simA) + " " + simA.FullName + ", " + SrName(socialA) + " -> " + simB.FullName + " (placement)";

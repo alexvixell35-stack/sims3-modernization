@@ -26,7 +26,7 @@ namespace Ts3Fixes
     // position. Each call is a changed position, so the engine drops the pin and recomputes level and room from the
     // position, and fires its own lot / room update (UpdateObjectLot, RoomChanged) as for any placement. Net movement 0, no
     // frame in between, no route, the queue and locks untouched; EA's next plan (its own route-fail retry or the next
-    // interaction) starts from the right room. Household, selected and unknown-scope Sims only with stalelevelhh. One
+    // interaction) starts from the right room. Household, selected and unknown-scope Sims too (docs/1024). One
     // refresh per Sim per 10 s. Which build step leaves the pin on the wrong level is not proven yet: the log names the last
     // build edit near the Sim.
     // Line (stalelevellog, or with a refresh): first 3 per Sim, then every 25th, 120 a session:
@@ -91,8 +91,8 @@ namespace Ts3Fixes
                     if (sSlvRefreshMs.TryGetValue(key, out last)) since = unchecked(now - last);
                     bool free = sim.Parent == null && sim.Standing != null && sim.Posture == sim.Standing;
                     bool liveValid = liveLot != 0 && live.mLevel != int.MaxValue && live.mRoom >= 0;
-                    bool hh = HouseholdExempt(sim) || IsPlayerSim(sim);
-                    if (StaleLevelCore.WantsRefresh(true, layer, free, liveValid, hh, ShortcutOn("stalelevel"), ShortcutOn("stalelevelhh"), since))
+                    // docs/1024: a location refresh with no position change is an EA bug fix, so every Sim gets it (stalelevelhh unused)
+                    if (StaleLevelCore.WantsRefresh(true, layer, free, liveValid, false, ShortcutOn("stalelevel"), ShortcutOn("stalelevelhh"), since))
                     {
                         if (sSlvRefreshMs.Count > 256) sSlvRefreshMs.Clear();
                         sSlvRefreshMs[key] = now;

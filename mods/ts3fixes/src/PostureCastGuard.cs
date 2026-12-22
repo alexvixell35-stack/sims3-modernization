@@ -67,7 +67,7 @@ namespace Ts3Fixes
             if (!caseSeen) return false;
             try
             {
-                int v = NpcLoopExitCore.Scope(true, s == null || IsPlayerSim(s), ShortcutOn("posturecastguard"), ShortcutOn("posturecastguardhh"));
+                int v = NpcLoopExitCore.Scope(true, s == null, ShortcutOn("posturecastguard"), ShortcutOn("posturecastguardhh"));
                 if (v == NpcLoopExitCore.kExempt) { PatchCounters()[kPcg + 5]++; return false; }
                 if (v != NpcLoopExitCore.kGuard) return false;
                 PatchCounters()[slot]++;

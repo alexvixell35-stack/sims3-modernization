@@ -329,7 +329,6 @@ static void TestFglFacing() {
     g_fglf.ready = 0;
     g_fglm.ready = 1; g_fglm.mode = 1; g_fglm.shadow = 0; g_fglm.gapMs = 1000; g_fglm.maxMs = 60000; g_fglm.noted = 16;
     g_fglm.live = false;
-    g_fglMemoHhTest = true;
     g_fglm.hits = g_fglm.stored = g_fglm.carried = g_fglm.dropKey = g_fglm.shadowTests = g_fglm.shadowMismatch = 0;
     static u8 srec[0x60];
     memset(srec, 0, sizeof(srec));
@@ -418,7 +417,6 @@ static void TestFglFacing() {
     }
 
     g_fglm.ready = savedM;
-    g_fglMemoHhTest = false;
     g_fglm.live = false;
     g_fglm.shadow = 0;
     g_fglFootTest = NULL;
