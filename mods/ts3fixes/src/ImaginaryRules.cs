@@ -52,6 +52,16 @@ namespace Ts3Fixes
             return on;
         }
 
+        // As ImoAct, for a change that can fail: counts only "would". ImoDone counts fixed, or errors when the changed state read back is not there.
+        static bool ImoTry(string sw, int would)
+        {
+            if (ShortcutOn(sw)) return true;
+            PatchCounters()[would]++;
+            return false;
+        }
+
+        static void ImoDone(bool there, int would) { PatchCounters()[there ? would + 1 : would + 2]++; }
+
         // Pure: the state EA's birthday event would have set for an owned doll whose owner is no toddler any more; the same state = nothing missed.
         internal static int ImoMissed(int state, bool toddler, bool child, float bond, float need)
         {
@@ -98,9 +108,10 @@ namespace Ts3Fixes
                 SimDescription owner = (SimDescription)sImoOwner.GetValue(d);
                 if (owner == null) return;
                 int now = ImoStateOf(d), then = ImoMissed(now, owner.ToddlerOrBelow, owner.Child, (float)sImoBond.GetValue(d), (float)sImoNeed.GetValue(null));
-                if (then == now || !ImoAct("imfrmissedage", kImoAge)) return;
-                if (then == kImoLive && ((ImoMakeFn)Bind(typeof(ImoMakeFn), d, sImoCreate))() == null) return;
+                if (then == now || !ImoTry("imfrmissedage", kImoAge)) return;
+                if (then == kImoLive && ((ImoMakeFn)Bind(typeof(ImoMakeFn), d, sImoCreate))() == null) { ImoDone(false, kImoAge); return; }  // EA made no friend: the doll stays as it was
                 sImoState.SetValue(d, Enum.ToObject(sImoState.FieldType, then));  // EA's own code after this sets the listeners and lets him come alive
+                ImoDone(ImoStateOf(d) == then, kImoAge);
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kImoAge + 2]++; }
@@ -153,7 +164,11 @@ namespace Ts3Fixes
                 foreach (ImaginaryDoll d in Sims3.Gameplay.Queries.GetObjects<ImaginaryDoll>())
                 {
                     SimDescription owner = (SimDescription)sImoOwner.GetValue(d);
-                    if (owner != null && ImoGone(owner) && d.GetLiveFormSim() == null && ImoAct("imfrorphan", kImoOrphan)) ((ImoVoidFn)Bind(typeof(ImoVoidFn), d, typeof(ImaginaryDoll).GetMethod("ResetOwnership", kImoAll)))();
+                    if (owner != null && ImoGone(owner) && d.GetLiveFormSim() == null && ImoTry("imfrorphan", kImoOrphan))
+                    {
+                        ((ImoVoidFn)Bind(typeof(ImoVoidFn), d, typeof(ImaginaryDoll).GetMethod("ResetOwnership", kImoAll)))();
+                        ImoDone(sImoOwner.GetValue(d) == null, kImoOrphan);
+                    }
                     known.Add((ulong)sImoLiveId.GetValue(d));
                 }
                 foreach (SimDescription s in new List<SimDescription>(Household.NpcHousehold.AllSimDescriptions))
@@ -161,9 +176,10 @@ namespace Ts3Fixes
                     OccultImaginaryFriend o = s.OccultManager != null ? s.OccultManager.GetOccultType(OccultTypes.ImaginaryFriend) as OccultImaginaryFriend : null;
                     if (o == null || !ImoOrphan(o.IsReal, ImoGone(SimDescription.Find(o.OwnerSimDescriptionId)), sImoGiven.Contains(s.SimDescriptionId), known.Contains(s.SimDescriptionId))) continue;
                     if (s.CreatedSim != null) { again = true; continue; }
-                    if (!ImoAct("imfrorphan", kImoOrphan)) continue;
+                    if (!ImoTry("imfrorphan", kImoOrphan)) continue;
                     sImoGiven.Remove(s.SimDescriptionId);
                     s.Dispose();
+                    ImoDone(!s.IsValidDescription, kImoOrphan);
                 }
             }
             catch (ResetException) { throw; }

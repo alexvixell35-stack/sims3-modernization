@@ -273876,15 +273876,6 @@
     ],
     "steps": [
       {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
         "cmd": "patches",
         "args": {
           "imfrmissedage": false
@@ -274079,15 +274070,6 @@
       "imfrorphan"
     ],
     "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
       {
         "cmd": "patches",
         "args": {
@@ -274284,15 +274266,6 @@
     ],
     "steps": [
       {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
         "cmd": "patches",
         "args": {
           "imfrrareplants": false
@@ -274487,15 +274460,6 @@
       "imfrwarproom"
     ],
     "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
       {
         "cmd": "patches",
         "args": {

@@ -63,7 +63,24 @@ a fruit works as before.
 At night the doll moves next to something in its owner's room. `GetObjectToWarpTo` takes the owner's room number and looks for it on the doll's
 lot. When the owner is out, that is a random room at home. Fix: the doll stays when the two are on different lots.
 
+## What "fixed" counts
+
+`fixed` goes up only after the hook has read the changed state back: the doll has the state EA's birthday would have set, the doll has no
+owner, the friend's description is gone. When it is not there, `errors` goes up instead, also when EA makes no friend for a missed
+birthday. `imfrrareplants` and `imfrwarproom` change an answer only.
+
 ## Repros
+
+**The blocked load of 2026-12-22.** The set-up of `imfrrareplants_force` got no reply, and every later step of that load failed. Neither
+the hook nor the step did it. [verified, stall watch log] the sim thread was inside EA's native `World_SetLightingValuesImpl`, waiting for
+the game's memory allocator, while the main thread stayed inside that allocator, called from the same lighting code
+(`TS3W+0x2C4BA9`, `WorldManager_Update`). An unrelated load of 2026-12-21 stopped at a `clock_hour` step with the same two
+stacks, there with the sim thread inside the allocator and the main thread waiting.
+EA's `LunarCycleManager` makes that call at full moon and at sunrise. The repro's first step, `clock_hour` 10, came a few minutes past ten and
+so jumped 23 hours: night, full moon and sunrise fell due at once. [inferred] both threads changed the lighting's memory at the same time. None of the four tests needs an hour, so the jump
+is gone. The switch stays on: its hook is one test without a loop, a lock or a wait, and only
+`LunarCycleManager` and Create a Sim make that lighting call.
+
 
 `<switch>-force` (steps `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off `verdict: BROKEN`, on
 `verdict: FIXED`, errors 0. `imfrorphan-force` needs a package built with `--on kImfrOrphan`.
