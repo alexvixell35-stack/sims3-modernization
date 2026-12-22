@@ -273863,5 +273863,177 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "stylistretryoff-force",
+    "bug": "Stylist.TryCreateJobForLowLevelStylistIfNecessary picks a random household Stylist that passes IsValidTryAgainToCreateJobCandidate (no IsDayOff test) and re-runs its RegularWorkDayStartAlarmHandler, whose UpdateDaysOff takes another vacation day on each pulse (docs/4812)",
+    "fix": "ts3fixes StylistRetryOff.cs (switch stylistretryoff, tuning kStylistRetryOff, default on): the same pick with day-off Stylists left out, then EA's own handler; counters 42520 would, 42521 fixed, 42522 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Pure-check repro (a forced repro is not possible: it needs two household Stylists, one on a multi-day vacation, at a work hour on a work day when EA's 2-hour retry alarm fires). Fixes.StylistRetryOffCheck(\"probe\") builds a Stylist object with mDaysOff = 2 (IsDayOff true) and runs the fix's rule (SroSkip): EA's candidate test reads no day-off state, so EA picks it; the fixed rule leaves it out. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm stylistretryoff_would (42520) +1; on arm stylistretryoff_fixed (42521) +1.",
+    "switches": [
+      "stylistretryoff"
+    ],
+    "steps": [
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistretryoff": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off",
+        "mustMatch": "\"stylistretryoff\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StylistRetryOffCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: pure check on constructed state (a Stylist on vacation, 2 days off left): EA result and fixed result",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StylistRetryOffCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistretryoff": true
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "mustMatch": "\"stylistretryoff\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StylistRetryOffCheck",
+          "args": [
+            "probe"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: pure check on constructed state (a Stylist on vacation, 2 days off left): EA result and fixed result",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StylistRetryOffCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose, no errors",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistretryoff": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stylistretryoff": true
+        },
+        "waitS": 1,
+        "note": "default"
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": true
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"stylistretryoff\":false": {
+        "match": [
+          "{\"stylistretryoff\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stylistretryoff\":true,\"x\":false}"
+        ]
+      },
+      "\"stylistretryoff\":true": {
+        "match": [
+          "{\"stylistretryoff\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"stylistretryoff\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "\"stylistretryoff probe (switch off): Stylist on vacation (2 days left, IsDayOff True); EA retry picks True (UpdateDaysOff takes a day), fixed picks False; verdict: BROKEN\""
+        ],
+        "noMatch": [
+          "\"stylistretryoff probe (switch on): Stylist on vacation (2 days left, IsDayOff True); EA retry picks True (UpdateDaysOff takes a day), fixed picks False; verdict: FIXED\"",
+          "\"stylistretryoff probe (switch off): Stylist on vacation (2 days left, IsDayOff True); EA retry picks True (UpdateDaysOff takes a day), fixed picks False; verdict: UNEXPECTED\""
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "\"stylistretryoff probe (switch on): Stylist on vacation (2 days left, IsDayOff True); EA retry picks True (UpdateDaysOff takes a day), fixed picks False; verdict: FIXED\""
+        ],
+        "noMatch": [
+          "\"stylistretryoff probe (switch off): Stylist on vacation (2 days left, IsDayOff True); EA retry picks True (UpdateDaysOff takes a day), fixed picks False; verdict: BROKEN\"",
+          "\"stylistretryoff probe (switch on): Stylist on vacation (2 days left, IsDayOff True); EA retry picks True (UpdateDaysOff takes a day), fixed picks False; verdict: UNEXPECTED\""
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stylistretryoff result (switch off): would 42520=1, fixed 42521=0, errors 42522=0, runs 42523=0",
+          "\"stylistretryoff result (switch off): would 42520=1, fixed 42521=0, errors 42522=0, runs 42523=0\""
+        ],
+        "noMatch": [
+          "stylistretryoff result (switch off): would 42520=0, fixed 42521=0, errors 42522=0, runs 42523=0",
+          "stylistretryoff result (switch on): would 42520=1, fixed 42521=2, errors 42522=0, runs 42523=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stylistretryoff result (switch on): would 42520=1, fixed 42521=2, errors 42522=0, runs 42523=0",
+          "\"stylistretryoff result (switch on): would 42520=1, fixed 42521=2, errors 42522=0, runs 42523=0\""
+        ],
+        "noMatch": [
+          "stylistretryoff result (switch on): would 42520=1, fixed 42521=0, errors 42522=0, runs 42523=0",
+          "stylistretryoff result (switch on): would 42520=1, fixed 42521=2, errors 42522=1, runs 42523=0",
+          "stylistretryoff result (switch off): would 42520=1, fixed 42521=0, errors 42522=0, runs 42523=0"
+        ]
+      }
+    }
   }
 ]
