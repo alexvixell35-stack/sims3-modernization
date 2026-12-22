@@ -1,0 +1,77 @@
+{
+  "note": "Forced repro motivelerpnocopy-force (2026-12-22): motivelerpnocopy off then on (runtime switch, default on). active Sim's Motives.UpdateMotiveLerp x400, timed, UI values checked Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-motivelerpnocopy",
+      "note": "[est 6 min] motivelerpnocopy off then on: off = would 37000 (BROKEN), on = fixed 37001 (FIXED), errors 37002 = 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "motivelerpnocopy-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMotiveLerpNoCopy(, |$)": 1,
+        "^ts3fixes: motivelerp result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: motivelerp result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": 1
+      },
+      "logForbid": {
+        "^ts3fixes: motivelerp result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMotiveLerpNoCopy(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMotiveLerpNoCopy, kZzz",
+            "ts3fixes: settings on: kMotiveLerpNoCopy"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMotiveLerpNoCopyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: motivelerp result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: motivelerp result (switch off): would 37000=120, fixed 37001=0, errors 37002=0, lerped 37003=1320"
+          ],
+          "noMatch": [
+            "motivelerp result (switch off): would 37000=120, fixed 37001=0, errors 37002=0, lerped 37003=1320"
+          ]
+        },
+        "^ts3fixes: motivelerp result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+          "match": [
+            "ts3fixes: motivelerp result (switch on): would 37000=120, fixed 37001=120, errors 37002=0, lerped 37003=1320"
+          ],
+          "noMatch": [
+            "ts3fixes: motivelerp result (switch on): would 37000=120, fixed 37001=0, errors 37002=0, lerped 37003=1320",
+            "ts3fixes: motivelerp result (switch on): would 37000=120, fixed 37001=120, errors 37002=3, lerped 37003=1320"
+          ]
+        },
+        "^ts3fixes: motivelerp result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: motivelerp result (switch on): would 37000=120, fixed 37001=120, errors 37002=3, lerped 37003=1320"
+          ],
+          "noMatch": [
+            "ts3fixes: motivelerp result (switch on): would 37000=120, fixed 37001=120, errors 37002=0, lerped 37003=1320"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
