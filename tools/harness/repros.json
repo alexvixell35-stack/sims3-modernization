@@ -270679,6 +270679,159 @@
     ]
   },
   {
+    "id": "lonerroom-force",
+    "bug": "Autonomy.CalculateScoreForObjectInteraction's Loner crowd penalty counts the Sims in the Loner's own room instead of the object's room (TunableComment of kLonerTraitAdvertisingMultiplierForSims), so every object on a lot gets the same penalty; docs/3207",
+    "fix": "ts3fixes LonerRoom.cs: lonerroom (default on), docs/3207",
+    "save": "Baseline-BP-Spring (any save with an active Sim at home)",
+    "note": "Forced: the check finds a lot with an instantiated teen+ human (the actor) and an object in another room whose Sim count differs from the actor's room (active lot first), gives the actor the Loner trait for the call when missing (removed again) and scores up to 40 of the object's pairs through the swap. Off arm: EA's actor-room count stands (would). On arm: the object's-room count is used (corrected). NOCASE = no such lot this session (a setup miss).",
+    "expect": "off: 'verdict: BROKEN' (would 32873). on: 'verdict: FIXED' (corrected 32872). errors 32875 = 0.",
+    "switches": [
+      "lonerroom"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lonerroom": false
+        },
+        "mustMatch": "\"lonerroom\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LonerRoomCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "note": "off arm: Loner actor, object in a room with a different Sim count, its pairs scored",
+        "mustMatch": "lonerroom check \\(switch off\\):.*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LonerRoomCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): corrected \\d+=\\d+, would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lonerroom": true
+        },
+        "mustMatch": "\"lonerroom\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LonerRoomCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "note": "on arm: Loner actor, object in a room with a different Sim count, its pairs scored",
+        "mustMatch": "lonerroom check \\(switch on\\):.*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LonerRoomCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): corrected \\d+=[1-9].*errors \\d+=0$",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lonerroom": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lonerroom": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"lonerroom\":false": {
+        "match": [
+          "{\"lonerroom\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"lonerroom\":true,\"counters\":{}}"
+        ]
+      },
+      "\"lonerroom\":true": {
+        "match": [
+          "{\"lonerroom\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"lonerroom\":false,\"counters\":{}}"
+        ]
+      },
+      "lonerroom check \\(switch off\\):.*verdict: BROKEN": {
+        "match": [
+          "lonerroom check (switch off): actor Ann Lee (trait added), object TV, Sims in actor room 0, in object room 2, pairs 6; corrected +0, would +4, errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "lonerroom check (switch on): actor Ann Lee (trait added), object TV, Sims in actor room 0, in object room 2, pairs 6; corrected +4, would +0, errors +0; verdict: FIXED",
+          "lonerroom check (switch on): no lot with Sims in two rooms and a scoring object; verdict: NOCASE"
+        ]
+      },
+      "lonerroom check \\(switch on\\):.*verdict: FIXED": {
+        "match": [
+          "lonerroom check (switch on): actor Ann Lee (trait added), object TV, Sims in actor room 0, in object room 2, pairs 6; corrected +4, would +0, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "lonerroom check (switch off): actor Ann Lee (trait added), object TV, Sims in actor room 0, in object room 2, pairs 6; corrected +0, would +4, errors +0; verdict: BROKEN",
+          "lonerroom check (switch on): no lot with Sims in two rooms and a scoring object; verdict: NOCASE"
+        ]
+      },
+      "\\(switch off\\): corrected \\d+=\\d+, would \\d+=[1-9]": {
+        "match": [
+          "lonerroom result (switch off): corrected 32872=0, would 32873=4, seen 32874=6, errors 32875=0"
+        ],
+        "noMatch": [
+          "lonerroom result (switch off): corrected 32872=0, would 32873=0, seen 32874=6, errors 32875=0"
+        ]
+      },
+      "\\(switch on\\): corrected \\d+=[1-9].*errors \\d+=0$": {
+        "match": [
+          "lonerroom result (switch on): corrected 32872=4, would 32873=4, seen 32874=12, errors 32875=0"
+        ],
+        "noMatch": [
+          "lonerroom result (switch on): corrected 32872=4, would 32873=4, seen 32874=12, errors 32875=1",
+          "lonerroom result (switch on): corrected 32872=0, would 32873=4, seen 32874=12, errors 32875=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
