@@ -46,6 +46,7 @@ namespace Ts3Agent
             return s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.SimDescription.IsHuman && s.Household != null && s.LotHome == b.LotCurrent;
         }
 
+        delegate bool SffTestFn(Sim a, BarAdvanced target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
         static object ForceSnackBowlFunds(Args a)
         {
             RequireLive();
@@ -92,11 +93,11 @@ namespace Ts3Agent
                 MethodInfo test = def == null ? null : def.GetType().GetMethod("Test", all, null,
                     new Type[] { typeof(Sim), typeof(BarAdvanced), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null);
                 if (test == null) throw new McpException("snackbowlfunds_force: BarAdvanced+PlaceSnackBowl+Definition.Test not found");
-                object[] args = new object[] { sSffSim, sSffBar, false, null };
+                GreyedOutTooltipCallback tip = null;
                 sSffBase = (int[])SffCounters().Clone();  // deltas of this one synchronous call only
-                sSffOffered = (bool)test.Invoke(def, args);
+                sSffOffered = ((SffTestFn)Delegate.CreateDelegate(typeof(SffTestFn), def, test))(sSffSim, sSffBar, false, ref tip);  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
                 sSffAfter = (int[])SffCounters().Clone();
-                sSffTooltip = args[3] != null;
+                sSffTooltip = tip != null;
                 Dictionary<string, object> t = Util.Obj();
                 t["offered"] = sSffOffered; t["tooltip"] = sSffTooltip;
                 return t;
