@@ -20,6 +20,7 @@ namespace Ts3Agent
     //   {op: "undo"}    moves the NPC back to its household and removes and disposes the made household and descriptions.
     public static partial class Handlers
     {
+        delegate bool HcfTestFn(Sim a, PhilosopherStone target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback);
         static void RegisterForceHhCapAdd() { Dispatcher.Register("hhcapadd_force", ForceHhCapAdd); }
 
         static Household sHcfTmp, sHcfHome;
@@ -85,9 +86,9 @@ namespace Ts3Agent
                 object def = bind.GetField("Singleton", np | BindingFlags.Static).GetValue(null);
                 MethodInfo test = def.GetType().GetMethod("Test", np | BindingFlags.Instance | BindingFlags.DeclaredOnly, null,
                     new Type[] { typeof(Sim), typeof(PhilosopherStone), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null);
-                object[] args = new object[] { sHcfNpc, null, false, null };
+                GreyedOutTooltipCallback tip = null;
                 sHcfBase = (int[])HcfCounters().Clone();
-                sHcfAllowed = (bool)test.Invoke(def, args);
+                sHcfAllowed = ((HcfTestFn)Delegate.CreateDelegate(typeof(HcfTestFn), def, test))(sHcfNpc, null, false, ref tip);  // bind-ok: EA's concrete BindGhost Definition.Test (hooked: Invoke threw TargetException in the 12-22 load)
                 sHcfAfter = (int[])HcfCounters().Clone();
                 Dictionary<string, object> t = Util.Obj();
                 t["allowed"] = sHcfAllowed;
