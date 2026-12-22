@@ -13,9 +13,8 @@ otherwise.
 | `steadygigtime` | on | 73042 / 73043 / 73044 | the schedule shows the half hour of a steady gig |
 | `gigoldalarm` | on | 73045 / 73046 / 73047 | the alarms of a cancelled gig do not start the next gig of that day hours early |
 | `stagelayoutown` | on | 73048 / 73049 / 73050 | every performer keeps saved stage set-ups of their own |
-| `gigtravelkeep` | on | 73051 / 73052 / 73053 | steady gigs survive a trip |
 
-73054-73059 are spare.
+73051-73059 are spare.
 
 ## steadygigowner
 
@@ -59,12 +58,6 @@ otherwise.
 - When: Two magicians in a house overwrite each other's saved set-up. A performer of another household is offered a set-up that is not theirs, gets "items missing", and that removes the items from the set-up of the first one.
 - Fix: the copy gets set-ups of its own, in the way EA renews the other five lists. In saves where performers already share one, the played household keeps it and the others start with an empty one.
 
-## gigtravelkeep
-
-- Cause: a trip writes the level, the experience and the stage name of a performer, but not the steady gigs.
-- When: Go on holiday with a performer who has steady gigs: after the way home there are none.
-- Fix: the steady gigs travel along as one line of text and are put back when their venue is in the world. While the performer is away the line is kept in memory, so a game that is saved abroad, closed and loaded there comes home without them, as today.
-
 ## Overlap
 
 - docs/data/mod-method-diff.csv lists none of the methods swapped here for simler90's core mod; tiny-ui-fix changes only the panel that shows the schedule.
@@ -74,6 +67,7 @@ otherwise.
 ## Looked at and left alone
 
 - A venue that still exists but lost its stage: EA cancels the steady gig on its day, with a notice.
+- Trips: a first version had `gigtravelkeep`, which carried the steady gigs along on a trip. It was not needed and is gone (2026-12-22). `GameStates` loads the home save on the way back; the performer there still has the career object he had, with its steady gigs. `SimDescription.MergeTravelInformation` takes over traits, skills, degrees and more from the traveller, but not the job, and the traveller's copy (the one without gigs) is thrown away.
 - The old proprietor still finds "his" gig in the menu: harmless.
 
 ## Repros

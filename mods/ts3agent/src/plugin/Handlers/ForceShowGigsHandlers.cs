@@ -33,11 +33,10 @@ namespace Ts3Agent
             Dispatcher.Register("steadygigtime_force", delegate (Args a) { return FsgRun(a, 4); });
             Dispatcher.Register("gigoldalarm_force", delegate (Args a) { return FsgRun(a, 5); });
             Dispatcher.Register("stagelayoutown_force", delegate (Args a) { return FsgRun(a, 6); });
-            Dispatcher.Register("gigtravelkeep_force", delegate (Args a) { return FsgRun(a, 7); });
         }
 
-        static readonly string[] kFsgSwitch = { "steadygigowner", "steadygigvenue", "steadygigday", "steadygigskip", "steadygigtime", "gigoldalarm", "stagelayoutown", "gigtravelkeep" };
-        static readonly int[] kFsgWould = { 73030, 73033, 73036, 73039, 73042, 73045, 73048, 73051 };
+        static readonly string[] kFsgSwitch = { "steadygigowner", "steadygigvenue", "steadygigday", "steadygigskip", "steadygigtime", "gigoldalarm", "stagelayoutown" };
+        static readonly int[] kFsgWould = { 73030, 73033, 73036, 73039, 73042, 73045, 73048 };
         const BindingFlags kFsgAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFsgBase;
         static bool sFsgSet;
@@ -196,7 +195,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sFsgSet; FsgUndo(); return r; }
             if (!sFsgSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 73053) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 73050) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFsgBase = (int[])c.Clone(); FsgTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFsgBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -262,13 +261,6 @@ namespace Ts3Agent
                 {
                     Sim s = FsgPerf(OccupationNames.SingerCareer, 1);
                     sFsgJob = s.OccupationAsPerformanceCareer;
-                    break;
-                }
-                case "gigtravelkeep":
-                {
-                    Sim s = FsgPerf(OccupationNames.SingerCareer, 1);
-                    sFsgJob = s.OccupationAsPerformanceCareer;
-                    FsgStageUp();
                     break;
                 }
             }
@@ -348,26 +340,6 @@ namespace Ts3Agent
                     PerformanceCareer one = (PerformanceCareer)sFsgJob.Clone(), two = (PerformanceCareer)sFsgJob.Clone();  // two Sims take the job
                     sFsgBug = object.ReferenceEquals(one.StageLayouts, two.StageLayouts);
                     sFsgWhat = "two performers share one saved stage set-up " + sFsgBug;
-                    break;
-                }
-                case "gigtravelkeep":
-                {
-                    FsgSteady(sFsgVenue, SimClock.CurrentDayOfWeek, 19.5f);
-                    PerformanceCareer back = (PerformanceCareer)sFsgJob.Clone();
-                    FsgSet(sFsgJob, typeof(PerformanceCareer), "mSteadyGigs", new List<SteadyGig>());
-                    FsgSteady(sFsgVenue, SimClock.CurrentDayOfWeek, 19.5f);
-                    FsgSet(back, typeof(PerformanceCareer), "mSteadyGigs", new List<SteadyGig>());
-                    System.IO.MemoryStream m = new System.IO.MemoryStream();
-                    PropertyStreamWriter pw = new PropertyStreamWriter();
-                    pw.Open(new System.IO.BinaryWriter(m));
-                    try { sFsgJob.ExportContent(null, null, pw); }  // EA's export and import, as a trip does
-                    finally { pw.Close(); }
-                    PropertyStreamReader pr = new PropertyStreamReader();
-                    pr.Open(new System.IO.BinaryReader(new System.IO.MemoryStream(m.ToArray())));
-                    back.ImportContent(null, null, pr);
-                    int got = ((List<SteadyGig>)FsgGet(back, typeof(PerformanceCareer), "mSteadyGigs")).Count;
-                    sFsgBug = got == 0;
-                    sFsgWhat = "steady gigs after export and import " + got;
                     break;
                 }
             }

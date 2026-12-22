@@ -34,7 +34,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSteadygigtime value="True" />
     <kGigoldalarm value="True" />
     <kStagelayoutown value="True" />
-    <kGigtravelkeep value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

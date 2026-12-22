@@ -357,9 +357,8 @@ namespace Ts3Fixes
                 case "giftpileempty": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfxBallHook), 1), EpLive(typeof(SfxGiftHook), 1, "sSfxGiftBad", sSfxGiftBad, null, "sSfxGiftAge", sSfxGiftAge, null, "sSfxGiftTrait", sSfxGiftTrait, null)), EpLive(typeof(SfxGiftOpenHook), 1)), EpLive(typeof(SfxIoHook), 1)), EpLive(typeof(SfxLoveHook), 0)), EpLive(typeof(SfxSnowHook), 2)), EpLive(typeof(SfxVacRouteHook), 1));
                 case "giftpileemptyhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SfxBallHook), 1), EpLive(typeof(SfxGiftHook), 1, "sSfxGiftBad", sSfxGiftBad, null, "sSfxGiftAge", sSfxGiftAge, null, "sSfxGiftTrait", sSfxGiftTrait, null)), EpLive(typeof(SfxGiftOpenHook), 1)), EpLive(typeof(SfxIoHook), 1)), EpLive(typeof(SfxLoveHook), 0)), EpLive(typeof(SfxSnowHook), 2)), EpLive(typeof(SfxVacRouteHook), 1));
                 case "gigmaster": return EpLive(typeof(B12GmHook), 1, "sGmNeed", sGmNeed, typeof(int), "sGmNeed", sGmNeed, "static");
-                case "gigoldalarm": return EpJoin(EpLive(typeof(SgsAlarmHook), 0, "sSgsLead", sSgsLead, typeof(float), "sSgsLead", sSgsLead, "static"), EpLive(typeof(SgsTripHook), 0, "sSgsGigs", sSgsGigs, null));
+                case "gigoldalarm": return EpLive(typeof(SgsAlarmHook), 0, "sSgsLead", sSgsLead, typeof(float), "sSgsLead", sSgsLead, "static");
                 case "gigpullaudience": return EpLive(typeof(GigPullHook), 0);
-                case "gigtravelkeep": return EpJoin(EpLive(typeof(SgsAlarmHook), 0, "sSgsLead", sSgsLead, typeof(float), "sSgsLead", sSgsLead, "static"), EpLive(typeof(SgsTripHook), 0, "sSgsGigs", sSgsGigs, null));
                 case "gigwaitleave": return EpJoin(EpLive(typeof(GwSingerHook), 0), EpLive(typeof(GwStylistHook), 0));
                 case "gm6trace": return EpJoin(EpLive(typeof(AutB14Hook), 0), EpLive(typeof(AutChooseHook), 0));
                 case "goalhhexempt": return EpLive(typeof(RouteBackoffHook), 4);
@@ -880,7 +879,7 @@ namespace Ts3Fixes
                 case "sprinklerbasement": return EpLive(typeof(SprinklerBasementHook), 1);
                 case "sprinklersnowshelter": return EpJoin(EpLive(typeof(RandPosBasementHook), 1), EpLive(typeof(SprinklerSnowHook), 1));
                 case "sproommatejob": return EpLive(typeof(BSpRoommateHook), 1, "sRjSd", sRjSd, null);
-                case "stagelayoutown": return EpJoin(EpJoin(EpLive(typeof(SgsAlarmHook), 0, "sSgsLead", sSgsLead, typeof(float), "sSgsLead", sSgsLead, "static"), EpLive(typeof(SgsCloneHook), 0)), EpLive(typeof(SgsTripHook), 0, "sSgsGigs", sSgsGigs, null));
+                case "stagelayoutown": return EpJoin(EpLive(typeof(SgsAlarmHook), 0, "sSgsLead", sSgsLead, typeof(float), "sSgsLead", sSgsLead, "static"), EpLive(typeof(SgsCloneHook), 0));
                 case "stairwaitend": return EpLive(typeof(SwePortalHook), 1);
                 case "starlightreset": return EpJoin(EpLive(typeof(BSlHook), 1), EpLive(typeof(BSlUseHook), 1));
                 case "stations": return EpLive(typeof(StationsHook), 1);
@@ -889,12 +888,12 @@ namespace Ts3Fixes
                 case "stcdecayoffenderhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
                 case "stcsocials": return EpLive(typeof(SocialStcHook), 1);
                 case "stcsocialscheck": return EpLive(typeof(SocialStcHook), 1);
-                case "steadygigday": return EpJoin(EpJoin(EpLive(typeof(SgsAlarmHook), 0, "sSgsLead", sSgsLead, typeof(float), "sSgsLead", sSgsLead, "static"), EpLive(typeof(SgsShowHook), 0, "sSgsGigs", sSgsGigs, null)), EpLive(typeof(SgsTripHook), 0, "sSgsGigs", sSgsGigs, null));
+                case "steadygigday": return EpJoin(EpLive(typeof(SgsAlarmHook), 0, "sSgsLead", sSgsLead, typeof(float), "sSgsLead", sSgsLead, "static"), EpLive(typeof(SgsShowHook), 0, "sSgsGigs", sSgsGigs, null));
                 case "steadygigmiss": return EpLive(typeof(SteadyGigHook), 1, "sFtcSpec", sFtcSpec, null);
-                case "steadygigowner": return EpJoin(EpJoin(EpLive(typeof(SgsAlarmHook), 0, "sSgsLead", sSgsLead, typeof(float), "sSgsLead", sSgsLead, "static"), EpLive(typeof(SgsOwnerHook), 0, "sSgsGigs", sSgsGigs, null)), EpLive(typeof(SgsTripHook), 0, "sSgsGigs", sSgsGigs, null));
-                case "steadygigskip": return EpJoin(EpJoin(EpLive(typeof(SgsAlarmHook), 0, "sSgsLead", sSgsLead, typeof(float), "sSgsLead", sSgsLead, "static"), EpLive(typeof(SgsSkipHook), 0)), EpLive(typeof(SgsTripHook), 0, "sSgsGigs", sSgsGigs, null));
-                case "steadygigtime": return EpJoin(EpJoin(EpLive(typeof(SgsAlarmHook), 0, "sSgsLead", sSgsLead, typeof(float), "sSgsLead", sSgsLead, "static"), EpLive(typeof(SgsListHook), 0, "sSgsGigs", sSgsGigs, null)), EpLive(typeof(SgsTripHook), 0, "sSgsGigs", sSgsGigs, null));
-                case "steadygigvenue": return EpJoin(EpLive(typeof(SgsAlarmHook), 0, "sSgsLead", sSgsLead, typeof(float), "sSgsLead", sSgsLead, "static"), EpLive(typeof(SgsTripHook), 0, "sSgsGigs", sSgsGigs, null));
+                case "steadygigowner": return EpJoin(EpLive(typeof(SgsAlarmHook), 0, "sSgsLead", sSgsLead, typeof(float), "sSgsLead", sSgsLead, "static"), EpLive(typeof(SgsOwnerHook), 0, "sSgsGigs", sSgsGigs, null));
+                case "steadygigskip": return EpJoin(EpLive(typeof(SgsAlarmHook), 0, "sSgsLead", sSgsLead, typeof(float), "sSgsLead", sSgsLead, "static"), EpLive(typeof(SgsSkipHook), 0));
+                case "steadygigtime": return EpJoin(EpLive(typeof(SgsAlarmHook), 0, "sSgsLead", sSgsLead, typeof(float), "sSgsLead", sSgsLead, "static"), EpLive(typeof(SgsListHook), 0, "sSgsGigs", sSgsGigs, null));
+                case "steadygigvenue": return EpLive(typeof(SgsAlarmHook), 0, "sSgsLead", sSgsLead, typeof(float), "sSgsLead", sSgsLead, "static");
                 case "stereoupgrade": return EpJoin(EpJoin(EpLive(typeof(BSuDanceHook), 1), EpLive(typeof(BSuSpeakerHook), 1)), EpLive(typeof(BSuUpHook), 1));
                 case "straycap": return EpLive(typeof(ScGateHook), 4);
                 case "strayleave": return EpLive(typeof(StrayLeaveHook), 1);

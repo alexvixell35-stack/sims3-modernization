@@ -24,10 +24,9 @@ namespace Ts3Fixes
     //   steadygigtime    [73042-73044] the schedule shows the half hour of a steady gig
     //   gigoldalarm      [73045-73047] the alarms of a cancelled gig do not start the next gig of that day hours early
     //   stagelayoutown   [73048-73050] every performer keeps saved stage set-ups of their own
-    //   gigtravelkeep    [73051-73053] steady gigs survive a trip
     public static partial class Fixes
     {
-        const int kSgsOwner = 73030, kSgsVenue = 73033, kSgsDay = 73036, kSgsSkip = 73039, kSgsTime = 73042, kSgsAlarm = 73045, kSgsLayout = 73048, kSgsTrip = 73051;
+        const int kSgsOwner = 73030, kSgsVenue = 73033, kSgsDay = 73036, kSgsSkip = 73039, kSgsTime = 73042, kSgsAlarm = 73045, kSgsLayout = 73048;
         const BindingFlags kSgsAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). SgsDone counts fixed, or an error when the changed state
@@ -49,9 +48,6 @@ namespace Ts3Fixes
         }
         static readonly FieldInfo sSgsGigs = typeof(PerformanceCareer).GetField("mSteadyGigs", kSgsAll), sSgsLayouts = typeof(PerformanceCareer).GetField("mStageLayouts", kSgsAll);
         static readonly FieldInfo sSgsLead = typeof(Occupation).GetField("kHoursBeforeAutonomyPushesToGoWork", kSgsAll), sSgsForce = typeof(PerformanceCareer).GetField("kForceStartGigMinutes", kSgsAll);
-        static readonly uint sSgsTripId = ResourceUtils.HashString32("ts3fixes.PerformanceCareer.SteadyGigs");
-        // steady gigs of Sims who are away, so that the way home can still name them (not kept over a save made abroad)
-        static readonly Dictionary<ulong, string> sSgsAway = new Dictionary<ulong, string>();
 
         static void ApplyShowGigs()
         {
@@ -71,9 +67,6 @@ namespace Ts3Fixes
             }
             if (ShortcutOn("stagelayoutown") && SgsHave("stagelayoutown", sSgsLayouts, "PerformanceCareer.mStageLayouts"))
                 Patch(typeof(PerformanceCareer), "Clone", Type.EmptyTypes, typeof(SgsCloneHook), "CloneHook", "CloneOrig");
-            if (ShortcutOn("gigtravelkeep") && SgsHave("gigtravelkeep", sSgsGigs, "PerformanceCareer.mSteadyGigs")
-                && Patch(typeof(PerformanceCareer), "ExportContent", new Type[] { typeof(ResKeyTable), typeof(ObjectIdTable), typeof(IPropertyStreamWriter) }, typeof(SgsTripHook), "ExportHook", "ExportOrig"))
-                Patch(typeof(PerformanceCareer), "ImportContent", new Type[] { typeof(ResKeyTable), typeof(ObjectIdTable), typeof(IPropertyStreamReader) }, typeof(SgsTripHook), "ImportHook", "ImportOrig");
             if (gigs && ShortcutOn("steadygigvenue") || sSgsLayouts != null && ShortcutOn("stagelayoutown"))
             {
                 World.OnWorldLoadFinishedEventHandler -= SgsWorldLoaded;
@@ -85,31 +78,6 @@ namespace Ts3Fixes
 
         // Is this alarm the one of an older gig? It rings long before today's gig wants it.
         internal static bool SgsTooEarly(float hoursUntilStart, float lead) { return hoursUntilStart > lead + 0.1f; }
-
-        // One steady gig as text, and back. The text is what a trip carries.
-        internal static string SgsWrite(int type, int day, float hour, int length, ulong lot, int missed, ulong owner)
-        {
-            System.Globalization.CultureInfo c = System.Globalization.CultureInfo.InvariantCulture;
-            return type.ToString(c) + "," + day.ToString(c) + "," + hour.ToString("R", c) + "," + length.ToString(c) + "," + lot.ToString(c) + "," + missed.ToString(c) + "," + owner.ToString(c);
-        }
-
-        internal static bool SgsRead(string s, out int type, out int day, out float hour, out int length, out ulong lot, out int missed, out ulong owner)
-        {
-            type = day = length = missed = 0; hour = 0f; lot = owner = 0uL;
-            string[] p = s != null ? s.Split(',') : new string[0];
-            if (p.Length != 7) return false;
-            System.Globalization.CultureInfo c = System.Globalization.CultureInfo.InvariantCulture;
-            type = int.Parse(p[0], c); day = int.Parse(p[1], c); hour = float.Parse(p[2], c); length = int.Parse(p[3], c); lot = ulong.Parse(p[4], c); missed = int.Parse(p[5], c); owner = ulong.Parse(p[6], c);
-            return true;
-        }
-
-        // A gig written and read again is the same gig.
-        internal static bool SgsRound()
-        {
-            int type, day, length, missed; float hour; ulong lot, owner;
-            return SgsRead(SgsWrite(3, 8, 19.5f, 4, ulong.MaxValue, 1, 7uL), out type, out day, out hour, out length, out lot, out missed, out owner) && type == 3 && day == 8 && hour == 19.5f && length == 4 && lot == ulong.MaxValue && missed == 1 && owner == 7uL
-                && !SgsRead("1,2", out type, out day, out hour, out length, out lot, out missed, out owner) && !SgsRead(null, out type, out day, out hour, out length, out lot, out missed, out owner);
-        }
 
         // ---- steadygigowner ------------------------------------------------------------------------------------------------
 
@@ -306,68 +274,6 @@ namespace Ts3Fixes
                 return CloneOrig();
             }
             public Occupation CloneOrig() { return null; }
-        }
-
-        // ---- gigtravelkeep -------------------------------------------------------------------------------------------------
-
-        static ulong SgsWho(object me) { SimDescription d = ((PerformanceCareer)me).OwnerDescription; return d != null ? d.SimDescriptionId : 0uL; }
-
-        // Puts the gigs of this text back whose venue is in this world. Returns how many.
-        static int SgsGive(PerformanceCareer c, string text)
-        {
-            List<SteadyGig> list = (List<SteadyGig>)sSgsGigs.GetValue(c);
-            int got = 0;
-            foreach (string s in text.Split(';'))
-            {
-                int type, day, length, missed; float hour; ulong lot, owner;
-                if (!SgsRead(s, out type, out day, out hour, out length, out lot, out missed, out owner)) continue;
-                Lot l = LotManager.GetLot(lot);
-                if (l == null || c.HasSteadyGigOnDay((DaysOfTheWeek)day)) continue;
-                SteadyGig g = new SteadyGig();
-                g.Type = (JobId)type; g.Day = (DaysOfTheWeek)day; g.StartHour = hour; g.Duration = length; g.Venue = l; g.TimesMissed = missed; g.ProprietorId = owner;
-                if (!c.IsSteadyGigValid(g)) continue;
-                list.Add(g);
-                got++;
-            }
-            return got;
-        }
-
-        public class SgsTripHook
-        {
-            public bool ExportHook(ResKeyTable resKeyTable, ObjectIdTable objIdTable, IPropertyStreamWriter writer)
-            {
-                bool r = ExportOrig(resKeyTable, objIdTable, writer);
-                try
-                {
-                    string text = "";
-                    foreach (SteadyGig g in (List<SteadyGig>)sSgsGigs.GetValue(this))
-                        if (g.Venue != null) text += (text.Length > 0 ? ";" : "") + SgsWrite((int)g.Type, (int)g.Day, g.StartHour, g.Duration, g.Venue.LotId, g.TimesMissed, g.ProprietorId);
-                    if (text.Length == 0) sSgsAway.TryGetValue(SgsWho(this), out text);
-                    if (!string.IsNullOrEmpty(text)) writer.WriteString(sSgsTripId, text);  // also with the switch off: the import only counts then
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kSgsTrip + 2]++; }
-                return r;
-            }
-            public bool ExportOrig(ResKeyTable resKeyTable, ObjectIdTable objIdTable, IPropertyStreamWriter writer) { return false; }
-
-            public bool ImportHook(ResKeyTable resKeyTable, ObjectIdTable objIdTable, IPropertyStreamReader reader)
-            {
-                bool r = ImportOrig(resKeyTable, objIdTable, reader);
-                try
-                {
-                    string text;
-                    PerformanceCareer c = (PerformanceCareer)(object)this;
-                    if (!reader.ReadString(sSgsTripId, out text, string.Empty) || string.IsNullOrEmpty(text) || !SgsTry("gigtravelkeep", kSgsTrip)) return r;
-                    ulong who = SgsWho(this);
-                    if (SgsGive(c, text) > 0) { sSgsAway.Remove(who); SgsDone(true, kSgsTrip); }
-                    else sSgsAway[who] = text;  // abroad: named again on the way back
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kSgsTrip + 2]++; }
-                return r;
-            }
-            public bool ImportOrig(ResKeyTable resKeyTable, ObjectIdTable objIdTable, IPropertyStreamReader reader) { return false; }
         }
     }
 }

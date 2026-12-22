@@ -17,7 +17,6 @@ namespace Ts3Fixes
         [Tunable] public static bool kSteadygigtime = true;  // ON by default (EA bug fix); steadygigtime (docs/8601): the schedule shows the half hour of a steady gig
         [Tunable] public static bool kGigoldalarm = true;  // ON by default (EA bug fix); gigoldalarm (docs/8601): the alarms of a cancelled gig do not start the next gig of that day hours early
         [Tunable] public static bool kStagelayoutown = true;  // ON by default (EA bug fix); stagelayoutown (docs/8601): every performer keeps saved stage set-ups of their own
-        [Tunable] public static bool kGigtravelkeep = true;  // ON by default (EA bug fix); gigtravelkeep (docs/8601): steady gigs survive a trip
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
