@@ -10,6 +10,13 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kKaraokepending = true;  // ON by default (EA bug fix); karaokepending (docs/8602): a karaoke machine is free again when no partner for a duet was found
+        [Tunable] public static bool kKaraokeother = true;  // ON by default (EA bug fix); karaokeother (docs/8602): a karaoke order that never began does not silence the Sim who sings
+        [Tunable] public static bool kPhotoboothlock = true;  // ON by default (EA bug fix); photoboothlock (docs/8602): a photo booth nobody uses does not stay locked
+        [Tunable] public static bool kPhotoboothother = true;  // ON by default (EA bug fix); photoboothother (docs/8602): a cancelled order for two does not unlock the booth others are in
+        [Tunable] public static bool kDjgrooveodds = true;  // ON by default (restores EA's intent); djgrooveodds (docs/8602): "Make it Groove" follows its tuned odds, and locked results do not come up
+        [Tunable] public static bool kDjlastgenre = true;  // ON by default (EA bug fix); djlastgenre (docs/8602): the last genre of the DJ booth plays its full loop
+        [Tunable] public static bool kDjboothdance = true;  // ON by default (EA bug fix); djboothdance (docs/8602): "You should dance!" works at a DJ booth
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

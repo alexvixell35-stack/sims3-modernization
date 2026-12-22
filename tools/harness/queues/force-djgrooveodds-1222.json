@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro djgrooveodds-force (2026-12-22): djgrooveodds off then on (runtime switch, default on): asks 60 times for the result at level 1; off = BROKEN (would 73072), on = FIXED (fixed 73073). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-djgrooveodds",
+      "note": "[est 8 min] djgrooveodds off then on (runtime switch, default on): asks 60 times for the result at level 1; off = BROKEN (would 73072), on = FIXED (fixed 73073).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "djgrooveodds-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDjgrooveodds(, |$)": 1,
+        "^ts3fixes: djgrooveodds result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: djgrooveodds result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: djgrooveodds result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDjgrooveodds(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDjgrooveodds, kZzz",
+            "ts3fixes: settings on: kDjgrooveodds"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDjgrooveoddsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: djgrooveodds result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: djgrooveodds result (switch off): would 73072=1, fixed 73073=0, errors 73074=0"
+          ],
+          "noMatch": [
+            "ts3fixes: djgrooveodds result (switch off): would 73072=0, fixed 73073=0, errors 73074=0",
+            "ts3fixes: djgrooveodds result (switch on): would 73072=1, fixed 73073=1, errors 73074=0",
+            "djgrooveodds result (switch off): would 73072=1, fixed 73073=0, errors 73074=0"
+          ]
+        },
+        "^ts3fixes: djgrooveodds result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: djgrooveodds result (switch on): would 73072=1, fixed 73073=1, errors 73074=0"
+          ],
+          "noMatch": [
+            "ts3fixes: djgrooveodds result (switch on): would 73072=1, fixed 73073=0, errors 73074=0",
+            "ts3fixes: djgrooveodds result (switch off): would 73072=1, fixed 73073=0, errors 73074=0",
+            "djgrooveodds result (switch on): would 73072=1, fixed 73073=1, errors 73074=0"
+          ]
+        },
+        "^ts3fixes: djgrooveodds result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: djgrooveodds result (switch on): would 73072=1, fixed 73073=1, errors 73074=2"
+          ],
+          "noMatch": [
+            "ts3fixes: djgrooveodds result (switch on): would 73072=1, fixed 73073=1, errors 73074=0",
+            "ts3fixes: djgrooveodds result (switch off): would 73072=1, fixed 73073=0, errors 73074=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro photoboothlock-force (2026-12-22): photoboothlock off then on (runtime switch, default on): leaves an empty booth locked and runs the pass of a load; off = BROKEN (would 73066), on = FIXED (fixed 73067). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-photoboothlock",
+      "note": "[est 8 min] photoboothlock off then on (runtime switch, default on): leaves an empty booth locked and runs the pass of a load; off = BROKEN (would 73066), on = FIXED (fixed 73067).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "photoboothlock-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPhotoboothlock(, |$)": 1,
+        "^ts3fixes: photoboothlock result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: photoboothlock result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: photoboothlock result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPhotoboothlock(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPhotoboothlock, kZzz",
+            "ts3fixes: settings on: kPhotoboothlock"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPhotoboothlockX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: photoboothlock result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: photoboothlock result (switch off): would 73066=1, fixed 73067=0, errors 73068=0"
+          ],
+          "noMatch": [
+            "ts3fixes: photoboothlock result (switch off): would 73066=0, fixed 73067=0, errors 73068=0",
+            "ts3fixes: photoboothlock result (switch on): would 73066=1, fixed 73067=1, errors 73068=0",
+            "photoboothlock result (switch off): would 73066=1, fixed 73067=0, errors 73068=0"
+          ]
+        },
+        "^ts3fixes: photoboothlock result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: photoboothlock result (switch on): would 73066=1, fixed 73067=1, errors 73068=0"
+          ],
+          "noMatch": [
+            "ts3fixes: photoboothlock result (switch on): would 73066=1, fixed 73067=0, errors 73068=0",
+            "ts3fixes: photoboothlock result (switch off): would 73066=1, fixed 73067=0, errors 73068=0",
+            "photoboothlock result (switch on): would 73066=1, fixed 73067=1, errors 73068=0"
+          ]
+        },
+        "^ts3fixes: photoboothlock result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: photoboothlock result (switch on): would 73066=1, fixed 73067=1, errors 73068=2"
+          ],
+          "noMatch": [
+            "ts3fixes: photoboothlock result (switch on): would 73066=1, fixed 73067=1, errors 73068=0",
+            "ts3fixes: photoboothlock result (switch off): would 73066=1, fixed 73067=0, errors 73068=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

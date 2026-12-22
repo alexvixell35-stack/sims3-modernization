@@ -273863,5 +273863,1538 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "karaokepending-force",
+    "bug": "\"Sing with\" marks the machine as pending before it looks for the partner, and gives up without taking the mark back when there is none (docs/8602)",
+    "fix": "ts3fixes VenueMachines.cs: karaokepending (default on, EA bug fix), docs/8602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim wants to sing a duet and everybody else at home sleeps, or the chosen Sim is gone: from then on nobody can sing at this machine, because every song needs the mark to be gone. The mark is saved. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73060 up). on: 'verdict: FIXED' (fixed 73061 up). errors 73062 = 0.",
+    "switches": [
+      "karaokepending"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "KaraokeMachine",
+          "name": "karaoke machine",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a karaoke machine on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "karaokepending": false
+        },
+        "mustMatch": "\"karaokepending\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "karaokepending_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a karaoke machine and an adult NPC"
+      },
+      {
+        "cmd": "karaokepending_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs \"Sing with\" without a partner, as when nobody on the lot is awake or the chosen Sim has left"
+      },
+      {
+        "cmd": "karaokepending_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KaraokependingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "karaokepending_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "karaokepending": true
+        },
+        "mustMatch": "\"karaokepending\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "karaokepending_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a karaoke machine and an adult NPC"
+      },
+      {
+        "cmd": "karaokepending_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs \"Sing with\" without a partner, as when nobody on the lot is awake or the chosen Sim has left"
+      },
+      {
+        "cmd": "karaokepending_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KaraokependingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "karaokepending_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "karaokepending": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "karaokepending": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "karaokepending_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"karaokepending force (switch off): after a duet without a partner the machine is marked Pending; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"karaokepending force (switch on): after a duet without a partner the machine is marked Pending; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"karaokepending force (switch off): after a duet without a partner the machine is marked Pending; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"karaokepending force (switch on): after a duet without a partner the machine is marked Pending; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"karaokepending force (switch off): after a duet without a partner the machine is marked Pending; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"karaokepending force (switch on): after a duet without a partner the machine is marked Pending; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"karaokepending\":false": {
+        "match": [
+          "{\"karaokepending\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"karaokepending\":true}"
+        ]
+      },
+      "\"karaokepending\":true": {
+        "match": [
+          "{\"karaokepending\":true}"
+        ],
+        "noMatch": [
+          "{\"karaokepending\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "karaokepending result (switch off): would 73060=1, fixed 73061=0, errors 73062=0"
+        ],
+        "noMatch": [
+          "karaokepending result (switch on): would 73060=1, fixed 73061=1, errors 73062=0",
+          "karaokepending result (switch off): would 73060=0, fixed 73061=0, errors 73062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "karaokepending result (switch on): would 73060=1, fixed 73061=1, errors 73062=0"
+        ],
+        "noMatch": [
+          "karaokepending result (switch off): would 73060=1, fixed 73061=0, errors 73062=0",
+          "karaokepending result (switch on): would 73060=1, fixed 73061=1, errors 73062=2",
+          "karaokepending result (switch on): would 73060=1, fixed 73061=0, errors 73062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "karaokeother-force",
+    "bug": "Cleanup of both ways to sing stops the sound and empties the list of singers, whoever runs it, and it runs for orders that never began too (docs/8602)",
+    "fix": "ts3fixes VenueMachines.cs: karaokeother (default on, EA bug fix), docs/8602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One Sim sings, a second one has \"Sing\" in the queue and it is cancelled or fails: the first goes on singing without music and voice. Players report karaoke machines that go silent while the Sims still move. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73063 up). on: 'verdict: FIXED' (fixed 73064 up). errors 73065 = 0.",
+    "switches": [
+      "karaokeother"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "KaraokeMachine",
+          "name": "karaoke machine",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a karaoke machine on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "karaokeother": false
+        },
+        "mustMatch": "\"karaokeother\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "karaokeother_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a karaoke machine and two adult NPCs"
+      },
+      {
+        "cmd": "karaokeother_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cancels the queued karaoke order of one Sim while another one sings"
+      },
+      {
+        "cmd": "karaokeother_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KaraokeotherCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "karaokeother_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "karaokeother": true
+        },
+        "mustMatch": "\"karaokeother\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "karaokeother_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a karaoke machine and two adult NPCs"
+      },
+      {
+        "cmd": "karaokeother_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cancels the queued karaoke order of one Sim while another one sings"
+      },
+      {
+        "cmd": "karaokeother_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KaraokeotherCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "karaokeother_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "karaokeother": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "karaokeother": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "karaokeother_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"karaokeother force (switch off): the order of another Sim ended the song True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"karaokeother force (switch on): the order of another Sim ended the song True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"karaokeother force (switch off): the order of another Sim ended the song True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"karaokeother force (switch on): the order of another Sim ended the song True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"karaokeother force (switch off): the order of another Sim ended the song True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"karaokeother force (switch on): the order of another Sim ended the song True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"karaokeother\":false": {
+        "match": [
+          "{\"karaokeother\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"karaokeother\":true}"
+        ]
+      },
+      "\"karaokeother\":true": {
+        "match": [
+          "{\"karaokeother\":true}"
+        ],
+        "noMatch": [
+          "{\"karaokeother\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "karaokeother result (switch off): would 73063=1, fixed 73064=0, errors 73065=0"
+        ],
+        "noMatch": [
+          "karaokeother result (switch on): would 73063=1, fixed 73064=1, errors 73065=0",
+          "karaokeother result (switch off): would 73063=0, fixed 73064=0, errors 73065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "karaokeother result (switch on): would 73063=1, fixed 73064=1, errors 73065=0"
+        ],
+        "noMatch": [
+          "karaokeother result (switch off): would 73063=1, fixed 73064=0, errors 73065=0",
+          "karaokeother result (switch on): would 73063=1, fixed 73064=1, errors 73065=2",
+          "karaokeother result (switch on): would 73063=1, fixed 73064=0, errors 73065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "photoboothlock-force",
+    "bug": "Take Photo locks the door before the walk to the booth, up to half an hour early, and only the normal end unlocks it (docs/8602)",
+    "fix": "ts3fixes VenueMachines.cs: photoboothlock (default on, EA bug fix), docs/8602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The Sim is reset on the way, or the game is saved and the action does not survive the load: nobody can use the booth until it is reset. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73066 up). on: 'verdict: FIXED' (fixed 73067 up). errors 73068 = 0.",
+    "switches": [
+      "photoboothlock"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PhotoBooth",
+          "name": "photo booth",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a photo booth on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photoboothlock": false
+        },
+        "mustMatch": "\"photoboothlock\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "photoboothlock_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a photo booth"
+      },
+      {
+        "cmd": "photoboothlock_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: leaves an empty booth locked and runs the pass of a load"
+      },
+      {
+        "cmd": "photoboothlock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoboothlockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "photoboothlock_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photoboothlock": true
+        },
+        "mustMatch": "\"photoboothlock\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "photoboothlock_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a photo booth"
+      },
+      {
+        "cmd": "photoboothlock_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: leaves an empty booth locked and runs the pass of a load"
+      },
+      {
+        "cmd": "photoboothlock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoboothlockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "photoboothlock_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photoboothlock": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "photoboothlock": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "photoboothlock_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"photoboothlock force (switch off): an empty photo booth is still locked True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"photoboothlock force (switch on): an empty photo booth is still locked True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"photoboothlock force (switch off): an empty photo booth is still locked True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"photoboothlock force (switch on): an empty photo booth is still locked True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"photoboothlock force (switch off): an empty photo booth is still locked True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"photoboothlock force (switch on): an empty photo booth is still locked True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"photoboothlock\":false": {
+        "match": [
+          "{\"photoboothlock\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"photoboothlock\":true}"
+        ]
+      },
+      "\"photoboothlock\":true": {
+        "match": [
+          "{\"photoboothlock\":true}"
+        ],
+        "noMatch": [
+          "{\"photoboothlock\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "photoboothlock result (switch off): would 73066=1, fixed 73067=0, errors 73068=0"
+        ],
+        "noMatch": [
+          "photoboothlock result (switch on): would 73066=1, fixed 73067=1, errors 73068=0",
+          "photoboothlock result (switch off): would 73066=0, fixed 73067=0, errors 73068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "photoboothlock result (switch on): would 73066=1, fixed 73067=1, errors 73068=0"
+        ],
+        "noMatch": [
+          "photoboothlock result (switch off): would 73066=1, fixed 73067=0, errors 73068=0",
+          "photoboothlock result (switch on): would 73066=1, fixed 73067=1, errors 73068=2",
+          "photoboothlock result (switch on): would 73066=1, fixed 73067=0, errors 73068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "photoboothother-force",
+    "bug": "Cleanup of the photo for two and of WooHoo unlocks the door without asking who locked it (docs/8602)",
+    "fix": "ts3fixes VenueMachines.cs: photoboothother (default on, EA bug fix), docs/8602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Somebody is in the booth, a couple waits outside and gives up: the door opens and the next Sims walk in. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73069 up). on: 'verdict: FIXED' (fixed 73070 up). errors 73071 = 0.",
+    "switches": [
+      "photoboothother"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PhotoBooth",
+          "name": "photo booth",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a photo booth on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photoboothother": false
+        },
+        "mustMatch": "\"photoboothother\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "photoboothother_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a photo booth and two adult NPCs"
+      },
+      {
+        "cmd": "photoboothother_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: sends one Sim into the booth and cancels the queued order for two of another one"
+      },
+      {
+        "cmd": "photoboothother_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoboothotherCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "photoboothother_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photoboothother": true
+        },
+        "mustMatch": "\"photoboothother\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "photoboothother_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a photo booth and two adult NPCs"
+      },
+      {
+        "cmd": "photoboothother_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: sends one Sim into the booth and cancels the queued order for two of another one"
+      },
+      {
+        "cmd": "photoboothother_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhotoboothotherCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "photoboothother_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "photoboothother": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "photoboothother": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "photoboothother_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"photoboothother force (switch off): the order of another Sim unlocked the booth in use True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"photoboothother force (switch on): the order of another Sim unlocked the booth in use True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"photoboothother force (switch off): the order of another Sim unlocked the booth in use True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"photoboothother force (switch on): the order of another Sim unlocked the booth in use True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"photoboothother force (switch off): the order of another Sim unlocked the booth in use True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"photoboothother force (switch on): the order of another Sim unlocked the booth in use True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"photoboothother\":false": {
+        "match": [
+          "{\"photoboothother\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"photoboothother\":true}"
+        ]
+      },
+      "\"photoboothother\":true": {
+        "match": [
+          "{\"photoboothother\":true}"
+        ],
+        "noMatch": [
+          "{\"photoboothother\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "photoboothother result (switch off): would 73069=1, fixed 73070=0, errors 73071=0"
+        ],
+        "noMatch": [
+          "photoboothother result (switch on): would 73069=1, fixed 73070=1, errors 73071=0",
+          "photoboothother result (switch off): would 73069=0, fixed 73070=0, errors 73071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "photoboothother result (switch on): would 73069=1, fixed 73070=1, errors 73071=0"
+        ],
+        "noMatch": [
+          "photoboothother result (switch off): would 73069=1, fixed 73070=0, errors 73071=0",
+          "photoboothother result (switch on): would 73069=1, fixed 73070=1, errors 73071=2",
+          "photoboothother result (switch on): would 73069=1, fixed 73070=0, errors 73071=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "djgrooveodds-force",
+    "bug": "the roll goes from 0 to the sum of the chances, but it is compared with each chance alone, and all that is left counts as the best result (docs/8602)",
+    "fix": "ts3fixes VenueMachines.cs: djgrooveodds (default on, restores EA's intent), docs/8602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With the shipped numbers a DJ of level 1 fails one time in three and gets the best result two times in three, although that one has the chance 0 below level 4. The two results in the middle hardly ever come up. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73072 up). on: 'verdict: FIXED' (fixed 73073 up). errors 73074 = 0.",
+    "switches": [
+      "djgrooveodds"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "DJTurntable",
+          "name": "DJ booth",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a DJ booth on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "djgrooveodds": false
+        },
+        "mustMatch": "\"djgrooveodds\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "djgrooveodds_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a DJ booth and an adult NPC with DJ skill 1"
+      },
+      {
+        "cmd": "djgrooveodds_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks 60 times for the result at level 1"
+      },
+      {
+        "cmd": "djgrooveodds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DjgrooveoddsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "djgrooveodds_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "djgrooveodds": true
+        },
+        "mustMatch": "\"djgrooveodds\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "djgrooveodds_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a DJ booth and an adult NPC with DJ skill 1"
+      },
+      {
+        "cmd": "djgrooveodds_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks 60 times for the result at level 1"
+      },
+      {
+        "cmd": "djgrooveodds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DjgrooveoddsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "djgrooveodds_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "djgrooveodds": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "djgrooveodds": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "djgrooveodds_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"djgrooveodds force (switch off): critical results at level 1 came up in 60 tries: True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"djgrooveodds force (switch on): critical results at level 1 came up in 60 tries: True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"djgrooveodds force (switch off): critical results at level 1 came up in 60 tries: True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"djgrooveodds force (switch on): critical results at level 1 came up in 60 tries: True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"djgrooveodds force (switch off): critical results at level 1 came up in 60 tries: True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"djgrooveodds force (switch on): critical results at level 1 came up in 60 tries: True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"djgrooveodds\":false": {
+        "match": [
+          "{\"djgrooveodds\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"djgrooveodds\":true}"
+        ]
+      },
+      "\"djgrooveodds\":true": {
+        "match": [
+          "{\"djgrooveodds\":true}"
+        ],
+        "noMatch": [
+          "{\"djgrooveodds\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "djgrooveodds result (switch off): would 73072=1, fixed 73073=0, errors 73074=0"
+        ],
+        "noMatch": [
+          "djgrooveodds result (switch on): would 73072=1, fixed 73073=1, errors 73074=0",
+          "djgrooveodds result (switch off): would 73072=0, fixed 73073=0, errors 73074=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "djgrooveodds result (switch on): would 73072=1, fixed 73073=1, errors 73074=0"
+        ],
+        "noMatch": [
+          "djgrooveodds result (switch off): would 73072=1, fixed 73073=0, errors 73074=0",
+          "djgrooveodds result (switch on): would 73072=1, fixed 73073=1, errors 73074=2",
+          "djgrooveodds result (switch on): would 73072=1, fixed 73073=0, errors 73074=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "djlastgenre-force",
+    "bug": "the test for a valid genre leaves out the last one, which then gets the 22 seconds meant for no genre (docs/8602)",
+    "fix": "ts3fixes VenueMachines.cs: djlastgenre (default on, EA bug fix), docs/8602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With the fourth genre the loops are replaced ten seconds before they are over. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73075 up). on: 'verdict: FIXED' (fixed 73076 up). errors 73077 = 0.",
+    "switches": [
+      "djlastgenre"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "DJTurntable",
+          "name": "DJ booth",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a DJ booth on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "djlastgenre": false
+        },
+        "mustMatch": "\"djlastgenre\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "djlastgenre_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a DJ booth"
+      },
+      {
+        "cmd": "djlastgenre_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks the booth for the length of its last genre"
+      },
+      {
+        "cmd": "djlastgenre_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DjlastgenreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "djlastgenre_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "djlastgenre": true
+        },
+        "mustMatch": "\"djlastgenre\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "djlastgenre_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a DJ booth"
+      },
+      {
+        "cmd": "djlastgenre_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks the booth for the length of its last genre"
+      },
+      {
+        "cmd": "djlastgenre_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DjlastgenreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "djlastgenre_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "djlastgenre": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "djlastgenre": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "djlastgenre_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"djlastgenre force (switch off): the last genre gets 22 of its 32 seconds; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"djlastgenre force (switch on): the last genre gets 22 of its 32 seconds; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"djlastgenre force (switch off): the last genre gets 22 of its 32 seconds; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"djlastgenre force (switch on): the last genre gets 22 of its 32 seconds; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"djlastgenre force (switch off): the last genre gets 22 of its 32 seconds; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"djlastgenre force (switch on): the last genre gets 22 of its 32 seconds; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"djlastgenre\":false": {
+        "match": [
+          "{\"djlastgenre\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"djlastgenre\":true}"
+        ]
+      },
+      "\"djlastgenre\":true": {
+        "match": [
+          "{\"djlastgenre\":true}"
+        ],
+        "noMatch": [
+          "{\"djlastgenre\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "djlastgenre result (switch off): would 73075=1, fixed 73076=0, errors 73077=0"
+        ],
+        "noMatch": [
+          "djlastgenre result (switch on): would 73075=1, fixed 73076=1, errors 73077=0",
+          "djlastgenre result (switch off): would 73075=0, fixed 73076=0, errors 73077=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "djlastgenre result (switch on): would 73075=1, fixed 73076=1, errors 73077=0"
+        ],
+        "noMatch": [
+          "djlastgenre result (switch off): would 73075=1, fixed 73076=0, errors 73077=0",
+          "djlastgenre result (switch on): would 73075=1, fixed 73076=1, errors 73077=2",
+          "djlastgenre result (switch on): would 73075=1, fixed 73076=0, errors 73077=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "djboothdance-force",
+    "bug": "the booth looks for a dance floor in itself, which gives nothing, and asks for a dance without a target. The other 14 objects one can dance at look for their own class (docs/8602)",
+    "fix": "ts3fixes VenueMachines.cs: djboothdance (default on, EA bug fix), docs/8602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim tells another one to dance while the booth plays: nothing happens. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73078 up). on: 'verdict: FIXED' (fixed 73079 up). errors 73080 = 0.",
+    "switches": [
+      "djboothdance"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "DJTurntable",
+          "name": "DJ booth",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a DJ booth on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "djboothdance": false
+        },
+        "mustMatch": "\"djboothdance\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "djboothdance_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a DJ booth and an adult NPC"
+      },
+      {
+        "cmd": "djboothdance_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: tells the NPC to dance at the booth"
+      },
+      {
+        "cmd": "djboothdance_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DjboothdanceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "djboothdance_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "djboothdance": true
+        },
+        "mustMatch": "\"djboothdance\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "djboothdance_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a DJ booth and an adult NPC"
+      },
+      {
+        "cmd": "djboothdance_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: tells the NPC to dance at the booth"
+      },
+      {
+        "cmd": "djboothdance_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DjboothdanceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "djboothdance_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "djboothdance": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "djboothdance": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "djboothdance_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"djboothdance force (switch off): the Sim who was told to dance does so False, no error; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"djboothdance force (switch on): the Sim who was told to dance does so False, no error; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"djboothdance force (switch off): the Sim who was told to dance does so False, no error; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"djboothdance force (switch on): the Sim who was told to dance does so False, no error; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"djboothdance force (switch off): the Sim who was told to dance does so False, no error; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"djboothdance force (switch on): the Sim who was told to dance does so False, no error; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"djboothdance\":false": {
+        "match": [
+          "{\"djboothdance\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"djboothdance\":true}"
+        ]
+      },
+      "\"djboothdance\":true": {
+        "match": [
+          "{\"djboothdance\":true}"
+        ],
+        "noMatch": [
+          "{\"djboothdance\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "djboothdance result (switch off): would 73078=1, fixed 73079=0, errors 73080=0"
+        ],
+        "noMatch": [
+          "djboothdance result (switch on): would 73078=1, fixed 73079=1, errors 73080=0",
+          "djboothdance result (switch off): would 73078=0, fixed 73079=0, errors 73080=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "djboothdance result (switch on): would 73078=1, fixed 73079=1, errors 73080=0"
+        ],
+        "noMatch": [
+          "djboothdance result (switch off): would 73078=1, fixed 73079=0, errors 73080=0",
+          "djboothdance result (switch on): would 73078=1, fixed 73079=1, errors 73080=2",
+          "djboothdance result (switch on): would 73078=1, fixed 73079=0, errors 73080=0"
+        ]
+      }
+    }
   }
 ]

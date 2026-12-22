@@ -225,7 +225,10 @@ namespace Ts3Fixes
                 case "disposespread": return EpJoin(EpJoin(EpJoin(EpLive(typeof(DestroyMyselfHook), 1), EpLive(typeof(DisposeSaveHook), 1)), EpLive(typeof(FadeDestroyHook), 1)), EpLive(typeof(TrafficReleaseHook), 1));
                 case "disposevirtualslot": return EpLive(typeof(BDvHook), 1);
                 case "distressgate": return EpLive(typeof(BDgHook), 1, "sDgSim", sDgSim, null);
+                case "djboothdance": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(VmcAloneHook), 0), EpLive(typeof(VmcDanceHook), 0)), EpLive(typeof(VmcGrooveHook), 0)), EpLive(typeof(VmcPairHook), 0)), EpLive(typeof(VmcSingHook), 0)), EpLive(typeof(VmcWooHook), 0));
                 case "djcleanup": return EpJoin(EpLive(typeof(DjPlayHook), 0), EpLive(typeof(DjRequestHook), 1));
+                case "djgrooveodds": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(VmcAloneHook), 0), EpLive(typeof(VmcGrooveHook), 0)), EpLive(typeof(VmcPairHook), 0)), EpLive(typeof(VmcSingHook), 0)), EpLive(typeof(VmcWooHook), 0));
+                case "djlastgenre": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(VmcAloneHook), 0), EpLive(typeof(VmcGenreHook), 0, "sVmcNow", sVmcNow, typeof(int))), EpLive(typeof(VmcGrooveHook), 0)), EpLive(typeof(VmcPairHook), 0)), EpLive(typeof(VmcSingHook), 0)), EpLive(typeof(VmcWooHook), 0));
                 case "dnpdisposelistener": return EpLive(typeof(LfDnp), 0);
                 case "dnpsubjzero": return EpLive(typeof(LwSubjectHook), 1, "sLwCache", sLwCache, null);
                 case "dnpupdateguard": return EpLive(typeof(WlMgr), 1);
@@ -447,6 +450,8 @@ namespace Ts3Fixes
                 case "joyridecostume": return EpJoin(EpJoin(EpLive(typeof(JcHelperHook), 1), EpLive(typeof(JcJoyrideHook), 1)), EpLive(typeof(JcRouteHook), 1));
                 case "juicedromance": return EpJoin(EpLive(typeof(SavGetHook), 1), EpLive(typeof(SavJuicedHook), 2));
                 case "juicedromancehh": return EpJoin(EpLive(typeof(SavGetHook), 1), EpLive(typeof(SavJuicedHook), 2));
+                case "karaokeother": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(VmcAloneHook), 0), EpLive(typeof(VmcGrooveHook), 0)), EpLive(typeof(VmcPairHook), 0)), EpLive(typeof(VmcSingHook), 0)), EpLive(typeof(VmcWooHook), 0));
+                case "karaokepending": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(VmcAloneHook), 0), EpLive(typeof(VmcGrooveHook), 0)), EpLive(typeof(VmcPairHook), 0)), EpLive(typeof(VmcSingHook), 0)), EpLive(typeof(VmcWithHook), 0, "sVmcSong", sVmcSong, null)), EpLive(typeof(VmcWooHook), 0));
                 case "kegbreakage": return EpLive(typeof(B12KbHook), 1, "sKbChance", sKbChance, 0, "sKbDorm", sKbDorm, typeof(float), "sKbDorm", sKbDorm, "static");
                 case "kickoutofflot": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
                 case "kickoutofflothh": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
@@ -643,6 +648,8 @@ namespace Ts3Fixes
                 case "phonefixup": return EpLive(typeof(PhoneFixUpHook), 1);
                 case "phonegive": return EpLive(typeof(PhoneGiveHook), 1);
                 case "photoboothfunds": return EpLive(typeof(PbHook), 2);
+                case "photoboothlock": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(VmcAloneHook), 0), EpLive(typeof(VmcGrooveHook), 0)), EpLive(typeof(VmcPairHook), 0)), EpLive(typeof(VmcPhotoHook), 0)), EpLive(typeof(VmcSingHook), 0)), EpLive(typeof(VmcWooHook), 0));
+                case "photoboothother": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(VmcAloneHook), 0), EpLive(typeof(VmcGrooveHook), 0)), EpLive(typeof(VmcPairHook), 0)), EpLive(typeof(VmcSingHook), 0)), EpLive(typeof(VmcWooHook), 0));
                 case "photofunds": return EpLive(typeof(BPhHook), 2);
                 case "photosession": return EpLive(typeof(PhotoSessionHook), 2);
                 case "photosubjectstars": return EpLive(typeof(BPsHook), 1);
