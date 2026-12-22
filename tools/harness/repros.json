@@ -273863,5 +273863,211 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "leftoversoonest-force",
+    "bug": "The fridge's autonomous Eat Leftovers (Fridge_EatLeftovers with no chosen dish) takes a random container of the shared fridge in Init, so a plate about to spoil is left while a fresh one is eaten (docs/2186; an improvement, not an EA bug)",
+    "fix": "ts3fixes LeftoverSoonest.cs: leftoversoonest (default off), docs/2186",
+    "save": "Baseline-BP-Spring (the active household has a home lot with a fridge)",
+    "note": "Case trace: Fridge.OnStartup adds Fridge_EatLeftovers.Singleton, whose Definition.ChosenContainer is null; Init lists the shared fridge's ServingContainers that pass Definition.HasFood for the actor and takes RandomUtil.GetRandomObjectFromList. The pie menu (AddInteractions) and the high chair always pass a container, so only autonomy reaches the random pick; there is no other fallback. The force step puts four finished group meals (EA's Recipe.CreateFinishedFood) in the active household's fridge with EA's TryToAdd, sets their alarms with EA's AddSpoilageAlarm (1 h, 30 h, 31 h, 32 h) and calls EA's Singleton.CreateInstance(fridge, active Sim, autonomous) 16 times; nothing is queued, so no Sim moves. Off: EA's random pick stays (later plates picked, would 28832 up; the chance all 16 hit the 1 h plate is 4^-16). On: every pick is the 1 h plate (fixed hh 28834 up; the active Sim is a household Sim). The hook installs only when the switch is on at load, so the queue job pins a package built with --on kLeftoverSoonest and the off arm flips the runtime switch. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28832 up; on fixed 28834 (household) up; errors 28835 = 0.",
+    "switches": [
+      "leftoversoonest"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "leftoversoonest": false
+        },
+        "mustMatch": "\"leftoversoonest\":false",
+        "waitS": 1,
+        "note": "arm off (runtime switch; the hook is in because the job's package has kLeftoverSoonest on at load)"
+      },
+      {
+        "cmd": "leftoversoonest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: four finished group meals in the home fridge, spoilage alarms at 1 h and 30-32 h"
+      },
+      {
+        "cmd": "leftoversoonest_force",
+        "args": {
+          "op": "trigger",
+          "tries": 16
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Fridge_EatLeftovers.Singleton.CreateInstance (autonomous) 16 times, each Init's ChosenContainer read"
+      },
+      {
+        "cmd": "leftoversoonest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeftoverSoonestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "leftoversoonest_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: the four meals taken out and destroyed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "leftoversoonest": true
+        },
+        "mustMatch": "\"leftoversoonest\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "leftoversoonest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: four finished group meals in the home fridge, spoilage alarms at 1 h and 30-32 h"
+      },
+      {
+        "cmd": "leftoversoonest_force",
+        "args": {
+          "op": "trigger",
+          "tries": 16
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Fridge_EatLeftovers.Singleton.CreateInstance (autonomous) 16 times, each Init's ChosenContainer read"
+      },
+      {
+        "cmd": "leftoversoonest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeftoverSoonestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed( hh)? \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "leftoversoonest_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: the four meals taken out and destroyed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "leftoversoonest": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "leftoversoonest": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "leftoversoonest_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the meals if a step failed before its undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"leftoversoonest force (switch off): Ann Lee, 4 leftovers added (soonest spoils in 1.0 h), 16 autonomous Eat Leftovers picks: soonest 4, later 12; would 12, fixed 0, already soonest 4, errors 0; verdict: BROKEN\",\"would_28832\":12}"
+        ],
+        "noMatch": [
+          "{\"line\":\"leftoversoonest force (switch on): Ann Lee, 4 leftovers added (soonest spoils in 1.0 h), 16 autonomous Eat Leftovers picks: soonest 16, later 0; would 0, fixed 12, already soonest 4, errors 0; verdict: FIXED\",\"would_28832\":0}",
+          "{\"line\":\"leftoversoonest force (switch off): Ann Lee, 4 leftovers added (soonest spoils in 1.0 h), 16 autonomous Eat Leftovers picks: soonest 4, later 12; would 12, fixed 0, already soonest 4, errors 0; verdict: NOBUG\",\"would_28832\":12}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"leftoversoonest force (switch on): Ann Lee, 4 leftovers added (soonest spoils in 1.0 h), 16 autonomous Eat Leftovers picks: soonest 16, later 0; would 0, fixed 12, already soonest 4, errors 0; verdict: FIXED\",\"would_28832\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"leftoversoonest force (switch off): Ann Lee, 4 leftovers added (soonest spoils in 1.0 h), 16 autonomous Eat Leftovers picks: soonest 4, later 12; would 12, fixed 0, already soonest 4, errors 0; verdict: BROKEN\",\"would_28832\":12}",
+          "{\"line\":\"leftoversoonest force (switch on): Ann Lee, 4 leftovers added (soonest spoils in 1.0 h), 16 autonomous Eat Leftovers picks: soonest 16, later 0; would 0, fixed 12, already soonest 4, errors 0; verdict: NOBUG\",\"would_28832\":0}"
+        ]
+      },
+      "\"leftoversoonest\":false": {
+        "match": [
+          "{\"leftoversoonest\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"leftoversoonest\":true}"
+        ]
+      },
+      "\"leftoversoonest\":true": {
+        "match": [
+          "{\"leftoversoonest\":true}"
+        ],
+        "noMatch": [
+          "{\"leftoversoonest\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "leftoversoonest result (switch off): would 28832=12, fixed 28833=0, fixed hh 28834=0, errors 28835=0, same 28836=4"
+        ],
+        "noMatch": [
+          "leftoversoonest result (switch on): would 28832=12, fixed 28833=0, fixed hh 28834=12, errors 28835=0, same 28836=8",
+          "leftoversoonest result (switch off): would 28832=0, fixed 28833=0, fixed hh 28834=0, errors 28835=0, same 28836=4"
+        ]
+      },
+      "\\(switch on\\): .*fixed( hh)? \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "leftoversoonest result (switch on): would 28832=12, fixed 28833=0, fixed hh 28834=12, errors 28835=0, same 28836=8"
+        ],
+        "noMatch": [
+          "leftoversoonest result (switch off): would 28832=12, fixed 28833=0, fixed hh 28834=0, errors 28835=0, same 28836=4",
+          "leftoversoonest result (switch on): would 28832=12, fixed 28833=0, fixed hh 28834=12, errors 28835=2, same 28836=8",
+          "leftoversoonest result (switch on): would 28832=12, fixed 28833=0, fixed hh 28834=0, errors 28835=0, same 28836=8"
+        ]
+      }
+    }
   }
 ]
