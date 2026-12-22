@@ -969,6 +969,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kForcedTraitRoomHh = false;  // forcedtraitroomhh: forcedtraitroom for household and selected Sims too (with forcedtraitroom)
         [Tunable] public static bool kSimbotWaterGate = false;  // simbotwatergate (docs/2025): autonomous water tests refuse a SimBot by life form, not only by the Hydrophobic trait; never household, selected or unknown-scope Sims
         [Tunable] public static bool kSimbotWaterGateHh = false;  // simbotwatergatehh: simbotwatergate for household and selected Sims too (with simbotwatergate)
+        [Tunable] public static bool kBuffRefreshFold = true;  // ON by default (performance improvement); buffrefreshfold (docs/4204): buff refreshes in one sim tick post one 'Tick Delay Buffs Changed' alarm per Sim instead of one each
         [Tunable] public static bool kHydrophobicWaterPlay = false;  // hydrophobicwaterplay (docs/2025): sprinkler play, puddle splash and water balloon fights refuse an autonomous Hydrophobic Sim; never household, selected or unknown-scope Sims
         [Tunable] public static bool kHydrophobicWaterPlayHh = false;  // hydrophobicwaterplayhh: hydrophobicwaterplay for household and selected Sims too (with hydrophobicwaterplay)
         [Tunable] public static bool kMermaidHydrophobic = false;  // mermaidhydrophobic (docs/2025): a Sim that becomes a mermaid loses Hydrophobic; never household, selected or unknown-scope Sims

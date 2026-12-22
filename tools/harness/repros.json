@@ -273863,5 +273863,250 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "buffrefreshfold-force",
+    "bug": "Buff.OnReAddition posts a 0-second global alarm (Tick Delay Buffs Changed) on every refresh that extends or pauses the timeout, so broadcaster pulses stack several alarms per Sim per tick (docs/4204)",
+    "fix": "ts3fixes BuffRefreshFold.cs: buffrefreshfold (default on, performance improvement), docs/4204",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
+    "note": "Case trace: Buff.OnReAddition -> AlarmManager.Global.AddAlarm(0, bm.OnBuffsChanged) whenever existing mTimeoutCount < new or a pause is added. The force step gives an NPC EA's Disgusted buff and refreshes it 3 times in one call through EA's own BuffManager.AddElement (timeout cut back 1 minute before each so the refresh extends it), counting the hook's counters around the call. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 38842 up; on fixed 38840 up; errors 38841 = 0.",
+    "switches": [
+      "buffrefreshfold"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "buffrefreshfold": false
+        },
+        "mustMatch": "\"buffrefreshfold\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffRefreshFoldForce",
+          "args": [
+            "setup"
+          ]
+        },
+        "mustMatch": "force setup",
+        "waitS": 1,
+        "note": "off arm: an NPC with EA's Disgusted buff"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffRefreshFoldForce",
+          "args": [
+            "trigger"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: 3 refreshes of the buff in one sim tick through EA's AddElement"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffRefreshFoldForce",
+          "args": [
+            "read"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffRefreshFoldCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "waitS": 1,
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "buffrefreshfold": true
+        },
+        "mustMatch": "\"buffrefreshfold\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffRefreshFoldForce",
+          "args": [
+            "setup"
+          ]
+        },
+        "mustMatch": "force setup",
+        "waitS": 1,
+        "note": "on arm: an NPC with EA's Disgusted buff"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffRefreshFoldForce",
+          "args": [
+            "trigger"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: 3 refreshes of the buff in one sim tick through EA's AddElement"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffRefreshFoldForce",
+          "args": [
+            "read"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffRefreshFoldCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
+        "waitS": 1,
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffRefreshFoldCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "waitS": 1,
+        "note": "pure rule rows and hook state"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "buffrefreshfold": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "buffrefreshfold": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffRefreshFoldForce",
+          "args": [
+            "undo"
+          ]
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "buffrefreshfold force (switch off): Ann Lee, 3 refreshes in one tick; extra alarms posted 2, folded 0, errors 0; verdict: BROKEN",
+          "{\"result\": \"buffrefreshfold force (switch off): Ann Lee, 3 refreshes in one tick; extra alarms posted 2, folded 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "buffrefreshfold force (switch on): Ann Lee, 3 refreshes in one tick; extra alarms posted 0, folded 2, errors 0; verdict: FIXED",
+          "buffrefreshfold force (switch off): Ann Lee, 3 refreshes in one tick; extra alarms posted 2, folded 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "buffrefreshfold force (switch on): Ann Lee, 3 refreshes in one tick; extra alarms posted 0, folded 2, errors 0; verdict: FIXED",
+          "{\"result\": \"buffrefreshfold force (switch on): Ann Lee, 3 refreshes in one tick; extra alarms posted 0, folded 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "buffrefreshfold force (switch off): Ann Lee, 3 refreshes in one tick; extra alarms posted 2, folded 0, errors 0; verdict: BROKEN",
+          "buffrefreshfold force (switch on): Ann Lee, 3 refreshes in one tick; extra alarms posted 0, folded 2, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\"buffrefreshfold\":false": {
+        "match": [
+          "{\"buffrefreshfold\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"buffrefreshfold\":true}"
+        ]
+      },
+      "\"buffrefreshfold\":true": {
+        "match": [
+          "{\"buffrefreshfold\":true}"
+        ],
+        "noMatch": [
+          "{\"buffrefreshfold\":false}"
+        ]
+      },
+      "force setup": {
+        "match": [
+          "buffrefreshfold force setup: Ann Lee Disgusted added"
+        ],
+        "noMatch": [
+          "buffrefreshfold force: run op setup first"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "buffrefreshfold result (switch off): would 38842=2, fixed 38840=0, errors 38841=0"
+        ],
+        "noMatch": [
+          "buffrefreshfold result (switch on): would 38842=2, fixed 38840=2, errors 38841=0",
+          "buffrefreshfold result (switch off): would 38842=0, fixed 38840=0, errors 38841=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "buffrefreshfold result (switch on): would 38842=2, fixed 38840=2, errors 38841=0"
+        ],
+        "noMatch": [
+          "buffrefreshfold result (switch off): would 38842=2, fixed 38840=0, errors 38841=0",
+          "buffrefreshfold result (switch on): would 38842=2, fixed 38840=2, errors 38841=1"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "buffrefreshfold check (switch on, hook in, pending 0): rows=True; verdict: OK"
+        ],
+        "noMatch": [
+          "buffrefreshfold check (switch on, hook in, pending 0): rows=False; verdict: OK"
+        ]
+      }
+    }
   }
 ]
