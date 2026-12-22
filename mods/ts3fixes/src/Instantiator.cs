@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kCombouselist = true;  // ON by default (EA bug fix); combouselist (docs/11602): a part of a combined building (hospital, stadium, grocery ...) knows which Sims are inside for it
+        [Tunable] public static bool kSellscienceguard = true;  // ON by default (EA bug fix); sellscienceguard (docs/11602): selling insects, samples, spirits or film scripts skips what is no longer in the Sim's pocket
+        [Tunable] public static bool kDivingworknone = true;  // ON by default (EA bug fix); divingworknone (docs/11602): "Check for diving work" says so when there is no work
+        [Tunable] public static bool kGhostrestorepay = true;  // ON by default (EA bug fix); ghostrestorepay (docs/11602): a pet's ghost can be restored when only the places for pets are free
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
