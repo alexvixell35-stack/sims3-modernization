@@ -27,6 +27,14 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kLecturequeue value="True" />
+    <kProfessorwait value="True" />
+    <kLectureload value="True" />
+    <kStaleclassmate value="True" />
+    <kLectureretry value="True" />
+    <kLecturenoboard value="True" />
+    <kLecturechairs value="True" />
+    <kLecturestart value="False" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

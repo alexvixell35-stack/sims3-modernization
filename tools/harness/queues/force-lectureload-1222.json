@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro lectureload-force (2026-12-22): lectureload off then on (runtime switch, default on): runs the look after a load, then takes a student who is gone out of the lecture; off = BROKEN (would 72036), on = FIXED (fixed 72037). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-lectureload",
+      "note": "[est 8 min] lectureload off then on (runtime switch, default on): runs the look after a load, then takes a student who is gone out of the lecture; off = BROKEN (would 72036), on = FIXED (fixed 72037).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "lectureload-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLectureload(, |$)": 1,
+        "^ts3fixes: lectureload result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: lectureload result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: lectureload result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLectureload(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLectureload, kZzz",
+            "ts3fixes: settings on: kLectureload"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLectureloadX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: lectureload result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lectureload result (switch off): would 72036=1, fixed 72037=0, errors 72038=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lectureload result (switch off): would 72036=0, fixed 72037=0, errors 72038=0",
+            "ts3fixes: lectureload result (switch on): would 72036=1, fixed 72037=1, errors 72038=0",
+            "lectureload result (switch off): would 72036=1, fixed 72037=0, errors 72038=0"
+          ]
+        },
+        "^ts3fixes: lectureload result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lectureload result (switch on): would 72036=1, fixed 72037=1, errors 72038=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lectureload result (switch on): would 72036=1, fixed 72037=0, errors 72038=0",
+            "ts3fixes: lectureload result (switch off): would 72036=1, fixed 72037=0, errors 72038=0",
+            "lectureload result (switch on): would 72036=1, fixed 72037=1, errors 72038=0"
+          ]
+        },
+        "^ts3fixes: lectureload result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lectureload result (switch on): would 72036=1, fixed 72037=1, errors 72038=2"
+          ],
+          "noMatch": [
+            "ts3fixes: lectureload result (switch on): would 72036=1, fixed 72037=1, errors 72038=0",
+            "ts3fixes: lectureload result (switch off): would 72036=1, fixed 72037=0, errors 72038=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

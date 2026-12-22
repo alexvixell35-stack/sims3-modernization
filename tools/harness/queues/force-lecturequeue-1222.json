@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro lecturequeue-force (2026-12-22): lecturequeue off then on (runtime switch, default on): lets the lecture end while the student, counted as a Sim of the player, has two orders in the queue; off = BROKEN (would 72030), on = FIXED (fixed 72031). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-lecturequeue",
+      "note": "[est 8 min] lecturequeue off then on (runtime switch, default on): lets the lecture end while the student, counted as a Sim of the player, has two orders in the queue; off = BROKEN (would 72030), on = FIXED (fixed 72031).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "lecturequeue-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLecturequeue(, |$)": 1,
+        "^ts3fixes: lecturequeue result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: lecturequeue result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: lecturequeue result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLecturequeue(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLecturequeue, kZzz",
+            "ts3fixes: settings on: kLecturequeue"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLecturequeueX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: lecturequeue result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lecturequeue result (switch off): would 72030=1, fixed 72031=0, errors 72032=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lecturequeue result (switch off): would 72030=0, fixed 72031=0, errors 72032=0",
+            "ts3fixes: lecturequeue result (switch on): would 72030=1, fixed 72031=1, errors 72032=0",
+            "lecturequeue result (switch off): would 72030=1, fixed 72031=0, errors 72032=0"
+          ]
+        },
+        "^ts3fixes: lecturequeue result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lecturequeue result (switch on): would 72030=1, fixed 72031=1, errors 72032=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lecturequeue result (switch on): would 72030=1, fixed 72031=0, errors 72032=0",
+            "ts3fixes: lecturequeue result (switch off): would 72030=1, fixed 72031=0, errors 72032=0",
+            "lecturequeue result (switch on): would 72030=1, fixed 72031=1, errors 72032=0"
+          ]
+        },
+        "^ts3fixes: lecturequeue result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lecturequeue result (switch on): would 72030=1, fixed 72031=1, errors 72032=2"
+          ],
+          "noMatch": [
+            "ts3fixes: lecturequeue result (switch on): would 72030=1, fixed 72031=1, errors 72032=0",
+            "ts3fixes: lecturequeue result (switch off): would 72030=1, fixed 72031=0, errors 72032=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

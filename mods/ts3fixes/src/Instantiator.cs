@@ -10,6 +10,14 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kLecturequeue = true;  // ON by default (EA bug fix: orders of the player are never cleared; NPC students unchanged); lecturequeue (docs/8501): the end of a lecture or lab keeps the orders the player gave
+        [Tunable] public static bool kProfessorwait = true;  // ON by default (EA bug fix); professorwait (docs/8501): the professor goes on when the student he called on no longer asks
+        [Tunable] public static bool kLectureload = true;  // ON by default (EA bug fix); lectureload (docs/8501): a lecture or lab loaded from a save still notices who leaves, and ends cleanly
+        [Tunable] public static bool kStaleclassmate = true;  // ON by default (crash guard for saves that have such a name); staleclassmate (docs/8501): a name on the student list that is no student any more stops no lecture and no tone
+        [Tunable] public static bool kLectureretry = true;  // ON by default (improvement: EA's own three tries of the professor, NPC students only); lectureretry (docs/8501): an NPC student whose action failed goes on, as the professor does
+        [Tunable] public static bool kLecturenoboard = true;  // ON by default (improvement for lots built by players); lecturenoboard (docs/8501): a professor without a whiteboard speaks at the podium
+        [Tunable] public static bool kLecturechairs = true;  // ON by default (crash guard for lots built by players); lecturechairs (docs/8501): a hall with fewer chairs than students still works
+        [Tunable] public static bool kLecturestart = false;  // off by default; lecturestart (docs/8501): household students set out for a lecture or lab at EA's travel time before it begins, not an hour and a half before
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

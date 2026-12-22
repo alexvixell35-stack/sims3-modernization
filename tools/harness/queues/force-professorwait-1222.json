@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro professorwait-force (2026-12-22): professorwait off then on (runtime switch, default on): runs the wait of the professor for a student who has given up asking; off = BROKEN (would 72033), on = FIXED (fixed 72034). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-professorwait",
+      "note": "[est 8 min] professorwait off then on (runtime switch, default on): runs the wait of the professor for a student who has given up asking; off = BROKEN (would 72033), on = FIXED (fixed 72034).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "professorwait-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kProfessorwait(, |$)": 1,
+        "^ts3fixes: professorwait result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: professorwait result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: professorwait result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kProfessorwait(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kProfessorwait, kZzz",
+            "ts3fixes: settings on: kProfessorwait"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kProfessorwaitX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: professorwait result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: professorwait result (switch off): would 72033=1, fixed 72034=0, errors 72035=0"
+          ],
+          "noMatch": [
+            "ts3fixes: professorwait result (switch off): would 72033=0, fixed 72034=0, errors 72035=0",
+            "ts3fixes: professorwait result (switch on): would 72033=1, fixed 72034=1, errors 72035=0",
+            "professorwait result (switch off): would 72033=1, fixed 72034=0, errors 72035=0"
+          ]
+        },
+        "^ts3fixes: professorwait result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: professorwait result (switch on): would 72033=1, fixed 72034=1, errors 72035=0"
+          ],
+          "noMatch": [
+            "ts3fixes: professorwait result (switch on): would 72033=1, fixed 72034=0, errors 72035=0",
+            "ts3fixes: professorwait result (switch off): would 72033=1, fixed 72034=0, errors 72035=0",
+            "professorwait result (switch on): would 72033=1, fixed 72034=1, errors 72035=0"
+          ]
+        },
+        "^ts3fixes: professorwait result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: professorwait result (switch on): would 72033=1, fixed 72034=1, errors 72035=2"
+          ],
+          "noMatch": [
+            "ts3fixes: professorwait result (switch on): would 72033=1, fixed 72034=1, errors 72035=0",
+            "ts3fixes: professorwait result (switch off): would 72033=1, fixed 72034=0, errors 72035=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro staleclassmate-force (2026-12-22): staleclassmate off then on (runtime switch, default on): lists an NPC as a student who is none, and lets the lecture look for its students; off = BROKEN (would 72039), on = FIXED (fixed 72040). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-staleclassmate",
+      "note": "[est 8 min] staleclassmate off then on (runtime switch, default on): lists an NPC as a student who is none, and lets the lecture look for its students; off = BROKEN (would 72039), on = FIXED (fixed 72040).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "staleclassmate-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStaleclassmate(, |$)": 1,
+        "^ts3fixes: staleclassmate result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: staleclassmate result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: staleclassmate result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStaleclassmate(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStaleclassmate, kZzz",
+            "ts3fixes: settings on: kStaleclassmate"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStaleclassmateX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: staleclassmate result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: staleclassmate result (switch off): would 72039=1, fixed 72040=0, errors 72041=0"
+          ],
+          "noMatch": [
+            "ts3fixes: staleclassmate result (switch off): would 72039=0, fixed 72040=0, errors 72041=0",
+            "ts3fixes: staleclassmate result (switch on): would 72039=1, fixed 72040=1, errors 72041=0",
+            "staleclassmate result (switch off): would 72039=1, fixed 72040=0, errors 72041=0"
+          ]
+        },
+        "^ts3fixes: staleclassmate result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: staleclassmate result (switch on): would 72039=1, fixed 72040=1, errors 72041=0"
+          ],
+          "noMatch": [
+            "ts3fixes: staleclassmate result (switch on): would 72039=1, fixed 72040=0, errors 72041=0",
+            "ts3fixes: staleclassmate result (switch off): would 72039=1, fixed 72040=0, errors 72041=0",
+            "staleclassmate result (switch on): would 72039=1, fixed 72040=1, errors 72041=0"
+          ]
+        },
+        "^ts3fixes: staleclassmate result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: staleclassmate result (switch on): would 72039=1, fixed 72040=1, errors 72041=2"
+          ],
+          "noMatch": [
+            "ts3fixes: staleclassmate result (switch on): would 72039=1, fixed 72040=1, errors 72041=0",
+            "ts3fixes: staleclassmate result (switch off): would 72039=1, fixed 72040=0, errors 72041=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
