@@ -255766,10 +255766,11 @@
     ],
     "steps": [
       {
-        "cmd": "setup_sims",
+        "cmd": "autonomy",
         "setup": true,
         "args": {
-          "autonomy": false
+          "sim": "household",
+          "enabled": false
         },
         "waitS": 5,
         "note": "household home, autonomy off (nobody takes the pizza)"
