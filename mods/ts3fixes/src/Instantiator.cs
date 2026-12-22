@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kFullMoonResume = true;  // ON by default (EA bug fix); fullmoonresume (docs/6702): a save loaded during a full-moon night keeps its zombie spawns and full-moon light
+        [Tunable] public static bool kMoonEndClean = true;  // ON by default (EA bug fix); moonendclean (docs/6702): the zombie spawn alarm and tonight's zombie list end with the world
+        [Tunable] public static bool kZombiePickFit = true;  // ON by default (EA bug fix); zombiepickfit (docs/6702): full-moon zombie picks go only to Sims who can turn
+        [Tunable] public static bool kZombieBiteAgain = true;  // ON by default (EA bug fix); zombiebiteagain (docs/6702): a second bite on a Sim who is already a zombie ends at once instead of waiting for an outfit
+        [Tunable] public static bool kZombieDeathSocials = true;  // ON by default (EA bug fix); zombiedeathsocials (docs/6702): a zombie who is dying offers no socials
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
