@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro petmarkpreset-force (2026-12-22): petmarkpreset off then on (runtime switch, default on): makes a second kitten from the egg of one with markings; off = BROKEN (would 104066), on = FIXED (fixed 104067). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-petmarkpreset",
+      "note": "[est 8 min] petmarkpreset off then on (runtime switch, default on): makes a second kitten from the egg of one with markings; off = BROKEN (would 104066), on = FIXED (fixed 104067).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "petmarkpreset-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPetmarkpreset(, |$)": 1,
+        "^ts3fixes: petmarkpreset result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: petmarkpreset result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: petmarkpreset result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPetmarkpreset(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPetmarkpreset, kZzz",
+            "ts3fixes: settings on: kPetmarkpreset"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPetmarkpresetX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: petmarkpreset result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petmarkpreset result (switch off): would 104066=1, fixed 104067=0, errors 104068=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petmarkpreset result (switch off): would 104066=0, fixed 104067=0, errors 104068=0",
+            "ts3fixes: petmarkpreset result (switch on): would 104066=1, fixed 104067=1, errors 104068=0",
+            "petmarkpreset result (switch off): would 104066=1, fixed 104067=0, errors 104068=0"
+          ]
+        },
+        "^ts3fixes: petmarkpreset result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petmarkpreset result (switch on): would 104066=1, fixed 104067=1, errors 104068=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petmarkpreset result (switch on): would 104066=1, fixed 104067=0, errors 104068=0",
+            "ts3fixes: petmarkpreset result (switch off): would 104066=1, fixed 104067=0, errors 104068=0",
+            "petmarkpreset result (switch on): would 104066=1, fixed 104067=1, errors 104068=0"
+          ]
+        },
+        "^ts3fixes: petmarkpreset result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petmarkpreset result (switch on): would 104066=1, fixed 104067=1, errors 104068=2"
+          ],
+          "noMatch": [
+            "ts3fixes: petmarkpreset result (switch on): would 104066=1, fixed 104067=1, errors 104068=0",
+            "ts3fixes: petmarkpreset result (switch off): would 104066=1, fixed 104067=0, errors 104068=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

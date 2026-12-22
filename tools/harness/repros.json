@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "petsameegg-force",
+    "bug": "the shape of the first one is read twice, for the face with the body and for the fur, and dropped both times. The way for the first one of an egg sets it (docs/11701)",
+    "fix": "ts3fixes PetGenetics.cs: petsameegg (default on, EA bug fix), docs/11701",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every litter of two or more. Shipped `kChanceEggSizeTwo` 0.9 (\"Chance you get 2 offspring that share the same egg\"), three 0.2, four 0.1. The second puppy of a Great Dane has the plain head, body and fur of the species, and never looks like its parents. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104060 up). on: 'verdict: FIXED' (fixed 104061 up). errors 104062 = 0.",
+    "switches": [
+      "petsameegg"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petsameegg": false
+        },
+        "mustMatch": "\"petsameegg\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "petsameegg_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two grown cats"
+      },
+      {
+        "cmd": "petsameegg_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes a second kitten from the egg of the first"
+      },
+      {
+        "cmd": "petsameegg_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetsameeggCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petsameegg_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petsameegg": true
+        },
+        "mustMatch": "\"petsameegg\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "petsameegg_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two grown cats"
+      },
+      {
+        "cmd": "petsameegg_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes a second kitten from the egg of the first"
+      },
+      {
+        "cmd": "petsameegg_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetsameeggCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petsameegg_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petsameegg": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petsameegg": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "petsameegg_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"petsameegg force (switch off): two kittens from one egg: shape values of the first 12, of the second 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petsameegg force (switch on): two kittens from one egg: shape values of the first 12, of the second 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"petsameegg force (switch off): two kittens from one egg: shape values of the first 12, of the second 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"petsameegg force (switch on): two kittens from one egg: shape values of the first 12, of the second 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petsameegg force (switch off): two kittens from one egg: shape values of the first 12, of the second 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"petsameegg force (switch on): two kittens from one egg: shape values of the first 12, of the second 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"petsameegg\":false": {
+        "match": [
+          "{\"petsameegg\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petsameegg\":true}"
+        ]
+      },
+      "\"petsameegg\":true": {
+        "match": [
+          "{\"petsameegg\":true}"
+        ],
+        "noMatch": [
+          "{\"petsameegg\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petsameegg result (switch off): would 104060=1, fixed 104061=0, errors 104062=0"
+        ],
+        "noMatch": [
+          "petsameegg result (switch on): would 104060=1, fixed 104061=1, errors 104062=0",
+          "petsameegg result (switch off): would 104060=0, fixed 104061=0, errors 104062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petsameegg result (switch on): would 104060=1, fixed 104061=1, errors 104062=0"
+        ],
+        "noMatch": [
+          "petsameegg result (switch off): would 104060=1, fixed 104061=0, errors 104062=0",
+          "petsameegg result (switch on): would 104060=1, fixed 104061=1, errors 104062=2",
+          "petsameegg result (switch on): would 104060=1, fixed 104061=0, errors 104062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petcoatmutate-force",
+    "bug": "the patch is copied into the coat of the young one first, and the change is made afterwards on the piece that is thrown away. For markings EA does it in the right order (docs/11701)",
+    "fix": "ts3fixes PetGenetics.cs: petcoatmutate (default on, EA bug fix), docs/11701",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Coat patches are exact copies through all generations. Shipped: colour 0.05 (\"Chance the color of a marking layer or pelt layer mutates to a random CAP Preset\"), strength \"0.8, 0.2, 0.2, 0.8\" (`kPeltLayerOpacityMutation`). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104063 up). on: 'verdict: FIXED' (fixed 104064 up). errors 104065 = 0.",
+    "switches": [
+      "petcoatmutate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petcoatmutate": false
+        },
+        "mustMatch": "\"petcoatmutate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "petcoatmutate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's chances for coat patches are set to 1 for the test"
+      },
+      {
+        "cmd": "petcoatmutate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes a kitten of a cat with coat patches"
+      },
+      {
+        "cmd": "petcoatmutate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetcoatmutateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petcoatmutate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petcoatmutate": true
+        },
+        "mustMatch": "\"petcoatmutate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "petcoatmutate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's chances for coat patches are set to 1 for the test"
+      },
+      {
+        "cmd": "petcoatmutate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes a kitten of a cat with coat patches"
+      },
+      {
+        "cmd": "petcoatmutate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetcoatmutateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petcoatmutate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petcoatmutate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petcoatmutate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "petcoatmutate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"petcoatmutate force (switch off): with the chance at 1 for the test, coat patches of the kitten 5, exact copies of the parent 5; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petcoatmutate force (switch on): with the chance at 1 for the test, coat patches of the kitten 5, exact copies of the parent 5; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"petcoatmutate force (switch off): with the chance at 1 for the test, coat patches of the kitten 5, exact copies of the parent 5; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"petcoatmutate force (switch on): with the chance at 1 for the test, coat patches of the kitten 5, exact copies of the parent 5; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petcoatmutate force (switch off): with the chance at 1 for the test, coat patches of the kitten 5, exact copies of the parent 5; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"petcoatmutate force (switch on): with the chance at 1 for the test, coat patches of the kitten 5, exact copies of the parent 5; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"petcoatmutate\":false": {
+        "match": [
+          "{\"petcoatmutate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petcoatmutate\":true}"
+        ]
+      },
+      "\"petcoatmutate\":true": {
+        "match": [
+          "{\"petcoatmutate\":true}"
+        ],
+        "noMatch": [
+          "{\"petcoatmutate\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petcoatmutate result (switch off): would 104063=1, fixed 104064=0, errors 104065=0"
+        ],
+        "noMatch": [
+          "petcoatmutate result (switch on): would 104063=1, fixed 104064=1, errors 104065=0",
+          "petcoatmutate result (switch off): would 104063=0, fixed 104064=0, errors 104065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petcoatmutate result (switch on): would 104063=1, fixed 104064=1, errors 104065=0"
+        ],
+        "noMatch": [
+          "petcoatmutate result (switch off): would 104063=1, fixed 104064=0, errors 104065=0",
+          "petcoatmutate result (switch on): would 104063=1, fixed 104064=1, errors 104065=2",
+          "petcoatmutate result (switch on): would 104063=1, fixed 104064=0, errors 104065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petmarkpreset-force",
+    "bug": "the new marking is added, and the settings of the old one are then put on the old one, which is not in the coat. EA's other way to change the kind keeps the settings (docs/11701)",
+    "fix": "ts3fixes PetGenetics.cs: petmarkpreset (default on, EA bug fix), docs/11701",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Rare, shipped `kSameEggMutateEachMarkingLayerChance` 0.01: the marking appears in its default colour, size and place. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104066 up). on: 'verdict: FIXED' (fixed 104067 up). errors 104068 = 0.",
+    "switches": [
+      "petmarkpreset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petmarkpreset": false
+        },
+        "mustMatch": "\"petmarkpreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "petmarkpreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's chance for another marking is set to 1 for the test"
+      },
+      {
+        "cmd": "petmarkpreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes a second kitten from the egg of one with markings"
+      },
+      {
+        "cmd": "petmarkpreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetmarkpresetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petmarkpreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petmarkpreset": true
+        },
+        "mustMatch": "\"petmarkpreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "petmarkpreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's chance for another marking is set to 1 for the test"
+      },
+      {
+        "cmd": "petmarkpreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes a second kitten from the egg of one with markings"
+      },
+      {
+        "cmd": "petmarkpreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetmarkpresetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petmarkpreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petmarkpreset": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petmarkpreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "petmarkpreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"petmarkpreset force (switch off): with the chance at 1 for the test, markings of another kind 2, with the settings of the old one 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petmarkpreset force (switch on): with the chance at 1 for the test, markings of another kind 2, with the settings of the old one 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"petmarkpreset force (switch off): with the chance at 1 for the test, markings of another kind 2, with the settings of the old one 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"petmarkpreset force (switch on): with the chance at 1 for the test, markings of another kind 2, with the settings of the old one 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petmarkpreset force (switch off): with the chance at 1 for the test, markings of another kind 2, with the settings of the old one 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"petmarkpreset force (switch on): with the chance at 1 for the test, markings of another kind 2, with the settings of the old one 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"petmarkpreset\":false": {
+        "match": [
+          "{\"petmarkpreset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petmarkpreset\":true}"
+        ]
+      },
+      "\"petmarkpreset\":true": {
+        "match": [
+          "{\"petmarkpreset\":true}"
+        ],
+        "noMatch": [
+          "{\"petmarkpreset\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petmarkpreset result (switch off): would 104066=1, fixed 104067=0, errors 104068=0"
+        ],
+        "noMatch": [
+          "petmarkpreset result (switch on): would 104066=1, fixed 104067=1, errors 104068=0",
+          "petmarkpreset result (switch off): would 104066=0, fixed 104067=0, errors 104068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petmarkpreset result (switch on): would 104066=1, fixed 104067=1, errors 104068=0"
+        ],
+        "noMatch": [
+          "petmarkpreset result (switch off): would 104066=1, fixed 104067=0, errors 104068=0",
+          "petmarkpreset result (switch on): would 104066=1, fixed 104067=1, errors 104068=2",
+          "petmarkpreset result (switch on): would 104066=1, fixed 104067=0, errors 104068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "peteyemix-force",
+    "bug": "the choice \"one half\" asks `rnd.Next()`, a whole number up to 2147483647, where `NextDouble()` is meant (docs/11701)",
+    "fix": "ts3fixes PetGenetics.cs: peteyemix (default on, EA bug fix), docs/11701",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A young animal that gets one eye from each side of the family always gets the same eye of an odd-eyed parent. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 104069 up). on: 'verdict: FIXED' (fixed 104070 up). errors 104071 = 0.",
+    "switches": [
+      "peteyemix"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "peteyemix": false
+        },
+        "mustMatch": "\"peteyemix\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "peteyemix_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an eye with two colours"
+      },
+      {
+        "cmd": "peteyemix_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks 100 times which of the two is passed on"
+      },
+      {
+        "cmd": "peteyemix_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PeteyemixCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "peteyemix_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "peteyemix": true
+        },
+        "mustMatch": "\"peteyemix\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "peteyemix_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an eye with two colours"
+      },
+      {
+        "cmd": "peteyemix_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks 100 times which of the two is passed on"
+      },
+      {
+        "cmd": "peteyemix_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PeteyemixCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "peteyemix_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "peteyemix": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "peteyemix": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "peteyemix_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"peteyemix force (switch off): a parent with two eye colours, 100 births: the first eye 0, the second 100; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"peteyemix force (switch on): a parent with two eye colours, 100 births: the first eye 0, the second 100; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"peteyemix force (switch off): a parent with two eye colours, 100 births: the first eye 0, the second 100; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"peteyemix force (switch on): a parent with two eye colours, 100 births: the first eye 0, the second 100; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"peteyemix force (switch off): a parent with two eye colours, 100 births: the first eye 0, the second 100; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"peteyemix force (switch on): a parent with two eye colours, 100 births: the first eye 0, the second 100; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"peteyemix\":false": {
+        "match": [
+          "{\"peteyemix\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"peteyemix\":true}"
+        ]
+      },
+      "\"peteyemix\":true": {
+        "match": [
+          "{\"peteyemix\":true}"
+        ],
+        "noMatch": [
+          "{\"peteyemix\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "peteyemix result (switch off): would 104069=1, fixed 104070=0, errors 104071=0"
+        ],
+        "noMatch": [
+          "peteyemix result (switch on): would 104069=1, fixed 104070=1, errors 104071=0",
+          "peteyemix result (switch off): would 104069=0, fixed 104070=0, errors 104071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "peteyemix result (switch on): would 104069=1, fixed 104070=1, errors 104071=0"
+        ],
+        "noMatch": [
+          "peteyemix result (switch off): would 104069=1, fixed 104070=0, errors 104071=0",
+          "peteyemix result (switch on): would 104069=1, fixed 104070=1, errors 104071=2",
+          "peteyemix result (switch on): would 104069=1, fixed 104070=0, errors 104071=0"
+        ]
+      }
+    }
   }
 ]

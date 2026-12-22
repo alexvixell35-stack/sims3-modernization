@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro petcoatmutate-force (2026-12-22): petcoatmutate off then on (runtime switch, default on): makes a kitten of a cat with coat patches; off = BROKEN (would 104063), on = FIXED (fixed 104064). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-petcoatmutate",
+      "note": "[est 8 min] petcoatmutate off then on (runtime switch, default on): makes a kitten of a cat with coat patches; off = BROKEN (would 104063), on = FIXED (fixed 104064).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "petcoatmutate-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPetcoatmutate(, |$)": 1,
+        "^ts3fixes: petcoatmutate result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: petcoatmutate result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: petcoatmutate result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPetcoatmutate(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPetcoatmutate, kZzz",
+            "ts3fixes: settings on: kPetcoatmutate"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPetcoatmutateX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: petcoatmutate result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petcoatmutate result (switch off): would 104063=1, fixed 104064=0, errors 104065=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petcoatmutate result (switch off): would 104063=0, fixed 104064=0, errors 104065=0",
+            "ts3fixes: petcoatmutate result (switch on): would 104063=1, fixed 104064=1, errors 104065=0",
+            "petcoatmutate result (switch off): would 104063=1, fixed 104064=0, errors 104065=0"
+          ]
+        },
+        "^ts3fixes: petcoatmutate result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petcoatmutate result (switch on): would 104063=1, fixed 104064=1, errors 104065=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petcoatmutate result (switch on): would 104063=1, fixed 104064=0, errors 104065=0",
+            "ts3fixes: petcoatmutate result (switch off): would 104063=1, fixed 104064=0, errors 104065=0",
+            "petcoatmutate result (switch on): would 104063=1, fixed 104064=1, errors 104065=0"
+          ]
+        },
+        "^ts3fixes: petcoatmutate result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petcoatmutate result (switch on): would 104063=1, fixed 104064=1, errors 104065=2"
+          ],
+          "noMatch": [
+            "ts3fixes: petcoatmutate result (switch on): would 104063=1, fixed 104064=1, errors 104065=0",
+            "ts3fixes: petcoatmutate result (switch off): would 104063=1, fixed 104064=0, errors 104065=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

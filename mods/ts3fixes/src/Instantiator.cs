@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kPetsameegg = true;  // ON by default (EA bug fix); petsameegg (docs/11701): a puppy or kitten from the same egg gets the face, body and fur shape of the first one
+        [Tunable] public static bool kPetcoatmutate = true;  // ON by default (EA bug fix); petcoatmutate (docs/11701): the chance that a coat patch changes its colour or strength reaches the young
+        [Tunable] public static bool kPetmarkpreset = true;  // ON by default (EA bug fix); petmarkpreset (docs/11701): a marking that changed its kind in a same-egg twin keeps the colour and place of the old one
+        [Tunable] public static bool kPeteyemix = true;  // ON by default (EA bug fix); peteyemix (docs/11701): of a parent with two eye colours either eye can be passed on
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

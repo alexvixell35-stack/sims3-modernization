@@ -628,13 +628,17 @@ namespace Ts3Fixes
                 case "petbffactorhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
                 case "petbonushuman": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
                 case "petbonushumanhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
+                case "petcoatmutate": return EpJoin(EpJoin(EpJoin(EpLive(typeof(PgnAddHook), 0), EpLive(typeof(PgnCoatHook), 0)), EpLive(typeof(PgnMergeHook), 0)), EpLive(typeof(PgnMutateHook), 0));
                 case "petdreamtimer": return EpLive(typeof(B12PdHook), 1, "sPdTimer", sPdTimer, typeof(float), "sPdTimer", sPdTimer, null, "sPdFreq", sPdFreq, typeof(float), "sPdFreq", sPdFreq, "static");
+                case "peteyemix": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PgnAddHook), 0), EpLive(typeof(PgnCoatHook), 0)), EpLive(typeof(PgnEyeHook), 0)), EpLive(typeof(PgnMergeHook), 0)), EpLive(typeof(PgnMutateHook), 0));
                 case "petfireplan": return EpLive(typeof(PetFirePlanHook), 1);
                 case "petharvestvfx": return EpLive(typeof(B13PvHook), 2);
                 case "petidletrace": return EpLive(typeof(PtHook), 0);
+                case "petmarkpreset": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PgnAddHook), 0), EpLive(typeof(PgnCloneHook), 0)), EpLive(typeof(PgnCoatHook), 0)), EpLive(typeof(PgnMergeHook), 0)), EpLive(typeof(PgnMutateHook), 0));
                 case "petpoolghost": return EpLive(typeof(BPgHook), 1, "sPpgIds", sPpgIds, null);
                 case "petpoolorphan": return EpLive(typeof(PetPoolOrphanHook), 2);
                 case "petpuddletile": return EpLive(typeof(PetPuddleHook), 2);
+                case "petsameegg": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PgnAddHook), 0), EpLive(typeof(PgnCloneHook), 0)), EpLive(typeof(PgnCoatHook), 0)), EpLive(typeof(PgnMergeHook), 0)), EpLive(typeof(PgnMutateHook), 0));
                 case "petstartleskip": return EpLive(typeof(PetStartleSkipHook), 1);
                 case "petwakebed": return EpLive(typeof(PwCleanupHook), 1, "sPwBed", sPwBed, null);
                 case "phonecallrearm": return EpLive(typeof(PhCallRearmHook), 0, "sPhInterval", sPhInterval, typeof(int), "sPhInterval", sPhInterval, "static");

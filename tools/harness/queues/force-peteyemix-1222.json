@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro peteyemix-force (2026-12-22): peteyemix off then on (runtime switch, default on): asks 100 times which of the two is passed on; off = BROKEN (would 104069), on = FIXED (fixed 104070). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-peteyemix",
+      "note": "[est 8 min] peteyemix off then on (runtime switch, default on): asks 100 times which of the two is passed on; off = BROKEN (would 104069), on = FIXED (fixed 104070).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "peteyemix-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPeteyemix(, |$)": 1,
+        "^ts3fixes: peteyemix result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: peteyemix result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: peteyemix result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPeteyemix(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPeteyemix, kZzz",
+            "ts3fixes: settings on: kPeteyemix"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPeteyemixX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: peteyemix result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: peteyemix result (switch off): would 104069=1, fixed 104070=0, errors 104071=0"
+          ],
+          "noMatch": [
+            "ts3fixes: peteyemix result (switch off): would 104069=0, fixed 104070=0, errors 104071=0",
+            "ts3fixes: peteyemix result (switch on): would 104069=1, fixed 104070=1, errors 104071=0",
+            "peteyemix result (switch off): would 104069=1, fixed 104070=0, errors 104071=0"
+          ]
+        },
+        "^ts3fixes: peteyemix result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: peteyemix result (switch on): would 104069=1, fixed 104070=1, errors 104071=0"
+          ],
+          "noMatch": [
+            "ts3fixes: peteyemix result (switch on): would 104069=1, fixed 104070=0, errors 104071=0",
+            "ts3fixes: peteyemix result (switch off): would 104069=1, fixed 104070=0, errors 104071=0",
+            "peteyemix result (switch on): would 104069=1, fixed 104070=1, errors 104071=0"
+          ]
+        },
+        "^ts3fixes: peteyemix result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: peteyemix result (switch on): would 104069=1, fixed 104070=1, errors 104071=2"
+          ],
+          "noMatch": [
+            "ts3fixes: peteyemix result (switch on): would 104069=1, fixed 104070=1, errors 104071=0",
+            "ts3fixes: peteyemix result (switch off): would 104069=1, fixed 104070=0, errors 104071=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
