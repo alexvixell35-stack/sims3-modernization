@@ -273869,8 +273869,8 @@
     "bug": "Getting out of a bath or shower with nothing queued, Sim.GetOutfitForClothingChange(GettingOutOfBath) runs a full Autonomy.FindBestAction() search (scores every interaction, builds and drops an InteractionInstance) only to ask whether the next action sleeps (docs/4201)",
     "fix": "ts3fixes BathPjPick.cs: bathpjpick (default on, logic and performance improvement), docs/4201",
     "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim)",
-    "note": "Case trace: the GettingOutOfBath branch reads InteractionQueue.GetNextInteraction() and, when it is null, calls Autonomy.FindBestAction() (Generic search, no yield); the answer is used only for PosturePreconditions.ContainsPosture(Sleeping) on this lot. The force step picks an NPC with nothing queued next and calls EA's own GetOutfitForClothingChange(GettingOutOfBath), a pure query (no spin), counting the hooks' counters around that one call. An NPC whose current interaction disallows clothing changes returns before the branch (NOBUG both arms). Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 38813 up; on fixed 38810 (NPC) up; errors 38812 = 0.",
+    "note": "Case trace: the GettingOutOfBath branch reads InteractionQueue.GetNextInteraction() and, when it is null, calls Autonomy.FindBestAction() (Generic search, no yield); the answer is used only for PosturePreconditions.ContainsPosture(Sleeping) on this lot. The force step picks an NPC at home with nothing queued next, outside his bed time, and calls EA's own GetOutfitForClothingChange(GettingOutOfBath) with Energy 30 (no pyjamas in the afternoon) and Energy -70 (Sleepy: pyjamas), a pure query (no spin), counting the hooks' counters around that one call. An NPC whose current interaction disallows clothing changes returns before the branch (NOBUG both arms). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED' (skipped, and pyjamas for the sleepy Sim only). errors 0. Counters: off would 38813 up; on fixed 38810 (NPC) up; errors 38812 = 0.",
     "switches": [
       "bathpjpick"
     ],
@@ -273878,11 +273878,11 @@
       {
         "cmd": "clock_hour",
         "args": {
-          "hour": 10
+          "hour": 14
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims instantiated"
+        "note": "afternoon, Sims instantiated, no bed time"
       },
       {
         "cmd": "patches",
@@ -273903,7 +273903,7 @@
         },
         "mustMatch": "force setup",
         "waitS": 1,
-        "note": "off arm: an NPC with nothing queued next"
+        "note": "off arm: an NPC at home, no bed time, nothing queued next"
       },
       {
         "cmd": "reflect_call",
@@ -273959,7 +273959,7 @@
         },
         "mustMatch": "force setup",
         "waitS": 1,
-        "note": "on arm: an NPC with nothing queued next"
+        "note": "on arm: an NPC at home, no bed time, nothing queued next"
       },
       {
         "cmd": "reflect_call",
@@ -274028,22 +274028,22 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "bathpjpick force (switch off): Ann Lee, GettingOutOfBath answered Everyday in 4120 us; autonomy search ran 1, skipped 0, errors 0; verdict: BROKEN",
-          "{\"result\": \"bathpjpick force (switch off): Ann Lee, GettingOutOfBath answered Everyday in 4120 us; autonomy search ran 1, skipped 0, errors 0; verdict: BROKEN\"}"
+          "bathpjpick force (switch off): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 4120 us, Sleepwear (Energy -70); autonomy search ran 1, skipped 0, errors 0; verdict: BROKEN",
+          "{\"result\": \"bathpjpick force (switch off): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 4120 us, Sleepwear (Energy -70); autonomy search ran 1, skipped 0, errors 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
-          "bathpjpick force (switch on): Ann Lee, GettingOutOfBath answered Everyday in 40 us; autonomy search ran 0, skipped 1, errors 0; verdict: FIXED",
-          "bathpjpick force (switch off): Ann Lee, GettingOutOfBath answered Everyday in 4120 us; autonomy search ran 1, skipped 0, errors 0; verdict: NOBUG"
+          "bathpjpick force (switch on): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 40 us, Sleepwear (Energy -70); autonomy search ran 0, skipped 1, errors 0; verdict: FIXED",
+          "bathpjpick force (switch off): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 4120 us, Sleepwear (Energy -70); autonomy search ran 1, skipped 0, errors 0; verdict: NOBUG"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "bathpjpick force (switch on): Ann Lee, GettingOutOfBath answered Everyday in 40 us; autonomy search ran 0, skipped 1, errors 0; verdict: FIXED",
-          "{\"result\": \"bathpjpick force (switch on): Ann Lee, GettingOutOfBath answered Everyday in 40 us; autonomy search ran 0, skipped 1, errors 0; verdict: FIXED\"}"
+          "bathpjpick force (switch on): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 40 us, Sleepwear (Energy -70); autonomy search ran 0, skipped 1, errors 0; verdict: FIXED",
+          "{\"result\": \"bathpjpick force (switch on): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 40 us, Sleepwear (Energy -70); autonomy search ran 0, skipped 1, errors 0; verdict: FIXED\"}"
         ],
         "noMatch": [
-          "bathpjpick force (switch off): Ann Lee, GettingOutOfBath answered Everyday in 4120 us; autonomy search ran 1, skipped 0, errors 0; verdict: BROKEN",
-          "bathpjpick force (switch on): Ann Lee, GettingOutOfBath answered Everyday in 40 us; autonomy search ran 0, skipped 1, errors 0; verdict: NOBUG"
+          "bathpjpick force (switch off): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 4120 us, Sleepwear (Energy -70); autonomy search ran 1, skipped 0, errors 0; verdict: BROKEN",
+          "bathpjpick force (switch on): Ann Lee, GettingOutOfBath answered Everyday (Energy 30) in 40 us, Sleepwear (Energy -70); autonomy search ran 0, skipped 1, errors 0; verdict: NOBUG"
         ]
       },
       "\"bathpjpick\":false": {

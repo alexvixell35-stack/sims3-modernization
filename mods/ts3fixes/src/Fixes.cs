@@ -2485,7 +2485,7 @@ namespace Ts3Fixes
                 case "forcedtraitroomhh": return Instantiator.kForcedTraitRoomHh;  // the same for household and selected Sims, on (EA bug)
                 case "simbotwatergate": return Instantiator.kSimbotWaterGate;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SimbotWater.cs, docs/2025)
                 case "simbotwatergatehh": return Instantiator.kSimbotWaterGateHh;  // the same for household and selected Sims, on (EA bug)
-                case "bathpjpick": return Instantiator.kBathPjPick;  // BathPjPick.cs (docs/4201): getting out of a bath or shower picks pyjamas from EA's own sleep test (Energy and bedtime) instead of a full Autonomy.FindBestAction search, ON
+                case "bathpjpick": return Instantiator.kBathPjPick;  // BathPjPick.cs (docs/4201): getting out of a bath or shower picks pyjamas from EA's own sleep test (BedSleep.CanSleep) instead of a full Autonomy.FindBestAction search, ON
                 case "hydrophobicwaterplay": return Instantiator.kHydrophobicWaterPlay;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SimbotWater.cs, docs/2025)
                 case "hydrophobicwaterplayhh": return Instantiator.kHydrophobicWaterPlayHh;  // the same for household and selected Sims, on (EA bug)
                 case "mermaidhydrophobic": return Instantiator.kMermaidHydrophobic;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (SimbotWater.cs, docs/2025)
