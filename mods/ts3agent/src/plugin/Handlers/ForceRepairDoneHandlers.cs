@@ -39,6 +39,7 @@ namespace Ts3Agent
             return c;
         }
 
+        delegate void RdfVoidFn();
         static object ForceRepairDone(Args a)
         {
             RequireLive();
@@ -87,7 +88,7 @@ namespace Ts3Agent
                 if (f == null) throw new McpException("repairdone_force: the situation left Fixing before the trigger (" + (sRdfSit.Child != null ? sRdfSit.Child.GetType().Name : "none") + ")");
                 MethodInfo m = typeof(RepairmanSituation.Fixing).GetMethod("CheckIfEverythingRepaired", kRdfAny);
                 if (m == null) throw new McpException("repairdone_force: Fixing.CheckIfEverythingRepaired not found");
-                m.Invoke(f, null);
+                ((RdfVoidFn)Delegate.CreateDelegate(typeof(RdfVoidFn), f, m))();  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
                 Dictionary<string, object> t = Util.Obj();
                 t["state"] = sRdfSit.Child != null ? sRdfSit.Child.GetType().Name : "none";
                 return t;
