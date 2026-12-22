@@ -65,7 +65,8 @@ interactions in the code.
 The other things asked about do not have it:
 
 - Book, newspaper, tablet, plate, snack, coffee cup: no posture of their own; the Sim counts as standing and all rows are compared.
-- Phone, guitar and other instruments: no "holding" posture. The phone has standing rows only, instruments have no seated way to play.
+- Phone: no "holding" posture. Browsing, streaming and studying on a smart phone have a Sitting row for a Sim who sits already
+  (PreferIfCurrentPosture), calls stand. Guitar and bass: no "holding" posture and no seated rows.
 - Baby bottle: given to the child in the arms or in the crib; no choice of seat.
 - Umbrella, cane, backpack, jetpack, hoverboard: EA compares all rows each time (own `GetTransition`).
 - Radio, fireplace, watching darts, chess, dominoes, arcade, a performer: no seated rows. Playing chess and dominoes: the seat is a must, and
