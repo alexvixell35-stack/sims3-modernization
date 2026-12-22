@@ -288,7 +288,6 @@ namespace Ts3Fixes
             ApplyFreshClothingResume();   // docs/582 B6 §3
             ApplyTwinBellyShape();   // docs/582 B6 §4
             ApplyBoatStaleSwimmer();   // docs/582 B7 §1
-            ApplyDrownBoardBoat();     // DrownBoardBoat.cs (docs/2188): drownboardboat ON; swaps BuffDrowning.OnAddition only when on at load
             ApplyOppCategoryProtect();   // docs/582 B7 §2
             ApplyNoCommercialCar();   // docs/582 B7 §3
             ApplyScavengerNoLot();   // docs/582 B7 §4
@@ -711,6 +710,7 @@ namespace Ts3Fixes
             ApplyFireClip();           // docs/629 (FireClip.cs): fireclip / firecliphh, off by default (counts either way); after ApplyReachUse: its fire plan hook hands fireclip's plan over
             ApplyObjShare();           // docs/686 §14 (ObjShare.cs): rhshare / servingshare and their household switches, linewaitlog, off by default (counts either way); the line hook is ApplyShareLanes's
             ApplyShowerShare();        // docs/686 §15 (ShowerShare.cs): showertogether / showerpee and their household switches, off by default (counts either way); the line hook is ApplyShareLanes's
+            ApplyDrownBoardBoat();     // DrownBoardBoat.cs (docs/2188): drownboardboat ON; swaps BuffDrowning.OnAddition only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
