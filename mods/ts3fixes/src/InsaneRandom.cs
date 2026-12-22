@@ -41,7 +41,7 @@ namespace Ts3Fixes
         const int kInPass = 32832, kInWould = 32833, kInErrors = 32834, kInTries = 32835, kInNullLot = 32836, kIlReplaced = 32837,
             kIlWould = 32838, kIfRuns = 32839, kIfFound = 32840, kIfWould = 32841, kIfErrors = 32842;
         const BindingFlags kInAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static FieldInfo sInOverride, sInUseCached, sInScored, sInMapTable;
+        static FieldInfo sInOverride, sInUseCached, sInScored, sInMapTable, sInForce;
         // Called through Bind, never Invoke: other hooks swap these methods (AutShadow: ConsiderPerformingAutonomousAction;
         // tombfogcache: CacheValuesToOptimizeTestFunctions), and Invoke on a swapped method throws TargetException.
         delegate void InCacheFn(IGameObject obj);
@@ -56,13 +56,14 @@ namespace Ts3Fixes
             sInOverride = at.GetField("mOverriddenLocalAutonomyLot", kInAll);
             sInUseCached = at.GetField("mUseCachedValues", kInAll);
             sInScored = at.GetField("mHasBeenScored", kInAll);
+            sInForce = at.GetField("mForceRunLocalAutonomy", kInAll);
             sInMapTable = typeof(CommodityInteractionMap).GetField("mTable", kInAll);
             sInCache = at.GetMethod("CacheValuesToOptimizeTestFunctions", kInAll, null, new Type[] { typeof(IGameObject) }, null);
             sInConsider = at.GetMethod("ConsiderPerformingAutonomousAction", kInAll, null, new Type[] { typeof(InteractionInstance) }, null);
             sInClosest = at.GetMethod("FindClosestLotForLocalAutonomy", kInAll, null, Type.EmptyTypes, null);
             Type ct = at.GetNestedType("InteractionCheckTable", kInAll);
             sInAlloc = ct == null ? null : ct.GetMethod("Allocate", kInAll, null, Type.EmptyTypes, null);
-            if (sInOverride == null || sInUseCached == null || sInScored == null || sInMapTable == null || sInCache == null || sInConsider == null || sInClosest == null || sInAlloc == null)
+            if (sInForce == null || sInOverride == null || sInUseCached == null || sInScored == null || sInMapTable == null || sInCache == null || sInConsider == null || sInClosest == null || sInAlloc == null)
             {
                 AppliedLog().Add("InsaneRandom: an Autonomy member is missing, insanepick/insanelocallot/insanefallback not patched");
                 return;
@@ -165,6 +166,9 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             if (lot == null) return false;
             if (!ShortcutOn("insanefallback")) { c[kIfWould]++; return false; }
+            // EA's search by commodity ends with the force flag off and the lot override empty. RunAutonomy's normal pass comes after a
+            // failed fallback and reads both: put them back as they were.
+            object force = sInForce.GetValue(aut), over = sInOverride.GetValue(aut);
             try
             {
                 IDictionary table = sInMapTable.GetValue(lot.Map) as IDictionary;
@@ -187,6 +191,7 @@ namespace Ts3Fixes
             catch (ResetException) { throw; }
             catch (TargetInvocationException e) { if (e.InnerException is ResetException) throw e.InnerException; c[kIfErrors]++; }
             catch (Exception) { c[kIfErrors]++; }
+            finally { sInForce.SetValue(aut, force); sInOverride.SetValue(aut, over); }
             try { if (sInScored.GetValue(aut) == null) sInScored.SetValue(aut, sInAlloc.Invoke(null, null)); } catch (Exception) { c[kIfErrors]++; }
             return false;
         }

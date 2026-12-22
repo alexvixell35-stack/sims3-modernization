@@ -81,3 +81,9 @@ Expected:
 When no Sim meets the conditions, `pick` sets one up: a Sim with an empty queue loses its negative moodlets, and EA's
 `mForceRunLocalAutonomy` stands in for "on screen" during the calls. The step polls for up to 90 s. A `NOSIM` pick after that is a
 setup miss. No verdict from the game yet (2026-12-22 load: `NOSIM`, before this set-up existed).
+
+Load of 2026-12-22: off arm BROKEN for all three switches (random picks passed in 11 and 6 of 20 calls). On arm: only 1 of 20 calls reached the
+rewrite, passed 0, no verdict. The check was wrong: it set EA's `mForceRunLocalAutonomy` once, and `insanefallback` runs EA's
+`FindBestActionForCommodityOnLot`, which ends with that flag off. The check now sets the Sim up before each call, and a verdict needs at least one
+random action that passed, in both arms. The same EA method also empties the lot override. `insanefallback` now puts both back, because
+`RunAutonomy`'s normal pass, which follows a fallback without a find, reads them.
