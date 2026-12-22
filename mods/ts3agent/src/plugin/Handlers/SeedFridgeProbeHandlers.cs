@@ -21,6 +21,9 @@ using Sims3.UI;
 namespace Ts3Agent
 {
     // seedfridge_probe (repro seedfridgeprobe, docs/8000): which item in a Sim's inventory stops the menu of a fridge?
+    // First the case of the player reports: 1, 2, 20 and 53 unknown special seeds, with the quality and secrecy of a real seed
+    // spawner, in one stack and in several, and EA's own click (GameObject.OnPick) on the fridge; then one object of every class
+    // on the home lot. After that every other kind; the kinds of the Sims 3 Store come last (the read line says if any is here).
     // For every seed and plantable kind of the installed packs it puts the item into the active Sim's inventory (emptied for the
     // run with EA's own DestroyInventoryAndStoreInList, put back by undo), builds the menu of the fridge, stove, grill, microwave,
     // food processor, counter, planter and science station as a click does (GetAllInteractionsForActor, then each entry's Test),
@@ -36,7 +39,9 @@ namespace Ts3Agent
         static void RegisterSeedFridgeProbe() { Dispatcher.Register("seedfridge_probe", SeedFridgeProbe); }
 
         delegate void SfpMake(List<IGameObject> made);
-        class SfpVariant { public string Name; public bool AllTargets; public SfpMake Make; }
+        class SfpVariant { public string Name; public bool AllTargets, Click; public SfpMake Make; }
+        static Dictionary<GameObject, int> sSfpHome;
+        static int sSfpStore, sSfpSlow, sSfpClicks;
         const uint kSfpKey = 0xFFFFFFF0u;
         static readonly BindingFlags kSfpAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly string[] kSfpNames = { "fridge", "stove", "grill", "microwave", "food processor", "counter", "planter", "science station" };
@@ -96,6 +101,36 @@ namespace Ts3Agent
             return first;
         }
 
+        // EA's own click, without the Sim's head; -1 = the click threw, else the entries of the menu (0 = no menu)
+        static int SfpClick(GameObject o, out Exception ex)
+        {
+            Type pie = typeof(GameObject).Assembly.GetType("Sims3.Gameplay.UI.PieMenu");
+            FieldInfo head = pie.GetField("PieMenuSimHeadEnabled", kSfpAll), tree = pie.GetField("sMenuTree", kSfpAll);
+            MethodInfo clear = pie.GetMethod("ClearInteractions", kSfpAll);
+            object was = head.GetValue(null);
+            ex = null;
+            sSfpClicks++;
+            clear.Invoke(null, null);  // static
+            head.SetValue(null, false);
+            try
+            {
+                o.OnPick((UIMouseEventArgs)UIMouseEventArgs.Create(), new GameObjectHit(GameObjectHitType.Object));
+                int n = 0;
+                Sims3.UI.Hud.MenuTree t = (Sims3.UI.Hud.MenuTree)tree.GetValue(null);
+                if (t != null) foreach (object x in t) n++;
+                return n;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { ex = e; return -1; }
+            finally { clear.Invoke(null, null); head.SetValue(null, was); }
+        }
+
+        static void SfpHit(string line, bool control)
+        {
+            if (sSfpFound.Count < 300) sSfpFound.Add(line);
+            if (!control) SfpLog("seedfridge probe found: " + line);
+        }
+
         static string SfpStack(Exception e)
         {
             string s = e.GetType().Name + ": " + e.Message;
@@ -143,14 +178,30 @@ namespace Ts3Agent
         static void SfpList()
         {
             sSfpVariants = new List<SfpVariant>();
-            // hand-made states first: they show that the probe sees a broken menu
+            // the case of the player reports first
+            foreach (int x in new int[] { 1, 2, 20, 53 })
+            {
+                int n = x;
+                SfpAdd("report: " + n + " unknown special seeds", true, delegate (List<IGameObject> m) { SfpSpecial(m, n, 0); });
+                sSfpVariants[sSfpVariants.Count - 1].Click = true;
+                if (n < 20) continue;
+                SfpAdd("report: " + n + " unknown special seeds in stacks of 5", true, delegate (List<IGameObject> m) { SfpSpecial(m, n, 5); });
+                sSfpVariants[sSfpVariants.Count - 1].Click = true;
+            }
+            SfpAdd("report: 53 special seeds, identified in place", true, delegate (List<IGameObject> m) { SfpSpecial(m, 53, 0); foreach (IGameObject o in m) if (o.Plantable != null) o.Plantable.PlayerKnowledgeOfPlantableType = PlayerDisclosure.Exposed; });
+            sSfpVariants[sSfpVariants.Count - 1].Click = true;
+            // controls, right after the reported case: they show that the probe sees a broken menu
             SfpAdd("control: an empty stack", true, delegate (List<IGameObject> m) { InventoryStack st = new InventoryStack(); st.List = new Sims3.Gameplay.Utilities.ListSorted<InventoryItem>(); SfpHand(st); });
             SfpAdd("control: a stack without a list", true, delegate (List<IGameObject> m) { SfpHand(new InventoryStack()); });
             SfpAdd("control: an entry without an object", true, delegate (List<IGameObject> m) { InventoryStack st = new InventoryStack(); st.AddItem(new InventoryItem(null, kSfpKey)); SfpHand(st); });
-            foreach (IngredientData x in IngredientData.IngredientDataList)
+            Dictionary<string, bool> game = SfpGameKeys();
+            List<IngredientData> kinds = new List<IngredientData>();
+            foreach (IngredientData x in IngredientData.IngredientDataList) if (x != null && game.ContainsKey(x.Key ?? "")) kinds.Add(x);
+            foreach (IngredientData x in IngredientData.IngredientDataList) if (x != null && !(x is IngredientData && game.ContainsKey(x.Key ?? "")) && !Sims3.Gameplay.Utilities.ItemTypes.IsOfType(x.Key, "Fish")) { kinds.Add(x); sSfpStore++; }
+            foreach (IngredientData x in kinds)
             {
                 IngredientData d = x;
-                if (d == null || d.IsAbstract) continue;
+                if (d.IsAbstract) continue;
                 SfpKind(d.Key + (d.IsMushrooms ? " (mushroom)" : ""), !string.IsNullOrEmpty(d.PlantName) && PlantDefinition.GetPlantDefinition(d.PlantName) != null,
                     delegate (object[] a) { return Ingredient.Create(d, (Quality)a[0], (bool)a[1], d.IsMushrooms, (PlayerDisclosure)a[2]); });
             }
@@ -179,12 +230,64 @@ namespace Ts3Agent
                 });
             }
             SfpAdd("a seed without plant data", true, delegate (List<IGameObject> m) { SfpMixed(m, PlantRarity.Special); foreach (IGameObject o in m) if (o.Plantable != null) o.Plantable.PlantDef = null; });
+            SfpAdd("hand-made: a seed whose plant is not in the plant table", true, delegate (List<IGameObject> m) { SfpBroken(m, "PlantName", "no such plant").Plantable.PlantDef = null; });
+            SfpAdd("hand-made: a seed with a doubled record", true, delegate (List<IGameObject> m) { SfpBroken(m, null, null); SfpBroken(m, null, null); });
+            SfpAdd("hand-made: a seed with a key no table knows", true, delegate (List<IGameObject> m) { SfpBroken(m, "Key", "no such ingredient"); });
+            SfpAdd("hand-made: a seed whose ingredient record is missing", true, delegate (List<IGameObject> m) { SfpBroken(m, null, null).Data = null; });
+            SfpAdd("hand-made: produce made while the plant was missing (no plant part)", true, delegate (List<IGameObject> m)
+            {
+                IngredientData d = (IngredientData)typeof(object).GetMethod("MemberwiseClone", kSfpAll).Invoke(IngredientData.NameToDataMap["Lifefruit"], null);
+                typeof(IngredientData).GetField("PlantName").SetValue(d, "");
+                SfpPut(m, Ingredient.Create(d, Quality.Neutral, true, PlayerDisclosure.Concealed));
+            });
             SfpAdd("an ingredient without data", true, delegate (List<IGameObject> m)
             {
                 Ingredient g = Ingredient.Create(IngredientData.NameToDataMap["Apple"]);
                 SfpPut(m, g);
                 g.Data = null;
             });
+        }
+
+        // the keys of the game's own ingredient table; any other plant is from the Store or a mod
+        static Dictionary<string, bool> SfpGameKeys()
+        {
+            Dictionary<string, bool> r = new Dictionary<string, bool>();
+            Sims3.Gameplay.Utilities.XmlDbData x = Sims3.Gameplay.Utilities.XmlDbData.ReadData("Ingredients");
+            if (x != null && x.Tables.ContainsKey("Data")) foreach (Sims3.Gameplay.Utilities.XmlDbRow row in x.Tables["Data"].Rows) r[row.GetString("Ingredient_Key")] = true;
+            return r;
+        }
+
+        delegate Quality SfpQualityFn(PlantRarity r);
+        delegate PlayerDisclosure SfpKnownFn(PlantRarity r);
+        // SeedSpawnerRarity.SpawnObject without the world: quality and secrecy from a spawner of this world, the seed from EA's PlantHelper
+        static void SfpSpecial(List<IGameObject> m, int count, int perStack)
+        {
+            SeedSpawnerRarity sp = null;
+            foreach (SeedSpawnerRarity x in Sims3.Gameplay.Queries.GetObjects<SeedSpawnerRarity>()) { sp = x; break; }
+            SfpQualityFn q = sp == null ? null : (SfpQualityFn)Delegate.CreateDelegate(typeof(SfpQualityFn), sp, typeof(SeedSpawnerRarity).GetMethod("ChooseQuality", kSfpAll));  // bind-ok: EA's concrete method
+            SfpKnownFn k = sp == null ? null : (SfpKnownFn)Delegate.CreateDelegate(typeof(SfpKnownFn), sp, typeof(SeedSpawnerRarity).GetMethod("GetPlayerDisclosure", kSfpAll));  // bind-ok: EA's concrete method
+            uint stack = 0;
+            for (int i = 0, tries = 0; i < count && tries < count * 3; tries++)
+            {
+                IGameObject o = PlantHelper.CreateRandomPlantable(PlantRarity.Special, q == null ? Quality.Neutral : q(PlantRarity.Special), true, false, k == null ? PlayerDisclosure.Concealed : k(PlantRarity.Special));
+                if (o == null) continue;
+                m.Add(o);
+                bool ok = perStack <= 0 ? sSfpSim.Inventory.TryToAdd(o) : i % perStack == 0 ? (stack = sSfpSim.Inventory.CreateNewStack(o)) != 0 : sSfpSim.Inventory.TryToAddToStack(o, stack);
+                if (!ok) throw new InvalidOperationException("the inventory refused seed " + i);
+                i++;
+            }
+            if (m.Count == 0) throw new InvalidOperationException("no special seed was made");
+        }
+
+        // the seed's records are missing or doubled, as with a Store set that is installed only in part
+        static Ingredient SfpBroken(List<IGameObject> m, string field, object value)
+        {
+            Ingredient g = Ingredient.Create(IngredientData.NameToDataMap["Lifefruit"], Quality.Neutral, true, PlayerDisclosure.Concealed);
+            SfpPut(m, g);
+            IngredientData d = (IngredientData)typeof(object).GetMethod("MemberwiseClone", kSfpAll).Invoke(g.Data, null);
+            if (field != null) typeof(IngredientData).GetField(field).SetValue(d, value);
+            g.Data = d;
+            return g;
         }
 
         static void SfpMixed(List<IGameObject> m, PlantRarity rare)
@@ -204,9 +307,17 @@ namespace Ts3Agent
                 for (int i = 0; i < sSfpTargets.Length; i++)
                 {
                     if (sSfpTargets[i] == null || i > 0 && !v.AllTargets) continue;
-                    int n, p;
+                    int n, p, t0 = System.Environment.TickCount;
                     Exception e = SfpMenu(sSfpTargets[i], out n, out p);
                     bool control = v.Name.StartsWith("control: ");
+                    int took = System.Environment.TickCount - t0;
+                    if (took > 1000) { sSfpSlow++; SfpHit(v.Name + " / " + kSfpNames[i] + ": the menu took " + took + " ms", control); }
+                    if (v.Click)
+                    {
+                        Exception ce;
+                        int c = SfpClick(sSfpTargets[i], out ce);
+                        if (c <= 0) { sSfpThrows++; SfpHit(v.Name + " / click on " + kSfpNames[i] + ": no menu" + (ce == null ? "" : ", " + SfpStack(ce)), false); }
+                    }
                     if (e != null)
                     {
                         if (v.Name == "control: an empty stack" && i == 0) sSfpControl = true;
@@ -215,9 +326,18 @@ namespace Ts3Agent
                     else if (n < sSfpEntries[i]) sSfpDiffs++;
                     else continue;
                     string line = v.Name + " / " + kSfpNames[i] + ": " + n + " of " + sSfpEntries[i] + " entries" + (e == null ? "" : ", " + SfpStack(e));
-                    if (sSfpFound.Count < 300) sSfpFound.Add(line);
-                    if (!control) SfpLog("seedfridge probe found: " + line);
+                    SfpHit(line, control);
                 }
+                if (v.Click)
+                    foreach (KeyValuePair<GameObject, int> h in sSfpHome)
+                    {
+                        if (h.Key.HasBeenDestroyed) continue;
+                        int n, p;
+                        Exception e = SfpMenu(h.Key, out n, out p);
+                        if (e == null && n >= h.Value) continue;
+                        if (e != null) sSfpThrows++; else sSfpDiffs++;
+                        SfpHit(v.Name + " / " + h.Key.GetType().Name + ": " + n + " of " + h.Value + " entries" + (e == null ? "" : ", " + SfpStack(e)), false);
+                    }
             }
             finally
             {
@@ -251,7 +371,7 @@ namespace Ts3Agent
         static void SfpUndo()
         {
             if (sSfpSim != null && sSfpKept != null && sSfpSim.Inventory != null) { SfpSweep(); sSfpSim.Inventory.RestoreInventoryFromList(sSfpKept); }
-            sSfpKept = null; sSfpSim = null; sSfpVariants = null;
+            sSfpKept = null; sSfpSim = null; sSfpVariants = null; sSfpHome = null;
         }
 
         static object SeedFridgeProbe(Args a)
@@ -272,7 +392,7 @@ namespace Ts3Agent
                 sSfpKept = sim.Inventory.DestroyInventoryAndStoreInList() ?? new List<InventoryItem>();  // despite its name nothing is destroyed
                 sSfpEntries = new int[kSfpNames.Length]; sSfpPass = new int[kSfpNames.Length];
                 sSfpFound = new List<object>();
-                sSfpNext = sSfpThrows = sSfpDiffs = sSfpFailedMakes = 0;
+                sSfpNext = sSfpThrows = sSfpDiffs = sSfpFailedMakes = sSfpStore = sSfpSlow = sSfpClicks = 0;
                 sSfpControl = false;
                 Dictionary<string, object> b = Util.Obj();
                 for (int i = 0; i < kSfpNames.Length; i++)
@@ -281,7 +401,21 @@ namespace Ts3Agent
                     Exception e = SfpMenu(sSfpTargets[i], out sSfpEntries[i], out sSfpPass[i]);
                     b[kSfpNames[i]] = sSfpTargets[i].GetType().Name + ": " + sSfpEntries[i] + " entries, " + sSfpPass[i] + " open" + (e == null ? "" : ", throws already: " + SfpStack(e));
                 }
+                // one object of each class on the home lot whose menu works with an empty inventory
+                sSfpHome = new Dictionary<GameObject, int>();
+                Dictionary<Type, bool> seen = new Dictionary<Type, bool>();
+                if (sim.LotHome != null)
+                    foreach (GameObject o in sim.LotHome.GetObjects<GameObject>())
+                    {
+                        int n, p;
+                        if (o == null || seen.ContainsKey(o.GetType()) || seen.Count >= 120) continue;
+                        seen[o.GetType()] = true;
+                        if (SfpMenu(o, out n, out p) == null) sSfpHome[o] = n;
+                    }
+                Exception ce;
+                b["click on the fridge"] = SfpClick(sSfpTargets[0], out ce) + " menu lines" + (ce == null ? "" : ", " + SfpStack(ce));
                 SfpList();
+                r["home objects"] = sSfpHome.Count;
                 r["baseline"] = b; r["kept"] = sSfpKept.Count; r["variants"] = sSfpVariants.Count;
                 return r;
             }
@@ -297,7 +431,7 @@ namespace Ts3Agent
             string absent = "";
             for (int i = 0; i < kSfpNames.Length; i++) if (sSfpTargets[i] == null) absent += (absent.Length > 0 ? ", " : "") + kSfpNames[i];
             string line = "seedfridge probe: " + sSfpNext + " of " + sSfpVariants.Count + " variants, " + sSfpThrows + " menus threw, " + sSfpDiffs + " menus lost entries, " + sSfpFailedMakes
-                + " not made, absent: " + (absent.Length > 0 ? absent : "none") + ", control throws " + sSfpControl + "; verdict: " + (sSfpControl && sSfpNext >= sSfpVariants.Count ? "ANSWERED" : "HOLLOW");
+                + " not made, " + sSfpSlow + " slow, " + sSfpClicks + " clicks, Store or mod kinds " + sSfpStore + ", absent: " + (absent.Length > 0 ? absent : "none") + ", control throws " + sSfpControl + "; verdict: " + (sSfpControl && sSfpNext >= sSfpVariants.Count ? "ANSWERED" : "HOLLOW");
             SfpLog(line);
             r["line"] = line; r["findings"] = sSfpFound;
             return r;

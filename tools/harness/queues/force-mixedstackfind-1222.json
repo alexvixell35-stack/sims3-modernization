@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro mixedstackfind-force (2026-12-22): mixedstackfind off then on (runtime switch, default on): puts two unknown special seeds of different classes in one stack and looks for horse food as the fridge entry for pet food does; off = BROKEN (would 68003), on = FIXED (fixed 68004). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-mixedstackfind",
+      "note": "[est 8 min] mixedstackfind off then on (runtime switch, default on): puts two unknown special seeds of different classes in one stack and looks for horse food as the fridge entry for pet food does; off = BROKEN (would 68003), on = FIXED (fixed 68004).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "mixedstackfind-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMixedstackfind(, |$)": 1,
+        "^ts3fixes: mixedstackfind result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: mixedstackfind result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: mixedstackfind result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMixedstackfind(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMixedstackfind, kZzz",
+            "ts3fixes: settings on: kMixedstackfind"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMixedstackfindX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: mixedstackfind result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mixedstackfind result (switch off): would 68003=1, fixed 68004=0, errors 68005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mixedstackfind result (switch off): would 68003=0, fixed 68004=0, errors 68005=0",
+            "ts3fixes: mixedstackfind result (switch on): would 68003=1, fixed 68004=1, errors 68005=0",
+            "mixedstackfind result (switch off): would 68003=1, fixed 68004=0, errors 68005=0"
+          ]
+        },
+        "^ts3fixes: mixedstackfind result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mixedstackfind result (switch on): would 68003=1, fixed 68004=1, errors 68005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mixedstackfind result (switch on): would 68003=1, fixed 68004=0, errors 68005=0",
+            "ts3fixes: mixedstackfind result (switch off): would 68003=1, fixed 68004=0, errors 68005=0",
+            "mixedstackfind result (switch on): would 68003=1, fixed 68004=1, errors 68005=0"
+          ]
+        },
+        "^ts3fixes: mixedstackfind result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mixedstackfind result (switch on): would 68003=1, fixed 68004=1, errors 68005=2"
+          ],
+          "noMatch": [
+            "ts3fixes: mixedstackfind result (switch on): would 68003=1, fixed 68004=1, errors 68005=0",
+            "ts3fixes: mixedstackfind result (switch off): would 68003=1, fixed 68004=0, errors 68005=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

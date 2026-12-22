@@ -274069,11 +274069,215 @@
     }
   },
   {
+    "id": "mixedstackfind-force",
+    "bug": "Inventory.FindItem, FindItemListNotInUse and ContainsType test the type of the first item of a stack only, and give every item of it to the test function (docs/8000)",
+    "fix": "ts3fixes MenuGuard.cs: mixedstackfind (default on, EA bug fix), docs/8000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Unknown seeds of one rarity stack together (PlantHelper.ShouldStack). An \"Unknown Special Seed\" stack holds Life Fruit, Flame Fruit and Plasma Fruit, which are Ingredient, next to Money Tree and Death Flower, which are not. MakeGourmetFoodForPet.IsHorseFood then reads a null, each time a Sim of a household with horses weighs that entry of the fridge. FindAll tests each item. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 68003 up). on: 'verdict: FIXED' (fixed 68004 up). errors 68005 = 0.",
+    "switches": [
+      "mixedstackfind"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mixedstackfind": false
+        },
+        "mustMatch": "\"mixedstackfind\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mixedstackfind_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim"
+      },
+      {
+        "cmd": "mixedstackfind_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts two unknown special seeds of different classes in one stack and looks for horse food as the fridge entry for pet food does"
+      },
+      {
+        "cmd": "mixedstackfind_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MixedstackfindCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mixedstackfind_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mixedstackfind": true
+        },
+        "mustMatch": "\"mixedstackfind\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mixedstackfind_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim"
+      },
+      {
+        "cmd": "mixedstackfind_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts two unknown special seeds of different classes in one stack and looks for horse food as the fridge entry for pet food does"
+      },
+      {
+        "cmd": "mixedstackfind_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MixedstackfindCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mixedstackfind_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mixedstackfind": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mixedstackfind": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mixedstackfind_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mixedstackfind force (switch off): looking for horse food in a stack of unknown Lifefruit and Money Tree Seed seeds throws; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mixedstackfind force (switch on): looking for horse food in a stack of unknown Lifefruit and Money Tree Seed seeds throws; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mixedstackfind force (switch off): looking for horse food in a stack of unknown Lifefruit and Money Tree Seed seeds throws; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mixedstackfind force (switch on): looking for horse food in a stack of unknown Lifefruit and Money Tree Seed seeds throws; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mixedstackfind force (switch off): looking for horse food in a stack of unknown Lifefruit and Money Tree Seed seeds throws; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mixedstackfind force (switch on): looking for horse food in a stack of unknown Lifefruit and Money Tree Seed seeds throws; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mixedstackfind\":false": {
+        "match": [
+          "{\"mixedstackfind\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mixedstackfind\":true}"
+        ]
+      },
+      "\"mixedstackfind\":true": {
+        "match": [
+          "{\"mixedstackfind\":true}"
+        ],
+        "noMatch": [
+          "{\"mixedstackfind\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mixedstackfind result (switch off): would 68003=1, fixed 68004=0, errors 68005=0"
+        ],
+        "noMatch": [
+          "mixedstackfind result (switch on): would 68003=1, fixed 68004=1, errors 68005=0",
+          "mixedstackfind result (switch off): would 68003=0, fixed 68004=0, errors 68005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mixedstackfind result (switch on): would 68003=1, fixed 68004=1, errors 68005=0"
+        ],
+        "noMatch": [
+          "mixedstackfind result (switch off): would 68003=1, fixed 68004=0, errors 68005=0",
+          "mixedstackfind result (switch on): would 68003=1, fixed 68004=1, errors 68005=2",
+          "mixedstackfind result (switch on): would 68003=1, fixed 68004=0, errors 68005=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "seedfridgeprobe",
-    "bug": "Player report: \"There's an issue with some special seeds kept in sim's inventory, which makes that sim unable to click on the fridge.\" Not reproduced yet; the reading of the code found no cause (docs/8000)",
+    "bug": "Player report: \"There's an issue with some special seeds kept in sim's inventory, which makes that sim unable to click on the fridge.\" Three more reports of 2022-2025 name \"Unknown Special Seed\" (one with 53 of them): no menu at all for that Sim, other Sims and autonomy are fine. Not reproduced yet; the reading of the code found no cause (docs/8000)",
     "fix": "none: a probe. ts3fixes MenuGuard.cs: menuguard is the guard, docs/8000",
     "save": "Baseline-BP-Spring",
-    "note": "Puts every seed and plantable kind of the installed packs, one and in stacks, known and unknown, in a Sim's inventory and builds the menus of the kitchen objects. Built 2026-12-22 from code, not yet run in game. The answer is the list 'findings' and the 'seedfridge probe found' lines in ts3native.log: kind, object, exception and first stack lines. No finding with verdict ANSWERED means that no kind the game can make breaks these menus.",
+    "note": "Puts 1, 2, 20 and 53 unknown special seeds (one stack, stacks of 5) in an inventory, clicks the fridge through OnPick and builds the menu of one object of every class on the home lot; then every seed and plantable kind of the installed packs, one and in stacks, known and unknown, in a Sim's inventory and builds the menus of the kitchen objects. Built 2026-12-22 from code, not yet run in game. The answer is the list 'findings' and the 'seedfridge probe found' lines in ts3native.log: kind, object, exception and first stack lines. No finding with verdict ANSWERED means that no kind the game can make breaks these menus.",
     "expect": "verdict ANSWERED: every variant was tried and the hand-made empty stack did stop the fridge menu (so the probe can see the bug). 'menus threw 0' = no seed kind does it.",
     "steps": [
       {
@@ -274138,11 +274342,12 @@
       {
         "cmd": "patches",
         "args": {
-          "menuguard": false
+          "menuguard": false,
+          "mixedstackfind": false
         },
         "mustMatch": "\"menuguard\":false",
         "waitS": 1,
-        "note": "the guard off: the probe must see the exceptions"
+        "note": "both switches off: the probe must see the exceptions"
       },
       {
         "cmd": "seedfridge_probe",
@@ -274194,7 +274399,8 @@
       {
         "cmd": "patches",
         "args": {
-          "menuguard": true
+          "menuguard": true,
+          "mixedstackfind": true
         },
         "note": "switch back to the default"
       }
@@ -274203,7 +274409,8 @@
       {
         "cmd": "patches",
         "args": {
-          "menuguard": true
+          "menuguard": true,
+          "mixedstackfind": true
         },
         "note": "switch back to the default"
       },
@@ -274226,10 +274433,10 @@
       },
       "verdict: ANSWERED": {
         "match": [
-          "{\"line\":\"seedfridge probe: 700 of 700 variants, 0 menus threw, 0 menus lost entries, 3 not made, absent: none, control throws True; verdict: ANSWERED\"}"
+          "{\"line\":\"seedfridge probe: 700 of 700 variants, 0 menus threw, 0 menus lost entries, 3 not made, 0 slow, 57 clicks, Store or mod kinds 0, absent: none, control throws True; verdict: ANSWERED\"}"
         ],
         "noMatch": [
-          "{\"line\":\"seedfridge probe: 700 of 700 variants, 0 menus threw, 0 menus lost entries, 3 not made, absent: none, control throws False; verdict: HOLLOW\"}"
+          "{\"line\":\"seedfridge probe: 700 of 700 variants, 0 menus threw, 0 menus lost entries, 3 not made, 0 slow, 57 clicks, Store or mod kinds 0, absent: none, control throws False; verdict: HOLLOW\"}"
         ]
       }
     }

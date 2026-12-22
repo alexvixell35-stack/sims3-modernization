@@ -26,10 +26,10 @@
       "regexCases": {
         "^ts3fixes: seedfridge probe: .*verdict: ANSWERED": {
           "match": [
-            "ts3fixes: seedfridge probe: 9 of 9 variants, 0 menus threw, 0 menus lost entries, 0 not made, absent: none, control throws True; verdict: ANSWERED"
+            "ts3fixes: seedfridge probe: 9 of 9 variants, 0 menus threw, 0 menus lost entries, 0 not made, 0 slow, 57 clicks, Store or mod kinds 0, absent: none, control throws True; verdict: ANSWERED"
           ],
           "noMatch": [
-            "ts3fixes: seedfridge probe: 9 of 9 variants, 0 menus threw, 0 menus lost entries, 0 not made, absent: none, control throws False; verdict: HOLLOW",
+            "ts3fixes: seedfridge probe: 9 of 9 variants, 0 menus threw, 0 menus lost entries, 0 not made, 0 slow, 57 clicks, Store or mod kinds 0, absent: none, control throws False; verdict: HOLLOW",
             "ts3fixes: seedfridge probe found: verdict"
           ]
         },

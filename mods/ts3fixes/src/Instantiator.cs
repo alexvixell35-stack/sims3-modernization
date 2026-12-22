@@ -11,6 +11,7 @@ namespace Ts3Fixes
     {
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMenuguard = true;  // ON by default (crash guard); menuguard (docs/8000): one entry or item that throws no longer takes a whole object menu down
+        [Tunable] public static bool kMixedstackfind = true;  // ON by default (EA bug fix); mixedstackfind (docs/8000): a search in an inventory looks at the type of every item, not only of the first one in a stack
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

@@ -23,11 +23,20 @@ namespace Ts3Fixes
     // Every hook runs EA's method first and hands its answer on unchanged. Only when that threw is the same work done once more,
     // entry by entry (item by item in the ingredient scan), without the ones that throw. An item is never changed or removed.
     // ResetException and ThreadAbortException always go on. Each kind of failure is written to ts3native.log once.
-    // Counters: [68000] would (switch turned off at runtime: a failure went on as in EA), [68001] fixed (entries or items left
+    // A click that still throws (an object with its own click code) is logged with its stack and goes on as in EA: without the
+    // log it ends in silence, because the task that handles clicks lets the exception out (docs/8000).
+    //
+    // mixedstackfind (docs/8000, ON by default, EA bug fix): unknown seeds of one rarity share a stack, whatever they are:
+    // "Unknown Special Seed" holds Life Fruit and Flame Fruit (Ingredient) next to Money Tree and Death Flower (not). EA's typed
+    // searches look at the type of the first item only and hand every item of the stack to the test, which then reads null.
+    // FindAll tests each item. Fix: when a search threw, or found an item of another type, it runs again testing each item.
+    // Counters: [68003] would, [68004] fixed, [68005] errors.
+    //
+    // Counters of menuguard: [68000] would (switch turned off at runtime: a failure went on as in EA), [68001] fixed (entries or items left
     // out), [68002] errors (the second try failed too).
     public static partial class Fixes
     {
-        const int kMgd = 68000, kMgdLogKinds = 40;
+        const int kMgd = 68000, kMsf = 68003, kMgdLogKinds = 40;
         const BindingFlags kMgdAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         delegate void MgdInitFn(MenuTree tree, ref InteractionInstanceParameters parameters, ref GreyedOutTooltipCallback tip, bool enabled);
         static readonly Type sMgdPie = typeof(GameObject).Assembly.GetType("Sims3.Gameplay.UI.PieMenu");
@@ -37,7 +46,14 @@ namespace Ts3Fixes
 
         static void ApplyMenuGuard()
         {
+            if (ShortcutOn("mixedstackfind"))
+            {
+                Patch(typeof(Inventory), "FindItem", new Type[] { typeof(Type), typeof(ItemTestFunction), typeof(object), typeof(bool) }, typeof(MsfFindHook), "FindHook", "FindOrig");
+                Patch(typeof(Inventory), "FindItemListNotInUse", new Type[] { typeof(Type), typeof(ItemTestFunction), typeof(object), typeof(int) }, typeof(MsfListHook), "ListHook", "ListOrig");
+                Patch(typeof(Inventory), "ContainsType", new Type[] { typeof(Type), typeof(bool), typeof(int), typeof(ItemTestFunction), typeof(object) }, typeof(MsfHasHook), "HasHook", "HasOrig");
+            }
             if (!ShortcutOn("menuguard")) return;
+            Patch(typeof(Sims3.Gameplay.Tasks.PickObjectTask), "ProcessClick", new Type[] { typeof(ScenePickArgs), typeof(bool) }, typeof(MgdClickHook), "ClickHook", "ClickOrig");
             Type pairs = typeof(List<InteractionObjectPair>);
             Patch(typeof(GameObject), "GetAllInteractionsForActor", new Type[] { typeof(IActor) }, typeof(MgdAllHook), "AllHook", "AllOrig");
             Patch(typeof(GameObject), "BuildInteractions", new Type[] { typeof(IActor), pairs }, typeof(MgdBuildHook), "BuildHook", "BuildOrig");
@@ -121,6 +137,27 @@ namespace Ts3Fixes
                     MgdDrop("menu", owner, p, e);
                 }
             }
+        }
+
+        // logs only: names the object and the place of an exception that the other hooks could not keep out of the click
+        public class MgdClickHook
+        {
+            public IGameObject ClickHook(ScenePickArgs args, bool targetOnly)
+            {
+                try { return ClickOrig(args, targetOnly); }
+                catch (Exception e)
+                {
+                    if (MgdMustThrow(e)) throw;
+                    PatchCounters()[kMgd + 2]++;
+                    int had = PatchCounters()[kMgd + 1];
+                    try { MgdDrop("a click", GameObject.GetObject<IGameObject>(new ObjectGuid(args.mObjectId)), "a menu", e); }
+                    catch (ResetException) { throw; }
+                    catch (Exception) { }
+                    PatchCounters()[kMgd + 1] = had;  // nothing was saved here
+                    throw;
+                }
+            }
+            public IGameObject ClickOrig(ScenePickArgs args, bool targetOnly) { return null; }
         }
 
         public class MgdAllHook
@@ -314,6 +351,86 @@ namespace Ts3Fixes
                 }
             }
             public int CostOrig(List<Ingredient> sim, List<Ingredient> lot, ref List<Ingredient> fromSim, ref List<Ingredient> fromLot, out List<IngredientData> rest) { rest = null; return 0; }
+        }
+
+        // ---- mixedstackfind ----
+        static bool MsfOn(Exception e)
+        {
+            if (e != null && MgdMustThrow(e)) return false;
+            bool on = ShortcutOn("mixedstackfind");
+            PatchCounters()[on ? kMsf + 1 : kMsf]++;
+            return on;
+        }
+
+        // pure (rows in MenuGuardChecks.cs)
+        internal static bool MsfIs(Type want, object o) { return o != null && want.IsAssignableFrom(o.GetType()); }
+
+        // EA's search with the type test of FindAll: each item, not only the first of its stack
+        static List<InventoryItem> MsfSearch(Inventory inv, Type want, ItemTestFunction test, object data, bool free, int max)
+        {
+            List<InventoryItem> got = new List<InventoryItem>();
+            foreach (InventoryStack st in inv.InventoryItems.Values)
+            {
+                if (st == null || st.List == null) continue;
+                foreach (InventoryItem i in st.List)
+                {
+                    if (i == null || !MsfIs(want, i.Object) || free && i.InUse || test != null && !test(i.Object, data)) continue;
+                    got.Add(i);
+                    if (got.Count >= max) return got;
+                }
+            }
+            return got;
+        }
+
+        public class MsfFindHook
+        {
+            public InventoryItem FindHook(Type want, ItemTestFunction test, object data, bool free)
+            {
+                InventoryItem r;
+                try { r = FindOrig(want, test, data, free); }
+                catch (Exception e)
+                {
+                    if (!MsfOn(e)) throw;
+                    List<InventoryItem> l = MsfSearch((Inventory)(object)this, want, test, data, free, 1);
+                    return l.Count > 0 ? l[0] : null;
+                }
+                if (r == null || want == null || MsfIs(want, r.Object) || !MsfOn(null)) return r;
+                List<InventoryItem> again = MsfSearch((Inventory)(object)this, want, test, data, free, 1);
+                return again.Count > 0 ? again[0] : null;
+            }
+            public InventoryItem FindOrig(Type want, ItemTestFunction test, object data, bool free) { return null; }
+        }
+
+        public class MsfListHook
+        {
+            public List<InventoryItem> ListHook(Type want, ItemTestFunction test, object data, int max)
+            {
+                List<InventoryItem> r;
+                try { r = ListOrig(want, test, data, max); }
+                catch (Exception e)
+                {
+                    if (!MsfOn(e)) throw;
+                    return MsfSearch((Inventory)(object)this, want, test, data, true, max);
+                }
+                if (r == null || want == null) return r;
+                foreach (InventoryItem i in r) if (!MsfIs(want, i.Object)) return MsfOn(null) ? MsfSearch((Inventory)(object)this, want, test, data, true, max) : r;
+                return r;
+            }
+            public List<InventoryItem> ListOrig(Type want, ItemTestFunction test, object data, int max) { return null; }
+        }
+
+        public class MsfHasHook
+        {
+            public bool HasHook(Type want, bool free, int number, ItemTestFunction test, object data)
+            {
+                try { return HasOrig(want, free, number, test, data); }
+                catch (Exception e)
+                {
+                    if (!MsfOn(e)) throw;
+                    return number <= 0 || MsfSearch((Inventory)(object)this, want, test, data, free, number).Count >= number;
+                }
+            }
+            public bool HasOrig(Type want, bool free, int number, ItemTestFunction test, object data) { return false; }
         }
     }
 }

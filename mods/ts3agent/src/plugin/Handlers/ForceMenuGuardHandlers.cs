@@ -13,6 +13,8 @@ using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Utilities;
 using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Objects.FoodObjects;
+using Sims3.Gameplay.Objects.Gardening;
 
 namespace Ts3Agent
 {
@@ -24,10 +26,11 @@ namespace Ts3Agent
         static void RegisterForceMenuGuard()
         {
             Dispatcher.Register("menuguard_force", delegate (Args a) { return WmgRun(a, 0); });
+            Dispatcher.Register("mixedstackfind_force", delegate (Args a) { return WmgRun(a, 1); });
         }
 
-        static readonly string[] kWmgSwitch = { "menuguard" };
-        static readonly int[] kWmgWould = { 68000 };
+        static readonly string[] kWmgSwitch = { "menuguard", "mixedstackfind" };
+        static readonly int[] kWmgWould = { 68000, 68003 };
         const BindingFlags kWmgAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sWmgBase;
         static bool sWmgSet;
@@ -90,7 +93,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sWmgSet; WmgUndo(); return r; }
             if (!sWmgSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 68002) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 68005) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sWmgBase = (int[])c.Clone(); WmgTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sWmgBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -117,6 +120,12 @@ namespace Ts3Agent
                     foreach (Sims3.Gameplay.Objects.Appliances.Fridge f in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Objects.Appliances.Fridge>())
                         if (f.InWorld && f.LotCurrent != null && (sWmgFridge == null || f.LotCurrent == sWmgSim.LotHome)) sWmgFridge = f;
                     if (sWmgFridge == null) throw new McpException("menuguard_force: no fridge in the world");
+                    break;
+                }
+                case "mixedstackfind":
+                {
+                    sWmgSim = Sim.ActiveActor;
+                    if (sWmgSim == null || sWmgSim.Inventory == null) throw new McpException("mixedstackfind_force: no active Sim");
                     break;
                 }
             }
@@ -156,6 +165,40 @@ namespace Ts3Agent
                     pie.GetMethod("ClearInteractions", kWmgAll).Invoke(null, null);  // static
                     sWmgBug = scan || build || test || got != want || got2 != want;
                     sWmgWhat = "fridge menu " + want + " entries, with an empty stack " + (scan ? "no menu" : got.ToString()) + ", with a broken entry " + (build ? "no menu" : got2.ToString()) + ", menu test " + (test ? "no menu" : "ok");
+                    break;
+                }
+                case "mixedstackfind":
+                {
+                    // two unknown special seeds in one stack: the first an Ingredient, the second not (EA's own stacking decides the order)
+                    Type pet = typeof(Sims3.Gameplay.Objects.Appliances.Fridge).Assembly.GetType("Sims3.Gameplay.Objects.Appliances.MakeGourmetFoodForPet");
+                    ItemTestFunction horse = (ItemTestFunction)Delegate.CreateDelegate(typeof(ItemTestFunction), pet.GetMethod("IsHorseFood", kWmgAll));  // bind-ok: EA's static method
+                    Inventory inv = sWmgSim.Inventory;
+                    bool found = false, threw = false;
+                    string pair = "";
+                    foreach (string fruit in new string[] { "Lifefruit", "Flame Fruit", "Steak", "Egg" })
+                    {
+                        IngredientData d;
+                        if (found || !IngredientData.NameToDataMap.TryGetValue(fruit, out d)) continue;
+                        foreach (PlantableNonIngredientData n in PlantableNonIngredientData.GetSeeds(PlantRarity.Special))
+                        {
+                            if (found) break;
+                            IGameObject a = Ingredient.Create(d, Sims3.Gameplay.Objects.Quality.Neutral, true, PlayerDisclosure.Concealed), b = PlantableNonIngredient.Create(n, Sims3.Gameplay.Objects.Quality.Neutral, true, PlayerDisclosure.Concealed);
+                            if (a != null && b != null)
+                            {
+                                uint key = inv.CreateNewStack(a);
+                                if (key != 0 && inv.TryToAddToStack(b, key) && inv.InventoryItems[key].List.Count == 2 && inv.InventoryItems[key].List[0].Object is Ingredient)
+                                {
+                                    found = true;
+                                    pair = fruit + " and " + n.Key;
+                                    threw = WmgThrows(delegate { inv.Find<Ingredient>(horse); });
+                                }
+                            }
+                            foreach (IGameObject o in new IGameObject[] { a, b }) if (o != null) { inv.RemoveByForce(o); o.Destroy(); }
+                        }
+                    }
+                    if (!found) throw new McpException("mixedstackfind_force: no pair of special seeds with the Ingredient first");
+                    sWmgBug = threw;
+                    sWmgWhat = "looking for horse food in a stack of unknown " + pair + " seeds " + (threw ? "throws" : "ok");
                     break;
                 }
             }
