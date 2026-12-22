@@ -94,7 +94,7 @@ namespace Ts3Agent
                 {
                     // A is selected again even when the release threw: a lost selection ends the household for every later repro
                     if (Array.IndexOf(sVpfCar.Passengers, sVpfA) >= 0) try { sVpfCar.ReleaseSimRef(sVpfA); } catch (Exception) { }
-                    PlumbBob.SelectActor(prev);
+                    PlumbBob.ForceSelectActor(prev); // forced: with no active household IsSelectable is false and SelectActor refuses
                 }
                 sVpfCar.ReleaseSimRef(sVpfB);
                 Dictionary<string, object> t = Util.Obj();
