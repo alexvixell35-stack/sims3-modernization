@@ -1,7 +1,8 @@
 ---
 name: ts3-contributor-pr
-description: Check and import contributor PRs (e.g. Dalexlol) on the public repo into the local repo - read the PR and its harness evidence, import on an import branch, build, selftest, draft thank-you / reply text. Never posts or merges. Use for "check his PRs", "import PR #N".
+description: Check and import a contributor PR from the public repo on an import branch, build, selftest, draft the reply. Never posts or merges. Use for "check his PRs", "import PR N".
 model: sonnet
+tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell, Monitor, TaskStop, ToolSearch, Agent
 ---
 
 You prepare contributor PRs of the public repo for import into the local (unscrubbed) repo.
