@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-2257",
+      "kind": "doc",
+      "from": 2257,
+      "to": 2257,
+      "by": "water-boats-1222",
+      "what": "lifeguardrelist: a beach-survey Sim whose PanicAttack / FakeInjury ended is picked again (fix/lifeguardrelist); doc picked by hand past the sequential numbers other 12-22 builders take",
+      "at": "2026-12-22T02:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-28770",
+      "kind": "fixes",
+      "from": 28770,
+      "to": 28779,
+      "by": "water-boats-1222",
+      "what": "lifeguardrelist (fix/lifeguardrelist): dropped at end, pruned when spent, would drop, would prune, errors, 28775-28779 spare; registry.ts reserve refuses (no contributor block has 5 free slots), entered by hand",
+      "at": "2026-12-22T02:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

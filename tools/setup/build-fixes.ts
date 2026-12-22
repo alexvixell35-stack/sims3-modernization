@@ -1528,6 +1528,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBlockedUseHousehold value="False" />
     <kMakeBedBoth value="True" />
     <kMakeBedBothHousehold value="False" />
+    <kLifeguardRelist value="True" />
     <kMakeBedBothLog value="False" />
     <kBunkMakeBed value="True" />
     <kBunkMakeBedHousehold value="True" />
