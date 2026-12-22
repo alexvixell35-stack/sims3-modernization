@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro fvstandalarm-force (2026-12-22): fvstandalarm off then on (runtime switch, default on). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-fvstandalarm",
+      "note": "[est 8 min] fvstandalarm off then on (runtime switch, default on): a bought fruit and veg stand placed again; off = one more daily alarm (would 43010), on = still one (fixed 43011); then the stand is destroyed: handler gone, its alarm removed (43013).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fvstandalarm-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFvStandAlarm(, |$)": 1,
+        "^ts3fixes: fvstandalarm result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: fvstandalarm result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: fvstandalarm result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFvStandAlarm(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFvStandAlarm, kZzz",
+            "ts3fixes: settings on: kFvStandAlarm"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFvStandAlarmX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: fvstandalarm result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fvstandalarm result (switch off): would 43010=1, fixed 43011=0, removed 43013=0, errors 43012=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fvstandalarm result (switch off): would 43010=0, fixed 43011=0, removed 43013=0, errors 43012=0",
+            "ts3fixes: fvstandalarm result (switch on): would 43010=1, fixed 43011=1, removed 43013=0, errors 43012=0",
+            "fvstandalarm result (switch off): would 43010=1, fixed 43011=0, removed 43013=0, errors 43012=0"
+          ]
+        },
+        "^ts3fixes: fvstandalarm result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fvstandalarm result (switch on): would 43010=1, fixed 43011=1, removed 43013=0, errors 43012=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fvstandalarm result (switch on): would 43010=1, fixed 43011=0, removed 43013=0, errors 43012=0",
+            "ts3fixes: fvstandalarm result (switch off): would 43010=1, fixed 43011=0, removed 43013=0, errors 43012=0",
+            "fvstandalarm result (switch on): would 43010=1, fixed 43011=1, removed 43013=0, errors 43012=0"
+          ]
+        },
+        "^ts3fixes: fvstandalarm result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fvstandalarm result (switch on): would 43010=1, fixed 43011=1, removed 43013=0, errors 43012=2"
+          ],
+          "noMatch": [
+            "ts3fixes: fvstandalarm result (switch on): would 43010=1, fixed 43011=1, removed 43013=0, errors 43012=0",
+            "ts3fixes: fvstandalarm result (switch off): would 43010=1, fixed 43011=0, removed 43013=0, errors 43012=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

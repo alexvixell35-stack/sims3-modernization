@@ -273863,5 +273863,215 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "fvstandalarm-force",
+    "bug": "EA's FruitVeggieStand.OnPlacedInWorldHandler stays subscribed after the first placement and adds one more global daily consignment alarm on every later placement (overwriting mDailyAlarm); Dispose removes neither the alarms nor the handler (docs/4901)",
+    "fix": "ts3fixes FvStandAlarm.cs: fvstandalarm (default on), docs/4901",
+    "save": "Baseline-BP-Spring (the active household's home lot)",
+    "note": "Case trace: a bought stand subscribes OnPlacedInWorldHandler in OnStartup (mWasPlacedInWorld false); every engine placed-in-lot callback for the stand runs AddAlarmDay(kTimeOfSale, all days, OnDailyAlarm, NeverPersisted, no owner) into mDailyAlarm. Nothing removes the earlier alarm (Shutdown, the only RemoveAlarm, has no caller) and nothing unsubscribes the handler. The force step buys a stand (buy_object), raises the engine's own callback (World.OnObjectPlacedInLot) once for its first placement if it holds no alarm yet, then raises it again per arm (a move in buy mode) and counts the global timers whose callback targets the stand. The off arm leaves one orphan alarm behind (EA's bug); the gone check therefore asserts the handler and the counter, not the alarm total. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 43010 up; on fixed 43011 up; errors 43012 = 0.",
+    "switches": [
+      "fvstandalarm"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "FruitVeggieStand",
+          "name": "fruit",
+          "must_place": true
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "a fruit and veg stand on the home lot (store content)"
+      },
+      {
+        "cmd": "fvstandalarm_force",
+        "args": {
+          "op": "setup"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "the stand's first placement (one daily alarm)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fvstandalarm": false
+        },
+        "mustMatch": "\"fvstandalarm\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fvstandalarm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the engine's placed-in-lot callback for the stand again (a move in buy mode)"
+      },
+      {
+        "cmd": "fvstandalarm_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FvStandAlarmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fvstandalarm": true
+        },
+        "mustMatch": "\"fvstandalarm\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fvstandalarm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the engine's placed-in-lot callback for the stand again (a move in buy mode)"
+      },
+      {
+        "cmd": "fvstandalarm_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FvStandAlarmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fvstandalarm_force",
+        "args": {
+          "op": "dispose"
+        },
+        "waitS": 3,
+        "note": "on: the stand destroyed (as selling it does)"
+      },
+      {
+        "cmd": "fvstandalarm_force",
+        "args": {
+          "op": "gone"
+        },
+        "mustMatch": "handler left 0, removed [1-9]",
+        "note": "on: handler off the static list, its daily alarm removed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fvstandalarm": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fvstandalarm": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"fvstandalarm force (switch off): x; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"fvstandalarm force (switch on): x; verdict: FIXED\"}",
+          "{\"line\":\"fvstandalarm force (switch off): x; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"fvstandalarm force (switch on): x; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"fvstandalarm force (switch off): x; verdict: BROKEN\"}",
+          "{\"line\":\"fvstandalarm force (switch on): x; verdict: NOBUG\"}"
+        ]
+      },
+      "\"fvstandalarm\":false": {
+        "match": [
+          "{\"fvstandalarm\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fvstandalarm\":true}"
+        ]
+      },
+      "\"fvstandalarm\":true": {
+        "match": [
+          "{\"fvstandalarm\":true}"
+        ],
+        "noMatch": [
+          "{\"fvstandalarm\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fvstandalarm result (switch off): would 43010=1, fixed 43011=0, removed 43013=0, errors 43012=0"
+        ],
+        "noMatch": [
+          "fvstandalarm result (switch on): would 43010=1, fixed 43011=1, removed 43013=0, errors 43012=0",
+          "fvstandalarm result (switch off): would 43010=0, fixed 43011=0, removed 43013=0, errors 43012=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fvstandalarm result (switch on): would 43010=1, fixed 43011=1, removed 43013=0, errors 43012=0"
+        ],
+        "noMatch": [
+          "fvstandalarm result (switch off): would 43010=1, fixed 43011=0, removed 43013=0, errors 43012=0",
+          "fvstandalarm result (switch on): would 43010=1, fixed 43011=1, removed 43013=0, errors 43012=2",
+          "fvstandalarm result (switch on): would 43010=1, fixed 43011=0, removed 43013=0, errors 43012=0"
+        ]
+      },
+      "handler left 0, removed [1-9]": {
+        "match": [
+          "{\"line\":\"fvstandalarm gone: destroyed True, alarms left 1, handler left 0, removed 1\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"fvstandalarm gone: destroyed True, alarms left 2, handler left 1, removed 0\"}",
+          "{\"line\":\"fvstandalarm gone: destroyed True, alarms left 1, handler left 0, removed 0\"}"
+        ]
+      }
+    }
   }
 ]
