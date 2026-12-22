@@ -67,3 +67,8 @@ buffs and the clothes. In `transformlateswap-force`, BROKEN means the outfit's a
 needs a look at the screen.
 
 Repro built, not yet run in game.
+
+Load of 2026-12-22: `transformlateswap` and `moodlampwait` BROKEN off, FIXED on. `feralcancel` has no verdict: after 25 s the NPC was still human,
+without the wolf buff or the feral moodlet, so the transformation had never started, and nothing was cancelled. That says nothing about the bug. In
+the code it stands: `TransformationBase.Run` returns true on its cancelled path, and `TransformationToWerewolf.Run` then adds the moodlet. The step now
+leaves out Sims at work, stops when EA refuses the interaction, and polls for its end.

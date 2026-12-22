@@ -273906,8 +273906,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 25,
-        "note": "off arm: queues EA's forced change (feral mark set) and cancels it by script while it waits for the outfit"
+        "note": "off arm: queues EA's forced change (feral mark set) and cancels it by script while it waits for the outfit",
+        "until": {
+          "cmd": "feralcancel_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "feralcancel_force",
@@ -273958,8 +273971,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 25,
-        "note": "on arm: queues EA's forced change (feral mark set) and cancels it by script while it waits for the outfit"
+        "note": "on arm: queues EA's forced change (feral mark set) and cancels it by script while it waits for the outfit",
+        "until": {
+          "cmd": "feralcancel_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "feralcancel_force",

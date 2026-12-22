@@ -65,7 +65,7 @@ namespace Ts3Agent
                     if (s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.IsHuman && s.SimDescription.YoungAdultOrAbove && !s.IsSelectable
                         && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && s.Service == null && s.OccultManager != null
                         && s.OccultManager.CurrentOccultTypes == OccultTypes.None && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
-                        && s.Posture == s.Standing && !s.IsOutfitPending() && !s.BuffManager.HasTransformBuff()) { sTsfSim = s; break; }
+                        && s.Posture == s.Standing && !s.SimInRabbitHolePosture && !s.IsSleeping && !s.IsRouting && !s.IsOutfitPending() && !s.BuffManager.HasTransformBuff()) { sTsfSim = s; break; }
                 if (sTsfSim == null) throw new McpException(sw + "_force: no standing adult NPC without an occult on a lot");
                 sTsfSim.InteractionQueue.CancelAllInteractions();
                 sTsfSim.Autonomy.IncrementAutonomyDisabled();
@@ -92,7 +92,9 @@ namespace Ts3Agent
                 {
                     sTsfIi = OccultWerewolf.TransformationToWerewolf.Singleton.CreateInstance(sTsfSim, sTsfSim, p, false, false) as OccultWerewolf.TransformationToWerewolf;
                     sTsfIi.FeralChange = true;  // as ForceTransformation does
-                    r["queued"] = sTsfSim.InteractionQueue.AddNext(sTsfIi);
+                    sTsfSim.InteractionQueue.CancelAllInteractions();
+                    if (!sTsfSim.InteractionQueue.AddNext(sTsfIi)) throw new McpException("feralcancel_force: EA refused the transformation");
+                    r["queued"] = true;
                     Simulator.AddObject(new OneShotFunctionTask(TsfCancelInWait));
                 }
                 else if (part == 1)
@@ -121,7 +123,8 @@ namespace Ts3Agent
                 }
                 return r;
             }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op == "over") { r["over"] = sTsfBase != null && (part != 0 || !TsfQueued()); r["cancelled_in_wait"] = sTsfHit; return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|over|read|undo");
             if (sTsfBase == null) throw new McpException(sw + "_force: run op trigger before read");
             string detail;
             bool broken, ok;
@@ -130,6 +133,7 @@ namespace Ts3Agent
                 bool wolf = sTsfSim.BuffManager.HasElement(BuffNames.Werewolf), feral = sTsfSim.BuffManager.HasElement(BuffNames.FeralChange);
                 broken = sTsfHit && !wolf && feral; ok = sTsfHit && !wolf && !feral;
                 detail = sTsfSim.FullName + " cancelled in the wait " + sTsfHit + ", wolf form " + wolf + ", FeralChange " + feral;
+                if (!sTsfHit && TsfQueued()) throw new McpException("feralcancel_force: the transformation has not started yet");
             }
             else if (part == 1)
             {
@@ -149,6 +153,13 @@ namespace Ts3Agent
             r["line"] = sw + " force (switch " + (ModOn(sw) == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
+        }
+
+        static bool TsfQueued()
+        {
+            if (sTsfSim.HasBeenDestroyed || sTsfSim.InteractionQueue == null) return false;
+            foreach (InteractionInstance q in sTsfSim.InteractionQueue.InteractionList) if (q == sTsfIi) return true;
+            return false;
         }
 
         // Every tick until the change waits for its outfit (the buff is on, not applied): cancel it then, as a script would.
