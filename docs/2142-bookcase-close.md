@@ -1,7 +1,8 @@
 # 2142. Sliding bookcase left open when the walker's close alarm is lost (bookcaseclose, 2026-12-22)
 
-Status: built from code, NOT RUN in game. Switch `bookcaseclose` (tuning `kBookcaseClose`), default OFF because it sits in a
-routing portal (routing and movement changes start off). Source `mods/ts3fixes/src/BookcaseClose.cs`, check
+Status: built from code, NOT RUN in game. Switch `bookcaseclose` (tuning `kBookcaseClose`), default ON: it sits in a
+routing portal (routing and movement changes usually start off), but it only runs EA's own close step on a bookcase
+left open, so it is ON because it is a clear improvement. Source `mods/ts3fixes/src/BookcaseClose.cs`, check
 `Fixes.BookcaseCloseCheck run|result` (`BookcaseCloseChecks.cs`). Found by the 2026-12-22 "leaks" sweep.
 
 ## EA's code
@@ -42,8 +43,8 @@ player order changes: the Sim walks through the bookcase as EA would have let it
 
 ## Proof status
 
-Pure check `bookcaseclose-check`, queue `tools/harness/queues/check-bookcaseclose-1222.json` (package built with
-`build-fixes.ts --on kBookcaseClose`). Not a forced repro: `OnPortalStart` yields in the bookcase's state machine while the door
+Pure check `bookcaseclose-check`, queue `tools/harness/queues/check-bookcaseclose-1222.json` (the default
+package: the switch is on at load, so the hook is in). Not a forced repro: `OnPortalStart` yields in the bookcase's state machine while the door
 opens, so the agent cannot call it, and the bug needs a Sim reset inside the 2-minute open window of a bookcase built into a wall.
 The check runs the decision rows, confirms EA's members resolve, and counts stuck-open bookcases live; in play the counters show
 it (28633 off, 28632 on). Built from code, not yet run in game.

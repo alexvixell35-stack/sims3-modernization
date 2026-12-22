@@ -8,7 +8,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // bookcaseclose (tuning kBookcaseClose, OFF by default: routing-adjacent; docs/2142).
+    // bookcaseclose (tuning kBookcaseClose, ON by default (a clear improvement), routing-adjacent; docs/2142).
     //
     // [verified, decompiled SlidingBookcase+SlidingBookcasePortalComponent / AlarmManager] OnPortalStart refuses every Sim (route
     // failure) while the component's state machine client smc is set. After opening it adds the close step as a 2-minute

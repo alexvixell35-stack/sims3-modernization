@@ -1,13 +1,11 @@
 {
-  "note": "Pure check bookcaseclose-check (2026-12-22): default-off bookcaseclose; the hooked OnPortalStart yields, so no forced trigger (see the repro note). Built from code, not yet run in game.",
+  "note": "Pure check bookcaseclose-check (2026-12-22): default-on bookcaseclose; the hooked OnPortalStart yields, so no forced trigger (see the repro note). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "check-bookcaseclose",
-      "fixesPackage": "build/ts3fixes-on-kBookcaseClose.package",
-      "pinReason": "default-off switch: the hook installs only when kBookcaseClose is True at load (build-fixes.ts --on kBookcaseClose)",
-      "note": "[est 6 min] bookcaseclose pure check off then on (hook installed by the --on kBookcaseClose package): rows, EA members, live census of stuck-open sliding bookcases; errors 0.",
+      "note": "[est 6 min] bookcaseclose pure check off then on (hook installed: the switch is on at load by default): rows, EA members, live census of stuck-open sliding bookcases; errors 0.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

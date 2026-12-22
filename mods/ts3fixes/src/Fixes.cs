@@ -673,7 +673,7 @@ namespace Ts3Fixes
             ApplyPetIdleTrace();       // docs/891 §7 (PetIdleTrace.cs): petidletrace, off; swaps Sim.ChooseStandingIdle only when kPetIdleTrace is True at load
             ApplyShareLanes();         // docs/686 §8 (ShareLanes.cs): sharelanes / laddershare / spiralshare ON, simpass / angleentry and the household switches off by default (counts either way)
             ApplyBlockedUse();         // docs/686 §10 (BlockedUse.cs): blockeduse ON, blockedusehh off by default (counts either way)
-            ApplyBookcaseClose();      // BookcaseClose.cs (docs/2142): bookcaseclose, off; swaps SlidingBookcase+SlidingBookcasePortalComponent.OnPortalStart only when on at load
+            ApplyBookcaseClose();      // BookcaseClose.cs (docs/2142): bookcaseclose, on; swaps SlidingBookcase+SlidingBookcasePortalComponent.OnPortalStart only when on at load
             ApplyMakeBedBoth();        // docs/686 §13 (MakeBedBoth.cs): makebedboth ON, makebedbothhh off by default (counts either way)
             ApplyBunkMakeBed();        // docs/723 (BunkMakeBed.cs): bunkmakebed / bunkmakebedhh, off by default; swaps BedMakeBed.Route only when one of them is on at load
             ApplyBarCloseOrphan();     // docs/661 §3.1 (BarCloseOrphan.cs), off by default
@@ -2878,7 +2878,7 @@ namespace Ts3Fixes
                 case "elevatorlightrig": return Instantiator.kElevatorLightRig;  // ON (ElevatorLightRig.cs, docs/658 §7.1)
                 case "optionsnoopapply": return Instantiator.kOptionsNoopApply;  // ON (OptionsNoopApply.cs, docs/658 §7.3)
                 case "makebedbothhh": return Instantiator.kMakeBedBothHousehold;  // MakeBedBoth.cs: the same for household and selected Sims (stands alone), off
-                case "bookcaseclose": return Instantiator.kBookcaseClose;  // BookcaseClose.cs (docs/2142): a sliding bookcase left open by a lost close alarm is closed with EA's CloseBookcase before the next Sim, off (routing-adjacent)
+                case "bookcaseclose": return Instantiator.kBookcaseClose;  // BookcaseClose.cs (docs/2142): a sliding bookcase left open by a lost close alarm is closed with EA's CloseBookcase before the next Sim, ON (a clear improvement; routing-adjacent)
                 case "makebedbothlog": return Instantiator.kMakeBedBothLog;  // MakeBedBoth.cs (docs/686 §13): one line per act, off
                 case "bunkmakebed": return Instantiator.kBunkMakeBed;  // BunkMakeBed.cs (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots, NPCs, ON in the v0.3.5 RC
                 case "bunkmakebedhh": return Instantiator.kBunkMakeBedHousehold;  // BunkMakeBed.cs: the same for household and selected Sims (stands alone), ON in the v0.3.5 RC
