@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kAlarmsurvive = true;  // ON by default (EA bug fix); alarmsurvive (docs/12300): a repeating alarm goes on after an error; it is dropped after three errors in a row (our number)
+        [Tunable] public static bool kAgingsteps = true;  // ON by default (EA bug fix); agingsteps (docs/12300): in the daily aging pass an error with one Sim no longer costs the rest of the town the day
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
