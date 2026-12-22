@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kWelcomekitkeep = true;  // ON by default (EA bug fix); welcomekitkeep (docs/8504): a welcome kit that fits nowhere goes to the family inventory instead of being destroyed
+        [Tunable] public static bool kKegcopjoin = true;  // ON by default (EA bug fix); kegcopjoin (docs/8504): a policeman who joins the kegger is off duty: his visit ends and his car goes
+        [Tunable] public static bool kNopolicestation = true;  // ON by default (EA bug fix in three situations; such a town now gets no police visit, which is what EA's test says); nopolicestation (docs/8504): a town without a police station sends no half-made police visit
+        [Tunable] public static bool kBikerackgone = true;  // ON by default (EA bug fix); bikerackgone (docs/8504): a rack does not keep a place for a bike that is gone or lives elsewhere
+        [Tunable] public static bool kGroupstudyitem = true;  // ON by default (improvement: the item he has, instead of nothing); groupstudyitem (docs/8504): a Sim in a study group without a smartphone studies with what he has
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

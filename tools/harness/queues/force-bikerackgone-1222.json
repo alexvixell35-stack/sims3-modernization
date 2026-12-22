@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro bikerackgone-force (2026-12-22): bikerackgone off then on (runtime switch, default on): asks a rack for room that was kept for a bike sold in the meantime; off = BROKEN (would 72129), on = FIXED (fixed 72130). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-bikerackgone",
+      "note": "[est 8 min] bikerackgone off then on (runtime switch, default on): asks a rack for room that was kept for a bike sold in the meantime; off = BROKEN (would 72129), on = FIXED (fixed 72130).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bikerackgone-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBikerackgone(, |$)": 1,
+        "^ts3fixes: bikerackgone result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: bikerackgone result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: bikerackgone result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBikerackgone(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBikerackgone, kZzz",
+            "ts3fixes: settings on: kBikerackgone"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBikerackgoneX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: bikerackgone result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bikerackgone result (switch off): would 72129=1, fixed 72130=0, errors 72131=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bikerackgone result (switch off): would 72129=0, fixed 72130=0, errors 72131=0",
+            "ts3fixes: bikerackgone result (switch on): would 72129=1, fixed 72130=1, errors 72131=0",
+            "bikerackgone result (switch off): would 72129=1, fixed 72130=0, errors 72131=0"
+          ]
+        },
+        "^ts3fixes: bikerackgone result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bikerackgone result (switch on): would 72129=1, fixed 72130=1, errors 72131=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bikerackgone result (switch on): would 72129=1, fixed 72130=0, errors 72131=0",
+            "ts3fixes: bikerackgone result (switch off): would 72129=1, fixed 72130=0, errors 72131=0",
+            "bikerackgone result (switch on): would 72129=1, fixed 72130=1, errors 72131=0"
+          ]
+        },
+        "^ts3fixes: bikerackgone result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: bikerackgone result (switch on): would 72129=1, fixed 72130=1, errors 72131=2"
+          ],
+          "noMatch": [
+            "ts3fixes: bikerackgone result (switch on): would 72129=1, fixed 72130=1, errors 72131=0",
+            "ts3fixes: bikerackgone result (switch off): would 72129=1, fixed 72130=0, errors 72131=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

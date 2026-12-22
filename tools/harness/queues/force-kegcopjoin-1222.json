@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro kegcopjoin-force (2026-12-22): kegcopjoin off then on (runtime switch, default on): runs the step after a policeman has joined the party; off = BROKEN (would 72123), on = FIXED (fixed 72124). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-kegcopjoin",
+      "note": "[est 8 min] kegcopjoin off then on (runtime switch, default on): runs the step after a policeman has joined the party; off = BROKEN (would 72123), on = FIXED (fixed 72124).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "kegcopjoin-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kKegcopjoin(, |$)": 1,
+        "^ts3fixes: kegcopjoin result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: kegcopjoin result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: kegcopjoin result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kKegcopjoin(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kKegcopjoin, kZzz",
+            "ts3fixes: settings on: kKegcopjoin"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kKegcopjoinX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: kegcopjoin result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: kegcopjoin result (switch off): would 72123=1, fixed 72124=0, errors 72125=0"
+          ],
+          "noMatch": [
+            "ts3fixes: kegcopjoin result (switch off): would 72123=0, fixed 72124=0, errors 72125=0",
+            "ts3fixes: kegcopjoin result (switch on): would 72123=1, fixed 72124=1, errors 72125=0",
+            "kegcopjoin result (switch off): would 72123=1, fixed 72124=0, errors 72125=0"
+          ]
+        },
+        "^ts3fixes: kegcopjoin result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: kegcopjoin result (switch on): would 72123=1, fixed 72124=1, errors 72125=0"
+          ],
+          "noMatch": [
+            "ts3fixes: kegcopjoin result (switch on): would 72123=1, fixed 72124=0, errors 72125=0",
+            "ts3fixes: kegcopjoin result (switch off): would 72123=1, fixed 72124=0, errors 72125=0",
+            "kegcopjoin result (switch on): would 72123=1, fixed 72124=1, errors 72125=0"
+          ]
+        },
+        "^ts3fixes: kegcopjoin result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: kegcopjoin result (switch on): would 72123=1, fixed 72124=1, errors 72125=2"
+          ],
+          "noMatch": [
+            "ts3fixes: kegcopjoin result (switch on): would 72123=1, fixed 72124=1, errors 72125=0",
+            "ts3fixes: kegcopjoin result (switch off): would 72123=1, fixed 72124=0, errors 72125=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

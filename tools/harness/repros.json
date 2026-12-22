@@ -273863,5 +273863,1025 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "welcomekitkeep-force",
+    "bug": "PlaceWelcomeKit destroys the kit when it cannot be put down; the failure step of the visit then looks for that kit to put it into the family inventory with a notice, finds nothing, and counts it as delivered (docs/8504)",
+    "fix": "ts3fixes CampusFixes.cs: welcomekitkeep (default on, EA bug fix), docs/8504",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: On a tight front yard the mascot visits, and there is no kit and no word about it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72120 up). on: 'verdict: FIXED' (fixed 72121 up). errors 72122 = 0.",
+    "switches": [
+      "welcomekitkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "welcomekitkeep": false
+        },
+        "mustMatch": "\"welcomekitkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "welcomekitkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC as the mascot"
+      },
+      {
+        "cmd": "welcomekitkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the mascot put down a kit where there is no room"
+      },
+      {
+        "cmd": "welcomekitkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WelcomekitkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "welcomekitkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "welcomekitkeep": true
+        },
+        "mustMatch": "\"welcomekitkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "welcomekitkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC as the mascot"
+      },
+      {
+        "cmd": "welcomekitkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the mascot put down a kit where there is no room"
+      },
+      {
+        "cmd": "welcomekitkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WelcomekitkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "welcomekitkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "welcomekitkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "welcomekitkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "welcomekitkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"welcomekitkeep force (switch off): the kit fits nowhere, put down False, destroyed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"welcomekitkeep force (switch on): the kit fits nowhere, put down False, destroyed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"welcomekitkeep force (switch off): the kit fits nowhere, put down False, destroyed True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"welcomekitkeep force (switch on): the kit fits nowhere, put down False, destroyed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"welcomekitkeep force (switch off): the kit fits nowhere, put down False, destroyed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"welcomekitkeep force (switch on): the kit fits nowhere, put down False, destroyed True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"welcomekitkeep\":false": {
+        "match": [
+          "{\"welcomekitkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"welcomekitkeep\":true}"
+        ]
+      },
+      "\"welcomekitkeep\":true": {
+        "match": [
+          "{\"welcomekitkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"welcomekitkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "welcomekitkeep result (switch off): would 72120=1, fixed 72121=0, errors 72122=0"
+        ],
+        "noMatch": [
+          "welcomekitkeep result (switch on): would 72120=1, fixed 72121=1, errors 72122=0",
+          "welcomekitkeep result (switch off): would 72120=0, fixed 72121=0, errors 72122=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "welcomekitkeep result (switch on): would 72120=1, fixed 72121=1, errors 72122=0"
+        ],
+        "noMatch": [
+          "welcomekitkeep result (switch off): would 72120=1, fixed 72121=0, errors 72122=0",
+          "welcomekitkeep result (switch on): would 72120=1, fixed 72121=1, errors 72122=2",
+          "welcomekitkeep result (switch on): would 72120=1, fixed 72121=0, errors 72122=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "kegcopjoin-force",
+    "bug": "in both branches where the policeman joins, he becomes a guest and the police situation is never ended (docs/8504)",
+    "fix": "ts3fixes CampusFixes.cs: kegcopjoin (default on, EA bug fix), docs/8504",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: He and the host keep the role of a police visit until he is deleted, and after a warning the police car stays on the street. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72123 up). on: 'verdict: FIXED' (fixed 72124 up). errors 72125 = 0.",
+    "switches": [
+      "kegcopjoin"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kegcopjoin": false
+        },
+        "mustMatch": "\"kegcopjoin\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "kegcopjoin_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs as policeman and host"
+      },
+      {
+        "cmd": "kegcopjoin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the step after a policeman has joined the party"
+      },
+      {
+        "cmd": "kegcopjoin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KegcopjoinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "kegcopjoin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kegcopjoin": true
+        },
+        "mustMatch": "\"kegcopjoin\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "kegcopjoin_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs as policeman and host"
+      },
+      {
+        "cmd": "kegcopjoin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the step after a policeman has joined the party"
+      },
+      {
+        "cmd": "kegcopjoin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KegcopjoinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "kegcopjoin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kegcopjoin": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "kegcopjoin": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "kegcopjoin_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"kegcopjoin force (switch off): the policeman has joined, his police visit still runs True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"kegcopjoin force (switch on): the policeman has joined, his police visit still runs True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"kegcopjoin force (switch off): the policeman has joined, his police visit still runs True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"kegcopjoin force (switch on): the policeman has joined, his police visit still runs True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"kegcopjoin force (switch off): the policeman has joined, his police visit still runs True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"kegcopjoin force (switch on): the policeman has joined, his police visit still runs True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"kegcopjoin\":false": {
+        "match": [
+          "{\"kegcopjoin\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"kegcopjoin\":true}"
+        ]
+      },
+      "\"kegcopjoin\":true": {
+        "match": [
+          "{\"kegcopjoin\":true}"
+        ],
+        "noMatch": [
+          "{\"kegcopjoin\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "kegcopjoin result (switch off): would 72123=1, fixed 72124=0, errors 72125=0"
+        ],
+        "noMatch": [
+          "kegcopjoin result (switch on): would 72123=1, fixed 72124=1, errors 72125=0",
+          "kegcopjoin result (switch off): would 72123=0, fixed 72124=0, errors 72125=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "kegcopjoin result (switch on): would 72123=1, fixed 72124=1, errors 72125=0"
+        ],
+        "noMatch": [
+          "kegcopjoin result (switch off): would 72123=1, fixed 72124=0, errors 72125=0",
+          "kegcopjoin result (switch on): would 72123=1, fixed 72124=1, errors 72125=2",
+          "kegcopjoin result (switch on): would 72123=1, fixed 72124=0, errors 72125=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "nopolicestation-force",
+    "bug": "CreateCopAndRoute.Init ends the situation when there is no police station and goes on all the same: no return after Exit; the same lines are in the teen party and the arrest (docs/8504)",
+    "fix": "ts3fixes CampusFixes.cs: nopolicestation (default on, EA bug fix in three situations; such a town now gets no police visit, which is what EA's test says), docs/8504",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA ends the visit and then sends a policeman and a car whose arrival belongs to nothing any more; the arrest later reads the station that is not there. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72126 up). on: 'verdict: FIXED' (fixed 72127 up). errors 72128 = 0.",
+    "switches": [
+      "nopolicestation"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nopolicestation": false
+        },
+        "mustMatch": "\"nopolicestation\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "nopolicestation_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC"
+      },
+      {
+        "cmd": "nopolicestation_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: begins a police visit in a town without a station"
+      },
+      {
+        "cmd": "nopolicestation_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NopolicestationCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nopolicestation_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nopolicestation": true
+        },
+        "mustMatch": "\"nopolicestation\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "nopolicestation_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC"
+      },
+      {
+        "cmd": "nopolicestation_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: begins a police visit in a town without a station"
+      },
+      {
+        "cmd": "nopolicestation_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NopolicestationCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nopolicestation_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nopolicestation": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nopolicestation": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "nopolicestation_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"nopolicestation force (switch off): with no police station the visit goes on to make a policeman and a car True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nopolicestation force (switch on): with no police station the visit goes on to make a policeman and a car True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"nopolicestation force (switch off): with no police station the visit goes on to make a policeman and a car True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"nopolicestation force (switch on): with no police station the visit goes on to make a policeman and a car True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nopolicestation force (switch off): with no police station the visit goes on to make a policeman and a car True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"nopolicestation force (switch on): with no police station the visit goes on to make a policeman and a car True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"nopolicestation\":false": {
+        "match": [
+          "{\"nopolicestation\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"nopolicestation\":true}"
+        ]
+      },
+      "\"nopolicestation\":true": {
+        "match": [
+          "{\"nopolicestation\":true}"
+        ],
+        "noMatch": [
+          "{\"nopolicestation\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "nopolicestation result (switch off): would 72126=1, fixed 72127=0, errors 72128=0"
+        ],
+        "noMatch": [
+          "nopolicestation result (switch on): would 72126=1, fixed 72127=1, errors 72128=0",
+          "nopolicestation result (switch off): would 72126=0, fixed 72127=0, errors 72128=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "nopolicestation result (switch on): would 72126=1, fixed 72127=1, errors 72128=0"
+        ],
+        "noMatch": [
+          "nopolicestation result (switch off): would 72126=1, fixed 72127=0, errors 72128=0",
+          "nopolicestation result (switch on): would 72126=1, fixed 72127=1, errors 72128=2",
+          "nopolicestation result (switch on): would 72126=1, fixed 72127=0, errors 72128=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bikerackgone-force",
+    "bug": "a household bike keeps its place while it is out; if it is sold, destroyed or moves away then, nobody clears the place before the next load (docs/8504)",
+    "fix": "ts3fixes CampusFixes.cs: bikerackgone (default on, EA bug fix), docs/8504",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The rack looks empty and the new bike is parked on the street, or goes into the pocket. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72129 up). on: 'verdict: FIXED' (fixed 72130 up). errors 72131 = 0.",
+    "switches": [
+      "bikerackgone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bikerackgone": false
+        },
+        "mustMatch": "\"bikerackgone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bikerackgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC and a bike rack"
+      },
+      {
+        "cmd": "bikerackgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks a rack for room that was kept for a bike sold in the meantime"
+      },
+      {
+        "cmd": "bikerackgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BikerackgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bikerackgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bikerackgone": true
+        },
+        "mustMatch": "\"bikerackgone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bikerackgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC and a bike rack"
+      },
+      {
+        "cmd": "bikerackgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks a rack for room that was kept for a bike sold in the meantime"
+      },
+      {
+        "cmd": "bikerackgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BikerackgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bikerackgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bikerackgone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bikerackgone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bikerackgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bikerackgone force (switch off): an empty rack kept for a bike that no longer exists has room False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bikerackgone force (switch on): an empty rack kept for a bike that no longer exists has room False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bikerackgone force (switch off): an empty rack kept for a bike that no longer exists has room False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bikerackgone force (switch on): an empty rack kept for a bike that no longer exists has room False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bikerackgone force (switch off): an empty rack kept for a bike that no longer exists has room False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bikerackgone force (switch on): an empty rack kept for a bike that no longer exists has room False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bikerackgone\":false": {
+        "match": [
+          "{\"bikerackgone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bikerackgone\":true}"
+        ]
+      },
+      "\"bikerackgone\":true": {
+        "match": [
+          "{\"bikerackgone\":true}"
+        ],
+        "noMatch": [
+          "{\"bikerackgone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bikerackgone result (switch off): would 72129=1, fixed 72130=0, errors 72131=0"
+        ],
+        "noMatch": [
+          "bikerackgone result (switch on): would 72129=1, fixed 72130=1, errors 72131=0",
+          "bikerackgone result (switch off): would 72129=0, fixed 72130=0, errors 72131=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bikerackgone result (switch on): would 72129=1, fixed 72130=1, errors 72131=0"
+        ],
+        "noMatch": [
+          "bikerackgone result (switch off): would 72129=1, fixed 72130=0, errors 72131=0",
+          "bikerackgone result (switch on): would 72129=1, fixed 72130=1, errors 72131=2",
+          "bikerackgone result (switch on): would 72129=1, fixed 72130=0, errors 72131=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "groupstudyitem-force",
+    "bug": "the choice rolls for a laptop, then for a textbook, and falls to the smartphone without asking whether the item it passed over is all the Sim has (docs/8504)",
+    "fix": "ts3fixes CampusFixes.cs: groupstudyitem (default on, improvement: the item he has, instead of nothing), docs/8504",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The Sim sits down with his group and does nothing. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72132 up). on: 'verdict: FIXED' (fixed 72133 up). errors 72134 = 0.",
+    "switches": [
+      "groupstudyitem"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupstudyitem": false
+        },
+        "mustMatch": "\"groupstudyitem\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "groupstudyitem_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC without a smartphone"
+      },
+      {
+        "cmd": "groupstudyitem_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a student with a textbook study in a group when the dice pass over the book"
+      },
+      {
+        "cmd": "groupstudyitem_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupstudyitemCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "groupstudyitem_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupstudyitem": true
+        },
+        "mustMatch": "\"groupstudyitem\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "groupstudyitem_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC without a smartphone"
+      },
+      {
+        "cmd": "groupstudyitem_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a student with a textbook study in a group when the dice pass over the book"
+      },
+      {
+        "cmd": "groupstudyitem_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupstudyitemCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "groupstudyitem_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupstudyitem": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "groupstudyitem": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "groupstudyitem_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"groupstudyitem force (switch off): a student with a book and no smartphone studies with his group False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"groupstudyitem force (switch on): a student with a book and no smartphone studies with his group False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"groupstudyitem force (switch off): a student with a book and no smartphone studies with his group False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"groupstudyitem force (switch on): a student with a book and no smartphone studies with his group False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"groupstudyitem force (switch off): a student with a book and no smartphone studies with his group False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"groupstudyitem force (switch on): a student with a book and no smartphone studies with his group False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"groupstudyitem\":false": {
+        "match": [
+          "{\"groupstudyitem\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"groupstudyitem\":true}"
+        ]
+      },
+      "\"groupstudyitem\":true": {
+        "match": [
+          "{\"groupstudyitem\":true}"
+        ],
+        "noMatch": [
+          "{\"groupstudyitem\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "groupstudyitem result (switch off): would 72132=1, fixed 72133=0, errors 72134=0"
+        ],
+        "noMatch": [
+          "groupstudyitem result (switch on): would 72132=1, fixed 72133=1, errors 72134=0",
+          "groupstudyitem result (switch off): would 72132=0, fixed 72133=0, errors 72134=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "groupstudyitem result (switch on): would 72132=1, fixed 72133=1, errors 72134=0"
+        ],
+        "noMatch": [
+          "groupstudyitem result (switch off): would 72132=1, fixed 72133=0, errors 72134=0",
+          "groupstudyitem result (switch on): would 72132=1, fixed 72133=1, errors 72134=2",
+          "groupstudyitem result (switch on): would 72132=1, fixed 72133=0, errors 72134=0"
+        ]
+      }
+    }
   }
 ]
