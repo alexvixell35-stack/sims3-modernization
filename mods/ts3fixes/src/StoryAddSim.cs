@@ -25,8 +25,9 @@ namespace Ts3Fixes
     // EP11 bot, the partner checked the same way, EA's ages per world, a woman not pregnant and not ageing. EA's weights,
     // kMultiplierForTwoParents and the household caps are untouched. Only NPC households are ever picked (the constructor
     // skips the active household), so no household Sim is touched.
-    // Stand-down: the hook goes in only on EA's own Sims3GameplaySystems (Steam 1.67 MVID). A core mod that replaces the
-    // assembly (simler90's Gameplay Core Mod rewrites AddSim..ctor and CanParticipateInPregnancy) keeps its own code.
+    // Stand-down: the hook goes in only on EA's own body, Steam or EA app (BodyOwner.cs, docs/11900; it asked for the Steam
+    // build's module id before, so it was off on the EA app). A core mod that replaces the assembly (simler90's Gameplay Core
+    // Mod rewrites AddSim..ctor and CanParticipateInPregnancy) keeps its own code.
     // Counters: [43600] a Sim took part that EA's inverted test refused (switch on), [43601] would (the same with the
     // runtime switch off: EA's answer kept), [43602] errors, [43603] stood down at load (not EA's core).
     // Check: StoryAddSimChecks.cs.
@@ -35,17 +36,14 @@ namespace Ts3Fixes
         const int kSasFixed = 43600, kSasWould = 43601, kSasErrors = 43602, kSasStoodDown = 43603;
         internal static readonly Type sSasType = typeof(Lot).Assembly.GetType("Sims3.Gameplay.StoryProgression.AddSim");
 
-        // EA's own Sims3GameplaySystems (the first G-M1 pair in AutShadow.cs).
-        internal static bool SasEaCore()
-        {
-            return typeof(Lot).Assembly.ManifestModule.ModuleVersionId.ToString("N") == AutShadowCore.GuidNFromRaw(kMvidSets[0][0]);
-        }
+        internal static BodyOf SasBody() { return BodyOwner(sSasType, "CanParticipateInPregnancy", new Type[] { typeof(SimDescription), typeof(bool), typeof(bool) }); }
 
         static void ApplyStoryAddSim()
         {
             if (!ShortcutOn("storyaddsim")) return;
             if (sSasType == null) { AppliedLog().Add("storyaddsim: not found: StoryProgression.AddSim"); return; }
-            if (!SasEaCore()) { PatchCounters()[kSasStoodDown] = 1; AppliedLog().Add("storyaddsim: stood down: Sims3GameplaySystems is not EA's 1.67 build (a core mod owns AddSim)"); return; }
+            BodyOf body = SasBody();
+            if (body != BodyOf.Ea) { PatchCounters()[kSasStoodDown] = 1; AppliedLog().Add("storyaddsim: stood down: AddSim.CanParticipateInPregnancy is not EA's (" + BodyWord(body) + ")"); return; }
             Patch(sSasType, "CanParticipateInPregnancy", new Type[] { typeof(SimDescription), typeof(bool), typeof(bool) }, typeof(SasHook), "CanHook", "CanOrig");
         }
 

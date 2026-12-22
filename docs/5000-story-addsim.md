@@ -28,8 +28,8 @@ test unchanged (no mummy, no EP11 bot, the partner checked the same way, EA's ag
 not ageing). EA's weights, `kMultiplierForTwoParents`, the demographics and the household caps are untouched. Only NPC
 households are ever picked, so household Sims are not touched.
 
-**Core mods.** The hook goes in only when `Sims3GameplaySystems` is EA's Steam 1.67 build (its MVID, the first pair of
-`AutShadow.kMvidSets`). simler90's Gameplay Core Mod (UPDATE242) rewrites both `AddSim..ctor` and
+**Core mods.** The hook goes in only when the body of `CanParticipateInPregnancy` is EA's, in the Steam or the EA app build
+(`BodyOwner.cs`, docs/11900; until 2026-12-22 it asked for the Steam build's module id and so was off on the EA app). simler90's Gameplay Core Mod (UPDATE242) rewrites both `AddSim..ctor` and
 `CanParticipateInPregnancy`: there the fix stands down at load (counter 43603 = 1, an applied-log line) and has no
 effect. NRaas StoryProgression replaces EA's story service entirely when installed, so the action is not used then.
 
@@ -43,7 +43,7 @@ with the fix the scan produces usable actions.
 | 43600 | a Sim took part that EA's inverted test refused (switch on) |
 | 43601 | would: the same seen with the runtime switch off (EA's answer kept) |
 | 43602 | errors (EA's answer kept) |
-| 43603 | stood down at load: not EA's core |
+| 43603 | stood down at load: not EA's body |
 
 ## Proof status
 

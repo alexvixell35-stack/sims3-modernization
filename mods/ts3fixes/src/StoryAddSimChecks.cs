@@ -21,7 +21,7 @@ namespace Ts3Fixes
                 && !SasHouseholdOk(false, true, true)
                 && SasAgeOk(false, true, false, false, true, false) && !SasAgeOk(false, false, false, false, true, true)
                 && SasAgeOk(true, false, false, true, true, true) && !SasAgeOk(true, true, true, false, true, false);
-            return "storyaddsim check (switch " + (ShortcutOn("storyaddsim") ? "on" : "off") + ", EA core " + SasEaCore() + ", type " + (sSasType != null)
+            return "storyaddsim check (switch " + (ShortcutOn("storyaddsim") ? "on" : "off") + ", body " + BodyWord(SasBody()) + ", type " + (sSasType != null)
                 + "): rows=" + rows + "; verdict: " + (rows ? "OK" : "UNEXPECTED");
         }
     }

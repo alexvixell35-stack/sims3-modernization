@@ -270679,6 +270679,175 @@
     ]
   },
   {
+    "id": "storyaddsim-force",
+    "bug": "EA's story progression AddSim (Add Sim / Have Baby) is never valid: its constructor picks an NPC household that can take a human, then CanParticipateInPregnancy refuses every member of a household that can take a human, so both parents stay 0 and IsValid() is always false (docs/5000)",
+    "fix": "ts3fixes StoryAddSim.cs: storyaddsim (default on), docs/5000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: StoryProgressionService runs an action only after IsValid(); AddSim.IsValid needs both parents, and the constructor finds them only through CanParticipateInPregnancy, which returns false for every Sim of a household with room; the constructor only picks households with room, so there is no fallback (FindPartner needs one parent first). The force step builds EA's own AddSim(false, null) 50 times (the tuning is only stored) and counts IsValid. Needs EA's core: with simler90's core mod the hook stands down (stood down 43603=1) and the arms read NOCASE.",
+    "expect": "off: 'verdict: BROKEN' (0 valid, would 43601 up). on: 'verdict: FIXED' (some valid, fixed 43600 up) and the execute line says (made). errors 43602 = 0.",
+    "switches": [
+      "storyaddsim"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storyaddsim": false
+        },
+        "mustMatch": "\"storyaddsim\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "storyaddsim_force",
+        "args": {
+          "op": "trigger",
+          "n": 50
+        },
+        "waitS": 1,
+        "note": "off arm: EA's AddSim built 50 times, IsValid counted"
+      },
+      {
+        "cmd": "storyaddsim_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoryAddSimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storyaddsim": true
+        },
+        "mustMatch": "\"storyaddsim\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "storyaddsim_force",
+        "args": {
+          "op": "trigger",
+          "n": 50
+        },
+        "waitS": 1,
+        "note": "on arm: EA's AddSim built 50 times, IsValid counted"
+      },
+      {
+        "cmd": "storyaddsim_force",
+        "args": {
+          "op": "execute"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Execute on the first valid action",
+        "mustMatch": "\\(made\\)"
+      },
+      {
+        "cmd": "storyaddsim_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StoryAddSimCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "storyaddsim": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "storyaddsim force (switch off): x; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "storyaddsim force (switch on): x; verdict: BROKEN",
+          "storyaddsim force (switch off): x; verdict: NOCASE"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "storyaddsim force (switch on): x; verdict: FIXED"
+        ],
+        "noMatch": [
+          "storyaddsim force (switch off): x; verdict: FIXED",
+          "storyaddsim force (switch on): x; verdict: NOCASE"
+        ]
+      },
+      "\"storyaddsim\":false": {
+        "match": [
+          "{\"storyaddsim\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"storyaddsim\":true}"
+        ]
+      },
+      "\"storyaddsim\":true": {
+        "match": [
+          "{\"storyaddsim\":true}"
+        ],
+        "noMatch": [
+          "{\"storyaddsim\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "storyaddsim result (switch off): would 43601=2, fixed 43600=0, errors 43602=0, stood down 43603=0"
+        ],
+        "noMatch": [
+          "storyaddsim result (switch on): would 43601=2, fixed 43600=1, errors 43602=0, stood down 43603=0",
+          "storyaddsim result (switch off): would 43601=0, fixed 43600=0, errors 43602=0, stood down 43603=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "storyaddsim result (switch on): would 43601=0, fixed 43600=3, errors 43602=0, stood down 43603=0"
+        ],
+        "noMatch": [
+          "storyaddsim result (switch off): would 43601=2, fixed 43600=0, errors 43602=0, stood down 43603=0",
+          "storyaddsim result (switch on): would 43601=0, fixed 43600=3, errors 43602=2, stood down 43603=0",
+          "storyaddsim result (switch on): would 43601=0, fixed 43600=0, errors 43602=0, stood down 43603=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,174 +274032,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "storyaddsim-force",
-    "bug": "EA's story progression AddSim (Add Sim / Have Baby) is never valid: its constructor picks an NPC household that can take a human, then CanParticipateInPregnancy refuses every member of a household that can take a human, so both parents stay 0 and IsValid() is always false (docs/5000)",
-    "fix": "ts3fixes StoryAddSim.cs: storyaddsim (default on), docs/5000",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: StoryProgressionService runs an action only after IsValid(); AddSim.IsValid needs both parents, and the constructor finds them only through CanParticipateInPregnancy, which returns false for every Sim of a household with room; the constructor only picks households with room, so there is no fallback (FindPartner needs one parent first). The force step builds EA's own AddSim(false, null) 50 times (the tuning is only stored) and counts IsValid. Needs EA's core: with simler90's core mod the hook stands down (stood down 43603=1) and the arms read NOCASE.",
-    "expect": "off: 'verdict: BROKEN' (0 valid, would 43601 up). on: 'verdict: FIXED' (some valid, fixed 43600 up) and the execute line says (made). errors 43602 = 0.",
-    "switches": [
-      "storyaddsim"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "storyaddsim": false
-        },
-        "mustMatch": "\"storyaddsim\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "storyaddsim_force",
-        "args": {
-          "op": "trigger",
-          "n": 50
-        },
-        "waitS": 1,
-        "note": "off arm: EA's AddSim built 50 times, IsValid counted"
-      },
-      {
-        "cmd": "storyaddsim_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StoryAddSimCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "storyaddsim": true
-        },
-        "mustMatch": "\"storyaddsim\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "storyaddsim_force",
-        "args": {
-          "op": "trigger",
-          "n": 50
-        },
-        "waitS": 1,
-        "note": "on arm: EA's AddSim built 50 times, IsValid counted"
-      },
-      {
-        "cmd": "storyaddsim_force",
-        "args": {
-          "op": "execute"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's Execute on the first valid action",
-        "mustMatch": "\\(made\\)"
-      },
-      {
-        "cmd": "storyaddsim_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StoryAddSimCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "storyaddsim": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "storyaddsim force (switch off): x; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "storyaddsim force (switch on): x; verdict: BROKEN",
-          "storyaddsim force (switch off): x; verdict: NOCASE"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "storyaddsim force (switch on): x; verdict: FIXED"
-        ],
-        "noMatch": [
-          "storyaddsim force (switch off): x; verdict: FIXED",
-          "storyaddsim force (switch on): x; verdict: NOCASE"
-        ]
-      },
-      "\"storyaddsim\":false": {
-        "match": [
-          "{\"storyaddsim\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"storyaddsim\":true}"
-        ]
-      },
-      "\"storyaddsim\":true": {
-        "match": [
-          "{\"storyaddsim\":true}"
-        ],
-        "noMatch": [
-          "{\"storyaddsim\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "storyaddsim result (switch off): would 43601=2, fixed 43600=0, errors 43602=0, stood down 43603=0"
-        ],
-        "noMatch": [
-          "storyaddsim result (switch on): would 43601=2, fixed 43600=1, errors 43602=0, stood down 43603=0",
-          "storyaddsim result (switch off): would 43601=0, fixed 43600=0, errors 43602=0, stood down 43603=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "storyaddsim result (switch on): would 43601=0, fixed 43600=3, errors 43602=0, stood down 43603=0"
-        ],
-        "noMatch": [
-          "storyaddsim result (switch off): would 43601=2, fixed 43600=0, errors 43602=0, stood down 43603=0",
-          "storyaddsim result (switch on): would 43601=0, fixed 43600=3, errors 43602=2, stood down 43603=0",
-          "storyaddsim result (switch on): would 43601=0, fixed 43600=0, errors 43602=0, stood down 43603=0"
-        ]
-      }
-    }
   }
 ]
