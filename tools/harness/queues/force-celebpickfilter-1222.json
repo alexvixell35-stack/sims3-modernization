@@ -1,0 +1,82 @@
+{
+  "note": "Forced repro celebpickfilter-force (2026-12-22): celebpickfilter off then on (runtime switch, default on): a picker item mixing blocked celebrities and socializable Sims; off = EA restarts its scan per removed row (would 40083), on = one pass (fixed 40081), same rows left. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-celebpickfilter",
+      "note": "[est 8 min] celebpickfilter off then on (runtime switch, default on): a picker item mixing blocked celebrities and socializable Sims; off = EA restarts its scan per removed row (would 40083), on = one pass (fixed 40081), same rows left.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "celebpickfilter-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCelebPickFilter(, |$)": 1,
+        "^ts3fixes: celebpickfilter result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: celebpickfilter result \\(switch on\\): .*fixed (hh )?\\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: celebpickfilter result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCelebPickFilter(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCelebPickFilter, kZzz",
+            "ts3fixes: settings on: kCelebPickFilter"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCelebPickFilterX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: celebpickfilter result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: celebpickfilter result (switch off): would 40083=1, fixed 40080=0, fixed hh 40081=0, errors 40082=0"
+          ],
+          "noMatch": [
+            "ts3fixes: celebpickfilter result (switch off): would 40083=0, fixed 40080=0, fixed hh 40081=0, errors 40082=0",
+            "ts3fixes: celebpickfilter result (switch on): would 40083=1, fixed 40080=1, fixed hh 40081=0, errors 40082=0",
+            "celebpickfilter result (switch off): would 40083=1, fixed 40080=0, fixed hh 40081=0, errors 40082=0"
+          ]
+        },
+        "^ts3fixes: celebpickfilter result \\(switch on\\): .*fixed (hh )?\\d+=[1-9]": {
+          "match": [
+            "ts3fixes: celebpickfilter result (switch on): would 40083=1, fixed 40080=1, fixed hh 40081=0, errors 40082=0",
+            "ts3fixes: celebpickfilter result (switch on): would 40083=0, fixed 40080=0, fixed hh 40081=3, errors 40082=0"
+          ],
+          "noMatch": [
+            "ts3fixes: celebpickfilter result (switch on): would 40083=1, fixed 40080=0, fixed hh 40081=0, errors 40082=0",
+            "ts3fixes: celebpickfilter result (switch off): would 40083=1, fixed 40080=0, fixed hh 40081=0, errors 40082=0",
+            "celebpickfilter result (switch on): would 40083=1, fixed 40080=1, fixed hh 40081=0, errors 40082=0"
+          ]
+        },
+        "^ts3fixes: celebpickfilter result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: celebpickfilter result (switch on): would 40083=1, fixed 40080=1, fixed hh 40081=0, errors 40082=2"
+          ],
+          "noMatch": [
+            "ts3fixes: celebpickfilter result (switch on): would 40083=1, fixed 40080=1, fixed hh 40081=0, errors 40082=0",
+            "ts3fixes: celebpickfilter result (switch off): would 40083=1, fixed 40080=0, fixed hh 40081=0, errors 40082=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
