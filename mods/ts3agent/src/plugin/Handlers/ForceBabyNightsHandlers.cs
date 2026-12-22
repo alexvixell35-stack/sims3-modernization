@@ -16,6 +16,7 @@ using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.ActorSystems.Children;
 using Sims3.Gameplay.InteractionsShared;
 using Sims3.Gameplay.Objects.Beds;
+using Sims3.Gameplay.Objects.Seating;
 using Sims3.SimIFace.CAS;
 using Sims3.SimIFace.Enums;
 
@@ -30,6 +31,7 @@ namespace Ts3Agent
         static void RegisterForceBabyNights()
         {
             Dispatcher.Register("babynight", FbnNight);
+            Dispatcher.Register("babyclaim", FbnClaimOp);
             Dispatcher.Register("babyneedfirst_force", delegate (Args a) { return FbnRun(a, 0); });
             Dispatcher.Register("babyoneclaim_force", delegate (Args a) { return FbnRun(a, 1); });
             Dispatcher.Register("babywalkone_force", delegate (Args a) { return FbnRun(a, 2); });
@@ -152,6 +154,73 @@ namespace Ts3Agent
         static bool sFbnBug;
         static string sFbnWhat;
         static InteractionDefinition PutChildInCrib() { return (InteractionDefinition)typeof(PickUpChild).Assembly.GetType("Sims3.Gameplay.ActorSystems.Children.PutChildInCrib").GetField("Singleton", kFbnAll).GetValue(null); }
+
+        // ---- babyclaim: the claim of babyoneclaim on the player's own switch setting ----------------------------------------
+        //   op setup {child: baby|chair}  a hungry baby on the floor, or a hungry toddler whom a Sim puts into the high chair
+        //   op claim                      the first Sim gets an action for the child
+        //   op break {how: cancel|reset|leave|noroute}  what ends it
+        //   op check                      what the second Sim may do: "babyclaim (switch on): first Sim busy with the child True; the other
+        //                                 one may go there False, stops his own activity for it False"
+        static bool sFbnChair;
+        static Vector3 sFbnChildAt, sFbnHomeAt;
+        static object FbnClaimOp(Args a)
+        {
+            RequireLive();
+            string op = a.Str("op", "check");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "undo") { if (sFbnKids.Count > 0 && !sFbnChair) sFbnKids[0].SetPosition(sFbnChildAt); FbnUndo(); return r; }
+            if (op == "setup")
+            {
+                FbnUndo();
+                sFbnSet = true;
+                sFbnChair = a.Str("child", "baby") == "chair";
+                GameObject at = sFbnChair ? (GameObject)FbnHome<HighChair>() : FbnHome<Crib>();
+                Sim kid = FbnKid(sFbnChair ? CASAgeGenderFlags.Toddler : CASAgeGenderFlags.Baby, at.Position);
+                kid.Motives.SetValue(CommodityKind.Hunger, -70f);
+                sFbnSims[0] = FbnGrown(sFbnChair ? at.Position : Household.ActiveHousehold.LotHome.EntryPoint(), false);
+                sFbnSims[1] = FbnGrown(at.Position, false);
+                sFbnMade2 = at;
+                sFbnChildAt = kid.Position;
+                if (sFbnChair) sFbnSims[0].InteractionQueue.Add(((InteractionDefinition)Activator.CreateInstance(FbnPutDef(), kFbnAll, null, new object[] { at, "Ts3Agent", new string[0] }, null)).CreateInstance(kid, sFbnSims[0], new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+                return r;
+            }
+            if (sFbnKids.Count == 0) throw new McpException("babyclaim: run op setup first");
+            Sim one = sFbnSims[0], two = sFbnSims[1], child = sFbnKids[0];
+            if (op == "claim")
+            {
+                if (sFbnChair && child.Posture.Container != sFbnMade2) throw new McpException("babyclaim: the toddler is not in the high chair yet");
+                sFbnHomeAt = one.Position;
+                child.Motives.SetValue(CommodityKind.Hunger, -70f);
+                one.InteractionQueue.CancelAllInteractions();
+                one.InteractionQueue.Add(sFbnChair ? FbnMake(typeof(HighChairBase).GetNestedType("GiveBabyFood", kFbnAll), sFbnMade2, one) : FbnMake(typeof(PickUpChild), child, one));
+                return r;
+            }
+            if (op == "break")
+            {
+                string how = a.Str("how", "cancel");
+                if (how == "cancel") one.InteractionQueue.CancelAllInteractions();
+                else if (how == "reset") one.SetObjectToReset();
+                else if (how == "leave")
+                {
+                    foreach (Lot l in LotManager.AllLots) if (l != one.LotCurrent && !l.IsWorldLot) { one.SetPosition(l.GetCenterPosition()); break; }
+                    if (one.LotCurrent == child.LotCurrent) throw new McpException("babyclaim: the first Sim did not leave the lot");
+                }
+                else if (how == "noroute") child.SetPosition(sFbnChildAt + new Vector3(0f, 40f, 0f));  // hangs in the air, no way there
+                else if (how == "back") { one.InteractionQueue.CancelAllInteractions(); one.SetPosition(Household.ActiveHousehold.LotHome.EntryPoint()); child.SetPosition(sFbnChildAt); }
+                else throw new McpException("babyclaim: how cancel|reset|leave|noroute|back");
+                return r;
+            }
+            if (op != "check") throw new McpException("babyclaim: op setup|claim|break|check|undo");
+            if (child.IsSleeping) throw new McpException("babyclaim: the child sleeps");
+            InteractionInstance head = one.InteractionQueue.GetHeadInteraction();
+            bool busy = one.LotCurrent == child.LotCurrent && head != null && !head.Cancelled && (head.Target == child || head.Target == sFbnMade2);
+            bool may = (sFbnChair ? sFbnMade2.GetInUseAutonomyMultiplier(two) : child.GetInUseAutonomyMultiplier(two)) > 0f;
+            r["line"] = "babyclaim (switch " + (ModOn("babyoneclaim") == true ? "on" : "off") + "): first Sim busy with the child " + busy + "; the other one may go there " + may + ", stops his own activity for it " + Motives.IsSimLeavingInfantUnattended(two, child);
+            DiagLine((string)r["line"]);
+            return r;
+        }
+        static GameObject sFbnMade2;  // the crib or high chair of the home lot
+        static Type FbnPutDef() { return typeof(HighChairBase).GetNestedType("PutChildOnLotInChair", kFbnAll).GetNestedType("Definition", kFbnAll); }
 
         // ---- babynight: counts one night of the household (soak) -----------------------------------------------------------
         //   op prepare  a baby of the two oldest adults next to a free crib, hungry in an hour or two; everybody else is tired
@@ -340,11 +409,14 @@ namespace Ts3Agent
                 case "babyoneclaim":
                 {
                     Sim a = sFbnSims[0], b = sFbnSims[1], baby = sFbnKids[0];
+                    baby.Motives.SetValue(CommodityKind.Hunger, -70f);
                     a.InteractionQueue.Add(FbnMake(typeof(PickUpChild), baby, a));
                     if (a.InteractionQueue.GetHeadInteraction() == null) throw new McpException("babyoneclaim_force: the first Sim did not take the action");
                     float pull = baby.GetInUseAutonomyMultiplier(b);
-                    sFbnBug = pull > 0f;
-                    sFbnWhat = "a second Sim still wants to go to the same baby " + sFbnBug;
+                    bool stops = Motives.IsSimLeavingInfantUnattended(b, baby);
+                    sFbnBug = pull > 0f && stops;
+                    sFbnWhat = "a second Sim still wants to go to the same baby " + (pull > 0f) + " and stops his own activity for it " + stops;
+                    if (!sFbnBug && (pull > 0f || stops)) throw new McpException("babyoneclaim_force: only one half works: " + sFbnWhat);
                     a.InteractionQueue.CancelAllInteractions();
                     break;
                 }
@@ -388,6 +460,13 @@ namespace Ts3Agent
         static void FbnUndo()
         {
             FbnSet(null, typeof(Sim), "kTypicalNumHoursToSleep", 8f);  // EA's value
+            if (sFbnChair && sFbnMade2 is HighChairBase && !sFbnMade2.HasBeenDestroyed)
+            {
+                HighChairBase c = (HighChairBase)sFbnMade2;
+                foreach (Sim k in sFbnKids) { if (k != null && !k.HasBeenDestroyed) c.RemoveFromUseList(k); if (c.Toddler == k) c.Toddler = null; }
+                if (c.FoodBowl != null) { c.FoodBowl.Destroy(); c.FoodBowl = null; }
+            }
+            sFbnChair = false; sFbnMade2 = null;
             FbnLetGo();
             if (sFbnSims[0] != null && !sFbnSims[0].HasBeenDestroyed) sFbnSims[0].InteractionQueue.CancelAllInteractions();
             FbnKidsAway();

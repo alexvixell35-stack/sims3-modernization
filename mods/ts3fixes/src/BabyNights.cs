@@ -11,6 +11,8 @@ using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.InteractionsShared;
 using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.ObjectComponents;
+using Sims3.Gameplay.Objects.Seating;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 
@@ -20,12 +22,13 @@ namespace Ts3Fixes
     // Counters are would / fixed / errors.
     //
     //   babyneedfirst  [83000-83002] a hungry, dirty or lonely baby on the floor is cared for first; the crib comes after
-    //   babyoneclaim   [83003-83005] a Sim's own choice leaves a baby or toddler alone while somebody is on the way to care for it
+    //   babyoneclaim   [83003-83005] while one teen or adult takes care of a baby or toddler, the others neither go there on their own
+    //                  nor stop what they chose themselves because of it
     //   babywalkone    [83006-83008] at night one teen or adult walks over to the crying baby, not everyone who was woken
     //   backtobed      [83009-83011] a Sim woken by noise at night goes back to the same bed when it is quiet
     //
-    // Nothing here is kept in a save: who cares for a child is read from the action queues each time, and the list of woken
-    // Sims is dropped at a load. Player orders are never refused, changed or cancelled.
+    // Nothing here is kept in a save: who cares for a child is read from the action queues each time; the list of woken Sims and
+    // the time a claim began are dropped at a load. Player orders are never refused, changed or cancelled.
     public static partial class Fixes
     {
         const int kBbnNeed = 83000, kBbnClaim = 83003, kBbnWalk = 83006, kBbnBed = 83009;
@@ -61,7 +64,10 @@ namespace Ts3Fixes
                 Patch(typeof(ScoringFunctionsForBabiesAndToddlers), "ConvertValueToMultiplier", new Type[] { typeof(Sim), typeof(CommodityKind), typeof(float) }, typeof(BbnCareHook), "CareHook", "CareOrig");
             }
             if (ShortcutOn("babyoneclaim"))
+            {
                 Patch(typeof(GameObject), "GetInUseAutonomyMultiplier", new Type[] { typeof(Sim) }, typeof(BbnClaimHook), "UseHook", "UseOrig");
+                Patch(typeof(Motives), "IsSimLeavingInfantUnattended", new Type[] { typeof(Sim), typeof(Sim) }, typeof(BbnExitHook), "LeaveHook", "LeaveOrig");
+            }
             if (ShortcutOn("babywalkone"))
                 Patch(typeof(ReactToDisturbance), "Run", Type.EmptyTypes, typeof(BbnWalkHook), "RunHook", "RunOrig");
             if (ShortcutOn("backtobed"))
@@ -69,14 +75,14 @@ namespace Ts3Fixes
                 Patch(typeof(ReactToDisturbance), "NoiseBroadcastCallback", new Type[] { typeof(Sim), typeof(GameObject), typeof(bool), typeof(Origin), typeof(bool) }, typeof(BbnNoiseHook), "NoiseHook", "NoiseOrig");
                 Patch(typeof(Autonomy), "ConsiderSleepingEvenWhenNotSleepy", Type.EmptyTypes, typeof(BbnSleepyHook), "SleepyHook", "SleepyOrig");
             }
-            if (ShortcutOn("backtobed") || ShortcutOn("babywalkone"))
+            if (ShortcutOn("backtobed") || ShortcutOn("babywalkone") || ShortcutOn("babyoneclaim"))
             {
                 World.OnWorldLoadFinishedEventHandler -= BbnWorldLoaded;
                 World.OnWorldLoadFinishedEventHandler += BbnWorldLoaded;
             }
         }
 
-        static void BbnWorldLoaded(object sender, EventArgs e) { sBbnWoken.Clear(); sBbnWalker.Clear(); sBbnTicking = false; }
+        static void BbnWorldLoaded(object sender, EventArgs e) { sBbnWoken.Clear(); sBbnWalker.Clear(); sBbnSince.Clear(); sBbnTicking = false; }
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
 
@@ -93,6 +99,10 @@ namespace Ts3Fixes
             if (!bedtime || rested || ordered) return 1;
             return noisy || holdsChild || !free ? 0 : 2;
         }
+
+        // Is a claim still good? Not when its action has got nowhere for longer than EA lets a Sim wait for another one; an action the
+        // child takes part in may last as long as it likes.
+        internal static bool BbnGood(bool together, float minutes, float limit) { return together || minutes <= limit; }
 
         // ---- babyneedfirst -----------------------------------------------------------------------------------------------
 
@@ -153,8 +163,20 @@ namespace Ts3Fixes
 
         // ---- babyoneclaim ------------------------------------------------------------------------------------------------
 
+        sealed class BbnClaim { public ulong Carer, Action; public DateAndTime Since; }
+        static readonly Dictionary<ulong, BbnClaim> sBbnSince = new Dictionary<ulong, BbnClaim>();  // by child
+        static readonly FieldInfo sBbnLimit = typeof(InteractionInstance).GetField("kNumMinToWaitOnPreSync", kBbnAll);
+        static readonly Type sBbnEats = typeof(HighChairBase).GetNestedType("ToddlerEatFood", kBbnAll), sBbnDrinks = typeof(HighChairBase).GetNestedType("ToddlerDrinkBottle", kBbnAll);
+
+        // The crib or high chair the child is in. Toddlers are not attached to it as babies are, so the posture is asked.
+        static IGameObject BbnSeat(Sim child)
+        {
+            IGameObject c = child.Posture == null ? null : child.Posture.Container;
+            return c is ICrib || c is IHighChair ? c : null;
+        }
+
         // The teen or adult whose action of this moment is about this child, not counting walking over because of the noise.
-        // Read from the queues, so it ends with the action: done, cancelled or no way there.
+        // Read from the queues, so it ends with the action: done, cancelled, reset, no way there; and with the Sim leaving the lot.
         static Sim BbnCarer(Sim child, Sim not)
         {
             Lot lot = child.LotCurrent;
@@ -162,7 +184,9 @@ namespace Ts3Fixes
             foreach (Sim s in lot.GetSims())
             {
                 if (s == null || s == not || s == child || s.HasBeenDestroyed || !s.IsHuman || !s.SimDescription.TeenOrAbove || s.InteractionQueue == null) continue;
-                if (BbnFor(s.InteractionQueue.GetHeadInteraction(), child) || BbnFor(s.CurrentInteraction, child)) return s;
+                InteractionInstance i = s.InteractionQueue.GetHeadInteraction();
+                if (!BbnFor(i, child)) { i = s.CurrentInteraction; if (!BbnFor(i, child)) continue; }
+                if (BbnHolds(child, s, i)) return s;
             }
             return null;
         }
@@ -170,7 +194,46 @@ namespace Ts3Fixes
         static bool BbnFor(InteractionInstance i, Sim child)
         {
             if (i == null || i.Cancelled || i.Target == null || i is ReactToDisturbance) return false;
-            return i.Target == child || child.Parent != null && i.Target == child.Parent && (i.Target is ICrib || i.Target is IHighChair);
+            // cleaning the chair is not looking after the child in it
+            return i.Target == child || i.Target == BbnSeat(child) && !(i.InteractionDefinition is CleanableComponent.ICleaningInteractionDefinition);
+        }
+
+        // A claim that hangs lapses, so a child is never left alone behind a stuck Sim.
+        static bool BbnHolds(Sim child, Sim carer, InteractionInstance i)
+        {
+            ulong id = child.ObjectId.Value;
+            bool together = child.CurrentInteraction != null && child.CurrentInteraction.LinkedInteractionInstance != null;
+            BbnClaim c;
+            if (!sBbnSince.TryGetValue(id, out c) || c.Carer != carer.ObjectId.Value || c.Action != i.Id)
+            {
+                if (sBbnSince.Count >= 64) sBbnSince.Clear();
+                c = new BbnClaim();
+                c.Carer = carer.ObjectId.Value; c.Action = i.Id; c.Since = SimClock.CurrentTime();
+                sBbnSince[id] = c;
+            }
+            return BbnGood(together, SimClock.ElapsedTime(TimeUnit.Minutes, c.Since), sBbnLimit == null ? 0f : (int)sBbnLimit.GetValue(null));
+        }
+
+        // Can this Sim do nothing for the child now, because somebody else does? On the way or at work, holding it, or it is
+        // eating in the high chair, where EA lets nobody take it out.
+        static bool BbnTaken(Sim child, Sim actor)
+        {
+            if (child == actor || !child.IsHuman || !child.SimDescription.ToddlerOrBelow || !actor.IsHuman || !actor.SimDescription.TeenOrAbove) return false;
+            Sim holder = child.Posture == null ? null : child.Posture.Container as Sim;
+            if (holder == actor) return false;
+            if (holder != null && holder != child) return true;
+            Type eats = child.CurrentInteraction == null ? null : child.CurrentInteraction.GetType();
+            return eats != null && (eats == sBbnEats || eats == sBbnDrinks) || BbnCarer(child, actor) != null;
+        }
+
+        // The child this thing is or holds.
+        static Sim BbnChildOf(GameObject o)
+        {
+            Sim s = o as Sim;
+            if (s != null) return s;
+            if (!(o is ICrib) && !(o is IHighChair)) return null;
+            foreach (Sim u in o.ActorsUsingMe) if (u != null && u.SimDescription != null && u.SimDescription.ToddlerOrBelow && BbnSeat(u) == o) return u;
+            return null;
         }
 
         public abstract class BbnClaimHook : GameObject
@@ -180,9 +243,8 @@ namespace Ts3Fixes
                 float m = UseOrig(actor);
                 try
                 {
-                    Sim child = (GameObject)this as Sim;
-                    if (child == null || m <= 0f || actor == null || actor == child || !child.IsHuman || !child.SimDescription.ToddlerOrBelow || !actor.SimDescription.TeenOrAbove || actor.CarryingChildPosture != null && actor.CarryingChildPosture.Child == child
-                        || BbnCarer(child, actor) == null || !BbnTry("babyoneclaim", kBbnClaim)) return m;
+                    Sim child = m <= 0f || actor == null ? null : BbnChildOf((GameObject)this);
+                    if (child == null || !BbnTaken(child, actor) || !BbnTry("babyoneclaim", kBbnClaim)) return m;
                     PatchCounters()[kBbnClaim + 1]++;
                     return 0f;
                 }
@@ -191,6 +253,26 @@ namespace Ts3Fixes
                 return m;
             }
             public float UseOrig(Sim actor) { return 1f; }
+        }
+
+        // EA ends what a teen or adult chose himself while a child of his is hungry, dirty or lonely, so that he goes and helps. Who
+        // cannot help now keeps on; once the claim is gone EA's answer counts again, at the next look.
+        public class BbnExitHook
+        {
+            public static bool LeaveHook(Sim actor, Sim infant)
+            {
+                bool r = LeaveOrig(actor, infant);
+                try
+                {
+                    if (!r || !BbnTaken(infant, actor) || !BbnTry("babyoneclaim", kBbnClaim)) return r;
+                    PatchCounters()[kBbnClaim + 1]++;
+                    return false;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kBbnClaim + 2]++; }
+                return r;
+            }
+            public static bool LeaveOrig(Sim actor, Sim infant) { return false; }
         }
 
         // ---- babywalkone -------------------------------------------------------------------------------------------------

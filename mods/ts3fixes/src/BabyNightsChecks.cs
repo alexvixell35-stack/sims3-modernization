@@ -23,7 +23,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = BbnTop(0f, 0f, 0f) == 0 && BbnTop(0.2f, 0.5f, 0.1f) == 2 && BbnTop(0.5f, 0.5f, 0f) == 1 && BbnTop(0f, 0f, 0.1f) == 3 && BbnNext(true, false, false, false, false, true) == 2 && BbnNext(true, false, false, true, false, true) == 0 && BbnNext(true, false, false, false, true, true) == 0 && BbnNext(true, false, true, false, false, true) == 1 && BbnNext(false, false, false, false, false, true) == 1;
+            bool rows = BbnTop(0f, 0f, 0f) == 0 && BbnTop(0.2f, 0.5f, 0.1f) == 2 && BbnTop(0.5f, 0.5f, 0f) == 1 && BbnTop(0f, 0f, 0.1f) == 3 && BbnNext(true, false, false, false, false, true) == 2 && BbnNext(true, false, false, true, false, true) == 0 && BbnNext(true, false, false, false, true, true) == 0 && BbnNext(true, false, true, false, false, true) == 1 && BbnNext(false, false, false, false, false, true) == 1 && BbnGood(false, 30f, 30f) && !BbnGood(false, 31f, 30f) && BbnGood(true, 300f, 30f);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

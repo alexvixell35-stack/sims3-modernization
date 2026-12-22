@@ -2776,7 +2776,7 @@ namespace Ts3Fixes
                 case "aptpossess": return Instantiator.kAptPossess;
                 case "firedoorkeep": return Instantiator.kFireDoorKeep;
                 case "babyneedfirst": return Instantiator.kBabyneedfirst;  // BabyNights.cs (docs/9600): a hungry, dirty or lonely baby on the floor is cared for first, the crib comes after, ON (EA bug fix)
-                case "babyoneclaim": return Instantiator.kBabyoneclaim;  // BabyNights.cs (docs/9600): a Sim's own choice leaves a baby or toddler alone while somebody is on the way to care for it, ON (EA bug fix)
+                case "babyoneclaim": return Instantiator.kBabyoneclaim;  // BabyNights.cs (docs/9600): while one teen or adult takes care of a baby or toddler, the others neither go there on their own nor stop what they chose themselves because of it, ON (EA bug fix)
                 case "babywalkone": return Instantiator.kBabywalkone;  // BabyNights.cs (docs/9600): at night one teen or adult walks over to the crying baby, not everyone who was woken, ON (EA bug fix)
                 case "backtobed": return Instantiator.kBacktobed;  // BabyNights.cs (docs/9600): a Sim woken by noise at night goes back to the same bed when it is quiet, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
