@@ -184,9 +184,14 @@ namespace Ts3Fixes
             public void MergeHook(Skill skill)
             {
                 MergeOrig(skill);
-                Photography p = (Photography)(object)this;
-                WpRecount(p, "phototripcount", kWpTrip);
-                if (ShortcutOn("phototripcount") && p.OppShutternutCompleted) { }  // the getter updates the challenges from the new count
+                try
+                {
+                    Photography p = (Photography)(object)this;
+                    WpRecount(p, "phototripcount", kWpTrip);
+                    if (ShortcutOn("phototripcount") && p.OppShutternutCompleted) { }  // the getter updates the challenges from the new count
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kWpTrip + 2]++; }  // an error here must not stop the rest of this Sim's way home (#1419)
             }
             public void MergeOrig(Skill skill) { }
         }
