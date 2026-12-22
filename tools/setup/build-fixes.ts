@@ -825,6 +825,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kShuffleboardBcast value="True" />
     <kCookClickListener value="True" />
     <kVipRoomRefresh value="True" />
+    <kVipDoorEmpty value="True" />
     <kCourseListener value="True" />
     <kObservatoryMsg value="True" />
     <kBubblePipeGuard value="True" />

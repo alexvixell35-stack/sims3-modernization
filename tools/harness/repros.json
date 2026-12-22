@@ -273863,5 +273863,209 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "vipdoorempty-force",
+    "bug": "ResortFrontDesk.AskToCheckIn.Run (VIP check-in) reads FindVIPRoomData(group).DoorIds[0] after ResortManager.UpdateVIPCheckIn dropped the room's dead door ids but kept the room; with no door left it throws after the stay is booked and paid, and the check-in notice never shows. SocialCallback.InviteToVIP reads the same DoorIds[0] (docs/2806)",
+    "fix": "ts3fixes VipDoorEmpty.cs: vipdoorempty (default on, crash guard), docs/2806",
+    "save": "Baseline-BP-Spring (any world with an instantiated human Sim; no resort needed)",
+    "note": "Case trace: UpdateVIPCheckIn walks DoorIds, removes every id whose CommonDoor is gone and never removes the room (RemoveDoorFromVIPRoom and RefreshVIPRooms do). Run then does FindVIPRoomData(group) and, when it is not null, DoorIds[0]: no fallback. The force step runs those three EA calls on a ResortManager of its own (no lot holds it), with one VIP room whose door id names no object, so nothing in the world changes. The invite twin is covered by code proof and its own counters (30163/30164), not forced here.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 30160 up; on fixed 30161 up; errors 30162 = 0.",
+    "switches": [
+      "vipdoorempty"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, Sims instantiated",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vipdoorempty": false
+        },
+        "mustMatch": "\"vipdoorempty\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "vipdoorempty_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a human Sim and a detached ResortManager with one VIP room whose only door id names no object"
+      },
+      {
+        "cmd": "vipdoorempty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's UpdateVIPCheckIn, FindVIPRoomData and DoorIds[0] in AskToCheckIn.Run's order"
+      },
+      {
+        "cmd": "vipdoorempty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VipDoorEmptyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vipdoorempty_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "drop the detached manager"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vipdoorempty": true
+        },
+        "mustMatch": "\"vipdoorempty\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "vipdoorempty_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a human Sim and a detached ResortManager with one VIP room whose only door id names no object"
+      },
+      {
+        "cmd": "vipdoorempty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's UpdateVIPCheckIn, FindVIPRoomData and DoorIds[0] in AskToCheckIn.Run's order"
+      },
+      {
+        "cmd": "vipdoorempty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VipDoorEmptyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vipdoorempty_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "drop the detached manager"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vipdoorempty": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vipdoorempty": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "vipdoorempty_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "drop the detached manager"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"vipdoorempty force (switch off): VIP check-in tail for Ann Lee on a room with one dead door id: doors left 0, room data null False, DoorIds[0] threw True; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_30160\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"vipdoorempty force (switch on): VIP check-in tail for Ann Lee on a room with one dead door id: doors left 0, room data null True, DoorIds[0] threw False; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_30160\":0}",
+          "{\"line\":\"vipdoorempty force (switch off): VIP check-in tail for Ann Lee on a room with one dead door id: doors left 0, room data null False, DoorIds[0] threw True; would 1, fixed 0, errors 0; verdict: NOBUG\",\"would_30160\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"vipdoorempty force (switch on): VIP check-in tail for Ann Lee on a room with one dead door id: doors left 0, room data null True, DoorIds[0] threw False; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_30160\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"vipdoorempty force (switch off): VIP check-in tail for Ann Lee on a room with one dead door id: doors left 0, room data null False, DoorIds[0] threw True; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_30160\":1}",
+          "{\"line\":\"vipdoorempty force (switch on): VIP check-in tail for Ann Lee on a room with one dead door id: doors left 0, room data null True, DoorIds[0] threw False; would 0, fixed 1, errors 0; verdict: NOBUG\",\"would_30160\":0}"
+        ]
+      },
+      "\"vipdoorempty\":false": {
+        "match": [
+          "{\"vipdoorempty\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vipdoorempty\":true}"
+        ]
+      },
+      "\"vipdoorempty\":true": {
+        "match": [
+          "{\"vipdoorempty\":true}"
+        ],
+        "noMatch": [
+          "{\"vipdoorempty\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vipdoorempty result (switch off): would 30160=1, fixed 30161=0, errors 30162=0, invite would 30163=0, invite fixed 30164=0"
+        ],
+        "noMatch": [
+          "vipdoorempty result (switch on): would 30160=1, fixed 30161=1, errors 30162=0, invite would 30163=0, invite fixed 30164=0",
+          "vipdoorempty result (switch off): would 30160=0, fixed 30161=0, errors 30162=0, invite would 30163=0, invite fixed 30164=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vipdoorempty result (switch on): would 30160=1, fixed 30161=1, errors 30162=0, invite would 30163=0, invite fixed 30164=0"
+        ],
+        "noMatch": [
+          "vipdoorempty result (switch off): would 30160=1, fixed 30161=0, errors 30162=0, invite would 30163=0, invite fixed 30164=0",
+          "vipdoorempty result (switch on): would 30160=1, fixed 30161=1, errors 30162=2, invite would 30163=0, invite fixed 30164=0",
+          "vipdoorempty result (switch on): would 30160=1, fixed 30161=0, errors 30162=0, invite would 30163=0, invite fixed 30164=0"
+        ]
+      }
+    }
   }
 ]

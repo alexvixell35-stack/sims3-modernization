@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro vipdoorempty-force (2026-12-22): vipdoorempty off then on (runtime switch, default on): EA's VIP check-in tail (UpdateVIPCheckIn, FindVIPRoomData, DoorIds[0]) on a detached VIP room whose only door id is dead; off = DoorIds[0] throws (would 30160), on = FindVIPRoomData answers null and nothing throws (fixed 30161). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-vipdoorempty",
+      "note": "[est 8 min] vipdoorempty off then on (runtime switch, default on): VIP check-in tail on a doorless VIP room; off = throw (would 30160), on = walk push skipped (fixed 30161).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "vipdoorempty-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVipDoorEmpty(, |$)": 1,
+        "^ts3fixes: vipdoorempty result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: vipdoorempty result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: vipdoorempty result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVipDoorEmpty(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVipDoorEmpty, kZzz",
+            "ts3fixes: settings on: kVipDoorEmpty"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVipDoorEmptyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: vipdoorempty result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vipdoorempty result (switch off): would 30160=1, fixed 30161=0, errors 30162=0, invite would 30163=0, invite fixed 30164=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vipdoorempty result (switch off): would 30160=0, fixed 30161=0, errors 30162=0, invite would 30163=0, invite fixed 30164=0",
+            "ts3fixes: vipdoorempty result (switch on): would 30160=1, fixed 30161=1, errors 30162=0, invite would 30163=0, invite fixed 30164=0",
+            "vipdoorempty result (switch off): would 30160=1, fixed 30161=0, errors 30162=0, invite would 30163=0, invite fixed 30164=0"
+          ]
+        },
+        "^ts3fixes: vipdoorempty result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vipdoorempty result (switch on): would 30160=1, fixed 30161=1, errors 30162=0, invite would 30163=0, invite fixed 30164=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vipdoorempty result (switch on): would 30160=1, fixed 30161=0, errors 30162=0, invite would 30163=0, invite fixed 30164=0",
+            "ts3fixes: vipdoorempty result (switch off): would 30160=1, fixed 30161=0, errors 30162=0, invite would 30163=0, invite fixed 30164=0",
+            "vipdoorempty result (switch on): would 30160=1, fixed 30161=1, errors 30162=0, invite would 30163=0, invite fixed 30164=0"
+          ]
+        },
+        "^ts3fixes: vipdoorempty result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vipdoorempty result (switch on): would 30160=1, fixed 30161=1, errors 30162=2, invite would 30163=0, invite fixed 30164=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vipdoorempty result (switch on): would 30160=1, fixed 30161=1, errors 30162=0, invite would 30163=0, invite fixed 30164=0",
+            "ts3fixes: vipdoorempty result (switch off): would 30160=1, fixed 30161=0, errors 30162=0, invite would 30163=0, invite fixed 30164=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
