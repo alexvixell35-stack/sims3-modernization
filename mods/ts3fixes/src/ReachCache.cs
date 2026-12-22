@@ -213,7 +213,7 @@ namespace Ts3Fixes
                 int v = ReachCacheCore.Verdict(RcReached(sim, lot, start, iaHash, c), rooms, n, true);
                 if (v != ReachCacheCore.kRefuse) return false;
                 c[4821]++;
-                bool hh = IsPlayerSim(sim);
+                bool hh = false;  // docs/1024: a cached answer applies to every Sim
                 bool order = ia != null && ia.GetPriority().Level >= InteractionPriorityLevel.UserDirected;
                 bool scope = hh ? ShortcutOn("reachcachehh") : ShortcutOn("reachcache");
                 if (order) c[4828]++;
@@ -302,7 +302,7 @@ namespace Ts3Fixes
                 if (sim == null || t == null || iop.InteractionDefinition == null) return false;
                 Lot lot = sim.LotCurrent;
                 if (lot == null) return false;
-                if (!(IsPlayerSim(sim) ? ShortcutOn("reachcachehh") : ShortcutOn("reachcache"))) return false;
+                if (!ShortcutOn("reachcache")) return false;
                 int b = sRcMemo.Blocked(sim.ObjectId.Value, t.ObjectId.Value, iop.InteractionDefinition.GetType().GetHashCode(), lot.LotId,
                     lot.GetObjectCacheVersion<IPortalConnectionObject>(), SimClock.CurrentTicks);
                 if (b < 0) c[4832]++;
