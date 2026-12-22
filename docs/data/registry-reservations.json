@@ -14163,10 +14163,10 @@
       "worktree": "bugfix-fireclip-stuck-1220"
     },
     {
-      "id": "fixes-4047",
+      "id": "fixes-108009",
       "kind": "fixes",
-      "from": 4047,
-      "to": 4048,
+      "from": 108009,
+      "to": 108010,
       "by": "alexvixell35-stack",
       "what": "careerbeeper (CareerBeeper.cs), contributor range, reserved by hand: free in source, registry and open PRs",
       "at": "2026-12-03T23:30:00.000Z"

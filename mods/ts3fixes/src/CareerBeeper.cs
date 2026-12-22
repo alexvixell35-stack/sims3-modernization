@@ -27,7 +27,7 @@ namespace Ts3Fixes
     // (AlarmManager.mGameObjectIndex[sim]), no world scan. A page whose END alarm is still there is left to EA.
     // Not changed: EA's exit-reason step of the END handler (the Sim is not at work here), the weekly page count, and the
     // Law Enforcement report lists.
-    // Counters [4047] lost pages ended, [4048] lost page seen with the switch off.
+    // Counters [108009] lost pages ended, [108010] lost page seen with the switch off.
     public static partial class Fixes
     {
         static readonly FieldInfo sCbIndex = typeof(AlarmManager).GetField("mGameObjectIndex", kInstAll);
@@ -94,17 +94,17 @@ namespace Ts3Fixes
             FieldInfo punish = CbPunish(o);
             if (punish == null) return false;
             if (!CbLost((bool)sCbSpecial.GetValue(o), o.IsAtWork, CbHasEndAlarm(s, o))) return false;
-            if (!ShortcutOn("careerbeeper")) { PatchCounters()[4048]++; return true; }
+            if (!ShortcutOn("careerbeeper")) { PatchCounters()[108010]++; return true; }
             sCbSpecial.SetValue(o, false);
             punish.SetValue(o, false);
             s.SimDescription.CareerManager.UpdateCareerUI();
-            PatchCounters()[4047]++;
+            PatchCounters()[108009]++;
             return true;
         }
 
         // repro careerbeeper-check: the decision with controls (pure), then the live path on a real Law Enforcement or Medical
         // Sim of this world: its page flag is set with no END alarm, CbCheckSim runs, and the flag is put back to false (the
-        // check only picks a Sim whose flag was false, not at work, with no END alarm). Each run adds 1 to [4047] or [4048].
+        // check only picks a Sim whose flag was false, not at work, with no END alarm). Each run adds 1 to [108009] or [108010].
         public static object CareerBeeperCheck(string what)
         {
             bool f = false, c = false;
@@ -128,7 +128,7 @@ namespace Ts3Fixes
                 }
             }
             catch (Exception) { }
-            return B12Check(what, "careerbeeper", 4047, new string[] { "lost pages ended", "lost page seen (switch off)" }, CkLive("careerbeeper"),
+            return B12Check(what, "careerbeeper", 108009, new string[] { "lost pages ended", "lost page seen (switch off)" }, CkLive("careerbeeper"),
                 "page with no END alarm, not at work (" + who + "): ended", f, "no page, at work, or END alarm pending: EA's state", c);
         }
     }
