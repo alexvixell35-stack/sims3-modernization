@@ -10,6 +10,17 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kCaridlesound = true;  // ON by default (EA bug fix); caridlesound (docs/9302): the engine idles with sound on every trip, not only on the first one
+        [Tunable] public static bool kCarprefinventory = true;  // ON by default (EA bug fix); carprefinventory (docs/9302): "Set as preferred" also for a car in the inventory
+        [Tunable] public static bool kCarvisitwith = true;  // ON by default (EA bug fix); carvisitwith (docs/9302): "Visit Lot With..." also for a car in the inventory
+        [Tunable] public static bool kCarschoolnull = true;  // ON by default (crash guard); carschoolnull (docs/9302): the menu of a car, bike or broom opens for a student whose school has no building
+        [Tunable] public static bool kOppworkplacenull = true;  // ON by default (crash guard); oppworkplacenull (docs/9302): opportunities at or away from the workplace are looked up without an error when there is none
+        [Tunable] public static bool kEcocarpool = true;  // ON by default (EA bug fix); ecocarpool (docs/9302): an eco-friendly Sim with company in the car is not told off for driving alone
+        [Tunable] public static bool kForcecardist = true;  // ON by default (crash guard); forcecardist (docs/9302): the shortest trip by car goes back to the world value also after an error
+        [Tunable] public static bool kSvcleavenow = true;  // ON by default (better car logic); svcleavenow (docs/9302): a service Sim who is done walks to the car at once; the wait before driving off is spent in it
+        [Tunable] public static bool kSvcarrivesmooth = true;  // ON by default (better car logic); svcarrivesmooth (docs/9302): a service car or bus in view finishes its drive in place of jumping to the curb
+        [Tunable] public static bool kNpcteencab = true;  // ON by default (performance, out of view only); npcteencab (docs/9302): an unseen teen without a licence gets the cab without a driver that other NPCs get
+        [Tunable] public static bool kLabortrip = true;  // ON by default (better car logic); labortrip (docs/9302): the first contraction waits until the car ride is over
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

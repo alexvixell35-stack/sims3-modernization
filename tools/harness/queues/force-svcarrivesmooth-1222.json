@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro svcarrivesmooth-force (2026-12-22): svcarrivesmooth off then on (runtime switch, default on): drives a cab 64 m with one sim-minute to do it; off = BROKEN (would 80084), on = FIXED (fixed 80085). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-svcarrivesmooth",
+      "note": "[est 8 min] svcarrivesmooth off then on (runtime switch, default on): drives a cab 64 m with one sim-minute to do it; off = BROKEN (would 80084), on = FIXED (fixed 80085).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "svcarrivesmooth-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSvcarrivesmooth(, |$)": 1,
+        "^ts3fixes: svcarrivesmooth result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: svcarrivesmooth result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: svcarrivesmooth result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSvcarrivesmooth(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSvcarrivesmooth, kZzz",
+            "ts3fixes: settings on: kSvcarrivesmooth"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSvcarrivesmoothX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: svcarrivesmooth result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: svcarrivesmooth result (switch off): would 80084=1, fixed 80085=0, errors 80086=0"
+          ],
+          "noMatch": [
+            "ts3fixes: svcarrivesmooth result (switch off): would 80084=0, fixed 80085=0, errors 80086=0",
+            "ts3fixes: svcarrivesmooth result (switch on): would 80084=1, fixed 80085=1, errors 80086=0",
+            "svcarrivesmooth result (switch off): would 80084=1, fixed 80085=0, errors 80086=0"
+          ]
+        },
+        "^ts3fixes: svcarrivesmooth result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: svcarrivesmooth result (switch on): would 80084=1, fixed 80085=1, errors 80086=0"
+          ],
+          "noMatch": [
+            "ts3fixes: svcarrivesmooth result (switch on): would 80084=1, fixed 80085=0, errors 80086=0",
+            "ts3fixes: svcarrivesmooth result (switch off): would 80084=1, fixed 80085=0, errors 80086=0",
+            "svcarrivesmooth result (switch on): would 80084=1, fixed 80085=1, errors 80086=0"
+          ]
+        },
+        "^ts3fixes: svcarrivesmooth result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: svcarrivesmooth result (switch on): would 80084=1, fixed 80085=1, errors 80086=2"
+          ],
+          "noMatch": [
+            "ts3fixes: svcarrivesmooth result (switch on): would 80084=1, fixed 80085=1, errors 80086=0",
+            "ts3fixes: svcarrivesmooth result (switch off): would 80084=1, fixed 80085=0, errors 80086=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

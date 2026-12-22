@@ -273863,5 +273863,2045 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "caridlesound-force",
+    "bug": "Vehicle.IdleAudio starts only while its handle is 0, and never sets it back after a stop; the handle is saved (docs/9302)",
+    "fix": "ts3fixes CarFixes.cs: caridlesound (default on, EA bug fix), docs/9302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A car hums from boarding to its first parking and never again, in any later session. A bus, taxi or service car waits at the curb in silence. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 80060 up). on: 'verdict: FIXED' (fixed 80061 up). errors 80062 = 0.",
+    "switches": [
+      "caridlesound"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caridlesound": false
+        },
+        "mustMatch": "\"caridlesound\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "caridlesound_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a car"
+      },
+      {
+        "cmd": "caridlesound_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts, stops and starts the engine sound of a car"
+      },
+      {
+        "cmd": "caridlesound_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaridlesoundCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "caridlesound_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caridlesound": true
+        },
+        "mustMatch": "\"caridlesound\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "caridlesound_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a car"
+      },
+      {
+        "cmd": "caridlesound_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts, stops and starts the engine sound of a car"
+      },
+      {
+        "cmd": "caridlesound_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CaridlesoundCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "caridlesound_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caridlesound": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "caridlesound": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "caridlesound_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"caridlesound force (switch off): the second trip has no engine sound True (handles 5, 5, 5); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"caridlesound force (switch on): the second trip has no engine sound True (handles 5, 5, 5); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"caridlesound force (switch off): the second trip has no engine sound True (handles 5, 5, 5); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"caridlesound force (switch on): the second trip has no engine sound True (handles 5, 5, 5); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"caridlesound force (switch off): the second trip has no engine sound True (handles 5, 5, 5); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"caridlesound force (switch on): the second trip has no engine sound True (handles 5, 5, 5); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"caridlesound\":false": {
+        "match": [
+          "{\"caridlesound\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"caridlesound\":true}"
+        ]
+      },
+      "\"caridlesound\":true": {
+        "match": [
+          "{\"caridlesound\":true}"
+        ],
+        "noMatch": [
+          "{\"caridlesound\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "caridlesound result (switch off): would 80060=1, fixed 80061=0, errors 80062=0"
+        ],
+        "noMatch": [
+          "caridlesound result (switch on): would 80060=1, fixed 80061=1, errors 80062=0",
+          "caridlesound result (switch off): would 80060=0, fixed 80061=0, errors 80062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "caridlesound result (switch on): would 80060=1, fixed 80061=1, errors 80062=0"
+        ],
+        "noMatch": [
+          "caridlesound result (switch off): would 80060=1, fixed 80061=0, errors 80062=0",
+          "caridlesound result (switch on): would 80060=1, fixed 80061=1, errors 80062=2",
+          "caridlesound result (switch on): would 80060=1, fixed 80061=0, errors 80062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "carprefinventory-force",
+    "bug": "CarOwnable.OnStartup adds SetOwner to the world only, although its test and RunFromInventory are written for the inventory; bikes, brooms and boats add both (docs/9302)",
+    "fix": "ts3fixes CarFixes.cs: carprefinventory (default on, EA bug fix), docs/9302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim without a parking space, or away from home, cannot choose his car. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 80063 up). on: 'verdict: FIXED' (fixed 80064 up). errors 80065 = 0.",
+    "switches": [
+      "carprefinventory"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carprefinventory": false
+        },
+        "mustMatch": "\"carprefinventory\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "carprefinventory_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing"
+      },
+      {
+        "cmd": "carprefinventory_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes a car and reads the menu entries for the inventory"
+      },
+      {
+        "cmd": "carprefinventory_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarprefinventoryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "carprefinventory_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carprefinventory": true
+        },
+        "mustMatch": "\"carprefinventory\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "carprefinventory_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing"
+      },
+      {
+        "cmd": "carprefinventory_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes a car and reads the menu entries for the inventory"
+      },
+      {
+        "cmd": "carprefinventory_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarprefinventoryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "carprefinventory_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carprefinventory": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "carprefinventory": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "carprefinventory_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"carprefinventory force (switch off): Set as preferred is missing for a car in the inventory True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carprefinventory force (switch on): Set as preferred is missing for a car in the inventory True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"carprefinventory force (switch off): Set as preferred is missing for a car in the inventory True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"carprefinventory force (switch on): Set as preferred is missing for a car in the inventory True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carprefinventory force (switch off): Set as preferred is missing for a car in the inventory True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"carprefinventory force (switch on): Set as preferred is missing for a car in the inventory True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"carprefinventory\":false": {
+        "match": [
+          "{\"carprefinventory\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"carprefinventory\":true}"
+        ]
+      },
+      "\"carprefinventory\":true": {
+        "match": [
+          "{\"carprefinventory\":true}"
+        ],
+        "noMatch": [
+          "{\"carprefinventory\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "carprefinventory result (switch off): would 80063=1, fixed 80064=0, errors 80065=0"
+        ],
+        "noMatch": [
+          "carprefinventory result (switch on): would 80063=1, fixed 80064=1, errors 80065=0",
+          "carprefinventory result (switch off): would 80063=0, fixed 80064=0, errors 80065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "carprefinventory result (switch on): would 80063=1, fixed 80064=1, errors 80065=0"
+        ],
+        "noMatch": [
+          "carprefinventory result (switch off): would 80063=1, fixed 80064=0, errors 80065=0",
+          "carprefinventory result (switch on): would 80063=1, fixed 80064=1, errors 80065=2",
+          "carprefinventory result (switch on): would 80063=1, fixed 80064=0, errors 80065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "carvisitwith-force",
+    "bug": "the test counts the family members on the lot of the car, and a car in a pocket is on none; VisitCommunityLotWith asks for the lot of its owner (docs/9302)",
+    "fix": "ts3fixes CarFixes.cs: carvisitwith (default on, EA bug fix), docs/9302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two Sims in a park with their car in the pocket can visit community lots together, but no home. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 80066 up). on: 'verdict: FIXED' (fixed 80067 up). errors 80068 = 0.",
+    "switches": [
+      "carvisitwith"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carvisitwith": false
+        },
+        "mustMatch": "\"carvisitwith\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "carvisitwith_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two Sims of the played family on one lot, a car in the inventory of one"
+      },
+      {
+        "cmd": "carvisitwith_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks whether the entry is offered"
+      },
+      {
+        "cmd": "carvisitwith_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarvisitwithCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "carvisitwith_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carvisitwith": true
+        },
+        "mustMatch": "\"carvisitwith\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "carvisitwith_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two Sims of the played family on one lot, a car in the inventory of one"
+      },
+      {
+        "cmd": "carvisitwith_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks whether the entry is offered"
+      },
+      {
+        "cmd": "carvisitwith_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarvisitwithCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "carvisitwith_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carvisitwith": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "carvisitwith": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "carvisitwith_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"carvisitwith force (switch off): Visit Lot With is not offered for a car in the inventory True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carvisitwith force (switch on): Visit Lot With is not offered for a car in the inventory True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"carvisitwith force (switch off): Visit Lot With is not offered for a car in the inventory True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"carvisitwith force (switch on): Visit Lot With is not offered for a car in the inventory True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carvisitwith force (switch off): Visit Lot With is not offered for a car in the inventory True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"carvisitwith force (switch on): Visit Lot With is not offered for a car in the inventory True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"carvisitwith\":false": {
+        "match": [
+          "{\"carvisitwith\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"carvisitwith\":true}"
+        ]
+      },
+      "\"carvisitwith\":true": {
+        "match": [
+          "{\"carvisitwith\":true}"
+        ],
+        "noMatch": [
+          "{\"carvisitwith\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "carvisitwith result (switch off): would 80066=1, fixed 80067=0, errors 80068=0"
+        ],
+        "noMatch": [
+          "carvisitwith result (switch on): would 80066=1, fixed 80067=1, errors 80068=0",
+          "carvisitwith result (switch off): would 80066=0, fixed 80067=0, errors 80068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "carvisitwith result (switch on): would 80066=1, fixed 80067=1, errors 80068=0"
+        ],
+        "noMatch": [
+          "carvisitwith result (switch off): would 80066=1, fixed 80067=0, errors 80068=0",
+          "carvisitwith result (switch on): would 80066=1, fixed 80067=1, errors 80068=2",
+          "carvisitwith result (switch on): would 80066=1, fixed 80067=0, errors 80068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "carschoolnull-force",
+    "bug": "the entry \"Go to school\" reads CareerLoc.Owner without a test; the entry for the job has one (docs/9302)",
+    "fix": "ts3fixes CarFixes.cs: carschoolnull (default on, crash guard), docs/9302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: In a world without a school (a vacation world, a custom town, a school lot that was removed) a click on the car, bike or broom of a student ends in a script error. The teleporter offers the way to such a school and fails. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 80069 up). on: 'verdict: FIXED' (fixed 80070 up). errors 80071 = 0.",
+    "switches": [
+      "carschoolnull"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carschoolnull": false
+        },
+        "mustMatch": "\"carschoolnull\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "carschoolnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a resident with a car"
+      },
+      {
+        "cmd": "carschoolnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: opens the car menu of a Sim whose school has no building"
+      },
+      {
+        "cmd": "carschoolnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarschoolnullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "carschoolnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carschoolnull": true
+        },
+        "mustMatch": "\"carschoolnull\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "carschoolnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a resident with a car"
+      },
+      {
+        "cmd": "carschoolnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: opens the car menu of a Sim whose school has no building"
+      },
+      {
+        "cmd": "carschoolnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarschoolnullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "carschoolnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carschoolnull": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "carschoolnull": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "carschoolnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"carschoolnull force (switch off): the car menu of a student without a school building ends in an error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carschoolnull force (switch on): the car menu of a student without a school building ends in an error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"carschoolnull force (switch off): the car menu of a student without a school building ends in an error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"carschoolnull force (switch on): the car menu of a student without a school building ends in an error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carschoolnull force (switch off): the car menu of a student without a school building ends in an error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"carschoolnull force (switch on): the car menu of a student without a school building ends in an error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"carschoolnull\":false": {
+        "match": [
+          "{\"carschoolnull\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"carschoolnull\":true}"
+        ]
+      },
+      "\"carschoolnull\":true": {
+        "match": [
+          "{\"carschoolnull\":true}"
+        ],
+        "noMatch": [
+          "{\"carschoolnull\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "carschoolnull result (switch off): would 80069=1, fixed 80070=0, errors 80071=0"
+        ],
+        "noMatch": [
+          "carschoolnull result (switch on): would 80069=1, fixed 80070=1, errors 80071=0",
+          "carschoolnull result (switch off): would 80069=0, fixed 80070=0, errors 80071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "carschoolnull result (switch on): would 80069=1, fixed 80070=1, errors 80071=0"
+        ],
+        "noMatch": [
+          "carschoolnull result (switch off): would 80069=1, fixed 80070=0, errors 80071=0",
+          "carschoolnull result (switch on): would 80069=1, fixed 80070=1, errors 80071=2",
+          "carschoolnull result (switch on): would 80069=1, fixed 80070=0, errors 80071=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "oppworkplacenull-force",
+    "bug": "OpportunityManager.GetSetupObject reads CareerLoc.Owner of the school or job for \"Workplace\" and \"NotWorkplace\" without a test; active careers and self-employed Sims have no such place (docs/9302)",
+    "fix": "ts3fixes CarFixes.cs: oppworkplacenull (default on, crash guard), docs/9302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A firefighter or a self-employed Sim is looked at for one of the opportunities at or away from the workplace: script error, no opportunity. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 80072 up). on: 'verdict: FIXED' (fixed 80073 up). errors 80074 = 0.",
+    "switches": [
+      "oppworkplacenull"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppworkplacenull": false
+        },
+        "mustMatch": "\"oppworkplacenull\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "oppworkplacenull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a resident"
+      },
+      {
+        "cmd": "oppworkplacenull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: looks up an opportunity at the workplace for a Sim whose job has none"
+      },
+      {
+        "cmd": "oppworkplacenull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppworkplacenullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppworkplacenull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppworkplacenull": true
+        },
+        "mustMatch": "\"oppworkplacenull\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "oppworkplacenull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a resident"
+      },
+      {
+        "cmd": "oppworkplacenull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: looks up an opportunity at the workplace for a Sim whose job has none"
+      },
+      {
+        "cmd": "oppworkplacenull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OppworkplacenullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "oppworkplacenull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oppworkplacenull": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oppworkplacenull": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "oppworkplacenull_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"oppworkplacenull force (switch off): an opportunity at the workplace of a Sim without one ends in an error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oppworkplacenull force (switch on): an opportunity at the workplace of a Sim without one ends in an error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"oppworkplacenull force (switch off): an opportunity at the workplace of a Sim without one ends in an error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"oppworkplacenull force (switch on): an opportunity at the workplace of a Sim without one ends in an error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oppworkplacenull force (switch off): an opportunity at the workplace of a Sim without one ends in an error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"oppworkplacenull force (switch on): an opportunity at the workplace of a Sim without one ends in an error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"oppworkplacenull\":false": {
+        "match": [
+          "{\"oppworkplacenull\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"oppworkplacenull\":true}"
+        ]
+      },
+      "\"oppworkplacenull\":true": {
+        "match": [
+          "{\"oppworkplacenull\":true}"
+        ],
+        "noMatch": [
+          "{\"oppworkplacenull\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oppworkplacenull result (switch off): would 80072=1, fixed 80073=0, errors 80074=0"
+        ],
+        "noMatch": [
+          "oppworkplacenull result (switch on): would 80072=1, fixed 80073=1, errors 80074=0",
+          "oppworkplacenull result (switch off): would 80072=0, fixed 80073=0, errors 80074=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oppworkplacenull result (switch on): would 80072=1, fixed 80073=1, errors 80074=0"
+        ],
+        "noMatch": [
+          "oppworkplacenull result (switch off): would 80072=1, fixed 80073=0, errors 80074=0",
+          "oppworkplacenull result (switch on): would 80072=1, fixed 80073=1, errors 80074=2",
+          "oppworkplacenull result (switch on): would 80072=1, fixed 80073=0, errors 80074=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ecocarpool-force",
+    "bug": "Vehicle.OnCarEntered decides alone or not from a list of five orders, and the list lacks Visit Lot With, the entries of the car itself and Go Home with company (docs/9302)",
+    "fix": "ts3fixes CarFixes.cs: ecocarpool (default on, EA bug fix), docs/9302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: An eco-friendly Sim drives the family home: Wasting Natural Resources for him, Carpooling for the others. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 80075 up). on: 'verdict: FIXED' (fixed 80076 up). errors 80077 = 0.",
+    "switches": [
+      "ecocarpool"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ecocarpool": false
+        },
+        "mustMatch": "\"ecocarpool\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ecocarpool_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two residents, one of them eco-friendly"
+      },
+      {
+        "cmd": "ecocarpool_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts both into one car"
+      },
+      {
+        "cmd": "ecocarpool_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EcocarpoolCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ecocarpool_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ecocarpool": true
+        },
+        "mustMatch": "\"ecocarpool\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ecocarpool_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two residents, one of them eco-friendly"
+      },
+      {
+        "cmd": "ecocarpool_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts both into one car"
+      },
+      {
+        "cmd": "ecocarpool_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EcocarpoolCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ecocarpool_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ecocarpool": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ecocarpool": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ecocarpool_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ecocarpool force (switch off): an eco-friendly driver with a passenger is told off for driving alone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ecocarpool force (switch on): an eco-friendly driver with a passenger is told off for driving alone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ecocarpool force (switch off): an eco-friendly driver with a passenger is told off for driving alone True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ecocarpool force (switch on): an eco-friendly driver with a passenger is told off for driving alone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ecocarpool force (switch off): an eco-friendly driver with a passenger is told off for driving alone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ecocarpool force (switch on): an eco-friendly driver with a passenger is told off for driving alone True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ecocarpool\":false": {
+        "match": [
+          "{\"ecocarpool\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ecocarpool\":true}"
+        ]
+      },
+      "\"ecocarpool\":true": {
+        "match": [
+          "{\"ecocarpool\":true}"
+        ],
+        "noMatch": [
+          "{\"ecocarpool\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ecocarpool result (switch off): would 80075=1, fixed 80076=0, errors 80077=0"
+        ],
+        "noMatch": [
+          "ecocarpool result (switch on): would 80075=1, fixed 80076=1, errors 80077=0",
+          "ecocarpool result (switch off): would 80075=0, fixed 80076=0, errors 80077=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ecocarpool result (switch on): would 80075=1, fixed 80076=1, errors 80077=0"
+        ],
+        "noMatch": [
+          "ecocarpool result (switch off): would 80075=1, fixed 80076=0, errors 80077=0",
+          "ecocarpool result (switch on): would 80075=1, fixed 80076=1, errors 80077=2",
+          "ecocarpool result (switch on): would 80075=1, fixed 80076=0, errors 80077=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "svcleavenow-force",
+    "bug": "DriveAwayInNpcCar waits kWaitTimeBeforeDrivingOff, meant to let Sims get out of the car, before it sends the driver to it (docs/9302)",
+    "fix": "ts3fixes CarFixes.cs: svcleavenow (default on, better car logic), docs/9302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A maid, repairman, police officer or social worker who is done stands still for 3 sim-minutes and then walks to the car. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 80081 up). on: 'verdict: FIXED' (fixed 80082 up). errors 80083 = 0.",
+    "switches": [
+      "svcleavenow"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "svcleavenow": false
+        },
+        "mustMatch": "\"svcleavenow\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "svcleavenow_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a resident"
+      },
+      {
+        "cmd": "svcleavenow_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 14,
+        "note": "off arm: lets him leave in a car beside him"
+      },
+      {
+        "cmd": "svcleavenow_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SvcleavenowCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "svcleavenow_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "svcleavenow": true
+        },
+        "mustMatch": "\"svcleavenow\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "svcleavenow_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a resident"
+      },
+      {
+        "cmd": "svcleavenow_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 14,
+        "note": "on arm: lets him leave in a car beside him"
+      },
+      {
+        "cmd": "svcleavenow_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SvcleavenowCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "svcleavenow_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "svcleavenow": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "svcleavenow": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "svcleavenow_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"svcleavenow force (switch off): two sim-minutes after she is done the driver still stands beside the car True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"svcleavenow force (switch on): two sim-minutes after she is done the driver still stands beside the car True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"svcleavenow force (switch off): two sim-minutes after she is done the driver still stands beside the car True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"svcleavenow force (switch on): two sim-minutes after she is done the driver still stands beside the car True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"svcleavenow force (switch off): two sim-minutes after she is done the driver still stands beside the car True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"svcleavenow force (switch on): two sim-minutes after she is done the driver still stands beside the car True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"svcleavenow\":false": {
+        "match": [
+          "{\"svcleavenow\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"svcleavenow\":true}"
+        ]
+      },
+      "\"svcleavenow\":true": {
+        "match": [
+          "{\"svcleavenow\":true}"
+        ],
+        "noMatch": [
+          "{\"svcleavenow\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "svcleavenow result (switch off): would 80081=1, fixed 80082=0, errors 80083=0"
+        ],
+        "noMatch": [
+          "svcleavenow result (switch on): would 80081=1, fixed 80082=1, errors 80083=0",
+          "svcleavenow result (switch off): would 80081=0, fixed 80082=0, errors 80083=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "svcleavenow result (switch on): would 80081=1, fixed 80082=1, errors 80083=0"
+        ],
+        "noMatch": [
+          "svcleavenow result (switch off): would 80081=1, fixed 80082=0, errors 80083=0",
+          "svcleavenow result (switch on): would 80081=1, fixed 80082=1, errors 80083=2",
+          "svcleavenow result (switch on): would 80081=1, fixed 80082=0, errors 80083=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "svcarrivesmooth-force",
+    "bug": "DriveFromPointToMatrixWithinTime sets the car down at the curb when its travel time is over, whether somebody looks or not (docs/9302)",
+    "fix": "ts3fixes CarFixes.cs: svcarrivesmooth (default on, better car logic), docs/9302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A winding road, a crossing or traffic makes a bus, carpool or service car late: it vanishes from the road in front of the player and fades in at the curb. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 80084 up). on: 'verdict: FIXED' (fixed 80085 up). errors 80086 = 0.",
+    "switches": [
+      "svcarrivesmooth"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "svcarrivesmooth": false
+        },
+        "mustMatch": "\"svcarrivesmooth\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "svcarrivesmooth_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the camera on the road in front of the home"
+      },
+      {
+        "cmd": "svcarrivesmooth_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "off arm: drives a cab 64 m with one sim-minute to do it"
+      },
+      {
+        "cmd": "svcarrivesmooth_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SvcarrivesmoothCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "svcarrivesmooth_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "svcarrivesmooth": true
+        },
+        "mustMatch": "\"svcarrivesmooth\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "svcarrivesmooth_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the camera on the road in front of the home"
+      },
+      {
+        "cmd": "svcarrivesmooth_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "on arm: drives a cab 64 m with one sim-minute to do it"
+      },
+      {
+        "cmd": "svcarrivesmooth_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SvcarrivesmoothCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "svcarrivesmooth_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "svcarrivesmooth": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "svcarrivesmooth": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "svcarrivesmooth_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"svcarrivesmooth force (switch off): a late car in view jumps to the curb True (under way 1 sim-minutes); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"svcarrivesmooth force (switch on): a late car in view jumps to the curb True (under way 1 sim-minutes); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"svcarrivesmooth force (switch off): a late car in view jumps to the curb True (under way 1 sim-minutes); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"svcarrivesmooth force (switch on): a late car in view jumps to the curb True (under way 1 sim-minutes); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"svcarrivesmooth force (switch off): a late car in view jumps to the curb True (under way 1 sim-minutes); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"svcarrivesmooth force (switch on): a late car in view jumps to the curb True (under way 1 sim-minutes); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"svcarrivesmooth\":false": {
+        "match": [
+          "{\"svcarrivesmooth\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"svcarrivesmooth\":true}"
+        ]
+      },
+      "\"svcarrivesmooth\":true": {
+        "match": [
+          "{\"svcarrivesmooth\":true}"
+        ],
+        "noMatch": [
+          "{\"svcarrivesmooth\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "svcarrivesmooth result (switch off): would 80084=1, fixed 80085=0, errors 80086=0"
+        ],
+        "noMatch": [
+          "svcarrivesmooth result (switch on): would 80084=1, fixed 80085=1, errors 80086=0",
+          "svcarrivesmooth result (switch off): would 80084=0, fixed 80085=0, errors 80086=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "svcarrivesmooth result (switch on): would 80084=1, fixed 80085=1, errors 80086=0"
+        ],
+        "noMatch": [
+          "svcarrivesmooth result (switch off): would 80084=1, fixed 80085=0, errors 80086=0",
+          "svcarrivesmooth result (switch on): would 80084=1, fixed 80085=1, errors 80086=2",
+          "svcarrivesmooth result (switch on): would 80084=1, fixed 80085=0, errors 80086=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "npcteencab-force",
+    "bug": "Sim.GetNpcVehicle calls CreateTaxi for an NPC who cannot drive, which makes a cab with a driver Sim; every other NPC gets CreateNpcCar without one (docs/9302)",
+    "fix": "ts3fixes CarFixes.cs: npcteencab (default on, performance, out of view only), docs/9302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With Generations, every trip of a resident teen without the driving skill builds a driver Sim (about 60 ms when none is waiting, docs/910), also for a trip nobody sees. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 80087 up). on: 'verdict: FIXED' (fixed 80088 up). errors 80089 = 0.",
+    "switches": [
+      "npcteencab"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcteencab": false
+        },
+        "mustMatch": "\"npcteencab\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "npcteencab_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a resident teen without a licence out of view"
+      },
+      {
+        "cmd": "npcteencab_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for his vehicle"
+      },
+      {
+        "cmd": "npcteencab_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcteencabCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "npcteencab_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcteencab": true
+        },
+        "mustMatch": "\"npcteencab\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "npcteencab_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a resident teen without a licence out of view"
+      },
+      {
+        "cmd": "npcteencab_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for his vehicle"
+      },
+      {
+        "cmd": "npcteencab_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcteencabCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "npcteencab_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcteencab": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcteencab": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "npcteencab_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"npcteencab force (switch off): a driver is made for the cab of an unseen teen True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcteencab force (switch on): a driver is made for the cab of an unseen teen True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"npcteencab force (switch off): a driver is made for the cab of an unseen teen True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"npcteencab force (switch on): a driver is made for the cab of an unseen teen True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcteencab force (switch off): a driver is made for the cab of an unseen teen True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"npcteencab force (switch on): a driver is made for the cab of an unseen teen True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"npcteencab\":false": {
+        "match": [
+          "{\"npcteencab\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"npcteencab\":true}"
+        ]
+      },
+      "\"npcteencab\":true": {
+        "match": [
+          "{\"npcteencab\":true}"
+        ],
+        "noMatch": [
+          "{\"npcteencab\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "npcteencab result (switch off): would 80087=1, fixed 80088=0, errors 80089=0"
+        ],
+        "noMatch": [
+          "npcteencab result (switch on): would 80087=1, fixed 80088=1, errors 80089=0",
+          "npcteencab result (switch off): would 80087=0, fixed 80088=0, errors 80089=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "npcteencab result (switch on): would 80087=1, fixed 80088=1, errors 80089=0"
+        ],
+        "noMatch": [
+          "npcteencab result (switch off): would 80087=1, fixed 80088=0, errors 80089=0",
+          "npcteencab result (switch on): would 80087=1, fixed 80088=1, errors 80089=2",
+          "npcteencab result (switch on): would 80087=1, fixed 80088=0, errors 80089=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "labortrip-force",
+    "bug": "the contraction is an order of High priority and may run in a car; it cancels every lower order in the queue and with it the ride (docs/9302)",
+    "fix": "ts3fixes CarFixes.cs: labortrip (default on, better car logic), docs/9302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Labour begins while the mother rides: the car stops in the middle of the road, she gets out, and the trip the player ordered is gone. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 80090 up). on: 'verdict: FIXED' (fixed 80091 up). errors 80092 = 0.",
+    "switches": [
+      "labortrip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "labortrip": false
+        },
+        "mustMatch": "\"labortrip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "labortrip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a resident at the wheel"
+      },
+      {
+        "cmd": "labortrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives the order for the first contraction"
+      },
+      {
+        "cmd": "labortrip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LabortripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "labortrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "labortrip": true
+        },
+        "mustMatch": "\"labortrip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "labortrip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a resident at the wheel"
+      },
+      {
+        "cmd": "labortrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives the order for the first contraction"
+      },
+      {
+        "cmd": "labortrip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LabortripCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "labortrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "labortrip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "labortrip": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "labortrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"labortrip force (switch off): the first contraction ends a car ride True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"labortrip force (switch on): the first contraction ends a car ride True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"labortrip force (switch off): the first contraction ends a car ride True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"labortrip force (switch on): the first contraction ends a car ride True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"labortrip force (switch off): the first contraction ends a car ride True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"labortrip force (switch on): the first contraction ends a car ride True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"labortrip\":false": {
+        "match": [
+          "{\"labortrip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"labortrip\":true}"
+        ]
+      },
+      "\"labortrip\":true": {
+        "match": [
+          "{\"labortrip\":true}"
+        ],
+        "noMatch": [
+          "{\"labortrip\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "labortrip result (switch off): would 80090=1, fixed 80091=0, errors 80092=0"
+        ],
+        "noMatch": [
+          "labortrip result (switch on): would 80090=1, fixed 80091=1, errors 80092=0",
+          "labortrip result (switch off): would 80090=0, fixed 80091=0, errors 80092=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "labortrip result (switch on): would 80090=1, fixed 80091=1, errors 80092=0"
+        ],
+        "noMatch": [
+          "labortrip result (switch off): would 80090=1, fixed 80091=0, errors 80092=0",
+          "labortrip result (switch on): would 80090=1, fixed 80091=1, errors 80092=2",
+          "labortrip result (switch on): would 80090=1, fixed 80091=0, errors 80092=0"
+        ]
+      }
+    }
   }
 ]

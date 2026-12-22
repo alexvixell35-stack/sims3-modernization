@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro ecocarpool-force (2026-12-22): ecocarpool off then on (runtime switch, default on): puts both into one car; off = BROKEN (would 80075), on = FIXED (fixed 80076). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-ecocarpool",
+      "note": "[est 8 min] ecocarpool off then on (runtime switch, default on): puts both into one car; off = BROKEN (would 80075), on = FIXED (fixed 80076).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ecocarpool-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kEcocarpool(, |$)": 1,
+        "^ts3fixes: ecocarpool result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ecocarpool result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ecocarpool result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kEcocarpool(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kEcocarpool, kZzz",
+            "ts3fixes: settings on: kEcocarpool"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kEcocarpoolX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ecocarpool result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ecocarpool result (switch off): would 80075=1, fixed 80076=0, errors 80077=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ecocarpool result (switch off): would 80075=0, fixed 80076=0, errors 80077=0",
+            "ts3fixes: ecocarpool result (switch on): would 80075=1, fixed 80076=1, errors 80077=0",
+            "ecocarpool result (switch off): would 80075=1, fixed 80076=0, errors 80077=0"
+          ]
+        },
+        "^ts3fixes: ecocarpool result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ecocarpool result (switch on): would 80075=1, fixed 80076=1, errors 80077=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ecocarpool result (switch on): would 80075=1, fixed 80076=0, errors 80077=0",
+            "ts3fixes: ecocarpool result (switch off): would 80075=1, fixed 80076=0, errors 80077=0",
+            "ecocarpool result (switch on): would 80075=1, fixed 80076=1, errors 80077=0"
+          ]
+        },
+        "^ts3fixes: ecocarpool result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ecocarpool result (switch on): would 80075=1, fixed 80076=1, errors 80077=2"
+          ],
+          "noMatch": [
+            "ts3fixes: ecocarpool result (switch on): would 80075=1, fixed 80076=1, errors 80077=0",
+            "ts3fixes: ecocarpool result (switch off): would 80075=1, fixed 80076=0, errors 80077=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
