@@ -270679,6 +270679,385 @@
     ]
   },
   {
+    "id": "kissmakeupkeep-force",
+    "bug": "SocialCallback.OnKissMakeup / OnReboundKiss force Romantic Interest on every pair, partners, engaged and married pairs too; that state sets no partner, so the make-up kiss ends the marriage (docs/11901)",
+    "fix": "ts3fixes SocialRel.cs: kissmakeupkeep (default on), docs/11901",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs EA's own script core: beside the gameplay core mod the installed callback leaves such pairs alone, the bodies read 'core mod/core mod' and both arms read NOBUG. Case trace: the step marries two single NPC adults with EA's ForceChangeState(Spouse) and calls EA's OnKissMakeup on them, the callback the accepted social runs; nothing stands between the callback and ForceChangeState(RomanticInterest) -> ChangeState -> BreakUpDescriptionsShared.",
+    "expect": "off: 'verdict: BROKEN' (the two are no longer married, would 106001 up). on: 'verdict: FIXED' (still married, fixed 106000 up). errors 106002 = 0.",
+    "switches": [
+      "kissmakeupkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims in the world"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kissmakeupkeep": false
+        },
+        "mustMatch": "\"kissmakeupkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "kissmakeupkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "two single NPC adults married"
+      },
+      {
+        "cmd": "kissmakeupkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "EA's Kiss And Make Up callback on them"
+      },
+      {
+        "cmd": "kissmakeupkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KissMakeupKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off, bodies EA/EA\\): would \\d+=[1-9]",
+        "note": "off arm counters, bodies"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kissmakeupkeep": true
+        },
+        "mustMatch": "\"kissmakeupkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "kissmakeupkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "two single NPC adults married"
+      },
+      {
+        "cmd": "kissmakeupkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "EA's Kiss And Make Up callback on them"
+      },
+      {
+        "cmd": "kissmakeupkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KissMakeupKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on, bodies EA/EA\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters, bodies"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "kissmakeupkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"kissmakeupkeep\":false": {
+        "match": [
+          "{\"kissmakeupkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"kissmakeupkeep\":true}"
+        ]
+      },
+      "\"kissmakeupkeep\":true": {
+        "match": [
+          "{\"kissmakeupkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"kissmakeupkeep\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "kissmakeupkeep force (switch off): x; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "kissmakeupkeep force (switch on): x; verdict: BROKEN",
+          "kissmakeupkeep force (switch off): x; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "kissmakeupkeep force (switch on): x; verdict: FIXED"
+        ],
+        "noMatch": [
+          "kissmakeupkeep force (switch off): x; verdict: FIXED",
+          "kissmakeupkeep force (switch on): x; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off, bodies EA/EA\\): would \\d+=[1-9]": {
+        "match": [
+          "kissmakeupkeep result (switch off, bodies EA/EA): would 106001=1, fixed 106000=0, errors 106002=0"
+        ],
+        "noMatch": [
+          "kissmakeupkeep result (switch off, bodies core mod/core mod): would 106001=1, fixed 106000=0, errors 106002=0",
+          "kissmakeupkeep result (switch off, bodies EA/EA): would 106001=0, fixed 106000=0, errors 106002=0"
+        ]
+      },
+      "\\(switch on, bodies EA/EA\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "kissmakeupkeep result (switch on, bodies EA/EA): would 106001=1, fixed 106000=2, errors 106002=0"
+        ],
+        "noMatch": [
+          "kissmakeupkeep result (switch on, bodies EA/EA): would 106001=1, fixed 106000=0, errors 106002=0",
+          "kissmakeupkeep result (switch on, bodies EA/EA): would 106001=1, fixed 106000=2, errors 106002=3"
+        ]
+      }
+    }
+  },
+  {
+    "id": "casextra-force",
+    "bug": "CASLogic.PropagatePhysicalProperties never visits the martial arts and the second career outfit, so they keep the old body after a CAS edit; the first version of caspropagateextra gave them the body but could exchange their clothes for random ones (docs/658 section 6.2, docs/11901)",
+    "fix": "ts3fixes CasPropagate.cs: caspropagateextra (default on), docs/11901",
+    "save": "Baseline-BP-Spring",
+    "note": "One CAS session, off arm then on arm. The step gives the active Sim a martial arts and a second career outfit made from the formal clothes, whose parts have no mark for those categories. EA's core, off: neither is made anew (BROKEN); on: both are, no part exchanged, rebuilt by the fix +2. Beside the gameplay core mod: its own body makes both anew in both arms (FIXED twice) and the fix adds 0 of these two, which is what the second load has to show.",
+    "expect": "on: 'verdict: FIXED', parts exchanged 0 for both, errors +0, with and without the core mod. off: BROKEN on EA's core, FIXED beside the core mod.",
+    "switches": [
+      "caspropagateextra"
+    ],
+    "steps": [
+      {
+        "cmd": "casextra_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "setup": true,
+        "note": "live mode: both outfits added"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caspropagateextra": false
+        },
+        "mustMatch": "\"caspropagateextra\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cas_open",
+        "args": {
+          "outfit": "everyday"
+        },
+        "waitS": 30,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "cas_ready",
+              "equals": true
+            }
+          ],
+          "maxS": 180
+        }
+      },
+      {
+        "cmd": "casextra_force",
+        "args": {
+          "op": "mark"
+        },
+        "waitS": 1,
+        "note": "off arm: both outfits noted"
+      },
+      {
+        "cmd": "cas_category",
+        "args": {
+          "category": "swimwear"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "cas_category",
+        "args": {
+          "category": "everyday"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "casextra_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "mustMatch": "casextra force \\(switch off\\): MartialArts made anew",
+        "note": "off arm reading"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caspropagateextra": true
+        },
+        "mustMatch": "\"caspropagateextra\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "casextra_force",
+        "args": {
+          "op": "mark"
+        },
+        "waitS": 1,
+        "note": "on arm: both outfits noted"
+      },
+      {
+        "cmd": "cas_category",
+        "args": {
+          "category": "swimwear"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "cas_category",
+        "args": {
+          "category": "everyday"
+        },
+        "waitS": 15
+      },
+      {
+        "cmd": "casextra_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "mustMatch": "casextra force \\(switch on\\).*parts exchanged 0/.*parts exchanged 0/.*errors \\+0; verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BodyOwnerCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "whose bodies this game runs (also in ts3native.log)"
+      },
+      {
+        "cmd": "cas_close",
+        "waitS": 20,
+        "until": {
+          "cmd": "cas_state",
+          "all": [
+            {
+              "path": "state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "maxS": 180
+        }
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "casextra_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "both outfits off again"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "caspropagateextra": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"caspropagateextra\":false": {
+        "match": [
+          "{\"caspropagateextra\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"caspropagateextra\":true}"
+        ]
+      },
+      "\"caspropagateextra\":true": {
+        "match": [
+          "{\"caspropagateextra\":true}"
+        ],
+        "noMatch": [
+          "{\"caspropagateextra\":false}"
+        ]
+      },
+      "casextra force \\(switch on\\).*parts exchanged 0/.*parts exchanged 0/.*errors \\+0; verdict: FIXED": {
+        "match": [
+          "casextra force (switch on): MartialArts made anew True parts exchanged 0/5, AuxCareer made anew True parts exchanged 0/5, rebuilt by the fix +2, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "casextra force (switch on): MartialArts made anew True parts exchanged 2/5, AuxCareer made anew True parts exchanged 0/5, rebuilt by the fix +2, errors +0; verdict: BROKEN",
+          "casextra force (switch off): MartialArts made anew True parts exchanged 0/5, AuxCareer made anew True parts exchanged 0/5, rebuilt by the fix +0, errors +0; verdict: FIXED"
+        ]
+      },
+      "casextra force \\(switch off\\): MartialArts made anew": {
+        "match": [
+          "casextra force (switch off): MartialArts made anew False parts exchanged 0/5"
+        ],
+        "noMatch": [
+          "casextra force (switch on): MartialArts made anew False"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "bodyowner check: rows=True, EA 10, core mod 0, other 0; verdict: OK"
+        ],
+        "noMatch": [
+          "bodyowner check: rows=True, EA 9, core mod 0, other 1; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

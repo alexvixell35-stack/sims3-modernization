@@ -59,11 +59,25 @@ namespace Ts3Fixes
         // Makeover 1024, SkinnyDippingTowel 2048, Massage 32768, ChildImagination 65536.
         public static readonly uint[] kExtraHuman = { 128u, 512u, 1024u, 2048u, 32768u, 65536u };
 
-        public static bool IsExtraHuman(uint cat)
+        public const uint kMartialArts = 128u, kAuxCareer = 512u;
+
+        // coreMod: the gameplay core mod's body is installed (docs/11900). It takes the martial arts and the second career
+        // outfit along itself, so they are not rebuilt a second time.
+        public static bool IsExtraHuman(uint cat, bool coreMod)
         {
+            if (coreMod && (cat == kMartialArts || cat == kAuxCareer)) return false;
             for (int i = 0; i < kExtraHuman.Length; i++) if (kExtraHuman[i] == cat) return true;
             return false;
         }
+
+        // EA's MakeCategoryAppropriate exchanges every part that lacks the category's mark for one that has it, with a random
+        // preset. Right for Career, where EA runs it itself; the extra categories hold uniforms and costumes whose parts were
+        // never picked by that mark (EA builds them with ApplyUniformToOutfit), so they keep their clothes.
+        public static bool FitsCategory(uint cat) { return cat == kCareer; }
+
+        // The new hair of the CAS edit goes into an extra outfit, but not over a hat (a hat is the outfit's hair part) and not
+        // into the second career outfit (fire helmet, rescue gear). Career[0] as EA's own pass does it.
+        public static bool TakesNewHair(uint cat, bool ownIsHat) { return cat == kCareer || (!ownIsHat && cat != kAuxCareer); }
 
         // caspropagateextra: the performance-career Career[0] EA re-adds unchanged; rebuilt unless it is the current outfit
         // (the builder already holds it) or its age / gender differs (EA would drop it; we leave it as it is).

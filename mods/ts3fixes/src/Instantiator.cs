@@ -343,6 +343,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kLtrGainLossHh = false;   // ltrgainlosshh: ltrgainloss for household and selected Sims too (with ltrgainloss)
         [Tunable] public static bool kKissMakeupLiking = false;  // kissmakeupliking (docs/2026): Kiss And Make Up / Rebound Kiss keep the liking the pair had (inside the Romantic Interest default range), EA rolls it anew; never household, selected or unknown-scope Sims
         [Tunable] public static bool kKissMakeupLikingHh = false;   // kissmakeuplikinghh: kissmakeupliking for household and selected Sims too (with kissmakeupliking)
+        [Tunable] public static bool kKissMakeupKeep = true;  // ON; kissmakeupkeep (docs/11901): Kiss And Make Up / Rebound Kiss no longer end a partnership, engagement or marriage (EA forces Romantic Interest on every pair); every Sim; only on EA's own callbacks
         [Tunable] public static bool kPetBffActor = false;  // petbffactor (docs/2026): a pet's autonomous BFF removes the pet's older BFF, not another pet's BFF with the same Sim; never household, selected or unknown-scope Sims
         [Tunable] public static bool kPetBffActorHh = false;   // petbffactorhh: petbffactor for household and selected Sims too (with petbffactor)
         [Tunable] public static bool kStcDecayOffender = false;  // stcdecayoffender (docs/2026): the short-term context decay keeps the Sim who is the perceived one (EA makes Sim A or the active Sim the offender); never household, selected or unknown-scope Sims

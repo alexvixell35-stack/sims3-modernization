@@ -58,6 +58,10 @@ static class SocialRelTest
         Check(SocialRelCore.KissLiking(float.NaN, 45f, 30f, 100f) == 45f, "NaN before: EA's roll");
         Check(SocialRelCore.KissLiking(30f, 99f, 30f, 100f) == 30f && SocialRelCore.KissLiking(100f, 31f, 30f, 100f) == 100f, "range ends are inside");
 
+        // 2b. kissmakeupkeep
+        Check(SocialRelCore.KissKeep(true, true, true) == 1 && SocialRelCore.KissKeep(true, true, false) == 2, "partners on EA's body: kept, or counted with the switch off");
+        Check(SocialRelCore.KissKeep(true, false, true) == 0 && SocialRelCore.KissKeep(false, true, true) == 0 && SocialRelCore.KissKeep(false, true, false) == 0, "no partners, or another body: the installed callback");
+
         // 3. petbffactor
         Check(SocialRelCore.BffSwap(true, false, true), "pet BFF, the human first: swapped");
         Check(!SocialRelCore.BffSwap(true, true, false), "pet BFF, the pet first (the player's BFF interaction): as EA");

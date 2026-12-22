@@ -555,6 +555,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kLtrGainLossHh value="False" />
     <kKissMakeupLiking value="False" />
     <kKissMakeupLikingHh value="False" />
+    <kKissMakeupKeep value="True" />
     <kPetBffActor value="False" />
     <kPetBffActorHh value="False" />
     <kStcDecayOffender value="False" />

@@ -143,7 +143,9 @@ and for the human categories MartialArts, AuxCareer, Makeover, SkinnyDippingTowe
 and Supernatural stay out (occult forms and special outfits carry their own skin; EA's in-world sweeps
 `OccultRobot.FixupOutfits_OnRemoval` and `CompleteSimDescription` skip them too) and Singed is dropped by EA anyway. An
 outfit of another age or gender is left as it is. Its own switch: it rewrites stored outfits (save data). Counters
-4204-4206. [inferred] why EA skipped the performance Career[0]: not found in code; the rebuild keeps its clothing.
+4204-4206. **Changed 2026-12-22 (docs/11901):** `MakeCategoryAppropriate` runs for Career[0] only, the extra categories keep
+their own clothes and hats, and beside a gameplay core mod that takes MartialArts and AuxCareer along itself those two are
+left to it. [inferred] why EA skipped the performance Career[0]: not found in code; the rebuild keeps its clothing.
 
 ### 6.3 `casdefaultskin` (CasDefaultSkin.cs): B3
 

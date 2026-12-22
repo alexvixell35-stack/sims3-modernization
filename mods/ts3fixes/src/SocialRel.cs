@@ -28,6 +28,14 @@ namespace Ts3Fixes
     // 2. kissmakeupliking: SocialCallback.OnKissMakeup / OnReboundKiss call ForceChangeState(RomanticInterest), which
     //    rolls the liking anew inside the state's CAS default range. After EA's callback the liking the pair had is
     //    put back (held inside that range) through EA's SetLiking. The bits ForceChangeState cuts stay cut.
+    // 2b. kissmakeupkeep (kKissMakeupKeep, ON, every Sim; docs/11901): EA forces Romantic Interest on every pair, so partners,
+    //    engaged and married pairs too. Romantic Interest does not set a partner (LTR data, SetsPartner), so ChangeState ends the
+    //    marriage (MidlifeCrisisManager.OnHaveDivorce, BreakUpDescriptionsShared). The social is offered to exactly these pairs:
+    //    TestKissAndMakeUp wants a romance and a bad mood between the two, and on their own Sims only use it on their partner
+    //    (TestKissBase). EA's own Relationship.GenieWishForLove leaves Partner, Fiancee and Spouse out of the same call. Fix: for
+    //    a pair whose state sets a partner the state is not forced; the rest of the social (buffs, liking, the kiss) is EA's.
+    //    Counters [106000] pairs kept, [106001] would (switch off), [106002] errors. The gameplay core mod's body has its own
+    //    rule for these pairs and is called as it is (BodyOwner.cs).
     // 3. petbffactor: ShouldChangeStateToBFF calls FindAndRemoveBFF(SimA, SimB, isPetBFF: true); the method removes a
     //    BFF of its first argument, which has to be the pet. When the first Sim is the human, the two are swapped.
     // 4. stcdecayoffender: ShortTermContext.DecayCurrentCommodityValue writes the decayed value under Sim A (or the
@@ -72,6 +80,8 @@ namespace Ts3Fixes
             if (sSreScSim == null) AppliedLog().Add("dislikeschildrenvisit: not found: SocialComponent.mSim");
             Type[] cb = new Type[] { typeof(Sim), typeof(Sim), typeof(string), typeof(ActiveTopic), typeof(InteractionInstance) };
             if (sSreLtrParent != null) Patch(typeof(LongTermRelationship), "UpdateLiking", new Type[] { typeof(float) }, typeof(SreLikingHook), "LikingHook", "LikingOrig");
+            sSreMakeupBody = BodyOwner(typeof(SocialCallback), "OnKissMakeup", cb);
+            sSreReboundBody = BodyOwner(typeof(SocialCallback), "OnReboundKiss", cb);
             Patch(typeof(SocialCallback), "OnKissMakeup", cb, typeof(SreKissHook), "MakeupHook", "MakeupOrig");
             Patch(typeof(SocialCallback), "OnReboundKiss", cb, typeof(SreKissHook), "ReboundHook", "ReboundOrig");
             Patch(typeof(LongTermRelationship), "FindAndRemoveBFF", new Type[] { typeof(Sim), typeof(Sim), typeof(bool) }, typeof(SreBffHook), "BffHook", "BffOrig");
@@ -142,7 +152,7 @@ namespace Ts3Fixes
             Relationship rel = Relationship.Get(actor, target, false);
             if (rel == null || rel.LTR == null) return false;  // a new relationship has no liking to keep: EA's roll
             const LongTermRelationship.InteractionBits partners = LongTermRelationship.InteractionBits.Propose | LongTermRelationship.InteractionBits.Marry | LongTermRelationship.InteractionBits.MakeCommitment;
-            if ((rel.LTR.LTRInteractionBits & partners) != 0) return false;  // EA forces nothing
+            if ((rel.LTR.LTRInteractionBits & partners) != 0) return false;  // kissmakeupkeep's pairs: no state is forced on them, so no liking is rolled
             if (!SocialRelCore.Applies(ShortcutOn("kissmakeupliking"), ShortcutOn("kissmakeuplikinghh"), IsPlayerSim(actor) || IsPlayerSim(target))) return false;
             before = rel.LTR.Liking;
             return true;
@@ -161,10 +171,29 @@ namespace Ts3Fixes
             sSreKiss++;
         }
 
+        const int kSreKeep = 106000, kSreKeepWould = 106001, kSreKeepErrors = 106002;
+        static BodyOf sSreMakeupBody = BodyOf.Other, sSreReboundBody = BodyOf.Other;
+
+        // kissmakeupkeep: true = these two are partners, engaged or married and EA's callback would end that: do not force the state.
+        static bool SreKissKeeps(BodyOf body, Sim actor, Sim target)
+        {
+            try
+            {
+                Relationship rel = actor == null || target == null ? null : Relationship.Get(actor, target, false);
+                LTRData d = rel == null || rel.LTR == null ? null : LTRData.Get(rel.LTR.CurrentLTR);
+                int v = SocialRelCore.KissKeep(body == BodyOf.Ea, d != null && d.SetsPartner, ShortcutOn("kissmakeupkeep"));
+                if (v == 1) PatchCounters()[kSreKeep]++;
+                else if (v == 2) PatchCounters()[kSreKeepWould]++;
+                return v == 1;
+            }
+            catch (Exception) { PatchCounters()[kSreKeepErrors]++; return false; }
+        }
+
         public class SreKissHook
         {
             public static void MakeupHook(Sim actor, Sim target, string interaction, ActiveTopic topic, InteractionInstance i)
             {
+                if (SreKissKeeps(sSreMakeupBody, actor, target)) return;  // EA's callback only forces the state
                 float before = 0f;
                 bool keep = false;
                 try { keep = SreKissBefore(actor, target, out before); } catch (Exception) { sSreErrors++; keep = false; }
@@ -176,6 +205,7 @@ namespace Ts3Fixes
 
             public static void ReboundHook(Sim actor, Sim target, string interaction, ActiveTopic topic, InteractionInstance i)
             {
+                if (SreKissKeeps(sSreReboundBody, actor, target)) { SocialCallback.OnKiss(actor, target, interaction, topic, i); return; }  // EA's callback without the forced state
                 float before = 0f;
                 bool keep = false;
                 try { keep = SreKissBefore(actor, target, out before); } catch (Exception) { sSreErrors++; keep = false; }
@@ -378,6 +408,25 @@ namespace Ts3Fixes
 
         // ---- check -------------------------------------------------------------------------------------------------
         static string SreSw(string name) { return (ShortcutOn(name) ? "1" : "0") + (ShortcutOn(name + "hh") ? "1" : "0"); }
+
+        // kissmakeupkeep: whose bodies, the pure rows and the counters (also in ts3native.log).
+        public static object KissMakeupKeepCheck(string what)
+        {
+            int[] c = PatchCounters();
+            bool on = ShortcutOn("kissmakeupkeep");
+            string body = "bodies " + BodyWord(sSreMakeupBody) + "/" + BodyWord(sSreReboundBody);
+            string counters = "would " + kSreKeepWould + "=" + c[kSreKeepWould] + ", fixed " + kSreKeep + "=" + c[kSreKeep] + ", errors " + kSreKeepErrors + "=" + c[kSreKeepErrors];
+            if (what == "result")
+            {
+                string line = "kissmakeupkeep result (switch " + (on ? "on" : "off") + ", " + body + "): " + counters;
+                DiagLine(line);
+                return line;
+            }
+            if (what != "run") return "kissmakeupkeep <run|result>";
+            LTRData ri = LTRData.Get(LongTermRelationshipTypes.RomanticInterest), sp = LTRData.Get(LongTermRelationshipTypes.Spouse);
+            bool rows = SocialRelCore.KissKeep(true, true, true) == 1 && SocialRelCore.KissKeep(false, true, true) == 0 && ri != null && sp != null && !ri.SetsPartner && sp.SetsPartner;
+            return "kissmakeupkeep check (switch " + (on ? "on" : "off") + ", " + body + "): rows=" + rows + "; " + counters + "; verdict: " + (rows ? "OK" : "UNEXPECTED");
+        }
 
         // 'status': hooks in place (9 on a full install) and, per fix, how often it acted this session: losses left
         // unscaled, kiss likings kept, BFF calls swapped, decays that kept the offender, context snapshots / Fun

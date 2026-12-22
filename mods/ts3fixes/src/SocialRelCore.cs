@@ -36,6 +36,11 @@ namespace Ts3Fixes
             return before < min ? min : before > max ? max : before;
         }
 
+        // ---- 2b. kissmakeupkeep ----
+        // What the hook does with a pair in a state that makes them partners (EA's SetsPartner): 0 the installed callback,
+        // 1 no forced state, 2 would (switch off). Only on EA's own body: the gameplay core mod's leaves such pairs alone itself.
+        public static int KissKeep(bool eaBody, bool partners, bool on) { return !eaBody || !partners ? 0 : on ? 1 : 2; }
+
         // ---- 3. petbffactor ----
         // FindAndRemoveBFF(actor, newBFF, isPetBFF: true) removes a BFF of `actor`: the actor has to be the pet.
         public static bool BffSwap(bool isPetBff, bool actorIsPet, bool newBffIsPet) { return isPetBff && !actorIsPet && newBffIsPet; }

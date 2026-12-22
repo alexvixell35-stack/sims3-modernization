@@ -1,0 +1,114 @@
+{
+  "note": "docs/11901, needs EA's own script core (load WITHOUT the gameplay core mod): kissmakeupkeep off then on, then caspropagateextra off then on in one CAS session. Built from code 2026-12-22, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-kissmakeupkeep",
+      "note": "[est 6 min] kissmakeupkeep-force: off = the make-up kiss ends the marriage, on = still married. EA core only.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "kissmakeupkeep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kKissMakeupKeep(, |$)": 1,
+        "^ts3fixes: kissmakeupkeep result \\(switch off, bodies EA/EA\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: kissmakeupkeep result \\(switch on, bodies EA/EA\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: kissmakeupkeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kKissMakeupKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kA, kKissMakeupKeep, kZ"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kA, kKissMakeupKeepX, kZ"
+          ]
+        },
+        "^ts3fixes: kissmakeupkeep result \\(switch off, bodies EA/EA\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: kissmakeupkeep result (switch off, bodies EA/EA): would 106001=1, fixed 106000=0, errors 106002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: kissmakeupkeep result (switch off, bodies core mod/core mod): would 106001=1, fixed 106000=0, errors 106002=0"
+          ]
+        },
+        "^ts3fixes: kissmakeupkeep result \\(switch on, bodies EA/EA\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: kissmakeupkeep result (switch on, bodies EA/EA): would 106001=1, fixed 106000=1, errors 106002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: kissmakeupkeep result (switch on, bodies EA/EA): would 106001=1, fixed 106000=0, errors 106002=0"
+          ]
+        },
+        "^ts3fixes: kissmakeupkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: kissmakeupkeep result (switch on, bodies EA/EA): would 106001=1, fixed 106000=1, errors 106002=1"
+          ],
+          "noMatch": [
+            "ts3fixes: kissmakeupkeep result (switch on, bodies EA/EA): would 106001=1, fixed 106000=1, errors 106002=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-casextra",
+      "note": "[est 9 min] casextra-force: off / on in one CAS session. Runs with and without the core mod (the off arm differs, the on arm must be FIXED in both).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "casextra-force"
+      },
+      "timeoutMin": 22,
+      "logRequire": {
+        "^ts3fixes: bodyowner check: rows=True, .*verdict: OK$": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: bodyowner check: rows=True, .*verdict: OK$": {
+          "match": [
+            "ts3fixes: bodyowner check: rows=True, EA 10, core mod 0, other 0; A::B=EA; verdict: OK"
+          ],
+          "noMatch": [
+            "ts3fixes: bodyowner check: rows=True, EA 9, core mod 0, other 1; A::B=other; verdict: UNEXPECTED"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

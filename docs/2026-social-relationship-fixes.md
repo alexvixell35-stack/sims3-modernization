@@ -33,8 +33,9 @@ Tunable values below are the C# defaults; a shipped tuning XML may differ **[inf
 
 ## 2. `kissmakeupliking`: Kiss And Make Up and Rebound Kiss roll the liking anew [verified]
 
-- `SocialCallback.OnKissMakeup` and `OnReboundKiss`: unless the pair has Propose, Marry or MakeCommitment, they call
-  `relationship.ForceChangeState(RomanticInterest)`.
+- `SocialCallback.OnKissMakeup` and `OnReboundKiss` call `relationship.ForceChangeState(RomanticInterest)` on every pair.
+  (Corrected 2026-12-22: this said that engaged and married pairs are left out. That is the body of a widely used gameplay
+  core mod, simler90's; EA's ends the marriage. `kissmakeupkeep`, docs/11901, keeps those pairs as they are.)
 - `ForceChangeState` sets `mLiking = RandomUtil.GetFloat(MinDefaultLikingFromCAS, MaxDefaultLikingFromCAS)` (the
   state's CAS default range, 30 to 100 for Romantic Interest) and cuts the interaction bits to HasMet and Kissed.
 - Seen in play: a pair at 95 can land at 31, a pair at 50 at 100.

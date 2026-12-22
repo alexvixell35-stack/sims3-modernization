@@ -31,7 +31,10 @@ namespace Ts3Fixes
     // physique, the outfit's own clothing, hair as EA propagates it, MakeCategoryAppropriate, CacheOutfit with EA's name)
     // for Career[0] of a performance career and for the human categories CasPropagateCore.kExtraHuman, in place (same
     // index), then the builder back to the current outfit as EA's tail leaves it. Outfits whose age / gender differ are
-    // left as they are (not dropped). Counters [4204] outfits rebuilt, [4205] left (age / gender), [4206] errors.
+    // left as they are (not dropped). The extra categories keep their own clothes and hats: no MakeCategoryAppropriate there
+    // (it exchanges parts without the category's mark for random ones). Beside the gameplay core mod, whose body takes the
+    // martial arts and the second career outfit along itself, those two are left to it; on any other body the extra pass
+    // stands down (BodyOwner.cs, docs/11901). Counters [4204] outfits rebuilt, [4205] left (age / gender), [4206] errors.
     // Log "caspropagate: ..." capped (CasPropLog).
     public static partial class Fixes
     {
@@ -42,8 +45,11 @@ namespace Ts3Fixes
             if (sCppCap.Take(System.Environment.TickCount)) DiagLine("caspropagate: " + s);
         }
 
+        static BodyOf sCppBody = BodyOf.Other;
+
         static void ApplyCasPropagate()
         {
+            sCppBody = BodyOwner(typeof(CASLogic), "PropagatePhysicalProperties", new Type[] { typeof(bool) });
             Patch(typeof(CASLogic), "PropagatePhysicalProperties", new Type[] { typeof(bool) }, typeof(CasPropHook), "PropagateHook", "PropagateOrig");
         }
 
@@ -101,7 +107,7 @@ namespace Ts3Fixes
 
             public void PropagateHook(bool bSimSave)
             {
-                bool fix = ShortcutOn("caspropagateoutfits"), extra = ShortcutOn("caspropagateextra");
+                bool fix = ShortcutOn("caspropagateoutfits"), extra = sCppBody != BodyOf.Other && ShortcutOn("caspropagateextra");
                 if (!fix && !extra) { PropagateOrig(bSimSave); return; }
                 int[] c = PatchCounters();
                 bool runs = false, makeupPending = mbMakeUpNeedsPropagation, hairPending = mbHairNeedsPropagation;
@@ -187,7 +193,7 @@ namespace Ts3Fixes
                 ArrayList typeList = ArrayList.Adapter(types);
                 List<OutfitCategories> cats = new List<OutfitCategories>();
                 if (PerfCareer()) cats.Add(OutfitCategories.Career);
-                foreach (uint u in CasPropagateCore.kExtraHuman) cats.Add((OutfitCategories)u);
+                foreach (uint u in CasPropagateCore.kExtraHuman) if (CasPropagateCore.IsExtraHuman(u, sCppBody == BodyOf.CoreMod)) cats.Add((OutfitCategories)u);
                 bool touched = false;
                 foreach (OutfitCategories cat in cats)
                 {
@@ -219,7 +225,8 @@ namespace Ts3Fixes
                         {
                             if (p.BodyType == BodyTypes.Hair)
                             {
-                                if (hairChanged && mCurrentSimData.PropagateHairStyle && mSelectedHairPart.Key != ResourceKey.kInvalidResourceKey
+                                bool hat = (p.CategoryFlags & (uint)OutfitCategoriesExtended.IsHat) != 0;
+                                if (hairChanged && CasPropagateCore.TakesNewHair((uint)cat, hat) && mCurrentSimData.PropagateHairStyle && mSelectedHairPart.Key != ResourceKey.kInvalidResourceKey
                                     && OutfitUtils.PartMatchesSim(mBuilder, (uint)cat, mSelectedHairPart))
                                 {
                                     mBuilder.AddPart(mSelectedHairPart);
@@ -239,7 +246,7 @@ namespace Ts3Fixes
                                 OutfitUtils.ApplyPresetStringToPart(mBuilder, p, o.GetPartPreset(p.Key));
                             }
                         }
-                        OutfitUtils.MakeCategoryAppropriate(mBuilder, cat, mCurrentSimData);
+                        if (CasPropagateCore.FitsCategory((uint)cat)) OutfitUtils.MakeCategoryAppropriate(mBuilder, cat, mCurrentSimData);
                         ResourceKey key = mBuilder.CacheOutfit("CASCore.PropagatePhysicalProperties_" + GetOutfitName(cat, i), bSimSave);
                         mCurrentSimData.RemoveOutfit(cat, i, false);
                         mCurrentSimData.AddOutfit(new SimOutfit(key), cat, i);
