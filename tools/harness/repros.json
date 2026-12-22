@@ -270702,7 +270702,8 @@
       {
         "cmd": "patches",
         "args": {
-          "venuemotivelock": false
+          "venuemotivelock": false,
+          "venuemotivelockown": false
         },
         "mustMatch": "\"venuemotivelock\":false",
         "waitS": 1,
