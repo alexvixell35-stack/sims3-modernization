@@ -50,6 +50,20 @@ namespace Ts3Fixes
                 try { CheckStationsOrig(r); }
                 finally { sStnHideFor = null; }
             }
+            // v0.3.6's body, for a Sim asleep in it in an old save (tools/selftest/hookbodies)
+            public static void CheckStationsHook_v036(Route r)
+            {
+                if (ShortcutOn("stations"))
+                {
+                    Sim sim = r.Follower != null ? r.Follower.Target as Sim : null;
+                    if (sim != null && TownieUnseen(sim, null))
+                    {
+                        PatchCounters()[32]++;
+                        return;
+                    }
+                }
+                CheckStationsOrig(r);
+            }
             public static void CheckStationsOrig(Route r) { } // receives CheckAndUpdateRouteForStations' original header
         }
 
