@@ -39,6 +39,7 @@ namespace Ts3Agent
             return c;
         }
 
+        delegate bool CtfTestFn(Sim a, Boat target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
         static object ForceCooldownTraitLost(Args a)
         {
             RequireLive();
@@ -78,8 +79,13 @@ namespace Ts3Agent
                 Boat boat = null;
                 foreach (Boat b in Sims3.Gameplay.Queries.GetObjects<Boat>()) if (b != null && !b.HasBeenDestroyed) { boat = b; break; }
                 sCtfBase = (int[])CtfCounters().Clone(); // deltas of this one synchronous call only
-                try { sCtfTest = "Test returned " + test.Invoke(inst, new object[] { sCtfSim, boat, false, null }); }
-                catch (TargetInvocationException e) { sCtfTest = "Test threw " + (e.InnerException != null ? e.InnerException.GetType().Name : "?") + (boat == null ? " (no boat in the world)" : ""); }
+                try
+                {
+                    GreyedOutTooltipCallback cb = null;
+                    CtfTestFn fn = (CtfTestFn)Delegate.CreateDelegate(typeof(CtfTestFn), inst, test);  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
+                    sCtfTest = "Test returned " + fn(sCtfSim, boat, false, ref cb);
+                }
+                catch (Exception e) { sCtfTest = "Test threw " + e.GetType().Name + (boat == null ? " (no boat in the world)" : ""); }
                 sCtfAfter = (int[])CtfCounters().Clone();
                 Dictionary<string, object> t = Util.Obj();
                 t["test"] = sCtfTest;
