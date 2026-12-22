@@ -2880,7 +2880,7 @@ namespace Ts3Fixes
                 case "makebedbothhh": return Instantiator.kMakeBedBothHousehold;  // MakeBedBoth.cs: the same for household and selected Sims (stands alone), off
                 case "makebedbothlog": return Instantiator.kMakeBedBothLog;  // MakeBedBoth.cs (docs/686 §13): one line per act, off
                 case "bunkmakebed": return Instantiator.kBunkMakeBed;  // BunkMakeBed.cs (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots, NPCs, ON in the v0.3.5 RC
-                case "rolewander": return Instantiator.kRoleWander;  // RoleWander.cs (docs/4300): EA's never-written RoleHangAround wander count, stylist / tattoo role Sims go back to the station after 3 wanders, ON (restores EA intent)
+                case "rolewander": return Instantiator.kRoleWander;  // RoleWander.cs (docs/4300): EA's never-written RoleHangAround wander count, stylist / tattoo role Sims go back to the station after EA's kWanderAmount wanders, ON (restores EA intent)
                 case "bunkmakebedhh": return Instantiator.kBunkMakeBedHousehold;  // BunkMakeBed.cs: the same for household and selected Sims (stands alone), ON in the v0.3.5 RC
                 case "reachuse": return Instantiator.kReachUse;  // ReachUse.cs (docs/686 §12): an NPC's chore (fire, mop, pick up, plant) whose spot is closed is done from within reach; chores at a slot get blockeduse's rules, off
                 case "reachusehh": return Instantiator.kReachUseHousehold;  // ReachUse.cs: the same for household and selected Sims (stands alone), off

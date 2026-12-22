@@ -7,7 +7,7 @@ using Sims3.Gameplay.Roles;
 namespace Ts3Agent
 {
     // rolewander_force (repro rolewander-force, docs/4300): EA's RoleHangAround loop never counts its wanders, so a stylist or
-    // tattoo-artist role Sim only wanders and never runs the "3 wanders, then back to the station" cycle.
+    // tattoo-artist role Sim only wanders and never runs the "2 wanders, then back to the station" cycle.
     //   {op: "setup"}  picks a role Sim running RoleHangAround; if none does, an active Stylist / TattooArtist role whose Sim is
     //                  in the world gets EA's own role-start push (RoleGivingObject.PushRoleStartingInteraction). Remembers the
     //                  counters. Answer "case": false when the world has no such role (the job then fails at its mustMatch).
@@ -15,7 +15,7 @@ namespace Ts3Agent
     //                  tunables set is only skipped, EA's branch tests and walks run as they are).
     //   {op: "read"}   line "rolewander force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + counter deltas since setup.
     //                  BROKEN = EA wandered and the count stayed 0 (would up); FIXED = wanders counted (and a reset after the
-    //                  third, when the arm kicked often enough).
+    //                  second, when the arm kicked often enough).
     public static partial class Handlers
     {
         static void RegisterForceRoleWander() { Dispatcher.Register("rolewander_force", ForceRoleWander); }

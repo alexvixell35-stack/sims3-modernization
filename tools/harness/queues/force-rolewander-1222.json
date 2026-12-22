@@ -5,7 +5,7 @@
   "jobs": [
     {
       "id": "force-rolewander",
-      "note": "[est 10 min] rolewander off then on (runtime switch, default on): a role Sim in EA's RoleHangAround loop kicked 4 times per arm; off = would 39402, on = fixed 39400 (and reset 39401 after the third wander).",
+      "note": "[est 10 min] rolewander off then on (runtime switch, default on): a role Sim in EA's RoleHangAround loop kicked 4 times per arm; off = would 39402, on = fixed 39400 (and reset 39401 after the second wander).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

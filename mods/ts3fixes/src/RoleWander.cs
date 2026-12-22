@@ -11,10 +11,10 @@ namespace Ts3Fixes
     //
     // [verified, decompiled Sims3.Gameplay.Roles.RoleHangAround] The hang-around loop of stylist and tattoo-artist role
     // Sims (StylingStation.HangAround, TattooChair.HangAround) reads its private counter mWanderAmounts three times
-    // (< kWanderAmount, == 0, > 0) and nothing in the game writes it. It stays 0, so the "wander kWanderAmount (3) times,
-    // kWanderDuration (10) min apart, then go back to the station" cycle the tunables describe never runs: the Sim only
-    // wanders, every kHangAroundDuration (15) min, 6-12 m from wherever it stands, and comes back only once a random walk
-    // takes it kWanderDistanceThreshold (18) m from the station.
+    // (< kWanderAmount, == 0, > 0) and nothing in the game writes it. It stays 0, so the "wander kWanderAmount (2) times,
+    // kWanderDuration (15) min apart, then go back to the station" cycle the tunables describe never runs: the Sim only
+    // wanders, every kHangAroundDuration (20) min, 3-9 m from wherever it stands, and comes back only once a random walk
+    // takes it kWanderDistanceThreshold (12) m from the station.
     // Fix: a wrap of RoleHangAround.Loop. Before EA's body, note which branch EA is about to take (the same two tests EA
     // makes, on the same tick); after it, when EA acted (its mTimeOfLastAction moved), count the wander, or reset the count
     // when EA routed the Sim back to the station. EA's Loop does the walking; no tuning value changes. Role Sims only:
