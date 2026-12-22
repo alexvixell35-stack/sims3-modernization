@@ -273863,5 +273863,1229 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "romanceingroup-force",
+    "bug": "the test for the \"Imminent Romance\" moodlet takes the moodlet away, and in a talk of more than two the rules are asked once for each member (docs/10202)",
+    "fix": "ts3fixes SocialTies.cs: romanceingroup (default on, EA bug fix), docs/10202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: When a bystander is asked first he uses the moodlet up, and the Sim who is kissed is judged as if there were no charm. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 89060 up). on: 'verdict: FIXED' (fixed 89061 up). errors 89062 = 0.",
+    "switches": [
+      "romanceingroup"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "romanceingroup": false
+        },
+        "mustMatch": "\"romanceingroup\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "romanceingroup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: three adult NPCs beside each other"
+      },
+      {
+        "cmd": "romanceingroup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a charmed Sim kisses somebody in a talk of three"
+      },
+      {
+        "cmd": "romanceingroup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RomanceingroupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "romanceingroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "romanceingroup": true
+        },
+        "mustMatch": "\"romanceingroup\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "romanceingroup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: three adult NPCs beside each other"
+      },
+      {
+        "cmd": "romanceingroup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a charmed Sim kisses somebody in a talk of three"
+      },
+      {
+        "cmd": "romanceingroup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RomanceingroupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "romanceingroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "romanceingroup": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "romanceingroup": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "romanceingroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"romanceingroup force (switch off): a charmed Sim kisses somebody in a talk of three, the kiss is accepted False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"romanceingroup force (switch on): a charmed Sim kisses somebody in a talk of three, the kiss is accepted False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"romanceingroup force (switch off): a charmed Sim kisses somebody in a talk of three, the kiss is accepted False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"romanceingroup force (switch on): a charmed Sim kisses somebody in a talk of three, the kiss is accepted False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"romanceingroup force (switch off): a charmed Sim kisses somebody in a talk of three, the kiss is accepted False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"romanceingroup force (switch on): a charmed Sim kisses somebody in a talk of three, the kiss is accepted False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"romanceingroup\":false": {
+        "match": [
+          "{\"romanceingroup\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"romanceingroup\":true}"
+        ]
+      },
+      "\"romanceingroup\":true": {
+        "match": [
+          "{\"romanceingroup\":true}"
+        ],
+        "noMatch": [
+          "{\"romanceingroup\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "romanceingroup result (switch off): would 89060=1, fixed 89061=0, errors 89062=0"
+        ],
+        "noMatch": [
+          "romanceingroup result (switch on): would 89060=1, fixed 89061=1, errors 89062=0",
+          "romanceingroup result (switch off): would 89060=0, fixed 89061=0, errors 89062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "romanceingroup result (switch on): would 89060=1, fixed 89061=1, errors 89062=0"
+        ],
+        "noMatch": [
+          "romanceingroup result (switch off): would 89060=1, fixed 89061=0, errors 89062=0",
+          "romanceingroup result (switch on): would 89060=1, fixed 89061=1, errors 89062=2",
+          "romanceingroup result (switch on): would 89060=1, fixed 89061=0, errors 89062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "burglarfreecop-force",
+    "bug": "the change between the Sim and the police officer is worked out and stored with the burglar in the place of the officer (docs/10202)",
+    "fix": "ts3fixes SocialTies.cs: burglarfreecop (default on, EA bug fix), docs/10202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The amount belongs to a third Sim, the officer's other feelings of the moment stay, and the burglar is written into the saved relationship of two others. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 89063 up). on: 'verdict: FIXED' (fixed 89064 up). errors 89065 = 0.",
+    "switches": [
+      "burglarfreecop"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "burglarfreecop": false
+        },
+        "mustMatch": "\"burglarfreecop\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "burglarfreecop_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: three adult NPCs, one of them at the police"
+      },
+      {
+        "cmd": "burglarfreecop_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sets a burglar free"
+      },
+      {
+        "cmd": "burglarfreecop_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BurglarfreecopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "burglarfreecop_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "burglarfreecop": true
+        },
+        "mustMatch": "\"burglarfreecop\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "burglarfreecop_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: three adult NPCs, one of them at the police"
+      },
+      {
+        "cmd": "burglarfreecop_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sets a burglar free"
+      },
+      {
+        "cmd": "burglarfreecop_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BurglarfreecopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "burglarfreecop_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "burglarfreecop": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "burglarfreecop": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "burglarfreecop_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"burglarfreecop force (switch off): a burglar was set free, he is part of what the Sim and the officer think of each other True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"burglarfreecop force (switch on): a burglar was set free, he is part of what the Sim and the officer think of each other True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"burglarfreecop force (switch off): a burglar was set free, he is part of what the Sim and the officer think of each other True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"burglarfreecop force (switch on): a burglar was set free, he is part of what the Sim and the officer think of each other True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"burglarfreecop force (switch off): a burglar was set free, he is part of what the Sim and the officer think of each other True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"burglarfreecop force (switch on): a burglar was set free, he is part of what the Sim and the officer think of each other True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"burglarfreecop\":false": {
+        "match": [
+          "{\"burglarfreecop\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"burglarfreecop\":true}"
+        ]
+      },
+      "\"burglarfreecop\":true": {
+        "match": [
+          "{\"burglarfreecop\":true}"
+        ],
+        "noMatch": [
+          "{\"burglarfreecop\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "burglarfreecop result (switch off): would 89063=1, fixed 89064=0, errors 89065=0"
+        ],
+        "noMatch": [
+          "burglarfreecop result (switch on): would 89063=1, fixed 89064=1, errors 89065=0",
+          "burglarfreecop result (switch off): would 89063=0, fixed 89064=0, errors 89065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "burglarfreecop result (switch on): would 89063=1, fixed 89064=1, errors 89065=0"
+        ],
+        "noMatch": [
+          "burglarfreecop result (switch off): would 89063=1, fixed 89064=0, errors 89065=0",
+          "burglarfreecop result (switch on): would 89063=1, fixed 89064=1, errors 89065=2",
+          "burglarfreecop result (switch on): would 89063=1, fixed 89064=0, errors 89065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "divorcewitness-force",
+    "bug": "the test for relatives reads the second spouse of the list, who is missing when only one is in the world; the test for friends uses the usual liking of a friend, not the real one, while the tuning text asks how high your liking is (docs/10202)",
+    "fix": "ts3fixes SocialTies.cs: divorcewitness (default on, EA bug fix), docs/10202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A marriage that ends without a social while one spouse is away stops with an error: nobody is shocked and the event for the break-up is lost. A friend at odds gets the moodlet all the same. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 89066 up). on: 'verdict: FIXED' (fixed 89067 up). errors 89068 = 0.",
+    "switches": [
+      "divorcewitness"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "divorcewitness": false
+        },
+        "mustMatch": "\"divorcewitness\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "divorcewitness_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC and another one beside him"
+      },
+      {
+        "cmd": "divorcewitness_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the Sims nearby react to a divorce"
+      },
+      {
+        "cmd": "divorcewitness_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DivorcewitnessCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "divorcewitness_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "divorcewitness": true
+        },
+        "mustMatch": "\"divorcewitness\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "divorcewitness_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC and another one beside him"
+      },
+      {
+        "cmd": "divorcewitness_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the Sims nearby react to a divorce"
+      },
+      {
+        "cmd": "divorcewitness_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DivorcewitnessCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "divorcewitness_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "divorcewitness": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "divorcewitness": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "divorcewitness_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"divorcewitness force (switch off): a divorce with one spouse in town and somebody beside him, it stops with an error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"divorcewitness force (switch on): a divorce with one spouse in town and somebody beside him, it stops with an error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"divorcewitness force (switch off): a divorce with one spouse in town and somebody beside him, it stops with an error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"divorcewitness force (switch on): a divorce with one spouse in town and somebody beside him, it stops with an error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"divorcewitness force (switch off): a divorce with one spouse in town and somebody beside him, it stops with an error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"divorcewitness force (switch on): a divorce with one spouse in town and somebody beside him, it stops with an error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"divorcewitness\":false": {
+        "match": [
+          "{\"divorcewitness\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"divorcewitness\":true}"
+        ]
+      },
+      "\"divorcewitness\":true": {
+        "match": [
+          "{\"divorcewitness\":true}"
+        ],
+        "noMatch": [
+          "{\"divorcewitness\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "divorcewitness result (switch off): would 89066=1, fixed 89067=0, errors 89068=0"
+        ],
+        "noMatch": [
+          "divorcewitness result (switch on): would 89066=1, fixed 89067=1, errors 89068=0",
+          "divorcewitness result (switch off): would 89066=0, fixed 89067=0, errors 89068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "divorcewitness result (switch on): would 89066=1, fixed 89067=1, errors 89068=0"
+        ],
+        "noMatch": [
+          "divorcewitness result (switch off): would 89066=1, fixed 89067=0, errors 89068=0",
+          "divorcewitness result (switch on): would 89066=1, fixed 89067=1, errors 89068=2",
+          "divorcewitness result (switch on): would 89066=1, fixed 89067=0, errors 89068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "askbreakupabroad-force",
+    "bug": "the travel record of the one who asks is used without a test; a Sim who never came along on a trip has none (docs/10202)",
+    "fix": "ts3fixes SocialTies.cs: askbreakupabroad (default on, EA bug fix), docs/10202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The request is accepted and stops with an error, the couple stays together. When it is refused, the notice has no name in it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 89069 up). on: 'verdict: FIXED' (fixed 89070 up). errors 89071 = 0.",
+    "switches": [
+      "askbreakupabroad"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "askbreakupabroad": false
+        },
+        "mustMatch": "\"askbreakupabroad\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "askbreakupabroad_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: three adult NPCs, two of them a couple by their travel records"
+      },
+      {
+        "cmd": "askbreakupabroad_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks somebody to leave the partner abroad"
+      },
+      {
+        "cmd": "askbreakupabroad_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AskbreakupabroadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "askbreakupabroad_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "askbreakupabroad": true
+        },
+        "mustMatch": "\"askbreakupabroad\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "askbreakupabroad_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: three adult NPCs, two of them a couple by their travel records"
+      },
+      {
+        "cmd": "askbreakupabroad_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks somebody to leave the partner abroad"
+      },
+      {
+        "cmd": "askbreakupabroad_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AskbreakupabroadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "askbreakupabroad_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "askbreakupabroad": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "askbreakupabroad": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "askbreakupabroad_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"askbreakupabroad force (switch off): asked to leave a partner in another world, they are apart False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"askbreakupabroad force (switch on): asked to leave a partner in another world, they are apart False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"askbreakupabroad force (switch off): asked to leave a partner in another world, they are apart False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"askbreakupabroad force (switch on): asked to leave a partner in another world, they are apart False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"askbreakupabroad force (switch off): asked to leave a partner in another world, they are apart False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"askbreakupabroad force (switch on): asked to leave a partner in another world, they are apart False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"askbreakupabroad\":false": {
+        "match": [
+          "{\"askbreakupabroad\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"askbreakupabroad\":true}"
+        ]
+      },
+      "\"askbreakupabroad\":true": {
+        "match": [
+          "{\"askbreakupabroad\":true}"
+        ],
+        "noMatch": [
+          "{\"askbreakupabroad\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "askbreakupabroad result (switch off): would 89069=1, fixed 89070=0, errors 89071=0"
+        ],
+        "noMatch": [
+          "askbreakupabroad result (switch on): would 89069=1, fixed 89070=1, errors 89071=0",
+          "askbreakupabroad result (switch off): would 89069=0, fixed 89070=0, errors 89071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "askbreakupabroad result (switch on): would 89069=1, fixed 89070=1, errors 89071=0"
+        ],
+        "noMatch": [
+          "askbreakupabroad result (switch off): would 89069=1, fixed 89070=0, errors 89071=0",
+          "askbreakupabroad result (switch on): would 89069=1, fixed 89070=1, errors 89071=2",
+          "askbreakupabroad result (switch on): would 89069=1, fixed 89070=0, errors 89071=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dramaticpartner-force",
+    "bug": "EA aims the reaction of the Sim who was kissed at himself; the line for the other one names the partner. The same slip is in the laugh after a potion was thrown for fun (docs/10202)",
+    "fix": "ts3fixes SocialTies.cs: dramaticpartner (default on, EA bug fix), docs/10202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: He looks at nothing and has no partner to look at. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 89072 up). on: 'verdict: FIXED' (fixed 89073 up). errors 89074 = 0.",
+    "switches": [
+      "dramaticpartner"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dramaticpartner": false
+        },
+        "mustMatch": "\"dramaticpartner\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dramaticpartner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs, one of them Dramatic"
+      },
+      {
+        "cmd": "dramaticpartner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends a first kiss"
+      },
+      {
+        "cmd": "dramaticpartner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DramaticpartnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dramaticpartner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dramaticpartner": true
+        },
+        "mustMatch": "\"dramaticpartner\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dramaticpartner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs, one of them Dramatic"
+      },
+      {
+        "cmd": "dramaticpartner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends a first kiss"
+      },
+      {
+        "cmd": "dramaticpartner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DramaticpartnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dramaticpartner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dramaticpartner": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dramaticpartner": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dramaticpartner_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dramaticpartner force (switch off): the first kiss of a dramatic Sim, he cries of joy at himself True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dramaticpartner force (switch on): the first kiss of a dramatic Sim, he cries of joy at himself True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dramaticpartner force (switch off): the first kiss of a dramatic Sim, he cries of joy at himself True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dramaticpartner force (switch on): the first kiss of a dramatic Sim, he cries of joy at himself True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dramaticpartner force (switch off): the first kiss of a dramatic Sim, he cries of joy at himself True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dramaticpartner force (switch on): the first kiss of a dramatic Sim, he cries of joy at himself True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dramaticpartner\":false": {
+        "match": [
+          "{\"dramaticpartner\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dramaticpartner\":true}"
+        ]
+      },
+      "\"dramaticpartner\":true": {
+        "match": [
+          "{\"dramaticpartner\":true}"
+        ],
+        "noMatch": [
+          "{\"dramaticpartner\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dramaticpartner result (switch off): would 89072=1, fixed 89073=0, errors 89074=0"
+        ],
+        "noMatch": [
+          "dramaticpartner result (switch on): would 89072=1, fixed 89073=1, errors 89074=0",
+          "dramaticpartner result (switch off): would 89072=0, fixed 89073=0, errors 89074=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dramaticpartner result (switch on): would 89072=1, fixed 89073=1, errors 89074=0"
+        ],
+        "noMatch": [
+          "dramaticpartner result (switch off): would 89072=1, fixed 89073=0, errors 89074=0",
+          "dramaticpartner result (switch on): would 89072=1, fixed 89073=1, errors 89074=2",
+          "dramaticpartner result (switch on): would 89072=1, fixed 89073=0, errors 89074=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "almamaternone-force",
+    "bug": "the names of the schools are compared without a test for empty ones; the question is also offered about Sims who only have a university degree (docs/10202)",
+    "fix": "ts3fixes SocialTies.cs: almamaternone (default on, EA bug fix), docs/10202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Both get the liking for a shared school and the notice that they went to the same one. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 89075 up). on: 'verdict: FIXED' (fixed 89076 up). errors 89077 = 0.",
+    "switches": [
+      "almamaternone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "almamaternone": false
+        },
+        "mustMatch": "\"almamaternone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "almamaternone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs without a school"
+      },
+      {
+        "cmd": "almamaternone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: talks about the old school"
+      },
+      {
+        "cmd": "almamaternone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlmamaternoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "almamaternone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "almamaternone": true
+        },
+        "mustMatch": "\"almamaternone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "almamaternone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs without a school"
+      },
+      {
+        "cmd": "almamaternone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: talks about the old school"
+      },
+      {
+        "cmd": "almamaternone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlmamaternoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "almamaternone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "almamaternone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "almamaternone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "almamaternone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"almamaternone force (switch off): two Sims without a school talk about it, they get the bonus for the same school True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"almamaternone force (switch on): two Sims without a school talk about it, they get the bonus for the same school True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"almamaternone force (switch off): two Sims without a school talk about it, they get the bonus for the same school True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"almamaternone force (switch on): two Sims without a school talk about it, they get the bonus for the same school True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"almamaternone force (switch off): two Sims without a school talk about it, they get the bonus for the same school True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"almamaternone force (switch on): two Sims without a school talk about it, they get the bonus for the same school True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"almamaternone\":false": {
+        "match": [
+          "{\"almamaternone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"almamaternone\":true}"
+        ]
+      },
+      "\"almamaternone\":true": {
+        "match": [
+          "{\"almamaternone\":true}"
+        ],
+        "noMatch": [
+          "{\"almamaternone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "almamaternone result (switch off): would 89075=1, fixed 89076=0, errors 89077=0"
+        ],
+        "noMatch": [
+          "almamaternone result (switch on): would 89075=1, fixed 89076=1, errors 89077=0",
+          "almamaternone result (switch off): would 89075=0, fixed 89076=0, errors 89077=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "almamaternone result (switch on): would 89075=1, fixed 89076=1, errors 89077=0"
+        ],
+        "noMatch": [
+          "almamaternone result (switch off): would 89075=1, fixed 89076=0, errors 89077=0",
+          "almamaternone result (switch on): would 89075=1, fixed 89076=1, errors 89077=2",
+          "almamaternone result (switch on): would 89075=1, fixed 89076=0, errors 89077=0"
+        ]
+      }
+    }
   }
 ]

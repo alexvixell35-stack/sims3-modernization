@@ -27,6 +27,12 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kRomanceingroup value="True" />
+    <kBurglarfreecop value="True" />
+    <kDivorcewitness value="True" />
+    <kAskbreakupabroad value="True" />
+    <kDramaticpartner value="True" />
+    <kAlmamaternone value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

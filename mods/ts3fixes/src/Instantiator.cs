@@ -10,6 +10,12 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kRomanceingroup = true;  // ON by default (EA bug fix); romanceingroup (docs/10202): the first kiss a love charm promises is also accepted in a group
+        [Tunable] public static bool kBurglarfreecop = true;  // ON by default (EA bug fix); burglarfreecop (docs/10202): setting a burglar free angers the officer by what he and the Sim think of each other
+        [Tunable] public static bool kDivorcewitness = true;  // ON by default (EA bug fix); divorcewitness (docs/10202): a divorce with one spouse in town is witnessed, and by the real liking
+        [Tunable] public static bool kAskbreakupabroad = true;  // ON by default (EA bug fix); askbreakupabroad (docs/10202): asking somebody to leave a partner in another world works without a travel record of the one who asks
+        [Tunable] public static bool kDramaticpartner = true;  // ON by default (EA bug fix); dramaticpartner (docs/10202): who cries of joy after the first kiss, or laughs about a thrown potion, turns to the other Sim
+        [Tunable] public static bool kAlmamaternone = true;  // ON by default (EA bug fix); almamaternone (docs/10202): two Sims without a school no longer went to the same school
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
