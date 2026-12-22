@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-4813",
+      "kind": "doc",
+      "from": 4813,
+      "to": 4813,
+      "by": "ambitions-1222b",
+      "what": "pialarmstale: the Private Eye's case-call alarm re-arms when its saved handle names an alarm that died with the Sim object (both re-arm points tested only handle == kInvalidHandle, so no case call came again)",
+      "at": "2026-12-22T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-42530",
+      "kind": "fixes",
+      "from": 42530,
+      "to": 42539,
+      "by": "ambitions-1222b",
+      "what": "pialarmstale 42530-42539 (42530 would (switch off: a re-arm point saw a dead case-call handle), 42531 fixed (dead handles cleared so EA re-armed), 42532 errors, 42533-42539 spare)",
+      "at": "2026-12-22T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
