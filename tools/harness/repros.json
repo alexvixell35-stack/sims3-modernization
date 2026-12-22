@@ -273863,5 +273863,186 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "divevenuegate-force",
+    "bug": "MetaAutonomyManager.Initialize (world load, rabbit hole disposal) adds preferred venues with Sim.HasReasonToGoToVenue(MetaAutonomyTuning) and skips EA's dive-lot rule (no child; a selectable Sim needs the lot's scuba level) that UpdatePreferredVenuesForSim applies (docs/3020)",
+    "fix": "ts3fixes DiveVenueGate.cs: divevenuegate (default on, restores EA intent), docs/3020",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: Initialize loops Autonomy.PublicMetaObjects x LotManager.Actors and calls AddSimToVenue whenever the tuning overload says yes; it never asks the IMetaObject overload, whose first test is the dive-lot rule, and never removes. Bridgeport has no dive lot, so the force step marks one public lot venue a dive lot for one synchronous call (raw Lot.mCommercialSubType = kEP10_Diving, no setter side effects; no scuba buoy, so RequiredDivingLevel is -1 and EA's rule refuses children and younger and selectable Sims with no scuba skill), takes the lot out of every Sim's preferred venues, runs EA's Initialize, counts the Sims EA's own rule refuses that hold the lot, puts the subtype back and runs Initialize again (the lot is a plain venue again). The lot picked is the one with the most such Sims having a venue reason by EA's tuning overload; the step fails at setup when there is none.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 31760 up; on fixed 31761 up; errors 31762 = 0.",
+    "switches": [
+      "divevenuegate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, Sims instantiated",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "divevenuegate": false
+        },
+        "mustMatch": "\"divevenuegate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "divevenuegate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a public lot venue that children or selectable Sims without scuba skill have a venue reason for"
+      },
+      {
+        "cmd": "divevenuegate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the lot made a dive lot for one synchronous MetaAutonomyManager.Initialize (subtype put back after)"
+      },
+      {
+        "cmd": "divevenuegate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DiveVenueGateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "divevenuegate": true
+        },
+        "mustMatch": "\"divevenuegate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "divevenuegate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a public lot venue that children or selectable Sims without scuba skill have a venue reason for"
+      },
+      {
+        "cmd": "divevenuegate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the lot made a dive lot for one synchronous MetaAutonomyManager.Initialize (subtype put back after)"
+      },
+      {
+        "cmd": "divevenuegate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DiveVenueGateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "divevenuegate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "divevenuegate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"divevenuegate force (switch off): lot Central Park made a dive lot for one Initialize: 5 Sims refused by EA's dive rule, 5 of them hold it as a preferred venue; kept 5, removed 0, errors 0; verdict: BROKEN\",\"would_31760\":5}"
+        ],
+        "noMatch": [
+          "{\"line\":\"divevenuegate force (switch on): lot Central Park made a dive lot for one Initialize: 5 Sims refused by EA's dive rule, 0 of them hold it as a preferred venue; kept 0, removed 5, errors 0; verdict: FIXED\",\"would_31760\":0}",
+          "{\"line\":\"divevenuegate force (switch off): lot Central Park made a dive lot for one Initialize: 5 Sims refused by EA's dive rule, 5 of them hold it as a preferred venue; kept 5, removed 0, errors 0; verdict: NOBUG\",\"would_31760\":5}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"divevenuegate force (switch on): lot Central Park made a dive lot for one Initialize: 5 Sims refused by EA's dive rule, 0 of them hold it as a preferred venue; kept 0, removed 5, errors 0; verdict: FIXED\",\"would_31760\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"divevenuegate force (switch off): lot Central Park made a dive lot for one Initialize: 5 Sims refused by EA's dive rule, 5 of them hold it as a preferred venue; kept 5, removed 0, errors 0; verdict: BROKEN\",\"would_31760\":5}",
+          "{\"line\":\"divevenuegate force (switch on): lot Central Park made a dive lot for one Initialize: 5 Sims refused by EA's dive rule, 0 of them hold it as a preferred venue; kept 0, removed 5, errors 0; verdict: NOBUG\",\"would_31760\":0}"
+        ]
+      },
+      "\"divevenuegate\":false": {
+        "match": [
+          "{\"divevenuegate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"divevenuegate\":true}"
+        ]
+      },
+      "\"divevenuegate\":true": {
+        "match": [
+          "{\"divevenuegate\":true}"
+        ],
+        "noMatch": [
+          "{\"divevenuegate\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "divevenuegate result (switch off): would 31760=1, fixed 31761=0, errors 31762=0"
+        ],
+        "noMatch": [
+          "divevenuegate result (switch on): would 31760=0, fixed 31761=1, errors 31762=0",
+          "divevenuegate result (switch off): would 31760=0, fixed 31761=0, errors 31762=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "divevenuegate result (switch on): would 31760=0, fixed 31761=1, errors 31762=0"
+        ],
+        "noMatch": [
+          "divevenuegate result (switch off): would 31760=1, fixed 31761=0, errors 31762=0",
+          "divevenuegate result (switch on): would 31760=0, fixed 31761=1, errors 31762=2",
+          "divevenuegate result (switch on): would 31760=0, fixed 31761=0, errors 31762=0"
+        ]
+      }
+    }
   }
 ]

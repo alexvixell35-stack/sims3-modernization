@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-3020",
+      "kind": "doc",
+      "from": 3020,
+      "to": 3020,
+      "by": "mam-1222",
+      "what": "divevenuegate: EA's dive-lot rule (no child; a selectable Sim needs the lot's scuba level) also holds for the preferred venues MetaAutonomyManager.Initialize adds",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-31760",
+      "kind": "fixes",
+      "from": 31760,
+      "to": 31763,
+      "by": "mam-1222",
+      "what": "divevenuegate 31760-31763 (would (dive lot EA's rule refuses left, runtime switch off) / fixed (removed) / errors / spare); part of the mam-1222 block 31760-31799, written by hand (contributor ranges full)",
+      "at": "2026-12-22T08:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
