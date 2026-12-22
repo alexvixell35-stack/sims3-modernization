@@ -18,14 +18,14 @@ using Sims3.Gameplay.Objects.RabbitHoles;
 
 namespace Ts3Agent
 {
-    // Forced repros for docs/7701 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // Forced repros for docs/7701 (one agent step per switch; ops setup|trigger|over|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     //   subwaydestgone_force:   a subway station is asked where a Sim without a planned second station goes (the far station is gone); BROKEN =
     //                           nowhere, the value EA's boarding code then reads.
     //   stationunsub_force:     a Sim walks to a station (EA's line hook) and the walk fails; BROKEN = the handler stays on the Sim.
     //   subwaywait_force:       a "Travel with" of two NPCs, one of whom has not come for 200 minutes; BROKEN = the ride still waits.
     //   stationcheckfast_force: EA's station check 200 times for a walk of the selected Sim on one lot. BROKEN = the full check ran; the line
-    //                           has the time.
+    //                           has the time. The walk is planned in a task of its own (a plan sleeps until its job is done): poll op over.
     // Bridgeport has subway stations. undo takes the handler and the exit reason off.
     public static partial class Handlers
     {
@@ -84,7 +84,8 @@ namespace Ts3Agent
         static Subway sWstSub;
         static InteractionInstance sWstTrip;
         static object sWstInfo;
-        static bool sWstBug;
+        static bool sWstBug, sWstBusy;
+        static string sWstError;
         static string sWstWhat;
         delegate Subway WstDestFn(Sim s);
         delegate void WstEndFn(GameObject o, bool ok);
@@ -111,8 +112,11 @@ namespace Ts3Agent
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 66034) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sWstBase = (int[])c.Clone(); WstTrigger(part, r); return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op != "read" && op != "over") throw new McpException(sw + "_force: op setup|trigger|over|read|undo");
             if (sWstBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            if (op == "over") { r["over"] = !sWstBusy; return r; }
+            if (sWstBusy) throw new McpException(sw + "_force: the walk is still being planned");
+            if (sWstError != null) throw new McpException(sw + "_force: " + sWstError);
             int ws = kWstWould[part];
             int would = c[ws] - sWstBase[ws], fixd = c[ws + 1] - sWstBase[ws + 1], err = c[ws + 2] - sWstBase[ws + 2];
             bool bug;
@@ -174,16 +178,28 @@ namespace Ts3Agent
             }
             else
             {
-                Route w = sWstSim.CreateRoute();
-                w.PlanToPoint(sWstSim.Position + 1.5f * sWstSim.ForwardVector);
-                if (!w.PlanResult.Succeeded()) throw new McpException("stationcheckfast_force: no walk planned (no free floor in front of the Sim)");
+                Sim s = sWstSim;
                 WstCheckFn check = (WstCheckFn)WstFn(typeof(WstCheckFn), null, typeof(Sims3.Gameplay.Actors.SimRoutingComponent), "CheckAndUpdateRouteForStations");
-                uint paths = w.GetNumPaths();
-                DateTime t = DateTime.UtcNow;
-                for (int i = 0; i < 200; i++) check(w);
-                double ms = (DateTime.UtcNow - t).TotalMilliseconds;
-                sWstBug = ModOn("stationcheckfast") != true;
-                sWstWhat = "200 checks of a walk on one lot: " + ms.ToString("0") + " ms, route unchanged " + (w.GetNumPaths() == paths && w.PlanResult.Succeeded());
+                sWstBusy = true; sWstError = null;
+                Simulator.AddObject(new OneShotFunctionTask(delegate
+                {
+                    try
+                    {
+                        Route w = s.CreateRoute();
+                        w.PlanToPoint(s.Position + 1.5f * s.ForwardVector);
+                        if (!w.PlanResult.Succeeded()) { sWstError = "no walk planned (no free floor in front of the Sim)"; return; }
+                        uint paths = w.GetNumPaths();
+                        sWstBase = (int[])((int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters")).Clone();  // without the plan's own check
+                        DateTime t = DateTime.UtcNow;
+                        for (int i = 0; i < 200; i++) check(w);
+                        double ms = (DateTime.UtcNow - t).TotalMilliseconds;
+                        sWstBug = ModOn("stationcheckfast") != true;
+                        sWstWhat = "200 checks of a walk on one lot: " + ms.ToString("0") + " ms, route unchanged " + (w.GetNumPaths() == paths && w.PlanResult.Succeeded());
+                    }
+                    catch (ResetException) { throw; }
+                    catch (Exception e) { sWstError = e.GetType().Name + ": " + e.Message; }
+                    finally { sWstBusy = false; }
+                }));
             }
         }
 
@@ -204,7 +220,7 @@ namespace Ts3Agent
                 }
                 if (sWstTrip != null) sWstSim.RemoveExitReason(ExitReason.StageComplete);
             }
-            sWstSim = null; sWstB = null; sWstSub = null; sWstTrip = null; sWstInfo = null; sWstBug = false; sWstWhat = null;
+            sWstSim = null; sWstB = null; sWstSub = null; sWstTrip = null; sWstInfo = null; sWstBug = false; sWstWhat = null; sWstError = null;
             sWstSet = false; sWstBase = null;
         }
     }

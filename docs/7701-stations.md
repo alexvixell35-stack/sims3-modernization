@@ -71,3 +71,7 @@ lookup would have built and left behind (docs/984) is not built.
 `subwaydestgone-force`, `stationunsub-force`, `subwaywait-force`, `stationcheckfast-force` (steps `<switch>_force`, ops setup, trigger, read,
 undo), queues `force-<switch>-1222`. Expected: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. `subwaycarry` has no forced repro
 (reason in fix-repro-check).
+
+`stationcheckfast-force` got no reply in run r22-w4 (2026-12-22). The switch was off, and it cannot loop: one pass over the station list, no plan, no
+wait. The step planned the walk in the agent's own task, and the test ts3native was too old for the package, so each plan slept up to 1000
+frames (docs/2237). The step now plans in a task of its own and is polled (op `over`).

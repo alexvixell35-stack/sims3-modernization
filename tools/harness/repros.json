@@ -274518,8 +274518,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 1,
-        "note": "off arm: runs EA's station check 200 times on a walk within one lot"
+        "note": "off arm: runs EA's station check 200 times on a walk within one lot",
+        "until": {
+          "cmd": "stationcheckfast_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "stationcheckfast_force",
@@ -274570,8 +274583,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 1,
-        "note": "on arm: runs EA's station check 200 times on a walk within one lot"
+        "note": "on arm: runs EA's station check 200 times on a walk within one lot",
+        "until": {
+          "cmd": "stationcheckfast_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "stationcheckfast_force",
