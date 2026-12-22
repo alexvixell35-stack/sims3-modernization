@@ -27,6 +27,17 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kClinicclosing value="True" />
+    <kClinicagain value="True" />
+    <kClinicend value="True" />
+    <kClinicquit value="True" />
+    <kHousecallstale value="True" />
+    <kHousecallpatient value="True" />
+    <kHousecallhold value="True" />
+    <kLecturecount value="True" />
+    <kLecturehour value="True" />
+    <kAutographload value="True" />
+    <kAutographclosing value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro clinicquit-force (2026-12-22): clinicquit off then on (runtime switch, default on): lets the doctor quit; off = BROKEN (would 79069), on = FIXED (fixed 79070). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-clinicquit",
+      "note": "[est 8 min] clinicquit off then on (runtime switch, default on): lets the doctor quit; off = BROKEN (would 79069), on = FIXED (fixed 79070).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "clinicquit-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kClinicquit(, |$)": 1,
+        "^ts3fixes: clinicquit result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: clinicquit result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: clinicquit result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kClinicquit(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kClinicquit, kZzz",
+            "ts3fixes: settings on: kClinicquit"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kClinicquitX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: clinicquit result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: clinicquit result (switch off): would 79069=1, fixed 79070=0, errors 79071=0"
+          ],
+          "noMatch": [
+            "ts3fixes: clinicquit result (switch off): would 79069=0, fixed 79070=0, errors 79071=0",
+            "ts3fixes: clinicquit result (switch on): would 79069=1, fixed 79070=1, errors 79071=0",
+            "clinicquit result (switch off): would 79069=1, fixed 79070=0, errors 79071=0"
+          ]
+        },
+        "^ts3fixes: clinicquit result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: clinicquit result (switch on): would 79069=1, fixed 79070=1, errors 79071=0"
+          ],
+          "noMatch": [
+            "ts3fixes: clinicquit result (switch on): would 79069=1, fixed 79070=0, errors 79071=0",
+            "ts3fixes: clinicquit result (switch off): would 79069=1, fixed 79070=0, errors 79071=0",
+            "clinicquit result (switch on): would 79069=1, fixed 79070=1, errors 79071=0"
+          ]
+        },
+        "^ts3fixes: clinicquit result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: clinicquit result (switch on): would 79069=1, fixed 79070=1, errors 79071=2"
+          ],
+          "noMatch": [
+            "ts3fixes: clinicquit result (switch on): would 79069=1, fixed 79070=1, errors 79071=0",
+            "ts3fixes: clinicquit result (switch off): would 79069=1, fixed 79070=0, errors 79071=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

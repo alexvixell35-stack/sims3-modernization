@@ -273863,5 +273863,1841 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "clinicclosing-force",
+    "bug": "at closing time the clinic tells the waiting patients to go in the same way in which a patient gives up, and each one takes performance and friendship from the doctor (docs/9201)",
+    "fix": "ts3fixes Clinics.cs: clinicclosing (default on, EA bug fix), docs/9201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The clinic fills its own queue up to eight patients, so at closing time there is always one. The message says \"fantastic job\" and gives 14 points; a minute later the queue takes 25 to 40 points for vaccinations and 75 to 120 for a free clinic. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79060 up). on: 'verdict: FIXED' (fixed 79061 up). errors 79062 = 0.",
+    "switches": [
+      "clinicclosing"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clinicclosing": false
+        },
+        "mustMatch": "\"clinicclosing\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "clinicclosing_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC doctor who holds a clinic, and a patient"
+      },
+      {
+        "cmd": "clinicclosing_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: closes the clinic while the patient waits"
+      },
+      {
+        "cmd": "clinicclosing_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClinicclosingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "clinicclosing_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clinicclosing": true
+        },
+        "mustMatch": "\"clinicclosing\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "clinicclosing_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC doctor who holds a clinic, and a patient"
+      },
+      {
+        "cmd": "clinicclosing_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: closes the clinic while the patient waits"
+      },
+      {
+        "cmd": "clinicclosing_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClinicclosingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "clinicclosing_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clinicclosing": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "clinicclosing": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "clinicclosing_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"clinicclosing force (switch off): a patient counted as refused after closing time True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"clinicclosing force (switch on): a patient counted as refused after closing time True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"clinicclosing force (switch off): a patient counted as refused after closing time True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"clinicclosing force (switch on): a patient counted as refused after closing time True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"clinicclosing force (switch off): a patient counted as refused after closing time True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"clinicclosing force (switch on): a patient counted as refused after closing time True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"clinicclosing\":false": {
+        "match": [
+          "{\"clinicclosing\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"clinicclosing\":true}"
+        ]
+      },
+      "\"clinicclosing\":true": {
+        "match": [
+          "{\"clinicclosing\":true}"
+        ],
+        "noMatch": [
+          "{\"clinicclosing\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "clinicclosing result (switch off): would 79060=1, fixed 79061=0, errors 79062=0"
+        ],
+        "noMatch": [
+          "clinicclosing result (switch on): would 79060=1, fixed 79061=1, errors 79062=0",
+          "clinicclosing result (switch off): would 79060=0, fixed 79061=0, errors 79062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "clinicclosing result (switch on): would 79060=1, fixed 79061=1, errors 79062=0"
+        ],
+        "noMatch": [
+          "clinicclosing result (switch off): would 79060=1, fixed 79061=0, errors 79062=0",
+          "clinicclosing result (switch on): would 79060=1, fixed 79061=1, errors 79062=2",
+          "clinicclosing result (switch on): would 79060=1, fixed 79061=0, errors 79062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "clinicagain-force",
+    "bug": "the clinic is opened when the doctor sets off, and closed for good when the trip fails for any reason; the job stays open and counts as begun, so nothing opens the clinic again (docs/9201)",
+    "fix": "ts3fixes Clinics.cs: clinicagain (default on, EA bug fix), docs/9201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The doctor is hungry and the player cancels the trip. The next trip to the job leads to an empty lot: no patients, no way to finish, and while the doctor waits there the job never runs out. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79063 up). on: 'verdict: FIXED' (fixed 79064 up). errors 79065 = 0.",
+    "switches": [
+      "clinicagain"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clinicagain": false
+        },
+        "mustMatch": "\"clinicagain\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "clinicagain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC doctor on the way to a clinic"
+      },
+      {
+        "cmd": "clinicagain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cancels the trip"
+      },
+      {
+        "cmd": "clinicagain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClinicagainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "clinicagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clinicagain": true
+        },
+        "mustMatch": "\"clinicagain\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "clinicagain_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC doctor on the way to a clinic"
+      },
+      {
+        "cmd": "clinicagain_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cancels the trip"
+      },
+      {
+        "cmd": "clinicagain_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClinicagainCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "clinicagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clinicagain": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "clinicagain": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "clinicagain_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"clinicagain force (switch off): the clinic counts as begun, but there is no session True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"clinicagain force (switch on): the clinic counts as begun, but there is no session True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"clinicagain force (switch off): the clinic counts as begun, but there is no session True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"clinicagain force (switch on): the clinic counts as begun, but there is no session True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"clinicagain force (switch off): the clinic counts as begun, but there is no session True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"clinicagain force (switch on): the clinic counts as begun, but there is no session True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"clinicagain\":false": {
+        "match": [
+          "{\"clinicagain\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"clinicagain\":true}"
+        ]
+      },
+      "\"clinicagain\":true": {
+        "match": [
+          "{\"clinicagain\":true}"
+        ],
+        "noMatch": [
+          "{\"clinicagain\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "clinicagain result (switch off): would 79063=1, fixed 79064=0, errors 79065=0"
+        ],
+        "noMatch": [
+          "clinicagain result (switch on): would 79063=1, fixed 79064=1, errors 79065=0",
+          "clinicagain result (switch off): would 79063=0, fixed 79064=0, errors 79065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "clinicagain result (switch on): would 79063=1, fixed 79064=1, errors 79065=0"
+        ],
+        "noMatch": [
+          "clinicagain result (switch off): would 79063=1, fixed 79064=0, errors 79065=0",
+          "clinicagain result (switch on): would 79063=1, fixed 79064=1, errors 79065=2",
+          "clinicagain result (switch on): would 79063=1, fixed 79064=0, errors 79065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "clinicend-force",
+    "bug": "the timer of the clinic belongs to the doctor and is deleted when the doctor is reset (docs/9201)",
+    "fix": "ts3fixes Clinics.cs: clinicend (default on, EA bug fix), docs/9201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The doctor gets stuck and is reset: the clinic goes on day and night, because a job does not run out while its Sim is there. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79066 up). on: 'verdict: FIXED' (fixed 79067 up). errors 79068 = 0.",
+    "switches": [
+      "clinicend"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clinicend": false
+        },
+        "mustMatch": "\"clinicend\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "clinicend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC doctor who holds a clinic"
+      },
+      {
+        "cmd": "clinicend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: resets the timer of the doctor and lets the time run out"
+      },
+      {
+        "cmd": "clinicend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClinicendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "clinicend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clinicend": true
+        },
+        "mustMatch": "\"clinicend\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "clinicend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC doctor who holds a clinic"
+      },
+      {
+        "cmd": "clinicend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: resets the timer of the doctor and lets the time run out"
+      },
+      {
+        "cmd": "clinicend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClinicendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "clinicend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clinicend": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "clinicend": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "clinicend_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"clinicend force (switch off): the clinic is still open after its time True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"clinicend force (switch on): the clinic is still open after its time True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"clinicend force (switch off): the clinic is still open after its time True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"clinicend force (switch on): the clinic is still open after its time True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"clinicend force (switch off): the clinic is still open after its time True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"clinicend force (switch on): the clinic is still open after its time True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"clinicend\":false": {
+        "match": [
+          "{\"clinicend\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"clinicend\":true}"
+        ]
+      },
+      "\"clinicend\":true": {
+        "match": [
+          "{\"clinicend\":true}"
+        ],
+        "noMatch": [
+          "{\"clinicend\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "clinicend result (switch off): would 79066=1, fixed 79067=0, errors 79068=0"
+        ],
+        "noMatch": [
+          "clinicend result (switch on): would 79066=1, fixed 79067=1, errors 79068=0",
+          "clinicend result (switch off): would 79066=0, fixed 79067=0, errors 79068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "clinicend result (switch on): would 79066=1, fixed 79067=1, errors 79068=0"
+        ],
+        "noMatch": [
+          "clinicend result (switch off): would 79066=1, fixed 79067=0, errors 79068=0",
+          "clinicend result (switch on): would 79066=1, fixed 79067=1, errors 79068=2",
+          "clinicend result (switch on): would 79066=1, fixed 79067=0, errors 79068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "clinicquit-force",
+    "bug": "the end of a clinic gives points to the career of the doctor without a look whether there is still one (docs/9201)",
+    "fix": "ts3fixes Clinics.cs: clinicquit (default on, crash guard), docs/9201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A doctor quits, retires or changes the career while a clinic is open: a script error, and the rest of leaving is left out: other jobs stay, the beeper stays, the old career goes on listening. After a change, the points would go to the new career. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79069 up). on: 'verdict: FIXED' (fixed 79070 up). errors 79071 = 0.",
+    "switches": [
+      "clinicquit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clinicquit": false
+        },
+        "mustMatch": "\"clinicquit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "clinicquit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC doctor who holds a clinic with one refused patient"
+      },
+      {
+        "cmd": "clinicquit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the doctor quit"
+      },
+      {
+        "cmd": "clinicquit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClinicquitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "clinicquit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clinicquit": true
+        },
+        "mustMatch": "\"clinicquit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "clinicquit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC doctor who holds a clinic with one refused patient"
+      },
+      {
+        "cmd": "clinicquit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the doctor quit"
+      },
+      {
+        "cmd": "clinicquit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ClinicquitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "clinicquit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "clinicquit": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "clinicquit": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "clinicquit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"clinicquit force (switch off): quitting during the clinic ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"clinicquit force (switch on): quitting during the clinic ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"clinicquit force (switch off): quitting during the clinic ended with a script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"clinicquit force (switch on): quitting during the clinic ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"clinicquit force (switch off): quitting during the clinic ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"clinicquit force (switch on): quitting during the clinic ended with a script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"clinicquit\":false": {
+        "match": [
+          "{\"clinicquit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"clinicquit\":true}"
+        ]
+      },
+      "\"clinicquit\":true": {
+        "match": [
+          "{\"clinicquit\":true}"
+        ],
+        "noMatch": [
+          "{\"clinicquit\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "clinicquit result (switch off): would 79069=1, fixed 79070=0, errors 79071=0"
+        ],
+        "noMatch": [
+          "clinicquit result (switch on): would 79069=1, fixed 79070=1, errors 79071=0",
+          "clinicquit result (switch off): would 79069=0, fixed 79070=0, errors 79071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "clinicquit result (switch on): would 79069=1, fixed 79070=1, errors 79071=0"
+        ],
+        "noMatch": [
+          "clinicquit result (switch off): would 79069=1, fixed 79070=0, errors 79071=0",
+          "clinicquit result (switch on): would 79069=1, fixed 79070=1, errors 79071=2",
+          "clinicquit result (switch on): would 79069=1, fixed 79070=0, errors 79071=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "housecallstale-force",
+    "bug": "the career remembers one patient and one address, and only a finished exam clears them (docs/9201)",
+    "fix": "ts3fixes Clinics.cs: housecallstale (default on, EA bug fix), docs/9201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The patient of an unfinished house call dies, moves out or is deleted: the next call and every follow-up by phone still want this Sim, and the phone ends with a script error each time. A second booking keeps the patient of the first one at the new address. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79072 up). on: 'verdict: FIXED' (fixed 79073 up). errors 79074 = 0.",
+    "switches": [
+      "housecallstale"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "housecallstale": false
+        },
+        "mustMatch": "\"housecallstale\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "housecallstale_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC doctor with a call at one house and the patient of another one"
+      },
+      {
+        "cmd": "housecallstale_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the patient"
+      },
+      {
+        "cmd": "housecallstale_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HousecallstaleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "housecallstale_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "housecallstale": true
+        },
+        "mustMatch": "\"housecallstale\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "housecallstale_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC doctor with a call at one house and the patient of another one"
+      },
+      {
+        "cmd": "housecallstale_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the patient"
+      },
+      {
+        "cmd": "housecallstale_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HousecallstaleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "housecallstale_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "housecallstale": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "housecallstale": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "housecallstale_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"housecallstale force (switch off): the patient lives somewhere else True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"housecallstale force (switch on): the patient lives somewhere else True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"housecallstale force (switch off): the patient lives somewhere else True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"housecallstale force (switch on): the patient lives somewhere else True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"housecallstale force (switch off): the patient lives somewhere else True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"housecallstale force (switch on): the patient lives somewhere else True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"housecallstale\":false": {
+        "match": [
+          "{\"housecallstale\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"housecallstale\":true}"
+        ]
+      },
+      "\"housecallstale\":true": {
+        "match": [
+          "{\"housecallstale\":true}"
+        ],
+        "noMatch": [
+          "{\"housecallstale\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "housecallstale result (switch off): would 79072=1, fixed 79073=0, errors 79074=0"
+        ],
+        "noMatch": [
+          "housecallstale result (switch on): would 79072=1, fixed 79073=1, errors 79074=0",
+          "housecallstale result (switch off): would 79072=0, fixed 79073=0, errors 79074=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "housecallstale result (switch on): would 79072=1, fixed 79073=1, errors 79074=0"
+        ],
+        "noMatch": [
+          "housecallstale result (switch off): would 79072=1, fixed 79073=0, errors 79074=0",
+          "housecallstale result (switch on): would 79072=1, fixed 79073=1, errors 79074=2",
+          "housecallstale result (switch on): would 79072=1, fixed 79073=0, errors 79074=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "housecallpatient-force",
+    "bug": "the search leaves out Sims at school, but not Sims at work, and it accepts adult pets (docs/9201)",
+    "fix": "ts3fixes Clinics.cs: housecallpatient (default on, EA bug fix), docs/9201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The doctor drives to the house and waits for somebody who is on shift until the evening, while the rest of the family is at home. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79075 up). on: 'verdict: FIXED' (fixed 79076 up). errors 79077 = 0.",
+    "switches": [
+      "housecallpatient"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "housecallpatient": false
+        },
+        "mustMatch": "\"housecallpatient\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "housecallpatient_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC doctor with a call at the house of two Sims, one of them out"
+      },
+      {
+        "cmd": "housecallpatient_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the patient several times"
+      },
+      {
+        "cmd": "housecallpatient_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HousecallpatientCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "housecallpatient_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "housecallpatient": true
+        },
+        "mustMatch": "\"housecallpatient\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "housecallpatient_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC doctor with a call at the house of two Sims, one of them out"
+      },
+      {
+        "cmd": "housecallpatient_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the patient several times"
+      },
+      {
+        "cmd": "housecallpatient_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HousecallpatientCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "housecallpatient_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "housecallpatient": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "housecallpatient": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "housecallpatient_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"housecallpatient force (switch off): a patient who is out was picked while another one is at home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"housecallpatient force (switch on): a patient who is out was picked while another one is at home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"housecallpatient force (switch off): a patient who is out was picked while another one is at home True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"housecallpatient force (switch on): a patient who is out was picked while another one is at home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"housecallpatient force (switch off): a patient who is out was picked while another one is at home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"housecallpatient force (switch on): a patient who is out was picked while another one is at home True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"housecallpatient\":false": {
+        "match": [
+          "{\"housecallpatient\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"housecallpatient\":true}"
+        ]
+      },
+      "\"housecallpatient\":true": {
+        "match": [
+          "{\"housecallpatient\":true}"
+        ],
+        "noMatch": [
+          "{\"housecallpatient\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "housecallpatient result (switch off): would 79075=1, fixed 79076=0, errors 79077=0"
+        ],
+        "noMatch": [
+          "housecallpatient result (switch on): would 79075=1, fixed 79076=1, errors 79077=0",
+          "housecallpatient result (switch off): would 79075=0, fixed 79076=0, errors 79077=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "housecallpatient result (switch on): would 79075=1, fixed 79076=1, errors 79077=0"
+        ],
+        "noMatch": [
+          "housecallpatient result (switch off): would 79075=1, fixed 79076=0, errors 79077=0",
+          "housecallpatient result (switch on): would 79075=1, fixed 79076=1, errors 79077=2",
+          "housecallpatient result (switch on): would 79075=1, fixed 79076=0, errors 79077=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lecturehour-force",
+    "bug": "the alarm that closes the day of lectures is set once, at the first level, and never moved (docs/9201)",
+    "fix": "ts3fixes Clinics.cs: lecturehour (default on, EA bug fix), docs/9201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Levels 1 to 4 end at 14:00, levels 5 to 7 at 15:00, level 10 at 11:00. A teacher promoted to level 5 has the day of lectures closed an hour before the end of each shift, inside a running lecture. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79084 up). on: 'verdict: FIXED' (fixed 79085 up). errors 79086 = 0.",
+    "switches": [
+      "lecturehour"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturehour": false
+        },
+        "mustMatch": "\"lecturehour\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lecturehour_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC teacher whose alarm is still that of an earlier level"
+      },
+      {
+        "cmd": "lecturehour_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the step of a promotion that sets the alarm"
+      },
+      {
+        "cmd": "lecturehour_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LecturehourCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lecturehour_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturehour": true
+        },
+        "mustMatch": "\"lecturehour\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lecturehour_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC teacher whose alarm is still that of an earlier level"
+      },
+      {
+        "cmd": "lecturehour_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the step of a promotion that sets the alarm"
+      },
+      {
+        "cmd": "lecturehour_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LecturehourCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lecturehour_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturehour": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lecturehour": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lecturehour_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lecturehour force (switch off): the lectures are counted at another hour than the end of the shift True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lecturehour force (switch on): the lectures are counted at another hour than the end of the shift True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"lecturehour force (switch off): the lectures are counted at another hour than the end of the shift True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lecturehour force (switch on): the lectures are counted at another hour than the end of the shift True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lecturehour force (switch off): the lectures are counted at another hour than the end of the shift True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"lecturehour force (switch on): the lectures are counted at another hour than the end of the shift True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"lecturehour\":false": {
+        "match": [
+          "{\"lecturehour\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lecturehour\":true}"
+        ]
+      },
+      "\"lecturehour\":true": {
+        "match": [
+          "{\"lecturehour\":true}"
+        ],
+        "noMatch": [
+          "{\"lecturehour\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lecturehour result (switch off): would 79084=1, fixed 79085=0, errors 79086=0"
+        ],
+        "noMatch": [
+          "lecturehour result (switch on): would 79084=1, fixed 79085=1, errors 79086=0",
+          "lecturehour result (switch off): would 79084=0, fixed 79085=0, errors 79086=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lecturehour result (switch on): would 79084=1, fixed 79085=1, errors 79086=0"
+        ],
+        "noMatch": [
+          "lecturehour result (switch off): would 79084=1, fixed 79085=0, errors 79086=0",
+          "lecturehour result (switch on): would 79084=1, fixed 79085=1, errors 79086=2",
+          "lecturehour result (switch on): would 79084=1, fixed 79085=0, errors 79086=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "autographload-force",
+    "bug": "the session walks through two lists after a load that exist only once a fan has come and once a fan was interrupted (docs/9201)",
+    "fix": "ts3fixes Clinics.cs: autographload (default on, crash guard), docs/9201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Save during an autograph session, load: a script error, and whatever else waits for the same moment of the load behind it is left out. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79087 up). on: 'verdict: FIXED' (fixed 79088 up). errors 79089 = 0.",
+    "switches": [
+      "autographload"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autographload": false
+        },
+        "mustMatch": "\"autographload\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "autographload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing"
+      },
+      {
+        "cmd": "autographload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the step of a load for an autograph session without fans"
+      },
+      {
+        "cmd": "autographload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutographloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "autographload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autographload": true
+        },
+        "mustMatch": "\"autographload\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "autographload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing"
+      },
+      {
+        "cmd": "autographload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the step of a load for an autograph session without fans"
+      },
+      {
+        "cmd": "autographload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutographloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "autographload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autographload": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autographload": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "autographload_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"autographload force (switch off): the load of an autograph session ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"autographload force (switch on): the load of an autograph session ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"autographload force (switch off): the load of an autograph session ended with a script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"autographload force (switch on): the load of an autograph session ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"autographload force (switch off): the load of an autograph session ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"autographload force (switch on): the load of an autograph session ended with a script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"autographload\":false": {
+        "match": [
+          "{\"autographload\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"autographload\":true}"
+        ]
+      },
+      "\"autographload\":true": {
+        "match": [
+          "{\"autographload\":true}"
+        ],
+        "noMatch": [
+          "{\"autographload\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "autographload result (switch off): would 79087=1, fixed 79088=0, errors 79089=0"
+        ],
+        "noMatch": [
+          "autographload result (switch on): would 79087=1, fixed 79088=1, errors 79089=0",
+          "autographload result (switch off): would 79087=0, fixed 79088=0, errors 79089=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "autographload result (switch on): would 79087=1, fixed 79088=1, errors 79089=0"
+        ],
+        "noMatch": [
+          "autographload result (switch off): would 79087=1, fixed 79088=0, errors 79089=0",
+          "autographload result (switch on): would 79087=1, fixed 79088=1, errors 79089=2",
+          "autographload result (switch on): would 79087=1, fixed 79088=0, errors 79089=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "autographclosing-force",
+    "bug": "the same code as in the clinics: at closing time every fan in the queue counts as turned down (docs/9201)",
+    "fix": "ts3fixes Clinics.cs: autographclosing (default on, EA bug fix), docs/9201",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A writer or star ends a good session, and everybody still in the queue loses 50 points of friendship and throws a tantrum. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 79090 up). on: 'verdict: FIXED' (fixed 79091 up). errors 79092 = 0.",
+    "switches": [
+      "autographclosing"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autographclosing": false
+        },
+        "mustMatch": "\"autographclosing\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "autographclosing_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs, one of them a fan in the queue"
+      },
+      {
+        "cmd": "autographclosing_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: closes the session while the fan waits"
+      },
+      {
+        "cmd": "autographclosing_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutographclosingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "autographclosing_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autographclosing": true
+        },
+        "mustMatch": "\"autographclosing\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "autographclosing_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs, one of them a fan in the queue"
+      },
+      {
+        "cmd": "autographclosing_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: closes the session while the fan waits"
+      },
+      {
+        "cmd": "autographclosing_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutographclosingCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "autographclosing_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autographclosing": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autographclosing": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "autographclosing_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"autographclosing force (switch off): the fan is angry although the session was over True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"autographclosing force (switch on): the fan is angry although the session was over True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"autographclosing force (switch off): the fan is angry although the session was over True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"autographclosing force (switch on): the fan is angry although the session was over True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"autographclosing force (switch off): the fan is angry although the session was over True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"autographclosing force (switch on): the fan is angry although the session was over True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"autographclosing\":false": {
+        "match": [
+          "{\"autographclosing\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"autographclosing\":true}"
+        ]
+      },
+      "\"autographclosing\":true": {
+        "match": [
+          "{\"autographclosing\":true}"
+        ],
+        "noMatch": [
+          "{\"autographclosing\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "autographclosing result (switch off): would 79090=1, fixed 79091=0, errors 79092=0"
+        ],
+        "noMatch": [
+          "autographclosing result (switch on): would 79090=1, fixed 79091=1, errors 79092=0",
+          "autographclosing result (switch off): would 79090=0, fixed 79091=0, errors 79092=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "autographclosing result (switch on): would 79090=1, fixed 79091=1, errors 79092=0"
+        ],
+        "noMatch": [
+          "autographclosing result (switch off): would 79090=1, fixed 79091=0, errors 79092=0",
+          "autographclosing result (switch on): would 79090=1, fixed 79091=1, errors 79092=2",
+          "autographclosing result (switch on): would 79090=1, fixed 79091=0, errors 79092=0"
+        ]
+      }
+    }
   }
 ]

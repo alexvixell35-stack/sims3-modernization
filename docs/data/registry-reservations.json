@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-9201",
+      "kind": "doc",
+      "from": 9201,
+      "to": 9201,
+      "by": "ambdeep2-build-1222",
+      "what": "clinicclosing, clinicagain, clinicend, clinicquit, housecallstale, housecallpatient, housecallhold, lecturecount, lecturehour, autographload, autographclosing",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-79060",
+      "kind": "fixes",
+      "from": 79060,
+      "to": 79119,
+      "by": "ambdeep2-build-1222",
+      "what": "clinicclosing 79060-79062, clinicagain 79063-79065, clinicend 79066-79068, clinicquit 79069-79071, housecallstale 79072-79074, housecallpatient 79075-79077, housecallhold 79078-79080, lecturecount 79081-79083, lecturehour 79084-79086, autographload 79087-79089, autographclosing 79090-79092, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

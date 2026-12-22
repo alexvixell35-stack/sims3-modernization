@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro autographclosing-force (2026-12-22): autographclosing off then on (runtime switch, default on): closes the session while the fan waits; off = BROKEN (would 79090), on = FIXED (fixed 79091). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-autographclosing",
+      "note": "[est 8 min] autographclosing off then on (runtime switch, default on): closes the session while the fan waits; off = BROKEN (would 79090), on = FIXED (fixed 79091).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "autographclosing-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAutographclosing(, |$)": 1,
+        "^ts3fixes: autographclosing result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: autographclosing result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: autographclosing result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAutographclosing(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAutographclosing, kZzz",
+            "ts3fixes: settings on: kAutographclosing"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kAutographclosingX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: autographclosing result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: autographclosing result (switch off): would 79090=1, fixed 79091=0, errors 79092=0"
+          ],
+          "noMatch": [
+            "ts3fixes: autographclosing result (switch off): would 79090=0, fixed 79091=0, errors 79092=0",
+            "ts3fixes: autographclosing result (switch on): would 79090=1, fixed 79091=1, errors 79092=0",
+            "autographclosing result (switch off): would 79090=1, fixed 79091=0, errors 79092=0"
+          ]
+        },
+        "^ts3fixes: autographclosing result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: autographclosing result (switch on): would 79090=1, fixed 79091=1, errors 79092=0"
+          ],
+          "noMatch": [
+            "ts3fixes: autographclosing result (switch on): would 79090=1, fixed 79091=0, errors 79092=0",
+            "ts3fixes: autographclosing result (switch off): would 79090=1, fixed 79091=0, errors 79092=0",
+            "autographclosing result (switch on): would 79090=1, fixed 79091=1, errors 79092=0"
+          ]
+        },
+        "^ts3fixes: autographclosing result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: autographclosing result (switch on): would 79090=1, fixed 79091=1, errors 79092=2"
+          ],
+          "noMatch": [
+            "ts3fixes: autographclosing result (switch on): would 79090=1, fixed 79091=1, errors 79092=0",
+            "ts3fixes: autographclosing result (switch off): would 79090=1, fixed 79091=0, errors 79092=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
