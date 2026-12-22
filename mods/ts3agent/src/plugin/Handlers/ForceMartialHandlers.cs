@@ -159,7 +159,10 @@ namespace Ts3Agent
                     sWmfObj = WmfObj<BoardBreaker>("BoardBreaker");
                     if (sWmfMade.Contains(sWmfObj)) WmfPlace(sWmfObj, sWmfSim);
                     break;
-                case "dummytrainers": case "dummycancel": sWmfObj = WmfObj<TrainingDummy>("TrainingDummy"); break;
+                case "dummytrainers": case "dummycancel":
+                    sWmfObj = WmfObj<TrainingDummy>("TrainingDummy");
+                    if (sWmfMade.Contains(sWmfObj)) WmfPlace(sWmfObj, sWmfSim);
+                    break;
                 case "toyplayrate": sWmfObj = WmfObj<Xylophone>("Xylophone", "ToyXylophone"); break;
                 case "catacombsafe": sWmfObj = WmfObj<Mausoleum>(); break;
             }
