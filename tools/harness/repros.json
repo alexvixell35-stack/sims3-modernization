@@ -270679,6 +270679,229 @@
     ]
   },
   {
+    "id": "spprotectflags-force",
+    "bug": "MiniSimDescription.ProtectionFlags ORs plain enum values: FullFromOccupationJob (3) carries PartialFromPlayer's bit, so a Sim protected only by a role or job passes every 'partial from player' test (grave kept in a mausoleum, player-protection multipliers) (docs/4000)",
+    "fix": "ts3fixes SpProtectFlags.cs: spprotectflags (default on, EA bug), docs/4000",
+    "save": "Baseline-BP-Spring (any world with NPC households)",
+    "note": "Case trace: Role.ProtectSimFromStoryProgression and Job.AddToProtectedSimDescriptionList add FullFromOccupationJob (3) to the Sim's mini; the getter ORs the list; GrimReaperSituation, KillSim, KillRoommate and the Kill*/Remove*/MoveOut/Emigrate multipliers test (flags & PartialFromPlayer) == PartialFromPlayer, which 3 passes. The force step adds that same protection with EA's AddProtection to an NPC that has none and reads the getter once, counting the hook's counters around that synchronous read. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (value 3). on: 'verdict: FIXED' (value 2, full test still true). errors 0. Counters: off would 37600 up; on fixed 37601 up; errors 37602 = 0.",
+    "switches": [
+      "spprotectflags"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spprotectflags": false
+        },
+        "mustMatch": "\"spprotectflags\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "spprotectflags_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with no player or role/job protection gets FullFromOccupationJob (EA's AddProtection, as Role.ProtectSimFromStoryProgression does)"
+      },
+      {
+        "cmd": "spprotectflags_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's MiniSimDescription.ProtectionFlags getter, once"
+      },
+      {
+        "cmd": "spprotectflags_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpProtectFlagsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spprotectflags_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: the added protection removed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spprotectflags": true
+        },
+        "mustMatch": "\"spprotectflags\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "spprotectflags_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with no player or role/job protection gets FullFromOccupationJob (EA's AddProtection, as Role.ProtectSimFromStoryProgression does)"
+      },
+      {
+        "cmd": "spprotectflags_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's MiniSimDescription.ProtectionFlags getter, once"
+      },
+      {
+        "cmd": "spprotectflags_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpProtectFlagsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spprotectflags_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: the added protection removed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spprotectflags": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpProtectFlagsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "self-check rows (EA rule vs fix rule) and a live census"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spprotectflags": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "spprotectflags_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "the added protection removed"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"spprotectflags force (switch off): Ann Lee protected by a role/job only, ProtectionFlags = 3, partial-from-player test True, full test True; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_37600\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"spprotectflags force (switch on): Ann Lee protected by a role/job only, ProtectionFlags = 2, partial-from-player test False, full test True; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_37600\":0}",
+          "{\"line\":\"spprotectflags force (switch off): Ann Lee protected by a role/job only, ProtectionFlags = 3, partial-from-player test True, full test True; would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_37600\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "spprotectflags result (switch off): would 37600=1, fixed 37601=0, errors 37602=0"
+        ],
+        "noMatch": [
+          "spprotectflags result (switch on): would 37600=1, fixed 37601=1, errors 37602=0",
+          "spprotectflags result (switch off): would 37600=0, fixed 37601=0, errors 37602=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"spprotectflags force (switch on): Ann Lee protected by a role/job only, ProtectionFlags = 2, partial-from-player test False, full test True; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_37600\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"spprotectflags force (switch off): Ann Lee protected by a role/job only, ProtectionFlags = 3, partial-from-player test True, full test True; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_37600\":1}",
+          "{\"line\":\"spprotectflags force (switch on): Ann Lee protected by a role/job only, ProtectionFlags = 3, partial-from-player test True, full test True; would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_37600\":0}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "spprotectflags result (switch on): would 37600=1, fixed 37601=1, errors 37602=0"
+        ],
+        "noMatch": [
+          "spprotectflags result (switch off): would 37600=1, fixed 37601=0, errors 37602=0",
+          "spprotectflags result (switch on): would 37600=1, fixed 37601=1, errors 37602=2",
+          "spprotectflags result (switch on): would 37600=1, fixed 37601=0, errors 37602=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "spprotectflags check (switch on): rows=True; live: 120 minis of resident Sims, 3 protected by a role or job only; verdict: FIXED; would 37600=1, fixed 37601=1, errors 37602=0"
+        ],
+        "noMatch": [
+          "spprotectflags check (switch on): rows=False; live: 120 minis of resident Sims, 3 protected by a role or job only; verdict: UNEXPECTED; would 37600=1, fixed 37601=1, errors 37602=0"
+        ]
+      },
+      "\"spprotectflags\":false": {
+        "match": [
+          "{\"spprotectflags\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"spprotectflags\":true}"
+        ]
+      },
+      "\"spprotectflags\":true": {
+        "match": [
+          "{\"spprotectflags\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"spprotectflags\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
