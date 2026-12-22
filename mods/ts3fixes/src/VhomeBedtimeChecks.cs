@@ -13,7 +13,8 @@ namespace Ts3Fixes
             if (what != "run") return "vhomebedtime <run|result>";
             bool rows = VhbApplies(true, false, false, false, false) && !VhbApplies(true, true, false, false, false) && !VhbApplies(false, false, false, false, false)
                 && !VhbApplies(true, false, true, true, false) && VhbApplies(true, false, false, true, false) && !VhbApplies(true, false, false, false, true)
-                && VhbNightVenue(true, true, 16f, 3f) && !VhbNightVenue(false, true, 16f, 3f) && !VhbNightVenue(true, true, 8f, 24f) && !VhbNightVenue(true, false, 0f, 0f);
+                && VhbNightVenue(true, true, 16f, 3f) && !VhbNightVenue(false, true, 16f, 3f) && !VhbNightVenue(true, true, 8f, 24f) && !VhbNightVenue(true, false, 0f, 0f)
+                && VhbNightSim(true, false) && !VhbNightSim(true, true) && !VhbNightSim(false, false);
             return "vhomebedtime check (switch " + (on ? "on" : "off") + ", push " + VhbPush() + "): rows=" + rows + "; verdict: "
                 + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN") + "; " + counters;
         }

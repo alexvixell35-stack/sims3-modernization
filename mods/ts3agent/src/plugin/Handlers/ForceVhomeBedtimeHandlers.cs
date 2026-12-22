@@ -51,7 +51,7 @@ namespace Ts3Agent
                 {
                     if (s == null || s.HasBeenDestroyed || !s.InWorld || s.IsSelectable || s.Autonomy == null || s.SimDescription == null) continue;
                     if (s.Household != null && s.Household == Household.ActiveHousehold) continue;
-                    if (s.VirtualLotHome == null || s.SimDescription.IsPlayableGhost) continue;
+                    if (s.VirtualLotHome == null || s.SimDescription.IsPlayableGhost || s.SimDescription.IsVampire) continue;
                     if (VhfNight(s.LotCurrent) || s.Parent != null || s.GetSituationOfType<Sims3.Gameplay.Situations.GroupingSituation>() != null || s.GetSituationOfType<Sims3.Gameplay.Situations.Party>() != null) continue;
                     if (s.IsTimeForBed) { pick = s; break; }
                     if (spare == null) spare = s;

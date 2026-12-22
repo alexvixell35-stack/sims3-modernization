@@ -35,6 +35,11 @@ downtown choice and the same resort exception, and reads EA's values at use; no 
 `MetaAutonomyTuning` picks `Intensity_Downtown` when the world is NOT downtown, the reverse of every other call site. This
 needs its own triage.
 
+## Vampires (corrected 2026-12-22)
+
+Bed time is 22:00-6:00 for a Sim without a job, and by day EA lets no vampire go to a venue (`Lot.HowMuchItWantsSimToCome`), so with the push a homeless vampire was left with the hours from sunset to 22:00. A grown vampire therefore keeps EA's answer here, unless `vampbedtime` (docs/10801) is in the build and on: that fix lets a vampire without fixed hours get up at sunset, and then this fix fits him too. The
+switch is asked by name, so the two branches merge in any order.
+
 ## Counters
 
 | Slot | Meaning |

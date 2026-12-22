@@ -55,6 +55,12 @@ namespace Ts3Fixes
             return p != null && p.Lot == l || a.GetSituationOfType<GroupingSituation>() != null;
         }
 
+        // The switch of a fix on another branch: false while that fix is not in the build.
+        static bool VhbOther(string sw) { return ShortcutOn(sw); }
+
+        // Pure (also used by the check): a vampire whose bed time is still that of a human, the night.
+        internal static bool VhbNightSim(bool grownVampire, bool ownBedTime) { return grownVampire && !ownBedTime; }
+
         // The push GoHome uses: GoHomeWhenItsLate intensity, downtown value in a downtown world. 0 when the row is missing.
         internal static float VhbPush()
         {
@@ -75,6 +81,9 @@ namespace Ts3Fixes
                     if (a == null || a.SimDescription == null) return r;
                     bool local = autonomy.IsRunningLocalAutonomy;
                     if (!VhbApplies(a.IsTimeForBed, a.SimDescription.IsPlayableGhost, local, local && a.LotCurrent != null && a.LotCurrent.IsCheckedInResort(a), a.IsTimeForBed && VhbStaysOut(a))) return r;
+                    // By day EA lets no vampire go to a venue, so with this push a homeless one would have only the hours from sunset to 22:00.
+                    // vampbedtime (docs/10801) gives him a bed time of his own; without it in the build this switch is not known.
+                    if (VhbNightSim(a.SimDescription.IsVampire && a.SimDescription.YoungAdultOrAbove, VhbOther("vampbedtime"))) return r;
                     float push = VhbPush();
                     if (push == 0f) return r;
                     if (!ShortcutOn("vhomebedtime")) { c[kVhbWould]++; return r; }  // switch flipped off after load: EA's score kept
