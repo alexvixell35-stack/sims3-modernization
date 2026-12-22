@@ -294,6 +294,23 @@ namespace Ts3Fixes
                 }
                 catch (Exception) { }
             }
+
+            // SetHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static void SetHook_v036(uint value)
+            {
+                uint old = 0;
+                try { old = Sims3.UI.UIManager.TaskCount; } catch (Exception) { }
+                SetOrig(value);
+                try
+                {
+                    bool inPlay = sTaskLogPlayUntil != 0 && unchecked(System.Environment.TickCount - sTaskLogPlayUntil) < 0;
+                    bool wrapped = value > 100000u;
+                    if (!wrapped && !inPlay && sTaskLogLeft <= 0) return;  // from script load: the tasks that hold Play start early
+                    if (!inPlay && !wrapped) sTaskLogLeft--;
+                    DiagLine("play: ui tasks " + old + " -> " + value + (wrapped ? " WRAPPED (a task ended that was counted before the reset)" : "") + " by " + Callers());
+                }
+                catch (Exception) { }
+            }
             public static void SetOrig(uint value) { }
         }
 

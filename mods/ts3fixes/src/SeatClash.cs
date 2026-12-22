@@ -100,9 +100,9 @@ namespace Ts3Fixes
             public bool RouteHook(Sim s, Slot preferredSlot, bool bCheckScootBack, out SitData partToSitDownIn, out Slot routingSlot, out object context)
             {
                 if (bCheckScootBack && s != null && ScTakenEarly(this, s)) { partToSitDownIn = null; routingSlot = Slot.None; context = null; return false; }
-                ScRun run = ScEnter(this, s, false);
+                bool began = ScBegin(this, s, false);  // a flag across the walk, not the run record (a class of ours on a sleeping frame fails the Sim's whole save)
                 bool r = RouteOrig(s, preferredSlot, bCheckScootBack, out partToSitDownIn, out routingSlot, out context);
-                if (run != null) ScExit(this, s, run, r);
+                if (began) ScEnd(this, s, r);
                 return r;
             }
             public bool RouteOrig(Sim s, Slot preferredSlot, bool bCheckScootBack, out SitData partToSitDownIn, out Slot routingSlot, out object context)
@@ -124,9 +124,9 @@ namespace Ts3Fixes
             public bool RouteHook(Sim s, Slot preferredSlot, bool bCheckScootBack, out SitData partToSitDownIn, out Slot routingSlot, out object sitContext)
             {
                 if (bCheckScootBack && s != null && ScTakenEarly(this, s)) { partToSitDownIn = null; routingSlot = Slot.None; sitContext = null; return false; }
-                ScRun run = ScEnter(this, s, true);
+                bool began = ScBegin(this, s, true);
                 bool r = RouteOrig(s, preferredSlot, bCheckScootBack, out partToSitDownIn, out routingSlot, out sitContext);
-                if (run != null) ScExit(this, s, run, r);
+                if (began) ScEnd(this, s, r);
                 return r;
             }
             public bool RouteOrig(Sim s, Slot preferredSlot, bool bCheckScootBack, out SitData partToSitDownIn, out Slot routingSlot, out object sitContext)
@@ -139,6 +139,27 @@ namespace Ts3Fixes
         public abstract class ScPushHook : GameObject
         {
             public bool PushHook(uint footprintNameHash, Sim actor, List<Sim> exceptions, bool waitForPushes, float footprintExtension, bool bGangwayPush)
+            {
+                bool seated = waitForPushes && actor != null && sScRuns.Count > 0 && ScRunAt(this, actor) != null;  // no ScRun local across the sleeps
+                if (!seated) return PushOrig(footprintNameHash, actor, exceptions, waitForPushes, footprintExtension, bGangwayPush);
+                int scope = ScScope(actor);
+                DateAndTime t0 = SimClock.CurrentTime();
+                bool r;
+                if (scope != HhSharedCore.kGo)
+                {
+                    r = PushOrig(footprintNameHash, actor, exceptions, true, footprintExtension, bGangwayPush);
+                    ScPushedAt(this, actor, SimClock.ElapsedTime(TimeUnit.Minutes, t0), r, scope, SeatClashCore.kWait);
+                    return r;
+                }
+                // EA's pushes start (no wait), then the Sim waits for a clear area, the shared grace at most
+                r = PushOrig(footprintNameHash, actor, exceptions, false, footprintExtension, bGangwayPush);
+                int step = ScPushWait(this, footprintNameHash, footprintExtension, actor, exceptions, t0);
+                ScPushedAt(this, actor, SimClock.ElapsedTime(TimeUnit.Minutes, t0), r, scope, step);
+                return step != SeatClashCore.kWait;
+            }
+            // PushHook as released in v0.3.5, kept unused: a Sim saved asleep in it (run null, the usual case) lands here by its IL
+            // checksum (SsRemap, docs/1021). Frozen: its code stays as released (tools/selftest/hookbodies; comments and spacing may change).
+            public bool PushHook_v035(uint footprintNameHash, Sim actor, List<Sim> exceptions, bool waitForPushes, float footprintExtension, bool bGangwayPush)
             {
                 ScRun run = waitForPushes && actor != null && sScRuns.Count > 0 ? ScRunAt(this, actor) : null;
                 if (run == null) return PushOrig(footprintNameHash, actor, exceptions, waitForPushes, footprintExtension, bGangwayPush);
@@ -175,7 +196,7 @@ namespace Ts3Fixes
 
         static int ScScope(Sim s)
         {
-            return HhSharedCore.Scope(true, LswHuman(s), IsPlayerSim(s), ShortcutOn("seatclash"), ShortcutOn("seatclashhh"));
+            return HhSharedCore.Scope(true, LswHuman(s), false, ShortcutOn("seatclash"), ShortcutOn("seatclashhh"));
         }
 
         static string ScHead(Sim s, GameObject seat)
@@ -237,6 +258,44 @@ namespace Ts3Fixes
             catch (Exception e) { ScError(e); return null; }
         }
 
+        // The walk's flag (true = ScEnd follows); the run record stays in sScRuns, never in a local across the walk.
+        static bool ScBegin(GameObject seat, Sim s, bool stool) { return ScEnter(seat, s, stool) != null; }
+
+        // After the walk: the run record is looked up again (none after a load or a clear, another seat = a newer approach).
+        static void ScEnd(GameObject seat, Sim s, bool ok)
+        {
+            try
+            {
+                ScRun run;
+                if (sScRuns.TryGetValue(s.ObjectId.Value, out run) && run.Chair == seat.ObjectId.Value) ScExit(seat, s, run, ok);
+                else if (!ok) HhDrop(seat.ObjectId.Value, s);  // the chair is free for the next pick
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { ScError(e); }
+        }
+
+        static void ScPushedAt(GameObject seat, Sim actor, float minutes, bool eaAnswer, int scope, int step)
+        {
+            ScRun run;
+            if (sScRuns.TryGetValue(actor.ObjectId.Value, out run) && run.Chair == seat.ObjectId.Value) ScPushed(seat, actor, run, minutes, eaAnswer, scope, step);
+        }
+
+        // The other Sim on its way to this seat or sitting on it, else null (its own method: no loop locals on the waiting frame).
+        static Sim ScOtherOn(GameObject seat, Sim s)
+        {
+            ulong id = seat.ObjectId.Value;
+            Sim other = null;
+            ulong h = HhHolder(id);
+            if (h != 0 && h != s.ObjectId.Value)
+            {
+                ScRun o;
+                Sim hs = HhSim(h);
+                if (hs != null && sScRuns.TryGetValue(h, out o) && o.Chair == id && (o.Approach || o.PickTick != 0)) other = hs;
+            }
+            if (other == null && seat.InUse && !seat.IsActorUsingMe(s)) foreach (Sim u in seat.ActorsUsingMe) if (u != null && u != s) { other = u; break; }
+            return other;
+        }
+
         // Before the walk: another Sim is already on its way to this seat (its approach runs, or it holds the seat), or
         // sits on it. For a Sim the fix covers the approach ends here: no walk to a seat that will be taken, no shrug. The
         // Sim stands a sim-minute (so a retry is not instant) and its action picks again, as after EA's own failure.
@@ -245,16 +304,7 @@ namespace Ts3Fixes
             if (!ShortcutOn("seatclasharrive")) return false;  // "taken on arrival" is not proven (PR #771): its own switch, off
             try
             {
-                ulong id = seat.ObjectId.Value;
-                Sim other = null;
-                ulong h = HhHolder(id);
-                if (h != 0 && h != s.ObjectId.Value)
-                {
-                    ScRun o;
-                    Sim hs = HhSim(h);
-                    if (hs != null && sScRuns.TryGetValue(h, out o) && o.Chair == id && (o.Approach || o.PickTick != 0)) other = hs;
-                }
-                if (other == null && seat.InUse && !seat.IsActorUsingMe(s)) foreach (Sim u in seat.ActorsUsingMe) if (u != null && u != s) { other = u; break; }
+                Sim other = ScOtherOn(seat, s);
                 if (other == null) return false;
                 int[] c = PatchCounters();
                 c[kScPickHeld]++;
