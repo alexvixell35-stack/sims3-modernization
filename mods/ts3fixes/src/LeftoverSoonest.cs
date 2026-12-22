@@ -13,7 +13,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // leftoversoonest (tuning kLeftoverSoonest, OFF by default: an improvement, not an EA bug; docs/2186).
+    // leftoversoonest (tuning kLeftoverSoonest, ON by default: an improvement, not an EA bug, and a clear one; docs/2186).
     //
     // [verified, decompiled Fridge_EatLeftovers] The fridge's autonomous "Eat Leftovers" is the Singleton definition, whose
     // ChosenContainer is null. Init then lists the shared fridge's ServingContainers that pass EA's Definition.HasFood for

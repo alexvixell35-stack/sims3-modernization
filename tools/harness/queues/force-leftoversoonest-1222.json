@@ -1,5 +1,5 @@
 {
-  "note": "Forced repro leftoversoonest-force (2026-12-22): leftoversoonest off then on at runtime (default off; the pinned package has kLeftoverSoonest on at load so the hook is in): four leftovers in the home fridge, 16 autonomous Eat Leftovers picks per arm; off = EA's random pick kept (would 28832), on = the soonest-spoiling plate (fixed hh 28834). Built from code, not yet run in game.",
+  "note": "Forced repro leftoversoonest-force (2026-12-22): leftoversoonest off then on at runtime (default on, so the hook is in at load): four leftovers in the home fridge, 16 autonomous Eat Leftovers picks per arm; off = EA's random pick kept (would 28832), on = the soonest-spoiling plate (fixed hh 28834). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -13,8 +13,6 @@
       ],
       "scriptErrorsMax": 0,
       "save": "Baseline-BP-Spring",
-      "fixesPackage": "build/ts3fixes-on-kLeftoverSoonest.package",
-      "pinReason": "proof package: node tools/setup/build-fixes.ts --on kLeftoverSoonest (the hook installs only when the switch is on at load; the off arm flips the runtime switch)",
       "run": {
         "repro": "leftoversoonest-force"
       },

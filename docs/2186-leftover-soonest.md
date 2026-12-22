@@ -1,7 +1,7 @@
 # 2186. Autonomous Eat Leftovers takes the plate that spoils soonest (leftoversoonest, 2026-12-22)
 
-Status: built from code, NOT RUN in game. Switch `leftoversoonest` (tuning `kLeftoverSoonest`), default OFF: this is an
-improvement to an EA choice, not an EA bug. Source `mods/ts3fixes/src/LeftoverSoonest.cs`, check
+Status: built from code, NOT RUN in game. Switch `leftoversoonest` (tuning `kLeftoverSoonest`), default ON: this is an
+improvement to an EA choice, not an EA bug, and ON because it is a clear improvement. Source `mods/ts3fixes/src/LeftoverSoonest.cs`, check
 `Fixes.LeftoverSoonestCheck run|result` (`LeftoverSoonestChecks.cs`).
 
 ## How EA does it
@@ -56,13 +56,13 @@ private, so they are read by reflection, bound once.
 28837-28839 are spare. The contributor counter range is full, so the block 28832-28839 was written by hand under the
 registry lock, above every reservation and every origin branch.
 
-With the default (off at load) the hook is not installed and no counter moves. With it on at load, normal play shows 28833 /
+With it off at load the hook is not installed and no counter moves. With the default (on at load), normal play shows 28833 /
 28834 each time autonomy would have left the older plate, and 28836 when the random pick was already right.
 
 ## Proof status
 
-Forced repro `leftoversoonest-force`, queue `tools/harness/queues/force-leftoversoonest-1222.json` (package built with
-`--on kLeftoverSoonest`). The agent step `leftoversoonest_force` puts four finished group meals in the active household's
+Forced repro `leftoversoonest-force`, queue `tools/harness/queues/force-leftoversoonest-1222.json` (the default package: the
+switch is on at load). The agent step `leftoversoonest_force` puts four finished group meals in the active household's
 fridge (alarms at 1 h and 30-32 h) and calls EA's `Singleton.CreateInstance` as autonomy does, 16 times per arm. Off (runtime
 switch) must show later plates picked and `would` 28832 counting up; on must show the 1 h plate every time and `fixed hh`
 28834 counting up; errors 28835 at 0. `LeftoverSoonestCheck result` logs that line. Built, not yet run in game.
