@@ -11,7 +11,7 @@ using Sims3.SimIFace.BuildBuy;
 
 namespace Ts3Fixes
 {
-    // docs/3202: two Kleptomaniac defects. All verified in the decompiled code; nothing measured in game yet.
+    // docs/3202: three Kleptomaniac defects. All verified in the decompiled code; nothing measured in game yet.
     //
     // kleptonpcswipe (tuning kKleptoNpcSwipe, ON). SwipeSomethingAutonomous.Definition.Test (the Lot ad the ITUN gives
     //   TraitKleptomaniac 200) has no IsSelectable gate, but the interaction its Run pushes, TraitFunctions.SwipeSomething,
@@ -26,10 +26,16 @@ namespace Ts3Fixes
     //   once per Kleptomaniac per work or school day end. Fix: the same uniform draw without replacement as a swap-remove
     //   over the list (O(1) per try), the same rule per product, then EA's own AddToInventory. Counters [32827] picks drawn
     //   by the rewrite, [32828] would (switch off), [32829] errors (EA's body runs instead).
+    // kleptostealnull (tuning kKleptoStealNull, ON, crash guard). TraitFunctions.AddToInventory sets the object to null when
+    //   CreateObjectOutOfWorld throws (its own catch), then calls TryToAdd(null) and null.Destroy(): a NullReferenceException
+    //   out of the day-end career or school code. Fix: a wrapper ends that one exception when a product was chosen and the
+    //   family inventory exists (EA's other reads), since the object was never made and the rest of EA's body only acts on
+    //   a non-null object. Counters [32830] caught, [32831] would (switch off: rethrown). No safe forced trigger (a failing
+    //   native create), so the repro drives the same wrapper with a body that throws (KleptoStealCheck "null").
     // Check: KleptoStealChecks.cs.
     public static partial class Fixes
     {
-        const int kKnWould = 32824, kKnRefused = 32825, kKnErrors = 32826, kKpDrawn = 32827, kKpWould = 32828, kKpErrors = 32829;
+        const int kKnWould = 32824, kKnRefused = 32825, kKnErrors = 32826, kKpDrawn = 32827, kKpWould = 32828, kKpErrors = 32829, kKnlCaught = 32830, kKnlWould = 32831;
         static MethodInfo sKpAdd;
 
         static void ApplyKleptoSteal()
@@ -50,6 +56,22 @@ namespace Ts3Fixes
                     Patch(typeof(TraitFunctions), "TraitKleptomaniacStealItemFromWork", new Type[] { typeof(Sim) }, typeof(KsHook), "WorkHook", "WorkOrig");
                     Patch(typeof(TraitFunctions), "TraitKleptomaniacStealItemFromSchool", new Type[] { typeof(Sim) }, typeof(KsHook), "SchoolHook", "SchoolOrig");
                 }
+            }
+            if (ShortcutOn("kleptostealnull"))
+                Patch(typeof(TraitFunctions), "AddToInventory", new Type[] { typeof(Sim), typeof(BuildBuyProduct), typeof(bool) }, typeof(KsHook), "AddHook", "AddOrig");
+        }
+
+        // The kleptostealnull wrapper: runs body; a NullReferenceException with ours true ends there (switch on) or is rethrown.
+        internal delegate void KnlBody();
+        internal static void KnlRun(KnlBody body, bool ours)
+        {
+            try { body(); }
+            catch (NullReferenceException)
+            {
+                if (!ours) throw;
+                int[] c = PatchCounters();
+                if (!ShortcutOn("kleptostealnull")) { c[kKnlWould]++; throw; }
+                c[kKnlCaught]++;
             }
         }
 
@@ -118,6 +140,13 @@ namespace Ts3Fixes
             public static void WorkOrig(Sim actor) { } // receives TraitKleptomaniacStealItemFromWork's body
             public static void SchoolHook(Sim actor) { if (actor == null || !KpPick(actor, false)) SchoolOrig(actor); }
             public static void SchoolOrig(Sim actor) { } // receives TraitKleptomaniacStealItemFromSchool's body
+
+            public static void AddHook(Sim actor, BuildBuyProduct productChosen, bool stolenFromWork)
+            {
+                bool ours = productChosen != null && actor != null && actor.Household != null && actor.Household.SharedFamilyInventory != null;
+                KnlRun(delegate { AddOrig(actor, productChosen, stolenFromWork); }, ours);
+            }
+            public static void AddOrig(Sim actor, BuildBuyProduct productChosen, bool stolenFromWork) { } // receives AddToInventory's body
         }
     }
 }

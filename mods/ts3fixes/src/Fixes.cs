@@ -2055,6 +2055,7 @@ namespace Ts3Fixes
         //   swimmers left to EA / errors / household Sims greeted (of 8200).
         // [32824-32829] kleptonpcswipe / kleptostealpick (KleptoSteal.cs, docs/3202; block fixes-32824, 32830-32831 spare): NPC swipe would (off) /
         //   refused / errors / steal picks drawn by the rewrite / would (off) / errors.
+        // [32830-32831] kleptostealnull (KleptoSteal.cs, docs/3202 sec. 3): null-object NullReferenceException caught / would (off).
         const int kCounterSlots = 32832;  // 32824-32831 kleptonpcswipe / kleptostealpick (KleptoSteal.cs, fixes-32824); was 9552: 9549-9551 stairwaitendhh (StairDup82.cs, fixes-9549); 9286-9289 buffgridreuse (BuffGridReuse.cs); 9283-9285 buffgridtick (BuffGridTick.cs, contributor block 9200-9999); 9520-9529 bunkmakebed (BunkMakeBed.cs, docs/723, 2026-12-11; 9528-9529 spare); 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3345,6 +3346,7 @@ namespace Ts3Fixes
                 case "windowreachmemohh": return Instantiator.kWindowReachMemoHh;  // off (WindowReachMemo.cs, docs/714): the same for household firefighters
                 case "wildlotskip": return Instantiator.kWildLotSkip;        // off (WildLotSkip.cs, docs/656 §8.3)
                 case "petstartleskip": return Instantiator.kPetStartleSkip;  // off (PetStartleSkip.cs, docs/656 §8.1)
+                case "kleptostealnull": return Instantiator.kKleptoStealNull;  // KleptoSteal.cs (docs/3202): AddToInventory's null-object NullReferenceException after a failed create ends in a wrapper, ON (crash guard)
                 case "kleptostealpick": return Instantiator.kKleptoStealPick;  // KleptoSteal.cs (docs/3202): work/school steal pick by swap-remove draws instead of List.Remove, ON (perf)
                 case "kleptonpcswipe": return Instantiator.kKleptoNpcSwipe;  // KleptoSteal.cs (docs/3202): the autonomous swipe ad refuses non-selectable Sims (SwipeSomething's own rule), ON (bug fix)
                 case "hudselectkeep": return Instantiator.kHudSelectKeep;  // off (HudSelectKeep.cs; hook installed only when on at load)

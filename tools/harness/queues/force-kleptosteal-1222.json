@@ -5,7 +5,7 @@
   "jobs": [
     {
       "id": "force-kleptosteal",
-      "note": "[est 8 min] kleptonpcswipe + kleptostealpick off then on: off = would 32824/32828, on = refused 32825 (test False) and drawn 32827; us per arm in the steal line.",
+      "note": "[est 8 min] kleptonpcswipe + kleptostealpick + kleptostealnull off then on: off = would 32824/32828, on = refused 32825 (test False) and drawn 32827; us per arm in the steal line.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -20,8 +20,9 @@
       "logRequire": {
         "^ts3fixes: settings on: (.*, )?kKleptoNpcSwipe(, |$)": 1,
         "^ts3fixes: settings on: (.*, )?kKleptoStealPick(, |$)": 1,
-        "^ts3fixes: kleptosteal result \\(switches off, off\\): npc would \\d+=[1-9].*pick would \\d+=[1-9]": 1,
-        "^ts3fixes: kleptosteal result \\(switches on, on\\): .*refused \\d+=[1-9].*drawn \\d+=[1-9]": 1
+        "^ts3fixes: settings on: (.*, )?kKleptoStealNull(, |$)": 1,
+        "^ts3fixes: kleptosteal result \\(switches on, on\\): .*refused \\d+=[1-9].*drawn \\d+=[1-9]": 1,
+        "^ts3fixes: kleptosteal result \\(switches off, off\\): npc would \\d+=[1-9].*pick would \\d+=[1-9].*null would \\d+=[1-9]": 1
       },
       "logForbid": {
         "^ts3fixes: kleptosteal result .*errors \\d+=[1-9]": 0,
@@ -48,28 +49,38 @@
             "ts3fixes: settings on: kAaa, kZzz"
           ]
         },
-        "^ts3fixes: kleptosteal result \\(switches off, off\\): npc would \\d+=[1-9].*pick would \\d+=[1-9]": {
+        "^ts3fixes: settings on: (.*, )?kKleptoStealNull(, |$)": {
           "match": [
-            "ts3fixes: kleptosteal result (switches off, off): npc would 32824=1, refused 32825=0, errors 32826=0, drawn 32827=0, pick would 32828=1, pick errors 32829=0"
+            "ts3fixes: settings on: kAaa, kKleptoStealNull, kZzz",
+            "ts3fixes: settings on: kKleptoStealNull"
           ],
           "noMatch": [
-            "kleptosteal result (switches off, off): npc would 32824=1, refused 32825=0, errors 32826=0, drawn 32827=0, pick would 32828=1, pick errors 32829=0"
+            "ts3fixes: settings on: kAaa, kKleptoStealNullX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
           ]
         },
         "^ts3fixes: kleptosteal result \\(switches on, on\\): .*refused \\d+=[1-9].*drawn \\d+=[1-9]": {
           "match": [
-            "ts3fixes: kleptosteal result (switches on, on): npc would 32824=1, refused 32825=1, errors 32826=0, drawn 32827=1, pick would 32828=1, pick errors 32829=0"
+            "ts3fixes: kleptosteal result (switches on, on): npc would 32824=1, refused 32825=1, errors 32826=0, drawn 32827=1, pick would 32828=1, pick errors 32829=0, null caught 32830=1, null would 32831=1"
           ],
           "noMatch": [
-            "ts3fixes: kleptosteal result (switches on, on): npc would 32824=1, refused 32825=0, errors 32826=0, drawn 32827=0, pick would 32828=1, pick errors 32829=0"
+            "ts3fixes: kleptosteal result (switches on, on): npc would 32824=1, refused 32825=0, errors 32826=0, drawn 32827=0, pick would 32828=1, pick errors 32829=0, null caught 32830=1, null would 32831=1"
+          ]
+        },
+        "^ts3fixes: kleptosteal result \\(switches off, off\\): npc would \\d+=[1-9].*pick would \\d+=[1-9].*null would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: kleptosteal result (switches off, off): npc would 32824=1, refused 32825=0, errors 32826=0, drawn 32827=0, pick would 32828=1, pick errors 32829=0, null caught 32830=1, null would 32831=1"
+          ],
+          "noMatch": [
+            "kleptosteal result (switches off, off): npc would 32824=1, refused 32825=0, errors 32826=0, drawn 32827=0, pick would 32828=1, pick errors 32829=0, null caught 32830=1, null would 32831=1"
           ]
         },
         "^ts3fixes: kleptosteal result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: kleptosteal result (switches on, on): npc would 32824=1, refused 32825=1, errors 32826=0, drawn 32827=1, pick would 32828=1, pick errors 32829=3"
+            "ts3fixes: kleptosteal result (switches on, on): npc would 32824=1, refused 32825=1, errors 32826=0, drawn 32827=1, pick would 32828=1, pick errors 32829=3, null caught 32830=1, null would 32831=1"
           ],
           "noMatch": [
-            "ts3fixes: kleptosteal result (switches on, on): npc would 32824=1, refused 32825=1, errors 32826=0, drawn 32827=1, pick would 32828=1, pick errors 32829=0"
+            "ts3fixes: kleptosteal result (switches on, on): npc would 32824=1, refused 32825=1, errors 32826=0, drawn 32827=1, pick would 32828=1, pick errors 32829=0, null caught 32830=1, null would 32831=1"
           ]
         },
         "^FAIL\\b": {

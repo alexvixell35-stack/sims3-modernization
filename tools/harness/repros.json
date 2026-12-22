@@ -270683,11 +270683,12 @@
     "bug": "SwipeSomethingAutonomous (the Kleptomaniac Lot ad) passes for NPCs whose pushed SwipeSomething always fails its IsSelectable test (lost autonomy passes), and TraitKleptomaniacStealItemFromWork/School pick a product by O(n) List.Remove per try over the whole catalog; docs/3202",
     "fix": "ts3fixes KleptoSteal.cs: kleptonpcswipe, kleptostealpick (both default on), docs/3202",
     "save": "Baseline-BP-Spring (any save with an active Sim at home)",
-    "note": "Case trace: op npc takes an instantiated non-selectable teen-or-older human (a Kleptomaniac if one exists, otherwise one that takes the trait for the call and loses it again) and asks SwipeSomethingAutonomous.Definition.Test (autonomous, its lot) by reflection, the call autonomy makes for the ad. op steal runs TraitKleptomaniacStealItemFromSchool on the active Sim, timed; any object it adds to the family inventory is removed and destroyed again. Off arm: EA's test runs for the NPC (would) and EA's pick runs (would). On arm: the test is refused (False) and the rewrite draws the pick (drawn).",
-    "expect": "off: both lines 'verdict: BROKEN'. on: both 'verdict: FIXED' (test False, refused 32825 +1; drawn 32827 +1). errors 32826 and 32829 = 0.",
+    "note": "Case trace: op npc takes an instantiated non-selectable teen-or-older human (a Kleptomaniac if one exists, otherwise one that takes the trait for the call and loses it again) and asks SwipeSomethingAutonomous.Definition.Test (autonomous, its lot) by reflection, the call autonomy makes for the ad. op steal runs TraitKleptomaniacStealItemFromSchool on the active Sim, timed; any object it adds to the family inventory is removed and destroyed again. Off arm: EA's test runs for the NPC (would) and EA's pick runs (would). On arm: the test is refused (False) and the rewrite draws the pick (drawn). The null check is a pure check: it runs the real kleptostealnull wrapper (KnlRun) around a body that throws the NullReferenceException EA's AddToInventory throws after a failed create.",
+    "expect": "off: both lines 'verdict: BROKEN'. on: both 'verdict: FIXED' (test False, refused 32825 +1; drawn 32827 +1). errors 32826 and 32829 = 0. kleptostealnull: off 'rethrown ... BROKEN' (would 32831), on 'ended ... FIXED' (caught 32830).",
     "switches": [
       "kleptonpcswipe",
-      "kleptostealpick"
+      "kleptostealpick",
+      "kleptostealnull"
     ],
     "steps": [
       {
@@ -270703,7 +270704,8 @@
         "cmd": "patches",
         "args": {
           "kleptonpcswipe": false,
-          "kleptostealpick": false
+          "kleptostealpick": false,
+          "kleptostealnull": false
         },
         "mustMatch": "\"kleptonpcswipe\":false",
         "waitS": 1,
@@ -270732,17 +270734,29 @@
         "args": {
           "path": "Ts3Fixes.Fixes.KleptoStealCheck",
           "args": [
+            "null"
+          ]
+        },
+        "note": "off arm: the kleptostealnull wrapper around a body throwing EA's null-object NullReferenceException (pure check: a failing native create cannot be forced safely)",
+        "mustMatch": "kleptostealnull check \\(switch off\\): simulated failed create rethrown.*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KleptoStealCheck",
+          "args": [
             "result"
           ]
         },
-        "mustMatch": "\\(switches off, off\\): npc would \\d+=[1-9].*pick would \\d+=[1-9]",
+        "mustMatch": "\\(switches off, off\\): npc would \\d+=[1-9].*pick would \\d+=[1-9].*null would \\d+=[1-9]",
         "note": "off arm counters (also written to ts3native.log)"
       },
       {
         "cmd": "patches",
         "args": {
           "kleptonpcswipe": true,
-          "kleptostealpick": true
+          "kleptostealpick": true,
+          "kleptostealnull": true
         },
         "mustMatch": "\"kleptonpcswipe\":true",
         "waitS": 1,
@@ -270771,17 +270785,29 @@
         "args": {
           "path": "Ts3Fixes.Fixes.KleptoStealCheck",
           "args": [
+            "null"
+          ]
+        },
+        "note": "on arm: the kleptostealnull wrapper around a body throwing EA's null-object NullReferenceException (pure check: a failing native create cannot be forced safely)",
+        "mustMatch": "kleptostealnull check \\(switch on\\): simulated failed create ended.*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KleptoStealCheck",
+          "args": [
             "result"
           ]
         },
-        "mustMatch": "\\(switches on, on\\): .*refused \\d+=[1-9], errors \\d+=0, drawn \\d+=[1-9], .*pick errors \\d+=0$",
+        "mustMatch": "\\(switches on, on\\): .*refused \\d+=[1-9], errors \\d+=0, drawn \\d+=[1-9], .*pick errors \\d+=0, null caught \\d+=[1-9]",
         "note": "on arm counters (also written to ts3native.log)"
       },
       {
         "cmd": "patches",
         "args": {
           "kleptonpcswipe": true,
-          "kleptostealpick": true
+          "kleptostealpick": true,
+          "kleptostealnull": true
         },
         "note": "switches back to the default"
       }
@@ -270791,7 +270817,8 @@
         "cmd": "patches",
         "args": {
           "kleptonpcswipe": true,
-          "kleptostealpick": true
+          "kleptostealpick": true,
+          "kleptostealnull": true
         },
         "note": "switches back to the default"
       }
@@ -270847,21 +270874,37 @@
           "{\"line\":\"kleptostealpick force (switch on): us 900, added 0, threw NullReferenceException; drawn +0, would +0, errors +1; verdict: NOBUG\"}"
         ]
       },
-      "\\(switches off, off\\): npc would \\d+=[1-9].*pick would \\d+=[1-9]": {
+      "kleptostealnull check \\(switch off\\): simulated failed create rethrown.*verdict: BROKEN": {
         "match": [
-          "kleptosteal result (switches off, off): npc would 32824=1, refused 32825=0, errors 32826=0, drawn 32827=0, pick would 32828=1, pick errors 32829=0"
+          "kleptostealnull check (switch off): simulated failed create rethrown; would +1, caught +0; verdict: BROKEN"
         ],
         "noMatch": [
-          "kleptosteal result (switches off, off): npc would 32824=0, refused 32825=0, errors 32826=0, drawn 32827=0, pick would 32828=0, pick errors 32829=0"
+          "kleptostealnull check (switch on): simulated failed create ended; would +0, caught +1; verdict: FIXED"
         ]
       },
-      "\\(switches on, on\\): .*refused \\d+=[1-9], errors \\d+=0, drawn \\d+=[1-9], .*pick errors \\d+=0$": {
+      "kleptostealnull check \\(switch on\\): simulated failed create ended.*verdict: FIXED": {
         "match": [
-          "kleptosteal result (switches on, on): npc would 32824=1, refused 32825=1, errors 32826=0, drawn 32827=1, pick would 32828=1, pick errors 32829=0"
+          "kleptostealnull check (switch on): simulated failed create ended; would +0, caught +1; verdict: FIXED"
         ],
         "noMatch": [
-          "kleptosteal result (switches on, on): npc would 32824=1, refused 32825=1, errors 32826=0, drawn 32827=1, pick would 32828=1, pick errors 32829=2",
-          "kleptosteal result (switches on, on): npc would 32824=1, refused 32825=0, errors 32826=0, drawn 32827=1, pick would 32828=1, pick errors 32829=0"
+          "kleptostealnull check (switch on): simulated failed create rethrown; would +1, caught +0; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switches on, on\\): .*refused \\d+=[1-9], errors \\d+=0, drawn \\d+=[1-9], .*pick errors \\d+=0, null caught \\d+=[1-9]": {
+        "match": [
+          "kleptosteal result (switches on, on): npc would 32824=1, refused 32825=1, errors 32826=0, drawn 32827=1, pick would 32828=1, pick errors 32829=0, null caught 32830=1, null would 32831=1"
+        ],
+        "noMatch": [
+          "kleptosteal result (switches on, on): npc would 32824=1, refused 32825=1, errors 32826=0, drawn 32827=1, pick would 32828=1, pick errors 32829=2, null caught 32830=1, null would 32831=1",
+          "kleptosteal result (switches on, on): npc would 32824=1, refused 32825=0, errors 32826=0, drawn 32827=1, pick would 32828=1, pick errors 32829=0, null caught 32830=1, null would 32831=1"
+        ]
+      },
+      "\\(switches off, off\\): npc would \\d+=[1-9].*pick would \\d+=[1-9].*null would \\d+=[1-9]": {
+        "match": [
+          "kleptosteal result (switches off, off): npc would 32824=1, refused 32825=0, errors 32826=0, drawn 32827=0, pick would 32828=1, pick errors 32829=0, null caught 32830=1, null would 32831=1"
+        ],
+        "noMatch": [
+          "kleptosteal result (switches off, off): npc would 32824=0, refused 32825=0, errors 32826=0, drawn 32827=0, pick would 32828=0, pick errors 32829=0, null caught 32830=1, null would 32831=1"
         ]
       }
     }
