@@ -1,4 +1,4 @@
-# 1056. Trip home: one exception in the import no longer deletes the travellers after it (tripimportguard, 2026-12-22)
+# 2748. Trip home: one exception in the import no longer deletes the travellers after it (tripimportguard, 2026-12-22)
 
 Status: built from code, NOT RUN in game. Switch `tripimportguard` (tuning `kTripImportGuard`), default ON (crash guard). Source: `mods/ts3fixes/src/TripImportGuard.cs`. Counters 28728-28735.
 
@@ -50,7 +50,7 @@ Not run in game yet. No forced repro: the path needs a real trip with a travel-b
 
 ## Siblings checked
 
-- `GameStates.MoveToWorld` has the same "catch-all, then go on" shape for the household export: docs/1063 (`worldmoveexport`).
+- `GameStates.MoveToWorld` has the same "catch-all, then go on" shape for the household export: docs/2755 (`worldmoveexport`).
 - `GameStates.OnArrivalAtVacationWorld` (arrival abroad) has a catch-all too; no path was found that drops a traveller there without an earlier exception. Not changed.
 
 ## Overlap

@@ -9,7 +9,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // tripimportguard (tuning kTripImportGuard, ON by default, crash guard; docs/1056). Narrow: EA's import is not
+    // tripimportguard (tuning kTripImportGuard, ON by default, crash guard; docs/2748). Narrow: EA's import is not
     // restructured, replaced or reordered. This is the maintainer's travel-import path: needs the maintainer's review.
     //
     // [verified, decompiled GameStates] On the way home GameStates.ImportTravellingHousehold starts with
@@ -197,7 +197,7 @@ namespace Ts3Fixes
             public void BuffOrig(SimDescription simDesc) { } // receives BuffManager.LoadBuffsFromTravel
         }
 
-        // TripImportGuardCheck (harness, docs/1056). A trip cannot be forced by the harness, so there is no force op.
+        // TripImportGuardCheck (harness, docs/2748). A trip cannot be forced by the harness, so there is no force op.
         //   run     rule rows (containment only inside the trip-home import with the switch on; the dead list loses exactly
         //           the ids of the returning household) + the travel data handle; one line with a verdict
         //   result  one line "tripimportguard result (switch on|off): would 28728=, fixed 28729=, errors 28730=, ..." (also

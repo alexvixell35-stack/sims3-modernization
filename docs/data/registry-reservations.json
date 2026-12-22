@@ -14163,10 +14163,10 @@
       "worktree": "bugfix-fireclip-stuck-1220"
     },
     {
-      "id": "doc-1056",
+      "id": "doc-2748",
       "kind": "doc",
-      "from": 1056,
-      "to": 1056,
+      "from": 2748,
+      "to": 2748,
       "by": "save-transit-1222",
       "what": "tripimportguard (fix/tripimportguard)",
       "at": "2026-12-22T02:16:00.000Z",
@@ -14178,7 +14178,7 @@
       "from": 28728,
       "to": 28735,
       "by": "save-transit-1222",
-      "what": "tripimportguard (fix/tripimportguard, docs/1056): 28728 would (switch off: a per-Sim import step threw, or a returned traveller left on the dead list), 28729 fixed (throw contained, or returned traveller taken off the dead list), 28730 errors, 28731 per-Sim step throws seen, 28732 returned travellers found on the dead list, 28733 trip-home imports with no household (left to EA); 28734-28735 spare; written by hand under the registry lock",
+      "what": "tripimportguard (fix/tripimportguard, docs/2748): 28728 would (switch off: a per-Sim import step threw, or a returned traveller left on the dead list), 28729 fixed (throw contained, or returned traveller taken off the dead list), 28730 errors, 28731 per-Sim step throws seen, 28732 returned travellers found on the dead list, 28733 trip-home imports with no household (left to EA); 28734-28735 spare; written by hand under the registry lock",
       "at": "2026-12-22T02:16:00.000Z",
       "worktree": "<worktree>"
     }
