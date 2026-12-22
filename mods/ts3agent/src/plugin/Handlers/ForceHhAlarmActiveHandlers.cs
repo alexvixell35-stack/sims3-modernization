@@ -15,6 +15,7 @@ namespace Ts3Agent
     //   {op: "undo"}    clears the request with EA's Service.ClearServiceForLot if this step made it.
     public static partial class Handlers
     {
+        delegate void HafRepoFn();
         static void RegisterForceHhAlarmActive() { Dispatcher.Register("hhalarmactive_force", ForceHhAlarmActive); }
 
         static Household sHafHh;
@@ -52,7 +53,7 @@ namespace Ts3Agent
                 MethodInfo m = typeof(Household).GetMethod("TriggerRepoman", BindingFlags.Instance | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
                 if (m == null) throw new McpException("hhalarmactive_force: Household.TriggerRepoman not found");
                 sHafBase = (int[])HafCounters().Clone();
-                m.Invoke(sHafHh, null);
+                ((HafRepoFn)Delegate.CreateDelegate(typeof(HafRepoFn), sHafHh, m))();  // bind-ok: EA's concrete TriggerRepoman (hooked: Invoke threw TargetException in the 12-22 load)
                 sHafAfter = (int[])HafCounters().Clone();
                 sHafRequested = Repoman.Instance.IsServiceRequested(sHafHh.LotHome);
                 Dictionary<string, object> t = Util.Obj(); t["requested"] = sHafRequested; return t;
