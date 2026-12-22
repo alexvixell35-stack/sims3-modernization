@@ -23,21 +23,17 @@ namespace Ts3Agent
     //                          queued). BROKEN = it throws.
     //   ufocrowdonce_force:    an invasion object that is never started; trigger is two pulses of EA's crowd call for one NPC. BROKEN = the
     //                          second pulse threw away the first "look at the UFO" and queued a new one. The queue is emptied at once.
-    //   ufoupgradeflags_force: trigger runs the two steps EA runs at the end of a UFO upgrade on an NPC. BROKEN = hidden flags left. The line
-    //                          also says how far from the Sim's own spot a free spot is found: before, after, and with the flags cleared by hand.
-    //                          0.0 only after the upgrade = the Sim has no footprint; that effect is not confirmed yet.
-    // undo removes the test UFO, jig and invasion object and clears the NPC's hidden flags.
+    // undo removes the test UFO, jig and invasion object.
     public static partial class Handlers
     {
         static void RegisterForceUfo()
         {
             Dispatcher.Register("ufoabductlot_force", delegate (Args a) { return UffRun(a, 0); });
             Dispatcher.Register("ufocrowdonce_force", delegate (Args a) { return UffRun(a, 1); });
-            Dispatcher.Register("ufoupgradeflags_force", delegate (Args a) { return UffRun(a, 2); });
         }
 
-        static readonly string[] kUffSwitch = { "ufoabductlot", "ufocrowdonce", "ufoupgradeflags" };
-        static readonly int[] kUffWould = { 62000, 62003, 62006 };
+        static readonly string[] kUffSwitch = { "ufoabductlot", "ufocrowdonce" };
+        static readonly int[] kUffWould = { 62000, 62003 };
         const BindingFlags kUffAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sUffBase;
         static bool sUffSet;
@@ -57,33 +53,19 @@ namespace Ts3Agent
 
         delegate bool UffBoolFn();
         delegate void UffEnterFn(Sim s, ReactionBroadcaster rb);
-        delegate void UffSimFn(Sim s);
         static readonly Type sUffPre = typeof(UFOInvasionSituation).GetNestedType("PreInvasionBehavior", kUffAll), sUffLook = typeof(UFOInvasionSituation).GetNestedType("CheckOutUFO", kUffAll);
         static readonly FieldInfo sUffJig = typeof(CarUFO.AbductSimA).GetField("mJig", kUffAll);
         static Sim sUffSim;
         static CarUFO sUffUfo;
         static CarUFO.AbductSimA sUffAbduct;
         static UFOInvasionSituation sUffInv;
-        static bool sUffBug, sUffDone;
-        static float sUffBefore;
+        static bool sUffBug;
         static string sUffWhat;
 
         static InteractionInstance UffLook(Sim s)
         {
             foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (sUffLook.IsInstanceOfType(i)) return i;
             return null;
-        }
-
-        // How far from the Sim's own spot does the game find room for a one-person jig?
-        static float UffMoved(Sim s)
-        {
-            GameObject jig = GlobalFunctions.CreateObjectOutOfWorld("SocialJigOnePerson") as GameObject;
-            if (jig == null) return -1f;
-            Vector3 pos, fwd;
-            World.FindGoodLocationParams p = new World.FindGoodLocationParams(s.Position, FindGoodLocationBooleans.None);
-            bool ok = GlobalFunctions.FindGoodLocation(jig, p, out pos, out fwd);
-            jig.Destroy();
-            return ok ? (pos - s.Position).Length() : -1f;
         }
 
         static object UffRun(Args a, int part)
@@ -95,7 +77,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sUffSet; UffUndo(); return r; }
             if (!sUffSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 62008) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 62005) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sUffBase = (int[])c.Clone(); UffTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sUffBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -112,7 +94,7 @@ namespace Ts3Agent
 
         static void UffSetup(int part, Dictionary<string, object> r)
         {
-            if (part != 1)
+            if (part == 0)
             {
                 sUffUfo = GlobalFunctions.CreateObjectOutOfWorld("carUfo", ProductVersion.EP8) as CarUFO;
                 if (sUffUfo == null) throw new McpException("no UFO object (Seasons is not installed)");
@@ -127,7 +109,6 @@ namespace Ts3Agent
                 sUffSim.SetPosition(park.EntryPoint());
                 r["lot"] = park.Name;
             }
-            if (part == 2) sUffBefore = UffMoved(sUffSim);
         }
 
         static void UffTrigger(int part, Dictionary<string, object> r)
@@ -142,7 +123,7 @@ namespace Ts3Agent
                 catch (NullReferenceException) { end = "script error"; sUffBug = true; }
                 sUffWhat = "landing spot for a Sim on a community lot: " + end;
             }
-            else if (part == 1)
+            else
             {
                 sUffInv = (UFOInvasionSituation)typeof(UFOInvasionSituation).GetConstructor(kUffAll, null, Type.EmptyTypes, null).Invoke(null);
                 object pre = sUffPre.GetConstructor(kUffAll, null, Type.EmptyTypes, null).Invoke(null);
@@ -157,35 +138,10 @@ namespace Ts3Agent
                 sUffBug = second != first;
                 sUffWhat = "second pulse replaced the first look at the UFO " + sUffBug;
             }
-            else
-            {
-                Vector3 pos, fwd;
-                if (!GlobalFunctions.FindGoodLocation(sUffUfo, new World.FindGoodLocationParams(sUffSim.Position), out pos, out fwd)) throw new McpException("ufoupgradeflags_force: no room for the UFO");
-                sUffUfo.SetPosition(pos);
-                sUffUfo.SetForward(fwd);
-                sUffUfo.AddToWorld();
-                Sim s = sUffSim;
-                CarUFO u = sUffUfo;
-                Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
-                {
-                    ((UffSimFn)Delegate.CreateDelegate(typeof(UffSimFn), u, typeof(CarUFO).GetMethod("UpgradeExitAnimCallback", kUffAll)))(s);  // bind-ok: EA's concrete private method
-                    ((UffSimFn)Delegate.CreateDelegate(typeof(UffSimFn), u, typeof(CarUFO).GetMethod("UpgradePostExitAnimFadeIn", kUffAll)))(s);  // bind-ok: EA's concrete private method
-                    sUffDone = true;
-                }));
-            }
         }
 
         static string UffRead(int part, out bool bug)
         {
-            if (part == 2)
-            {
-                if (!sUffDone) throw new McpException("ufoupgradeflags_force: the fade-in has not ended yet");
-                HiddenFlags f = sUffSim.GetHiddenFlags();
-                float after = UffMoved(sUffSim);
-                sUffSim.SetHiddenFlags(HiddenFlags.Nothing);
-                sUffBug = f != HiddenFlags.Nothing;
-                sUffWhat = "hidden flags after a UFO upgrade " + ((uint)f).ToString("X") + ", free spot found " + sUffBefore.ToString("0.0") + " m away before, " + after.ToString("0.0") + " m after, " + UffMoved(sUffSim).ToString("0.0") + " m with the flags cleared";
-            }
             bug = sUffBug;
             return sUffWhat;
         }
@@ -199,8 +155,7 @@ namespace Ts3Agent
             }
             if (sUffInv != null) sUffInv.Dispose();
             if (sUffUfo != null && !sUffUfo.HasBeenDestroyed) sUffUfo.Destroy();
-            if (sUffSim != null && !sUffSim.HasBeenDestroyed) sUffSim.SetHiddenFlags(HiddenFlags.Nothing);
-            sUffAbduct = null; sUffInv = null; sUffUfo = null; sUffSim = null; sUffBug = false; sUffDone = false; sUffWhat = null;
+            sUffAbduct = null; sUffInv = null; sUffUfo = null; sUffSim = null; sUffBug = false; sUffWhat = null;
             sUffSet = false; sUffBase = null;
         }
     }

@@ -15,30 +15,30 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // The aliens' UFO (docs/7300). Three switches, all ON by default. No tuning value changes. [verified, decompiled] each.
+    // The aliens' UFO (docs/7300). Two switches, both ON by default. No tuning value changes. [verified, decompiled] each.
     //   ufoabductlot     [62000-62002] the UFO looks for a landing spot at the mailbox of the lot its target stands on. Only homes have one, so
     //     abducting a Sim at a park, bar or gym throws. Without a mailbox the lot's entry point is used, as EA does elsewhere.
     //   ufocrowdonce     [62003-62005] before an invasion every Sim near the UFO loses all actions and is sent to look at it, again every five
     //     minutes, also when already on the way or standing there; the limit of 15 counts only those who have arrived. Each Sim is now sent
     //     once at a time, those on the way count, and a Sim with a player's order is left alone, also in the attack phase.
-    //   ufoupgradeflags  [62006-62008] an upgrade hides the Sim with every hidden flag and takes back only the model's. The footprint flag
-    //     stays. All flags are taken back. That other Sims then walk through this Sim is [inferred], not seen in game.
-    // 62009-62019 spare. Counters: would / fixed / errors.
+    // 62006-62019 spare. Counters: would / fixed / errors.
     public static partial class Fixes
     {
-        const int kUfoLot = 62000, kUfoCrowd = 62003, kUfoFlags = 62006;
+        const int kUfoLot = 62000, kUfoCrowd = 62003;
         const BindingFlags kUfoAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly FieldInfo sUfoJig = typeof(CarUFO.AbductSimA).GetField("mJig", kUfoAll);
         static readonly Type sUfoPre = typeof(UFOInvasionSituation).GetNestedType("PreInvasionBehavior", kUfoAll), sUfoWar = typeof(UFOInvasionSituation).GetNestedType("Invade", kUfoAll),
             sUfoLook = typeof(UFOInvasionSituation).GetNestedType("CheckOutUFO", kUfoAll);
         static readonly FieldInfo sUfoCrowd = typeof(UFOInvasionSituation).GetField("mParticipants", kUfoAll), sUfoInvader = typeof(UFOInvasionSituation).GetField("mInvader", kUfoAll);
 
+        // Is the switch on? Off counts "would". The caller counts "fixed" (UfoDid) once the work is done.
         static bool UfoAct(string sw, int would)
         {
-            bool on = ShortcutOn(sw);
-            PatchCounters()[on ? would + 1 : would]++;
-            return on;
+            if (ShortcutOn(sw)) return true;
+            PatchCounters()[would]++;
+            return false;
         }
+        static void UfoDid(int would) { PatchCounters()[would + 1]++; }
 
         // Pure: leave this Sim alone? ordered = a player's order is running or queued; sentBefore counts for household Sims only: the player
         // has cancelled the look. standing + coming = who is there and who is on the way.
@@ -68,8 +68,6 @@ namespace Ts3Fixes
                     Patch(sUfoWar, "EnterBroadcastRegion", enter, typeof(UfoWarHook), "EnterHook", "EnterOrig");
                 }
             }
-            if (ShortcutOn("ufoupgradeflags"))
-                Patch(typeof(CarUFO), "UpgradePostExitAnimFadeIn", new Type[] { typeof(Sim) }, typeof(UfoUpgradeHook), "FadeHook", "FadeOrig");
         }
 
         // ---- ufoabductlot ----
@@ -100,6 +98,7 @@ namespace Ts3Fixes
                 if (!GlobalFunctions.FindGoodLocationNearby(jig, ref pos, ref fwd, 0f, GlobalFunctions.FindGoodLocationStrategies.All, FindGoodLocationBooleans.Routable
                     | FindGoodLocationBooleans.AllowOnStreets | FindGoodLocationBooleans.AllowOnSideWalks | FindGoodLocationBooleans.AllowOffLot)) return false;
                 UfoPut(jig, pos, fwd);
+                UfoDid(kUfoLot);
                 return true;
             }
             public bool LotOrig() { return false; }
@@ -116,6 +115,7 @@ namespace Ts3Fixes
                 Quaternion turn = Quaternion.Identity;
                 if (!World.FindPlaceOnRoad(jig.Proxy, UfoSpot(i.SimToAbduct), 0u, ref pos, ref turn)) return false;
                 UfoPut(jig, pos, turn.ToMatrix().at.V3);
+                UfoDid(kUfoLot);
                 return true;
             }
             public bool RoadOrig() { return false; }
@@ -156,7 +156,7 @@ namespace Ts3Fixes
             public void EnterHook(Sim s, ReactionBroadcaster rb)
             {
                 UFOInvasionSituation inv = ((ChildSituation<UFOInvasionSituation>)(object)this).Parent;
-                if (UfoSkip(inv, s) && UfoAct("ufocrowdonce", kUfoCrowd)) return;
+                if (UfoSkip(inv, s) && UfoAct("ufocrowdonce", kUfoCrowd)) { UfoDid(kUfoCrowd); return; }
                 EnterOrig(s, rb);
                 if (sUfoFor == inv && UfoLooks(s) && !sUfoSent.Contains(s)) sUfoSent.Add(s);
             }
@@ -167,21 +167,10 @@ namespace Ts3Fixes
         {
             public void EnterHook(Sim s, ReactionBroadcaster rb)
             {
-                if (UfoOrdered(s) && s.LotCurrent == rb.BroadcastingObject.LotCurrent && UfoAct("ufocrowdonce", kUfoCrowd)) return;
+                if (UfoOrdered(s) && s.LotCurrent == rb.BroadcastingObject.LotCurrent && UfoAct("ufocrowdonce", kUfoCrowd)) { UfoDid(kUfoCrowd); return; }
                 EnterOrig(s, rb);
             }
             public void EnterOrig(Sim s, ReactionBroadcaster rb) { }
-        }
-
-        // ---- ufoupgradeflags ----
-        public class UfoUpgradeHook
-        {
-            public void FadeHook(Sim actor)
-            {
-                FadeOrig(actor);
-                if (actor != null && !actor.HasBeenDestroyed && actor.GetHiddenFlags() != HiddenFlags.Nothing && UfoAct("ufoupgradeflags", kUfoFlags)) actor.SetHiddenFlags(HiddenFlags.Nothing);
-            }
-            public void FadeOrig(Sim actor) { }
         }
     }
 }

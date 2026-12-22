@@ -7,7 +7,6 @@ namespace Ts3Fixes
         // (also to ts3native.log for the queue's logRequire)
         public static object UfoAbductLotCheck(string what) { return UfoCheck("ufoabductlot", what, kUfoLot); }
         public static object UfoCrowdOnceCheck(string what) { return UfoCheck("ufocrowdonce", what, kUfoCrowd); }
-        public static object UfoUpgradeFlagsCheck(string what) { return UfoCheck("ufoupgradeflags", what, kUfoFlags); }
 
         // would / fixed / errors are three slots in a row
         static object UfoCheck(string sw, string what, int would)

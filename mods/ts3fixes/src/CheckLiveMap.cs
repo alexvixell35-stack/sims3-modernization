@@ -955,7 +955,6 @@ namespace Ts3Fixes
                 case "ufocrowdonce": return EpJoin(EpJoin(EpLive(typeof(UfoLotHook), 0, "sUfoJig", sUfoJig, null), EpLive(typeof(UfoPreHook), 0)), EpLive(typeof(UfoWarHook), 0));
                 case "ufogemweights": return EpJoin(EpJoin(EpJoin(EpLive(typeof(MthBalloonHook), 0, "sMthBalloon", sMthBalloon, null), EpLive(typeof(MthConsignHook), 3)), EpLive(typeof(MthHeckleHook), 1)), EpLive(typeof(MthUfoHook), 0, "sMthUfoGuids", sMthUfoGuids, null));
                 case "ufogemweightshh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(MthBalloonHook), 0, "sMthBalloon", sMthBalloon, null), EpLive(typeof(MthConsignHook), 3)), EpLive(typeof(MthHeckleHook), 1)), EpLive(typeof(MthUfoHook), 0, "sMthUfoGuids", sMthUfoGuids, null));
-                case "ufoupgradeflags": return EpJoin(EpJoin(EpJoin(EpLive(typeof(UfoLotHook), 0, "sUfoJig", sUfoJig, null), EpLive(typeof(UfoPreHook), 0)), EpLive(typeof(UfoUpgradeHook), 0)), EpLive(typeof(UfoWarHook), 0));
                 case "ufplansplit": return EpLive(typeof(RouteBackoffHook), 4);
                 case "uncleguard": return EpLive(typeof(RagUncle), 1);
                 case "unicornspawnfail": return EpLive(typeof(UsfRunHook), 1);

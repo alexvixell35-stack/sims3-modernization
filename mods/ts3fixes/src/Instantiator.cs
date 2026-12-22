@@ -12,7 +12,6 @@ namespace Ts3Fixes
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kUfoAbductLot = true;  // ON by default (EA bug fix); ufoabductlot (docs/7300): the UFO can abduct a Sim on a lot without a mailbox: it lands at the lot's entry point
         [Tunable] public static bool kUfoCrowdOnce = true;  // ON by default (EA bug fix); ufocrowdonce (docs/7300): a UFO invasion sends each Sim once, counts those on the way toward EA's 15 and leaves player orders alone
-        [Tunable] public static bool kUfoUpgradeFlags = true;  // ON by default (EA bug fix); ufoupgradeflags (docs/7300): a Sim has no hidden flags left after a UFO upgrade
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

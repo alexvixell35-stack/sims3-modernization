@@ -14168,7 +14168,7 @@
       "from": 7300,
       "to": 7300,
       "by": "alienif-build-1222",
-      "what": "ufoabductlot, ufocrowdonce, ufoupgradeflags",
+      "what": "ufoabductlot, ufocrowdonce",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 62000,
       "to": 62019,
       "by": "alienif-build-1222",
-      "what": "ufoabductlot 62000-62002, ufocrowdonce 62003-62005, ufoupgradeflags 62006-62008, the rest spare",
+      "what": "ufoabductlot 62000-62002, ufocrowdonce 62003-62005, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     }
