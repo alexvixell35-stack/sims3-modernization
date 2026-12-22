@@ -273863,5 +273863,209 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "spcouplesplit-force",
+    "bug": "the branch for a break-up is the \"else\" of a test that is true for every couple, so it never runs. What runs in its place can only move the couple one step up, by chance (docs/12002)",
+    "fix": "ts3fixes SplitCouple.cs: spcouplesplit (default on, EA bug fix, the user decided; it changes the town over months), docs/12002",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every couple of the town. EA's story progression picks two partners for \"Antagonize\", their liking falls, and nothing follows. Couples only ever get closer, so over the months the town has no singles left. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 107080 up). on: 'verdict: FIXED' (fixed 107081 up). errors 107082 = 0. Needs EA's own core: beside simler90's core the hook is not installed, both arms read NOBUG.",
+    "switches": [
+      "spcouplesplit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spcouplesplit": false
+        },
+        "mustMatch": "\"spcouplesplit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "spcouplesplit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a steady couple of the town"
+      },
+      {
+        "cmd": "spcouplesplit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the story progression start a quarrel between them"
+      },
+      {
+        "cmd": "spcouplesplit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpcouplesplitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spcouplesplit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spcouplesplit": true
+        },
+        "mustMatch": "\"spcouplesplit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "spcouplesplit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a steady couple of the town"
+      },
+      {
+        "cmd": "spcouplesplit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the story progression start a quarrel between them"
+      },
+      {
+        "cmd": "spcouplesplit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpcouplesplitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spcouplesplit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spcouplesplit": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spcouplesplit": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "spcouplesplit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"spcouplesplit force (switch off): a quarrel takes the liking from 50 below EA's limit of 10, afterwards they are Partner; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spcouplesplit force (switch on): a quarrel takes the liking from 50 below EA's limit of 10, afterwards they are Partner; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"spcouplesplit force (switch off): a quarrel takes the liking from 50 below EA's limit of 10, afterwards they are Partner; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"spcouplesplit force (switch on): a quarrel takes the liking from 50 below EA's limit of 10, afterwards they are Partner; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spcouplesplit force (switch off): a quarrel takes the liking from 50 below EA's limit of 10, afterwards they are Partner; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"spcouplesplit force (switch on): a quarrel takes the liking from 50 below EA's limit of 10, afterwards they are Partner; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"spcouplesplit\":false": {
+        "match": [
+          "{\"spcouplesplit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"spcouplesplit\":true}"
+        ]
+      },
+      "\"spcouplesplit\":true": {
+        "match": [
+          "{\"spcouplesplit\":true}"
+        ],
+        "noMatch": [
+          "{\"spcouplesplit\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "spcouplesplit result (switch off): would 107080=1, fixed 107081=0, errors 107082=0"
+        ],
+        "noMatch": [
+          "spcouplesplit result (switch on): would 107080=1, fixed 107081=1, errors 107082=0",
+          "spcouplesplit result (switch off): would 107080=0, fixed 107081=0, errors 107082=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "spcouplesplit result (switch on): would 107080=1, fixed 107081=1, errors 107082=0"
+        ],
+        "noMatch": [
+          "spcouplesplit result (switch off): would 107080=1, fixed 107081=0, errors 107082=0",
+          "spcouplesplit result (switch on): would 107080=1, fixed 107081=1, errors 107082=2",
+          "spcouplesplit result (switch on): would 107080=1, fixed 107081=0, errors 107082=0"
+        ]
+      }
+    }
   }
 ]

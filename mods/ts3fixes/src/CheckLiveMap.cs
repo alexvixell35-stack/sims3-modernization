@@ -854,6 +854,7 @@ namespace Ts3Fixes
                 case "spbucketindex": return EpLive(typeof(BSpHistHook), 1, "sSpErrCurve", sSpErrCurve, null, "sSpTuning", sSpTuning, null, "sSpBucketIndex", sSpBucketIndex, 1);
                 case "spclonedict": return EpJoin(EpLive(typeof(BSpBigHook), 2), EpLive(typeof(BSpSmallHook), 2));
                 case "spcollectnull": return EpLive(typeof(BSpCollectHook), 1, "sCoLot", sCoLot, null, "sCoHh", sCoHh, null, "sCoSim", sCoSim, null, "sCoAll", sCoAll, null);
+                case "spcouplesplit": return EpLive(typeof(SplHook), 1);
                 case "spcreatemovein": return EpLive(typeof(BSpComboHook), 1, "sCmSpec", sCmSpec, null, "sCmLot", sCmLot, typeof(ulong));
                 case "speedlockowner": return EpLive(typeof(BbLockHook), 3, "sBbOn", sBbOn, typeof(bool), "sBbOn", sBbOn, "static");
                 case "speedrecalclock": return EpLive(typeof(GfRecalcHook), 1, "sGfSetSpeed", sGfSetSpeed, 2);
