@@ -107,6 +107,44 @@ namespace Ts3Fixes
                 }
                 DeQueueOrig(succeeded);
             }
+
+            // DeQueueHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void DeQueueHook_v036(bool succeeded)
+            {
+                if (DpOn()) DpStartNote(((InteractionQueue)(object)this).GetHeadInteraction());  // dormantprobe (DormantProbe.cs, docs/630)
+                AfcDeQueue((InteractionQueue)(object)this, succeeded);  // autonomyfailcooldown (AutonomyFailCooldown.cs)
+                if (!succeeded)
+                {
+                    try
+                    {
+                        InteractionQueue q = (InteractionQueue)(object)this;
+                        InteractionInstance i = q.GetHeadInteraction();
+                        Sim actor = i != null ? i.InstanceActor : null;
+                        GameObject t = i != null ? i.Target as GameObject : null;
+                        // cheap filters first; the reflected field read and the use-list walk only for the rare survivor
+                        if (i != null && i.Autonomous && !i.Cancelled && actor != null && actor.ExitReason == ExitReason.None
+                            && t != null && !(t is Sim) && sAibHeadActive != null && i.IsTargetValid()
+                            && (bool)sAibHeadActive.GetValue(q))
+                        {
+                            InteractionInstance link = i.LinkedInteractionInstance;
+                            bool taken = AibTakenByOther(t, actor, link != null ? link.InstanceActor : null);
+                            if (taken)
+                            {
+                                bool on = ShortcutOn("autonomyinuseblock");
+                                if (AibShouldBlock(on, false, true, true, false, false, true, false, true))
+                                {
+                                    t.UpdateBlockTime();
+                                    PatchCounters()[2693]++;
+                                }
+                                else PatchCounters()[2694]++;
+                                AibNote(i, t);
+                            }
+                        }
+                    }
+                    catch (Exception) { PatchCounters()[2695]++; }
+                }
+                DeQueueOrig(succeeded);
+            }
             public void DeQueueOrig(bool succeeded) { } // receives InteractionQueue.DeQueue's original body
         }
     }

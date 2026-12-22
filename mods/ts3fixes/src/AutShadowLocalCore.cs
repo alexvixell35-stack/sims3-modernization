@@ -16,14 +16,18 @@ namespace Ts3Fixes
         // runsLocal = ShouldRunLocalAutonomy; busy = a request in flight; why = SafeUfWhy of the actor (-1 = failed check);
         // lift = Fixes.HouseholdLift(actor). Household scope goes through only when lifted and the flag is on; not live, gone
         // and unknown scope (-1) never post (unknown counts as household and lift needs a live Sim).
+        // mutant: ["switch inverted","if (!switchOn) return kOff;","if (switchOn) return kOff;"]
+        // mutant: ["unknown posts","if (why != UnseenFallbackCore.kHousehold && why != UnseenFallbackCore.kSeen","if (false && why != UnseenFallbackCore.kSeen"]
+        // mutant: ["hh scoped out","why != UnseenFallbackCore.kHousehold && why != UnseenFallbackCore.kSeen","why != UnseenFallbackCore.kSeen"]
+        // mutant: ["forced ignored","if (forceLocal || overriddenLot || forceSolo) return kForced;","if (forceLocal || overriddenLot) return kForced;"]
+        // mutant: ["busy ignored","return busy ? kBusy : kPost;","return kPost;"]
         public static int Post(bool switchOn, bool hhTooOn, bool managerSearch, bool forceLocal, bool overriddenLot, bool forceSolo,
             bool runsLocal, bool busy, int why, bool lift)
         {
-            if (!switchOn || !hhTooOn) return kOff;
+            if (!switchOn) return kOff;  // docs/1024: household too, hhTooOn and lift no longer gate
             if (!managerSearch) return kNotManager;
             if (forceLocal || overriddenLot || forceSolo) return kForced;
-            if (why == UnseenFallbackCore.kHousehold) { if (!lift) return kScopeHh; }
-            else if (why != UnseenFallbackCore.kSeen && !UnseenFallbackCore.SeenNpc(why)) return kScopeUnknown;
+            if (why != UnseenFallbackCore.kHousehold && why != UnseenFallbackCore.kSeen && !UnseenFallbackCore.SeenNpc(why)) return kScopeUnknown;
             if (!runsLocal) return kNoLocal;
             return busy ? kBusy : kPost;
         }
