@@ -69,7 +69,7 @@ already (CarNormal1), and the verdict knew only the two test cars: a wrong rule 
 selected Sim was not standing; the step brings him outside now and waits.
 
 r22-gc1 (2026-12-22, Bridgeport), `grouptrip-force`: off arm BROKEN (four in the sports car, two unseen, all arrive). On arm: nobody left. Not the fix and not something
-the off arm left behind: `repro_ready`'s search for a spot outside asked EA for one on any floor, and the leader was put at 471/1525 at a height of 28.1, 3 m above the
+the off arm left behind: the step itself brought the leader home with the spot search of `repro_ready` (`RrSpot`), without naming the Sim, so that no plan was tested; the search asked EA for a spot on any floor, and the leader was put at 471/1525 at a height of 28.1, 3 m above the
 ground (25.1). Every plan of `VisitCommunityLotWith` failed with FailedBecauseNoDestinationSpecified before a group was made, so none of the hooks ran (would 0, fixed
 0, errors 0), and she stood there for 36 minutes. The search now takes floor 0 and the height of the ground, and the step makes sure the leader has a way to the lot
 before it gives the order. Every arm now starts from the same checked state (up and at home, no group, no trip, no vehicle out, a new car) and says so in one line.
