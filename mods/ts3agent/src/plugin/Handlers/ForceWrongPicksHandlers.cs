@@ -87,6 +87,7 @@ namespace Ts3Agent
             return n;
         }
 
+        delegate void WpVoidFn();
         static object ForceWrongPicks(Args a)
         {
             RequireLive();
@@ -125,7 +126,7 @@ namespace Ts3Agent
                 b.SetPotionType(MagicCauldronRegency.PotionType.WarmFuzzy);
                 MethodInfo cb = b.GetType().GetMethod("PotionCallback", kWpAll);
                 if (cb == null) throw new McpException("wrongpicks_force: no PotionCallback");
-                cb.Invoke(b, null);
+                ((WpVoidFn)Delegate.CreateDelegate(typeof(WpVoidFn), b, cb))();  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
                 Type shoo = typeof(Windows).GetNestedType("RunTowardsPeepingSimAndShooAway", kWpAll);
                 InteractionDefinition def = shoo == null ? null : shoo.GetField("Singleton", BindingFlags.Static | BindingFlags.Public).GetValue(null) as InteractionDefinition;
                 if (def == null) throw new McpException("wrongpicks_force: no RunTowardsPeepingSimAndShooAway.Singleton");
