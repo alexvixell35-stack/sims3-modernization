@@ -14,6 +14,8 @@ namespace Ts3Agent
     //   read: BROKEN = false (EA greys it out: it tests funds + delta - balance), FIXED = true with the switch on; deltas.
     public static partial class Handlers
     {
+        delegate bool FrbCouldFn(int delta);
+
         static void RegisterForceRenoBudgetSign() { Dispatcher.Register("renobudgetsign_force", ForceRenoBudgetSign); }
 
         static object sFrbReno;
@@ -55,7 +57,7 @@ namespace Ts3Agent
             {
                 MethodInfo could = t.GetMethod("CouldChangeBalance", inst, null, new Type[] { typeof(int) }, null);
                 if (could == null) throw new McpException("Renovation.CouldChangeBalance not found");
-                sFrbAnswer = (bool)could.Invoke(sFrbReno, new object[] { sFrbDelta });
+                sFrbAnswer = ((FrbCouldFn)Delegate.CreateDelegate(typeof(FrbCouldFn), sFrbReno, could))(sFrbDelta);  // bind-ok: private concrete method; MethodInfo.Invoke on the swapped body throws TargetException
                 r["line"] = "renobudgetsign force trigger (" + sw + "): CouldChangeBalance(" + sFrbDelta + ") = " + sFrbAnswer;
                 return r;
             }
