@@ -456,3 +456,7 @@ The session note puts publishing at "~06:45Z". The public API says 06:14Z, and t
 - Classify the diff between a gated sha and a new one. If the packages, native code and texts are byte-identical, run a light check, not both full gates. If the packages changed, run the full gates.
 - Keep fix shas tools-only. Product changes go to the next candidate.
 - Publish must be resumable, and it must stop before any public side effect when a later local check would fail.
+
+## v0.3.6 PLAYERS.md fix (92dcc0146e)
+- Pre-mortem: the change is one docs line. The only way it fails is a wrong player-facing description of a tunable, or the public sync check (step 15) still missing a name.
+- Static review: the five PLAYERS.md entries (`kNoTraitTips`, `kMarryMoveFunds`, `kMarryMoveFundsHh`, `kMoveShareGiver`, `kMoveShareGiverHh`) were checked against their `Instantiator.cs` comments and against `tools/setup/build-fixes.ts`, which sets all five to True in the release package.
