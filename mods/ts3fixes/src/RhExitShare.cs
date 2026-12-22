@@ -174,6 +174,49 @@ namespace Ts3Fixes
                             s = RxsTaskSim();
                             bool known = s != null && !s.HasBeenDestroyed;
                             d = RhExitShareCore.Exit(ShortcutOn("rhexitshare"), true, isMounted, known,
+                                known && RhExitShareCore.Scope(ShortcutOn("rhexitsharehh"), IsPlayerSim(s)), known && OjsRhPlain(s));
+                            if (d == RhExitShareCore.kWould) c[kRxsWould]++;
+                            else if (d == RhExitShareCore.kExempt) c[kRxsExempt]++;
+                            else if (d == RhExitShareCore.kKeep) c[kRxsKept]++;
+                        }
+                    }
+                    else rh = null;
+                }
+                catch (ResetException) { throw; }
+                catch (Exception e) { RxsError(0, e); d = RhExitShareCore.kNone; rh = null; }
+                if (d == RhExitShareCore.kGo)
+                {
+                    Slot got = RxsShare(rh, list, s);
+                    if (got != Slot.None) return got;
+                }
+                long start = SimClock.CurrentTicks;
+                Slot r = SlotOrig(isMounted);
+                RxsGameDone(rh, r, start, allHeld);
+                return r;
+            }
+            // SlotHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md, docs/1032). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public Slot SlotHook_v035(bool isMounted)
+            {
+                RabbitHole rh = null;
+                List<Slot> list = null;
+                Sim s = null;
+                int d = RhExitShareCore.kNone;
+                bool allHeld = false;
+                try
+                {
+                    rh = RabbitHoleProxy;
+                    list = rh == null ? null : isMounted ? rh.MountedExitSlots : rh.ExitSlots;
+                    if (list != null && list.Count > 0)
+                    {
+                        int[] c = PatchCounters();
+                        c[kRxsAsked]++;
+                        allHeld = RxsAllHeld(rh, list);
+                        if (allHeld)
+                        {
+                            c[kRxsAllHeld]++;
+                            s = RxsTaskSim();
+                            bool known = s != null && !s.HasBeenDestroyed;
+                            d = RhExitShareCore.Exit(ShortcutOn("rhexitshare"), true, isMounted, known,
                                 known && ShlScope(s, ShortcutOn("rhexitsharehh")), known && OjsRhPlain(s));
                             if (d == RhExitShareCore.kWould) c[kRxsWould]++;
                             else if (d == RhExitShareCore.kExempt) c[kRxsExempt]++;
