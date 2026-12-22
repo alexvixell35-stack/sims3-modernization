@@ -109,6 +109,28 @@ namespace Ts3Fixes
                 catch (Exception) { PatchCounters()[3981]++; }
                 return TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback);
             }
+
+            // TestHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool TestHook_v036(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback)
+            {
+                try
+                {
+                    PrMemo m;
+                    if (isAutonomous && sPrMemo.Count > 0 && a != null && a.SimDescription != null && a.LotCurrent != null
+                        && sPrMemo.TryGetValue(a.SimDescription.SimDescriptionId, out m))
+                    {
+                        ulong lot = a.LotCurrent.LotId;
+                        int n = m.Lot == lot ? PrPuddles(lot) : -1;
+                        float age = PrNow() - m.At;
+                        if (!PrSkip(true, true, true, m.Lot == lot, n, m.Puddles, age))
+                            sPrMemo.Remove(a.SimDescription.SimDescriptionId);  // stale: Run decides again
+                        else if (ShortcutOn("puddlereach")) { PatchCounters()[3979]++; return false; }
+                        else if (!m.Counted) { m.Counted = true; PatchCounters()[3980]++; }
+                    }
+                }
+                catch (Exception) { PatchCounters()[3981]++; }
+                return TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback);
+            }
             public bool TestOrig(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; } // receives Sim+AutonomousSplashInPuddle+Definition.Test's original body
         }
     }

@@ -67,6 +67,26 @@ namespace Ts3Fixes
                 // EA's body has no yield: restoring right after it undoes only its own-state line, the others' rolls stay
                 if (refuse && own != null && ShortcutOn("bandjam")) own.CurrentPlayState = keep;
             }
+
+            // SweetHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void SweetHook_v036(Sim actor, int minLevelForAvailablity)
+            {
+                JamController jc = (object)this as JamController;
+                JamInfo own = null;
+                JamInfo.PlayState keep = JamInfo.PlayState.Undefined;
+                bool refuse = false;
+                try
+                {
+                    own = jc == null ? null : jc.GetJammerInfo(actor);
+                    refuse = BjRefuse(own);
+                    if (refuse) { PatchCounters()[2458]++; keep = own == null ? keep : own.CurrentPlayState; }
+                    if (refuse && own == null && ShortcutOn("bandjam")) return;  // EA throws here: not jamming, nothing to request
+                }
+                catch (Exception) { PatchCounters()[2460]++; }
+                SweetOrig(actor, minLevelForAvailablity);
+                // EA's body has no yield: restoring right after it undoes only its own-state line, the others' rolls stay
+                if (refuse && own != null && ShortcutOn("bandjam")) own.CurrentPlayState = keep;
+            }
             public void SweetOrig(Sim actor, int minLevelForAvailablity) { } // receives JamController.SetSweetMove's original body
 
             public void RemoveInstHook(BandInstrument bandInstrument)
