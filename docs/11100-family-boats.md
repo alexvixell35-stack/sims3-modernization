@@ -73,7 +73,7 @@ otherwise.
 - `carhomepark` (#1355) leaves boats out on purpose; `boathomepark` is its boat half with the same rule. `vehresetpocket` (#1421) heals boats whose "in use" mark stayed on; it now leaves a boat with a swimmer alone.
 - `drownboardboat` (#1363) sends a drowning Sim to his boat; with `npcboatowner` that also works for an NPC on the first trip, and with `diveboatwait` the boat is still there after a dive.
 - `blockeduse` swaps `SimRoutingComponent.DoRoute` too; hooks chain. `carseats1222` (#1762) chooses cars for groups, not boats.
-- `broompickusable` (#1291) and `vehrespectowner` (#1422) swap the same vehicle pick: both orders were read through with an unusable broom, a claimed car and a free car, and give the same vehicle.
+- `broompickusable` (#1291) and `vehrespectowner` (#1422) swap the same vehicle pick: a model of both hooks over all lists of up to five vehicles gives one answer in either order since the correction of #1422 on 2026-12-22 (before, a free broom nobody can ride could hide the free car).
 
 ## Looked at and left alone
 
