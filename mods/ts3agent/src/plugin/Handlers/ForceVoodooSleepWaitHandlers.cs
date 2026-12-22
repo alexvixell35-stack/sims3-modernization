@@ -82,6 +82,7 @@ namespace Ts3Agent
                 InteractionInstance ia = Activator.CreateInstance(bind, true) as InteractionInstance;
                 if (ia == null) throw new McpException("voodoosleepwait_force: no Bind instance");
                 ia.InstanceActor = sVswCaster;
+                { FieldInfo fa = ia.GetType().GetField("Actor"); if (fa != null) fa.SetValue(ia, sVswCaster); }  // EA reads the typed Actor field, which InstanceActor does not set
                 ia.SelectedObjects = new List<object>(new object[] { sVswVictim });
                 if (!sVswVictim.IsSleeping) VswSleepField().SetValue(sVswVictim, true);
                 sVswCaster.ClearExitReasons();
