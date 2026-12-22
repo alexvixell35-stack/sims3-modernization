@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro simbroadcastreset-force (2026-12-22): simbroadcastreset off then on (runtime switch, default on): leaves the triggers of a broken-off vomit and streak on him and resets him; off = BROKEN (would 111000), on = FIXED (fixed 111001). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-simbroadcastreset",
+      "note": "[est 8 min] simbroadcastreset off then on (runtime switch, default on): leaves the triggers of a broken-off vomit and streak on him and resets him; off = BROKEN (would 111000), on = FIXED (fixed 111001).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "simbroadcastreset-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSimbroadcastreset(, |$)": 1,
+        "^ts3fixes: simbroadcastreset result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: simbroadcastreset result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: simbroadcastreset result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSimbroadcastreset(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSimbroadcastreset, kZzz",
+            "ts3fixes: settings on: kSimbroadcastreset"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSimbroadcastresetX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: simbroadcastreset result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: simbroadcastreset result (switch off): would 111000=1, fixed 111001=0, errors 111002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: simbroadcastreset result (switch off): would 111000=0, fixed 111001=0, errors 111002=0",
+            "ts3fixes: simbroadcastreset result (switch on): would 111000=1, fixed 111001=1, errors 111002=0",
+            "simbroadcastreset result (switch off): would 111000=1, fixed 111001=0, errors 111002=0"
+          ]
+        },
+        "^ts3fixes: simbroadcastreset result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: simbroadcastreset result (switch on): would 111000=1, fixed 111001=1, errors 111002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: simbroadcastreset result (switch on): would 111000=1, fixed 111001=0, errors 111002=0",
+            "ts3fixes: simbroadcastreset result (switch off): would 111000=1, fixed 111001=0, errors 111002=0",
+            "simbroadcastreset result (switch on): would 111000=1, fixed 111001=1, errors 111002=0"
+          ]
+        },
+        "^ts3fixes: simbroadcastreset result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: simbroadcastreset result (switch on): would 111000=1, fixed 111001=1, errors 111002=2"
+          ],
+          "noMatch": [
+            "ts3fixes: simbroadcastreset result (switch on): would 111000=1, fixed 111001=1, errors 111002=0",
+            "ts3fixes: simbroadcastreset result (switch off): would 111000=1, fixed 111001=0, errors 111002=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
