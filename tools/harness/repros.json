@@ -273863,5 +273863,657 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "fairydustdestroy-force",
+    "bug": "FairyDust.FairyDustUseOnSelf / UseOnOther.RunFromInventory take the used jar out of the inventory with TryToRemove and never destroy it (docs/6500)",
+    "fix": "ts3fixes UsedItems.cs: fairydustdestroy (default on, EA bug fix), docs/6500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Inventory.RemoveInternal clears InInventory and calls World.AddObjectToScene; the object stays at OutOfWorld and nothing holds it. No later code destroys it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 54000 up). on: 'verdict: FIXED' (fixed 54001 up). errors 54002 = 0.",
+    "switches": [
+      "fairydustdestroy"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fairydustdestroy": false
+        },
+        "mustMatch": "\"fairydustdestroy\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fairydustdestroy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a household Sim with one fairy dust jar"
+      },
+      {
+        "cmd": "fairydustdestroy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "off arm: queues EA's Use on Self with that jar"
+      },
+      {
+        "cmd": "fairydustdestroy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FairyDustDestroyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fairydustdestroy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fairydustdestroy": true
+        },
+        "mustMatch": "\"fairydustdestroy\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fairydustdestroy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a household Sim with one fairy dust jar"
+      },
+      {
+        "cmd": "fairydustdestroy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "on arm: queues EA's Use on Self with that jar"
+      },
+      {
+        "cmd": "fairydustdestroy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FairyDustDestroyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fairydustdestroy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fairydustdestroy": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fairydustdestroy": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fairydustdestroy_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fairydustdestroy force (switch off): items used 1, left outside every inventory 1, destroyed 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fairydustdestroy force (switch on): items used 1, left outside every inventory 1, destroyed 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fairydustdestroy force (switch off): items used 1, left outside every inventory 1, destroyed 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fairydustdestroy force (switch on): items used 1, left outside every inventory 1, destroyed 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fairydustdestroy force (switch off): items used 1, left outside every inventory 1, destroyed 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fairydustdestroy force (switch on): items used 1, left outside every inventory 1, destroyed 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fairydustdestroy\":false": {
+        "match": [
+          "{\"fairydustdestroy\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fairydustdestroy\":true}"
+        ]
+      },
+      "\"fairydustdestroy\":true": {
+        "match": [
+          "{\"fairydustdestroy\":true}"
+        ],
+        "noMatch": [
+          "{\"fairydustdestroy\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fairydustdestroy result (switch off): would 54000=1, fixed 54001=0, errors 54002=0"
+        ],
+        "noMatch": [
+          "fairydustdestroy result (switch on): would 54000=1, fixed 54001=1, errors 54002=0",
+          "fairydustdestroy result (switch off): would 54000=0, fixed 54001=0, errors 54002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fairydustdestroy result (switch on): would 54000=1, fixed 54001=1, errors 54002=0"
+        ],
+        "noMatch": [
+          "fairydustdestroy result (switch off): would 54000=1, fixed 54001=0, errors 54002=0",
+          "fairydustdestroy result (switch on): would 54000=1, fixed 54001=1, errors 54002=2",
+          "fairydustdestroy result (switch on): would 54000=1, fixed 54001=0, errors 54002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fairydustcheck-force",
+    "bug": "FairyDust.FairyDustUseOnSelf has no test and both uses ignore the result of AddElement(FlightOfFelicity), so the jar is lost when the moodlet is refused (docs/6500)",
+    "fix": "ts3fixes UsedItems.cs: fairydustcheck (default on, EA bug fix), docs/6500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: BuffTransformation.ShouldAdd returns false for a pregnant Sim, BuffManager.AddBuff then returns false and RunFromInventory goes on to remove the jar. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 54003 up). on: 'verdict: FIXED' (fixed 54004 up). errors 54005 = 0.",
+    "switches": [
+      "fairydustcheck"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fairydustcheck": false
+        },
+        "mustMatch": "\"fairydustcheck\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fairydustcheck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC given a Pregnancy object for the test"
+      },
+      {
+        "cmd": "fairydustcheck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's Use on Self test for that Sim"
+      },
+      {
+        "cmd": "fairydustcheck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FairyDustCheckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fairydustcheck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fairydustcheck": true
+        },
+        "mustMatch": "\"fairydustcheck\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fairydustcheck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC given a Pregnancy object for the test"
+      },
+      {
+        "cmd": "fairydustcheck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's Use on Self test for that Sim"
+      },
+      {
+        "cmd": "fairydustcheck_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FairyDustCheckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fairydustcheck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fairydustcheck": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fairydustcheck": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fairydustcheck_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fairydustcheck force (switch off): Use on Self passes for a Sim the moodlet refuses true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fairydustcheck force (switch on): Use on Self passes for a Sim the moodlet refuses true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fairydustcheck force (switch off): Use on Self passes for a Sim the moodlet refuses true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fairydustcheck force (switch on): Use on Self passes for a Sim the moodlet refuses true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fairydustcheck force (switch off): Use on Self passes for a Sim the moodlet refuses true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fairydustcheck force (switch on): Use on Self passes for a Sim the moodlet refuses true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fairydustcheck\":false": {
+        "match": [
+          "{\"fairydustcheck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fairydustcheck\":true}"
+        ]
+      },
+      "\"fairydustcheck\":true": {
+        "match": [
+          "{\"fairydustcheck\":true}"
+        ],
+        "noMatch": [
+          "{\"fairydustcheck\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fairydustcheck result (switch off): would 54003=1, fixed 54004=0, errors 54005=0"
+        ],
+        "noMatch": [
+          "fairydustcheck result (switch on): would 54003=1, fixed 54004=1, errors 54005=0",
+          "fairydustcheck result (switch off): would 54003=0, fixed 54004=0, errors 54005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fairydustcheck result (switch on): would 54003=1, fixed 54004=1, errors 54005=0"
+        ],
+        "noMatch": [
+          "fairydustcheck result (switch off): would 54003=1, fixed 54004=0, errors 54005=0",
+          "fairydustcheck result (switch on): would 54003=1, fixed 54004=1, errors 54005=2",
+          "fairydustcheck result (switch on): would 54003=1, fixed 54004=0, errors 54005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "useditemleak-force",
+    "bug": "SculptingStation.CreateSculpture.Run (and six more methods, docs/6500) take used-up items out of an inventory with RemoveByForce / TryToRemove and never destroy them (docs/6500)",
+    "fix": "ts3fixes UsedItems.cs: useditemleak (default on, EA bug fix), docs/6500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Run removes the scrap before StandardEntry; Cleanup only calls SetNotInUse, which finds nothing. The scrap stays at OutOfWorld. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 54006 up). on: 'verdict: FIXED' (fixed 54007 up). errors 54008 = 0.",
+    "switches": [
+      "useditemleak"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "SculptingStation",
+          "name": "sculpt",
+          "free": true,
+          "near": "home",
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a Sculpting Station on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "useditemleak": false
+        },
+        "mustMatch": "\"useditemleak\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "useditemleak_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a household Sim with the scrap a metal sculpture costs"
+      },
+      {
+        "cmd": "useditemleak_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: queues EA's CreateSculpture in metal"
+      },
+      {
+        "cmd": "useditemleak_force",
+        "args": {
+          "op": "end"
+        },
+        "mustMatch": "\"ready\":\\s*true",
+        "waitS": 25,
+        "note": "off arm: cancels the sculpture once the scrap is used"
+      },
+      {
+        "cmd": "useditemleak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UsedItemLeakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "useditemleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "useditemleak": true
+        },
+        "mustMatch": "\"useditemleak\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "useditemleak_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a household Sim with the scrap a metal sculpture costs"
+      },
+      {
+        "cmd": "useditemleak_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: queues EA's CreateSculpture in metal"
+      },
+      {
+        "cmd": "useditemleak_force",
+        "args": {
+          "op": "end"
+        },
+        "mustMatch": "\"ready\":\\s*true",
+        "waitS": 25,
+        "note": "on arm: cancels the sculpture once the scrap is used"
+      },
+      {
+        "cmd": "useditemleak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UsedItemLeakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "useditemleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "useditemleak": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "useditemleak": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "useditemleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"useditemleak force (switch off): items used 10, left outside every inventory 10, destroyed 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"useditemleak force (switch on): items used 10, left outside every inventory 10, destroyed 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"useditemleak force (switch off): items used 10, left outside every inventory 10, destroyed 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"useditemleak force (switch on): items used 10, left outside every inventory 10, destroyed 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"useditemleak force (switch off): items used 10, left outside every inventory 10, destroyed 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"useditemleak force (switch on): items used 10, left outside every inventory 10, destroyed 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"useditemleak\":false": {
+        "match": [
+          "{\"useditemleak\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"useditemleak\":true}"
+        ]
+      },
+      "\"useditemleak\":true": {
+        "match": [
+          "{\"useditemleak\":true}"
+        ],
+        "noMatch": [
+          "{\"useditemleak\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "useditemleak result (switch off): would 54006=1, fixed 54007=0, errors 54008=0"
+        ],
+        "noMatch": [
+          "useditemleak result (switch on): would 54006=1, fixed 54007=1, errors 54008=0",
+          "useditemleak result (switch off): would 54006=0, fixed 54007=0, errors 54008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "useditemleak result (switch on): would 54006=1, fixed 54007=1, errors 54008=0"
+        ],
+        "noMatch": [
+          "useditemleak result (switch off): would 54006=1, fixed 54007=0, errors 54008=0",
+          "useditemleak result (switch on): would 54006=1, fixed 54007=1, errors 54008=2",
+          "useditemleak result (switch on): would 54006=1, fixed 54007=0, errors 54008=0"
+        ]
+      },
+      "\"ready\":\\s*true": {
+        "match": [
+          "{\"ready\": true}"
+        ],
+        "noMatch": [
+          "{\"ready\": false}"
+        ]
+      }
+    }
   }
 ]

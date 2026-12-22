@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro fairydustcheck-force (2026-12-22): fairydustcheck off then on (runtime switch, default on): asks EA's Use on Self test for that Sim; off = BROKEN (would 54003), on = FIXED (fixed 54004). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-fairydustcheck",
+      "note": "[est 8 min] fairydustcheck off then on (runtime switch, default on): asks EA's Use on Self test for that Sim; off = BROKEN (would 54003), on = FIXED (fixed 54004).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fairydustcheck-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFairyDustCheck(, |$)": 1,
+        "^ts3fixes: fairydustcheck result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: fairydustcheck result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: fairydustcheck result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFairyDustCheck(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFairyDustCheck, kZzz",
+            "ts3fixes: settings on: kFairyDustCheck"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFairyDustCheckX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: fairydustcheck result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fairydustcheck result (switch off): would 54003=1, fixed 54004=0, errors 54005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fairydustcheck result (switch off): would 54003=0, fixed 54004=0, errors 54005=0",
+            "ts3fixes: fairydustcheck result (switch on): would 54003=1, fixed 54004=1, errors 54005=0",
+            "fairydustcheck result (switch off): would 54003=1, fixed 54004=0, errors 54005=0"
+          ]
+        },
+        "^ts3fixes: fairydustcheck result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fairydustcheck result (switch on): would 54003=1, fixed 54004=1, errors 54005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fairydustcheck result (switch on): would 54003=1, fixed 54004=0, errors 54005=0",
+            "ts3fixes: fairydustcheck result (switch off): would 54003=1, fixed 54004=0, errors 54005=0",
+            "fairydustcheck result (switch on): would 54003=1, fixed 54004=1, errors 54005=0"
+          ]
+        },
+        "^ts3fixes: fairydustcheck result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fairydustcheck result (switch on): would 54003=1, fixed 54004=1, errors 54005=2"
+          ],
+          "noMatch": [
+            "ts3fixes: fairydustcheck result (switch on): would 54003=1, fixed 54004=1, errors 54005=0",
+            "ts3fixes: fairydustcheck result (switch off): would 54003=1, fixed 54004=0, errors 54005=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

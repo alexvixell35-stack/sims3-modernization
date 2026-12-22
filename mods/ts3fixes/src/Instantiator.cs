@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kFairyDustDestroy = true;  // ON by default (EA bug fix); fairydustdestroy (docs/6500): a used fairy dust jar is destroyed instead of staying in the save outside every inventory
+        [Tunable] public static bool kFairyDustCheck = true;  // ON by default (EA bug fix); fairydustcheck (docs/6500): fairy dust is not used up on a Sim that Flight of Felicity refuses
+        [Tunable] public static bool kUsedItemLeak = true;  // ON by default (EA bug fix); useditemleak (docs/6500): used-up nectar ingredients, sculpture scrap, nanite terrariums, shark food, diplomas, sauna vegetables and lemonade ingredients are destroyed
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
