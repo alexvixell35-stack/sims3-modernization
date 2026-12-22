@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "autopilotport-force",
+    "bug": "Houseboat.RequestAutopilotReturnToPort has one caller, the end of a rental; the upgrade the player paid for steers to any place on the sea, but not to the own port (docs/11102)",
+    "fix": "ts3fixes HouseboatPilot.cs: autopilotport (default on, improvement: a new entry with EA's texts and EA's own route; no existing order changes), docs/11102",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: Return Houseboat To Port ties a Sim to the helm for the whole way, autopilot or not. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 98050 up). on: 'verdict: FIXED' (fixed 98051 up). errors 98052 = 0.",
+    "switches": [
+      "autopilotport"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autopilotport": false
+        },
+        "mustMatch": "\"autopilotport\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "autopilotport_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a houseboat of another household at sea, with the autopilot upgrade"
+      },
+      {
+        "cmd": "autopilotport_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks the helm for the entry and gives the order"
+      },
+      {
+        "cmd": "autopilotport_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutopilotportCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "autopilotport_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autopilotport": true
+        },
+        "mustMatch": "\"autopilotport\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "autopilotport_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a houseboat of another household at sea, with the autopilot upgrade"
+      },
+      {
+        "cmd": "autopilotport_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks the helm for the entry and gives the order"
+      },
+      {
+        "cmd": "autopilotport_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutopilotportCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "autopilotport_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autopilotport": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autopilotport": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "autopilotport_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"autopilotport force (switch off): a houseboat at sea with the autopilot upgrade: entry on the helm True, offered False, the autopilot sails to the port False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"autopilotport force (switch on): a houseboat at sea with the autopilot upgrade: entry on the helm True, offered False, the autopilot sails to the port False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"autopilotport force (switch off): a houseboat at sea with the autopilot upgrade: entry on the helm True, offered False, the autopilot sails to the port False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"autopilotport force (switch on): a houseboat at sea with the autopilot upgrade: entry on the helm True, offered False, the autopilot sails to the port False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"autopilotport force (switch off): a houseboat at sea with the autopilot upgrade: entry on the helm True, offered False, the autopilot sails to the port False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"autopilotport force (switch on): a houseboat at sea with the autopilot upgrade: entry on the helm True, offered False, the autopilot sails to the port False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"autopilotport\":false": {
+        "match": [
+          "{\"autopilotport\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"autopilotport\":true}"
+        ]
+      },
+      "\"autopilotport\":true": {
+        "match": [
+          "{\"autopilotport\":true}"
+        ],
+        "noMatch": [
+          "{\"autopilotport\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "autopilotport result (switch off): would 98050=1, fixed 98051=0, errors 98052=0"
+        ],
+        "noMatch": [
+          "autopilotport result (switch on): would 98050=1, fixed 98051=1, errors 98052=0",
+          "autopilotport result (switch off): would 98050=0, fixed 98051=0, errors 98052=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "autopilotport result (switch on): would 98050=1, fixed 98051=1, errors 98052=0"
+        ],
+        "noMatch": [
+          "autopilotport result (switch off): would 98050=1, fixed 98051=0, errors 98052=0",
+          "autopilotport result (switch on): would 98050=1, fixed 98051=1, errors 98052=2",
+          "autopilotport result (switch on): would 98050=1, fixed 98051=0, errors 98052=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "autopilothome-force",
+    "bug": "the Home button of a Sim on his houseboat at sea sends him to the helm, also when the boat could sail home by itself (docs/11102)",
+    "fix": "ts3fixes HouseboatPilot.cs: autopilothome (default off), docs/11102",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: The Sim stands at the helm all the way. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 98053 up). on: 'verdict: FIXED' (fixed 98054 up). errors 98055 = 0.",
+    "switches": [
+      "autopilothome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autopilothome": false
+        },
+        "mustMatch": "\"autopilothome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "autopilothome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a houseboat of another household at sea, with the autopilot upgrade, a resident aboard"
+      },
+      {
+        "cmd": "autopilothome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: presses the Home button for the resident"
+      },
+      {
+        "cmd": "autopilothome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutopilothomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "autopilothome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autopilothome": true
+        },
+        "mustMatch": "\"autopilothome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "autopilothome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a houseboat of another household at sea, with the autopilot upgrade, a resident aboard"
+      },
+      {
+        "cmd": "autopilothome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: presses the Home button for the resident"
+      },
+      {
+        "cmd": "autopilothome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutopilothomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "autopilothome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autopilothome": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autopilothome": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "autopilothome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"autopilothome force (switch off): the Home button at sea with the autopilot upgrade: answer NoError, a Sim is sent to the helm True, the autopilot sails False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"autopilothome force (switch on): the Home button at sea with the autopilot upgrade: answer NoError, a Sim is sent to the helm True, the autopilot sails False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"autopilothome force (switch off): the Home button at sea with the autopilot upgrade: answer NoError, a Sim is sent to the helm True, the autopilot sails False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"autopilothome force (switch on): the Home button at sea with the autopilot upgrade: answer NoError, a Sim is sent to the helm True, the autopilot sails False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"autopilothome force (switch off): the Home button at sea with the autopilot upgrade: answer NoError, a Sim is sent to the helm True, the autopilot sails False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"autopilothome force (switch on): the Home button at sea with the autopilot upgrade: answer NoError, a Sim is sent to the helm True, the autopilot sails False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"autopilothome\":false": {
+        "match": [
+          "{\"autopilothome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"autopilothome\":true}"
+        ]
+      },
+      "\"autopilothome\":true": {
+        "match": [
+          "{\"autopilothome\":true}"
+        ],
+        "noMatch": [
+          "{\"autopilothome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "autopilothome result (switch off): would 98053=1, fixed 98054=0, errors 98055=0"
+        ],
+        "noMatch": [
+          "autopilothome result (switch on): would 98053=1, fixed 98054=1, errors 98055=0",
+          "autopilothome result (switch off): would 98053=0, fixed 98054=0, errors 98055=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "autopilothome result (switch on): would 98053=1, fixed 98054=1, errors 98055=0"
+        ],
+        "noMatch": [
+          "autopilothome result (switch off): would 98053=1, fixed 98054=0, errors 98055=0",
+          "autopilothome result (switch on): would 98053=1, fixed 98054=1, errors 98055=2",
+          "autopilothome result (switch on): would 98053=1, fixed 98054=0, errors 98055=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "autopilotreach-force",
+    "bug": "Cruise Here and Cruise Here On Autopilot test only whether the camera may go there; Go Cruising also asks whether the boat may (Route.IsPointRoutable) (docs/11102)",
+    "fix": "ts3fixes HouseboatPilot.cs: autopilotreach (default on, EA's own test from Go Cruising, looser by the 10 m within which the boat stops), docs/11102",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: The order to a shallow bay is taken and vanishes. On the autopilot nobody stands at the helm, so nobody even shakes his head. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 98056 up). on: 'verdict: FIXED' (fixed 98057 up). errors 98058 = 0.",
+    "switches": [
+      "autopilotreach"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autopilotreach": false
+        },
+        "mustMatch": "\"autopilotreach\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "autopilotreach_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a houseboat of another household with a resident aboard"
+      },
+      {
+        "cmd": "autopilotreach_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's test of the cruise orders for water the boat cannot get to"
+      },
+      {
+        "cmd": "autopilotreach_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutopilotreachCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "autopilotreach_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autopilotreach": true
+        },
+        "mustMatch": "\"autopilotreach\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "autopilotreach_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a houseboat of another household with a resident aboard"
+      },
+      {
+        "cmd": "autopilotreach_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's test of the cruise orders for water the boat cannot get to"
+      },
+      {
+        "cmd": "autopilotreach_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutopilotreachCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "autopilotreach_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autopilotreach": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autopilotreach": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "autopilotreach_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"autopilotreach force (switch off): a cruise order to water the houseboat cannot reach: offered; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"autopilotreach force (switch on): a cruise order to water the houseboat cannot reach: offered; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"autopilotreach force (switch off): a cruise order to water the houseboat cannot reach: offered; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"autopilotreach force (switch on): a cruise order to water the houseboat cannot reach: offered; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"autopilotreach force (switch off): a cruise order to water the houseboat cannot reach: offered; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"autopilotreach force (switch on): a cruise order to water the houseboat cannot reach: offered; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"autopilotreach\":false": {
+        "match": [
+          "{\"autopilotreach\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"autopilotreach\":true}"
+        ]
+      },
+      "\"autopilotreach\":true": {
+        "match": [
+          "{\"autopilotreach\":true}"
+        ],
+        "noMatch": [
+          "{\"autopilotreach\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "autopilotreach result (switch off): would 98056=1, fixed 98057=0, errors 98058=0"
+        ],
+        "noMatch": [
+          "autopilotreach result (switch on): would 98056=1, fixed 98057=1, errors 98058=0",
+          "autopilotreach result (switch off): would 98056=0, fixed 98057=0, errors 98058=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "autopilotreach result (switch on): would 98056=1, fixed 98057=1, errors 98058=0"
+        ],
+        "noMatch": [
+          "autopilotreach result (switch off): would 98056=1, fixed 98057=0, errors 98058=0",
+          "autopilotreach result (switch on): would 98056=1, fixed 98057=1, errors 98058=2",
+          "autopilotreach result (switch on): would 98056=1, fixed 98057=0, errors 98058=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hbleavenotice-force",
+    "bug": "a houseboat that sails off calls nobody back and says nothing; only small boats call their swimmers (docs/11102)",
+    "fix": "ts3fixes HouseboatPilot.cs: hbleavenotice (default on, the user's decision 2026-12-22: a notice only, the boat does not wait), docs/11102",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: Somebody goes for a swim, somebody else sails on: the player finds out when the swimmer is far away. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 98059 up). on: 'verdict: FIXED' (fixed 98060 up). errors 98061 = 0.",
+    "switches": [
+      "hbleavenotice"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hbleavenotice": false
+        },
+        "mustMatch": "\"hbleavenotice\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hbleavenotice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 12,
+        "note": "off arm: a houseboat of another household at sea, a resident swimming at the ladder"
+      },
+      {
+        "cmd": "hbleavenotice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the boat begin to sail, in two legs, with this household counted as the player's"
+      },
+      {
+        "cmd": "hbleavenotice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HbleavenoticeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hbleavenotice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hbleavenotice": true
+        },
+        "mustMatch": "\"hbleavenotice\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hbleavenotice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 12,
+        "note": "on arm: a houseboat of another household at sea, a resident swimming at the ladder"
+      },
+      {
+        "cmd": "hbleavenotice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the boat begin to sail, in two legs, with this household counted as the player's"
+      },
+      {
+        "cmd": "hbleavenotice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HbleavenoticeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hbleavenotice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hbleavenotice": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hbleavenotice": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hbleavenotice_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hbleavenotice force (switch off): the houseboat sails (two legs) while a resident swims beside it: notices 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hbleavenotice force (switch on): the houseboat sails (two legs) while a resident swims beside it: notices 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hbleavenotice force (switch off): the houseboat sails (two legs) while a resident swims beside it: notices 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hbleavenotice force (switch on): the houseboat sails (two legs) while a resident swims beside it: notices 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hbleavenotice force (switch off): the houseboat sails (two legs) while a resident swims beside it: notices 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hbleavenotice force (switch on): the houseboat sails (two legs) while a resident swims beside it: notices 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"hbleavenotice\":false": {
+        "match": [
+          "{\"hbleavenotice\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hbleavenotice\":true}"
+        ]
+      },
+      "\"hbleavenotice\":true": {
+        "match": [
+          "{\"hbleavenotice\":true}"
+        ],
+        "noMatch": [
+          "{\"hbleavenotice\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hbleavenotice result (switch off): would 98059=1, fixed 98060=0, errors 98061=0"
+        ],
+        "noMatch": [
+          "hbleavenotice result (switch on): would 98059=1, fixed 98060=1, errors 98061=0",
+          "hbleavenotice result (switch off): would 98059=0, fixed 98060=0, errors 98061=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hbleavenotice result (switch on): would 98059=1, fixed 98060=1, errors 98061=0"
+        ],
+        "noMatch": [
+          "hbleavenotice result (switch off): would 98059=1, fixed 98060=0, errors 98061=0",
+          "hbleavenotice result (switch on): would 98059=1, fixed 98060=1, errors 98061=2",
+          "hbleavenotice result (switch on): would 98059=1, fixed 98060=0, errors 98061=0"
+        ]
+      }
+    }
   }
 ]

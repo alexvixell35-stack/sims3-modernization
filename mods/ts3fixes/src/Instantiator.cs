@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kAutopilotport = true;  // ON by default (improvement: a new entry with EA's texts and EA's own route; no existing order changes); autopilotport (docs/11102): with the autopilot upgrade the helm offers "Return Houseboat To Port (Autopilot)"
+        [Tunable] public static bool kAutopilothome = false;  // off by default; autopilothome (docs/11102): the Home button at sea sends the boat home on the autopilot
+        [Tunable] public static bool kAutopilotreach = true;  // ON by default (EA's own test from Go Cruising, looser by the 10 m within which the boat stops); autopilotreach (docs/11102): a place the houseboat cannot reach is greyed out in the cruise orders
+        [Tunable] public static bool kHbleavenotice = true;  // ON by default (the user's decision 2026-12-22: a notice only, the boat does not wait); hbleavenotice (docs/11102): a notice when the houseboat sails while somebody of the family swims beside it
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
