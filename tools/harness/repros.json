@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "hunttagnull-force",
+    "bug": "the alarm is saved with the Sim and uses its map tags without asking whether it has any. A Sim whose household is no longer played has none (docs/10504)",
+    "fix": "ts3fixes MapTagsGone.cs: hunttagnull (default on, EA bug fix), docs/10504",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A cat or dog looks for prey (tags on the map for 60 sim-minutes for a cat, 360 for a dog, shipped `kMinsUntilMaptagsFade`), and the player switches to another household before the time is up. A dog that is still sniffing at the switch fails in the same way at the end of its search. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 92120 up). on: 'verdict: FIXED' (fixed 92121 up). errors 92122 = 0.",
+    "switches": [
+      "hunttagnull"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hunttagnull": false
+        },
+        "mustMatch": "\"hunttagnull\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hunttagnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC, who has no map tags"
+      },
+      {
+        "cmd": "hunttagnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the alarm of a hunting skill for this Sim"
+      },
+      {
+        "cmd": "hunttagnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HunttagnullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hunttagnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hunttagnull": true
+        },
+        "mustMatch": "\"hunttagnull\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hunttagnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC, who has no map tags"
+      },
+      {
+        "cmd": "hunttagnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the alarm of a hunting skill for this Sim"
+      },
+      {
+        "cmd": "hunttagnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HunttagnullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hunttagnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hunttagnull": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hunttagnull": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hunttagnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hunttagnull force (switch off): the alarm that takes the hunting tags away ends in a script error for a pet that is not played True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hunttagnull force (switch on): the alarm that takes the hunting tags away ends in a script error for a pet that is not played True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hunttagnull force (switch off): the alarm that takes the hunting tags away ends in a script error for a pet that is not played True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hunttagnull force (switch on): the alarm that takes the hunting tags away ends in a script error for a pet that is not played True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hunttagnull force (switch off): the alarm that takes the hunting tags away ends in a script error for a pet that is not played True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hunttagnull force (switch on): the alarm that takes the hunting tags away ends in a script error for a pet that is not played True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"hunttagnull\":false": {
+        "match": [
+          "{\"hunttagnull\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hunttagnull\":true}"
+        ]
+      },
+      "\"hunttagnull\":true": {
+        "match": [
+          "{\"hunttagnull\":true}"
+        ],
+        "noMatch": [
+          "{\"hunttagnull\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hunttagnull result (switch off): would 92120=1, fixed 92121=0, errors 92122=0"
+        ],
+        "noMatch": [
+          "hunttagnull result (switch on): would 92120=1, fixed 92121=1, errors 92122=0",
+          "hunttagnull result (switch off): would 92120=0, fixed 92121=0, errors 92122=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hunttagnull result (switch on): would 92120=1, fixed 92121=1, errors 92122=0"
+        ],
+        "noMatch": [
+          "hunttagnull result (switch off): would 92120=1, fixed 92121=0, errors 92122=0",
+          "hunttagnull result (switch on): would 92120=1, fixed 92121=1, errors 92122=2",
+          "hunttagnull result (switch on): would 92120=1, fixed 92121=0, errors 92122=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "maptagtypegone-force",
+    "bug": "the method that removes all tags of one type takes them out of the list but does not tell the map, unlike every other remove method (docs/10504)",
+    "fix": "ts3fixes MapTagsGone.cs: maptagtypegone (default on, EA bug fix), docs/10504",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The tag of a SimFest, an acrobat, singer or magician show, the orientation or a hunt still shows and can be clicked until the next full refresh, up to 60 sim-minutes later (shipped `kSimMinutesBetweenUiUpdates`), or until another Sim is selected. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 92123 up). on: 'verdict: FIXED' (fixed 92124 up). errors 92125 = 0.",
+    "switches": [
+      "maptagtypegone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "maptagtypegone": false
+        },
+        "mustMatch": "\"maptagtypegone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "maptagtypegone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC as the place of the tag"
+      },
+      {
+        "cmd": "maptagtypegone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts an event tag on the map and ends the event"
+      },
+      {
+        "cmd": "maptagtypegone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MaptagtypegoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "maptagtypegone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "maptagtypegone": true
+        },
+        "mustMatch": "\"maptagtypegone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "maptagtypegone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC as the place of the tag"
+      },
+      {
+        "cmd": "maptagtypegone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts an event tag on the map and ends the event"
+      },
+      {
+        "cmd": "maptagtypegone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MaptagtypegoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "maptagtypegone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "maptagtypegone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "maptagtypegone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "maptagtypegone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"maptagtypegone force (switch off): the tag of an event that is over stays on the map True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"maptagtypegone force (switch on): the tag of an event that is over stays on the map True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"maptagtypegone force (switch off): the tag of an event that is over stays on the map True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"maptagtypegone force (switch on): the tag of an event that is over stays on the map True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"maptagtypegone force (switch off): the tag of an event that is over stays on the map True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"maptagtypegone force (switch on): the tag of an event that is over stays on the map True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"maptagtypegone\":false": {
+        "match": [
+          "{\"maptagtypegone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"maptagtypegone\":true}"
+        ]
+      },
+      "\"maptagtypegone\":true": {
+        "match": [
+          "{\"maptagtypegone\":true}"
+        ],
+        "noMatch": [
+          "{\"maptagtypegone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "maptagtypegone result (switch off): would 92123=1, fixed 92124=0, errors 92125=0"
+        ],
+        "noMatch": [
+          "maptagtypegone result (switch on): would 92123=1, fixed 92124=1, errors 92125=0",
+          "maptagtypegone result (switch off): would 92123=0, fixed 92124=0, errors 92125=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "maptagtypegone result (switch on): would 92123=1, fixed 92124=1, errors 92125=0"
+        ],
+        "noMatch": [
+          "maptagtypegone result (switch off): would 92123=1, fixed 92124=0, errors 92125=0",
+          "maptagtypegone result (switch on): would 92123=1, fixed 92124=1, errors 92125=2",
+          "maptagtypegone result (switch on): would 92123=1, fixed 92124=0, errors 92125=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "drilltravelback-force",
+    "bug": "the first line of the clean-up puts the map tag of the traveller back without asking whether the Sim has map tags; when it fails, the rest of the clean-up is left out (docs/10504)",
+    "fix": "ts3fixes MapTagsGone.cs: drilltravelback (default on, EA bug fix), docs/10504",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player switches the household while a Sim is on the way between two tunnels dug by the miner. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 92126 up). on: 'verdict: FIXED' (fixed 92127 up). errors 92128 = 0.",
+    "switches": [
+      "drilltravelback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drilltravelback": false
+        },
+        "mustMatch": "\"drilltravelback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "drilltravelback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC and a tunnel"
+      },
+      {
+        "cmd": "drilltravelback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: breaks off a trip through the tunnel"
+      },
+      {
+        "cmd": "drilltravelback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrilltravelbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "drilltravelback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drilltravelback": true
+        },
+        "mustMatch": "\"drilltravelback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "drilltravelback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC and a tunnel"
+      },
+      {
+        "cmd": "drilltravelback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: breaks off a trip through the tunnel"
+      },
+      {
+        "cmd": "drilltravelback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrilltravelbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "drilltravelback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drilltravelback": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "drilltravelback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "drilltravelback_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"drilltravelback force (switch off): the traveller stays invisible and the hole in use True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"drilltravelback force (switch on): the traveller stays invisible and the hole in use True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"drilltravelback force (switch off): the traveller stays invisible and the hole in use True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"drilltravelback force (switch on): the traveller stays invisible and the hole in use True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"drilltravelback force (switch off): the traveller stays invisible and the hole in use True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"drilltravelback force (switch on): the traveller stays invisible and the hole in use True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"drilltravelback\":false": {
+        "match": [
+          "{\"drilltravelback\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"drilltravelback\":true}"
+        ]
+      },
+      "\"drilltravelback\":true": {
+        "match": [
+          "{\"drilltravelback\":true}"
+        ],
+        "noMatch": [
+          "{\"drilltravelback\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "drilltravelback result (switch off): would 92126=1, fixed 92127=0, errors 92128=0"
+        ],
+        "noMatch": [
+          "drilltravelback result (switch on): would 92126=1, fixed 92127=1, errors 92128=0",
+          "drilltravelback result (switch off): would 92126=0, fixed 92127=0, errors 92128=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "drilltravelback result (switch on): would 92126=1, fixed 92127=1, errors 92128=0"
+        ],
+        "noMatch": [
+          "drilltravelback result (switch off): would 92126=1, fixed 92127=0, errors 92128=0",
+          "drilltravelback result (switch on): would 92126=1, fixed 92127=1, errors 92128=2",
+          "drilltravelback result (switch on): would 92126=1, fixed 92127=0, errors 92128=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "preytagnull-force",
+    "bug": "the hunt ends with the removal of the prey tag, without asking whether the vampire has map tags. It fails, so the prey is never forgotten, and it fails again at every sunrise (docs/10504)",
+    "fix": "ts3fixes MapTagsGone.cs: preytagnull (default on, EA bug fix), docs/10504",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A vampire of the played household hunts somebody, and the player switches to another household before sunrise. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 92129 up). on: 'verdict: FIXED' (fixed 92130 up). errors 92131 = 0.",
+    "switches": [
+      "preytagnull"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "preytagnull": false
+        },
+        "mustMatch": "\"preytagnull\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "preytagnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC with a prey"
+      },
+      {
+        "cmd": "preytagnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the sun rise"
+      },
+      {
+        "cmd": "preytagnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PreytagnullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "preytagnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "preytagnull": true
+        },
+        "mustMatch": "\"preytagnull\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "preytagnull_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC with a prey"
+      },
+      {
+        "cmd": "preytagnull_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the sun rise"
+      },
+      {
+        "cmd": "preytagnull_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PreytagnullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "preytagnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "preytagnull": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "preytagnull": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "preytagnull_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"preytagnull force (switch off): a vampire who is not played any more never gives up the hunt True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"preytagnull force (switch on): a vampire who is not played any more never gives up the hunt True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"preytagnull force (switch off): a vampire who is not played any more never gives up the hunt True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"preytagnull force (switch on): a vampire who is not played any more never gives up the hunt True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"preytagnull force (switch off): a vampire who is not played any more never gives up the hunt True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"preytagnull force (switch on): a vampire who is not played any more never gives up the hunt True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"preytagnull\":false": {
+        "match": [
+          "{\"preytagnull\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"preytagnull\":true}"
+        ]
+      },
+      "\"preytagnull\":true": {
+        "match": [
+          "{\"preytagnull\":true}"
+        ],
+        "noMatch": [
+          "{\"preytagnull\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "preytagnull result (switch off): would 92129=1, fixed 92130=0, errors 92131=0"
+        ],
+        "noMatch": [
+          "preytagnull result (switch on): would 92129=1, fixed 92130=1, errors 92131=0",
+          "preytagnull result (switch off): would 92129=0, fixed 92130=0, errors 92131=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "preytagnull result (switch on): would 92129=1, fixed 92130=1, errors 92131=0"
+        ],
+        "noMatch": [
+          "preytagnull result (switch off): would 92129=1, fixed 92130=0, errors 92131=0",
+          "preytagnull result (switch on): would 92129=1, fixed 92130=1, errors 92131=2",
+          "preytagnull result (switch on): would 92129=1, fixed 92130=0, errors 92131=0"
+        ]
+      }
+    }
   }
 ]

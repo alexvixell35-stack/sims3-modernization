@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kHunttagnull = true;  // ON by default (EA bug fix); hunttagnull (docs/10504): the alarm for the hunting tags of cats and dogs no longer fails when the pet is not played any more
+        [Tunable] public static bool kMaptagtypegone = true;  // ON by default (EA bug fix); maptagtypegone (docs/10504): tags of a finished event leave the map at once
+        [Tunable] public static bool kDrilltravelback = true;  // ON by default (EA bug fix); drilltravelback (docs/10504): a Sim who travels through a tunnel comes out visible, and the hole is free again, also when the household is switched on the way
+        [Tunable] public static bool kPreytagnull = true;  // ON by default (EA bug fix); preytagnull (docs/10504): a vampire on the hunt gives up at sunrise, also when the household is not played any more
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
