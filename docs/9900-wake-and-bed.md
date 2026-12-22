@@ -23,6 +23,10 @@ How EA does it:
 - Cause: a self-employed career answers "never" to the question when the Sim has to get up; only the alarm clock knows that this means the default hour, 06:00.
 - When: Every painter, writer, gardener, musician, inventor, sculptor and so on, every day. They do not go to bed in the evening with the family but stay up until they are Sleepy, accept coffee late at night, take a nap right before the night, never sleep in, and the butler makes no breakfast for them. An NPC of this kind never thinks it is late and stays on as a visitor.
 - Fix: where the career answers "never", the hours are counted to the same Sim's own `WakeupTime`, which is already right for these careers: EA's default hour, 06:00 in the shipped game. That is what EA gives a Sim without a job, and what the alarm clock does by itself. One place, so all readers follow: bed time (from 22:00, with Energy at 50 or below), late coffee and tea, naps, sleeping in, the butler's breakfast, late visitors and the late opening of venues. A teenager who is self-employed keeps the school's hour. The birthday that comes without a cake follows the same rule as for a Sim without a job (EA takes the earlier of two hours, before this fix always the later one).
+- Out for the night (added 2026-12-22): in a venue that EA keeps open past midnight and that is open now (every bar, lounge and
+  dance club, the performance venues), at a party, or in a group away from home, EA's "never" stays. `GoHome` adds 3000 at bed
+  time (shipped `GoHomeWhenItsLate`), a bar pulls with 40-60: the first version would have sent every self-employed townie home
+  from the bars at 22:00.
 
 ## alarmmodernwake
 

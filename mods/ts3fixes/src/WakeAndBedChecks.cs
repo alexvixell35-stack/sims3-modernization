@@ -22,7 +22,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = WabNoHour(float.MaxValue) && !WabNoHour(7.5f) && WabGoesFirst(false, false) && !WabGoesFirst(true, false) && !WabGoesFirst(false, true);
+            bool rows = WabNoHour(float.MaxValue) && !WabNoHour(7.5f) && WabNightVenue(true, true, 16f, 3f) && !WabNightVenue(false, true, 16f, 3f) && !WabNightVenue(true, true, 8f, 24f) && !WabNightVenue(true, false, 0f, 0f) && WabGoesFirst(false, false) && !WabGoesFirst(true, false) && !WabGoesFirst(false, true);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

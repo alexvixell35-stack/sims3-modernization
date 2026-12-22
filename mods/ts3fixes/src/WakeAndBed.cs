@@ -9,6 +9,7 @@ using Sims3.Gameplay.InteractionsShared;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Beds;
 using Sims3.Gameplay.Objects.Electronics;
+using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using AlarmClock = Sims3.Gameplay.Objects.Electronics.AlarmClock;
@@ -66,6 +67,9 @@ namespace Ts3Fixes
         // SkillBasedCareer answers float.MaxValue for "hours until he has to get up": no hour at all.
         internal static bool WabNoHour(float hours) { return hours == float.MaxValue; }
 
+        // A venue that EA keeps open past midnight: every bar, lounge and dance club, the performance venues.
+        internal static bool WabNightVenue(bool open, bool hasHours, float opens, float closes) { return open && hasHours && closes < opens; }
+
         // Does this entry of the queue go before making the bed? Everything somebody ordered (the player, work, school), not autonomy.
         internal static bool WabGoesFirst(bool autonomous, bool ofThisBed) { return !autonomous && !ofThisBed; }
 
@@ -74,14 +78,27 @@ namespace Ts3Fixes
         // Sim.HoursUntilWakeupTime asks the career. A self-employed one answers float.MaxValue, which only the alarm clock knows as "use
         // the default hour"; bed time, coffee, naps, sleeping in and the butler's breakfast take it as a number. WakeupTime of the
         // same Sim is right already (06:00 for these careers), so the hours are counted to that.
+        // Out for the night there is no bed time, as before the fix: EA's push home at bed time is 3000, a bar pulls with 40-60, and
+        // the self-employed would all leave the bars and clubs at 22:00. Open night venue, party, or a group away from home.
+        static bool WabStaysOut(Sim s)
+        {
+            Lot l = s.LotCurrent;
+            if (l == null || l == s.LotHome || l == s.VirtualLotHome) return false;
+            float opens = 0f, closes = 0f;
+            if (l.IsCommunityLot && WabNightVenue(l.IsOpenVenue(), l.GetHoursOfOperation(ref opens, ref closes), opens, closes)) return true;
+            Party p = s.GetSituationOfType<Party>();
+            return p != null && p.Lot == l || s.GetSituationOfType<GroupingSituation>() != null;
+        }
+
         public class WabHoursHook
         {
             public float HoursHook()
             {
                 float h = HoursOrig();
-                if (!WabNoHour(h) || !WabTry("selfemployedbedtime", kWabBed)) return h;
+                if (!WabNoHour(h)) return h;
                 try
                 {
+                    if (WabStaysOut((Sim)(object)this) || !WabTry("selfemployedbedtime", kWabBed)) return h;
                     h = SimClock.HoursUntil(((Sim)(object)this).WakeupTime);
                     WabDone(!WabNoHour(h), kWabBed);
                 }
