@@ -270679,6 +270679,158 @@
     ]
   },
   {
+    "id": "scorethrowkeep-force",
+    "bug": "Autonomy.ScoreInteractionsForCommodity removes a pair from the shared commodity map at the first scoring exception, so one actor's state takes the ad from every Sim until the map is rebuilt; docs/3204",
+    "fix": "ts3fixes ScoreThrowKeep.cs: scorethrowkeep (default on), docs/3204",
+    "save": "Baseline-BP-Spring (any save with an active Sim at home)",
+    "note": "Forced on a private CommodityInteractionMap (disposed again) holding the pairs of one object on the active Sim's lot: the keep loop the swap runs (StkLoop) with a scorer that throws once per pass for the first pair, pass 1 as actor A, pass 2 as actor B. Off arm: the pair leaves after A's throw (EA). On arm: it stays after A and leaves after B (two actors). The lot's real maps are not touched.",
+    "expect": "off: 'after A 0 ... verdict: BROKEN' (would 32851). on: 'after A 1, after B 0 ... verdict: FIXED' (kept 32849, removed 32850).",
+    "switches": [
+      "scorethrowkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scorethrowkeep": false
+        },
+        "mustMatch": "\"scorethrowkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScoreThrowKeepCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "note": "off arm: private map, one throwing pair, actors A then B",
+        "mustMatch": "scorethrowkeep check \\(switch off\\):.*after A 0.*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScoreThrowKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): throws \\d+=[1-9].*would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scorethrowkeep": true
+        },
+        "mustMatch": "\"scorethrowkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScoreThrowKeepCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "note": "on arm: private map, one throwing pair, actors A then B",
+        "mustMatch": "scorethrowkeep check \\(switch on\\):.*after A 1, after B 0.*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScoreThrowKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*kept \\d+=[1-9], removed \\d+=[1-9]",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scorethrowkeep": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "scorethrowkeep": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"scorethrowkeep\":false": {
+        "match": [
+          "{\"scorethrowkeep\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"scorethrowkeep\":true,\"counters\":{}}"
+        ]
+      },
+      "\"scorethrowkeep\":true": {
+        "match": [
+          "{\"scorethrowkeep\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"scorethrowkeep\":false,\"counters\":{}}"
+        ]
+      },
+      "scorethrowkeep check \\(switch off\\):.*after A 0.*verdict: BROKEN": {
+        "match": [
+          "scorethrowkeep check (switch off): object Fridge, pairs 4, after A 0, after B 0; kept +0, removed +0, would +1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "scorethrowkeep check (switch on): object Fridge, pairs 4, after A 1, after B 0; kept +1, removed +1, would +0; verdict: FIXED",
+          "scorethrowkeep check (switch on): no object with a commodity ad on the active lot; verdict: NOOBJ"
+        ]
+      },
+      "scorethrowkeep check \\(switch on\\):.*after A 1, after B 0.*verdict: FIXED": {
+        "match": [
+          "scorethrowkeep check (switch on): object Fridge, pairs 4, after A 1, after B 0; kept +1, removed +1, would +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "scorethrowkeep check (switch off): object Fridge, pairs 4, after A 0, after B 0; kept +0, removed +0, would +1; verdict: BROKEN",
+          "scorethrowkeep check (switch on): no object with a commodity ad on the active lot; verdict: NOOBJ"
+        ]
+      },
+      "\\(switch off\\): throws \\d+=[1-9].*would \\d+=[1-9]": {
+        "match": [
+          "scorethrowkeep result (switch off): throws 32848=1, kept 32849=0, removed 32850=0, would 32851=1, capped 32852=0"
+        ],
+        "noMatch": [
+          "scorethrowkeep result (switch off): throws 32848=1, kept 32849=0, removed 32850=0, would 32851=0, capped 32852=0"
+        ]
+      },
+      "\\(switch on\\): .*kept \\d+=[1-9], removed \\d+=[1-9]": {
+        "match": [
+          "scorethrowkeep result (switch on): throws 32848=3, kept 32849=1, removed 32850=1, would 32851=1, capped 32852=0"
+        ],
+        "noMatch": [
+          "scorethrowkeep result (switch on): throws 32848=3, kept 32849=0, removed 32850=1, would 32851=1, capped 32852=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
