@@ -1,7 +1,7 @@
 // Release pre-gate (docs/1020 §3): every check that can fail at publish time, run on the release-candidate sha BEFORE the first game
 // gate, so a tool-chain fault costs minutes instead of two gates (v0.3.5: four such faults surfaced one at a time after both gates).
 //   node tools/release/pre-gate.ts --ref <sha> --tag vX.Y.Z --prev-ini <shipped ts3native.ini> --prev-package <shipped ts3fixes.package>
-//        [--native-version V (default: TS3NATIVE_VERSION at <ref>)] [--package <built ts3fixes.package>]... [--public-paths <file>]
+//        [--native-version V (default: TS3NATIVE_VERSION at <ref>)] [--package <built ts3fixes.package>]... [--public-paths <file> (default: the files of the fetched refs/remotes/pub/main)]
 //        [--from P<n>] [--until P<n>] [--json <out file>] [--publish-dry-run]
 //   node tools/release/pre-gate.ts --self-check
 // Exit 0 = every check passed; 1 = the first failing check, printed as ONE reason line plus a resume command; 2 = usage.
@@ -41,10 +41,18 @@ import { FEATURES } from '../release-features.ts';
 // mutant: ["guard read after the strip","[existsSync(baseF) ? JSON.parse(readFileSync(baseF, 'utf8')) : {}, extra]","[{}, extra]"]
 // mutant: ["node job without CI=true","{ ...process.env, CI: 'true' }","{ ...process.env }"]
 // mutant: ["publish dry run with --yes","'--message', `${o.tag} pre-gate dry run`];","'--message', `${o.tag} pre-gate dry run`, '--yes'];"]
+// mutant: ["P8 tested ini dropped","if (o.ini) args.push('--ini', o.ini);","if (o.ini) args.push('--no-ini', o.ini);"]
+// mutant: ["P8 extra strip list dropped","args.push('--strip-extra', o.stripExtra","args.push('--no-strip-extra', o.stripExtra"]
+// mutant: ["P8 missing ini accepted","if (!o.ini) return fail('P8'","if (false) return fail('P8'"]
 
 export type Check = { id: string; ok: boolean; detail: string };
-export type Opts = { repo: string; ref: string; tag: string; nativeVersion?: string; prevIni?: string; prevPkg?: string; packages: string[];
+export type Opts = { repo: string; ref: string; tag: string; nativeVersion?: string; prevIni?: string; prevPkg?: string; packages: string[]; ini?: string; stripExtra?: string;
   publicPaths?: string[]; from?: string; until?: string; publishDryRun?: boolean; run?: (cmd: string, args: string[], cwd: string, env?: NodeJS.ProcessEnv) => void };
+// Default for --public-paths: the files of the last fetched public main (refs/remotes/pub/main). The real publish judges the paths the public
+// repo already holds as public (a hook the contributors run stays); without this P5 failed on them offline. None fetched = none exempt.
+function pubPathsFromRef(repo: string): string[] | undefined {
+  try { return execFileSync('git', ['-c', 'core.quotePath=false', 'ls-tree', '-r', '--name-only', 'refs/remotes/pub/main'], { cwd: repo, encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).split('\n').filter(Boolean); } catch { return undefined; }
+}
 export const IDS = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8'] as const;
 const idx = (id: string) => IDS.indexOf(id as any);
 const BIG = { maxBuffer: 1 << 30, windowsHide: true };
@@ -129,6 +137,7 @@ export async function preGate(o: Opts, work: string): Promise<{ sha: string; che
     { id: 'P7', run: () => { try { return `public CI release job: ${pick(pp, 'releaseJobDry')(tree, o.tag)} run: step(s) green`; } catch (e: any) { const l = String(e.message).split('\n').filter(Boolean); return fail('P7', `public CI release job: ${(l.length > 1 ? l.slice(1) : l).join(' ').slice(0, 300)}`); } } },
     { id: 'P8', run: () => {
       if (!o.publishDryRun) return 'skipped (no --publish-dry-run; P5-P7 ran the same checks offline)';
+      if (!o.ini) return fail('P8', 'publish dry run needs --ini <the tested ts3native.ini> (publish-public reads it; its default path is absent in a clean checkout)');
       const args = publishArgs(o, sha);
       try { runner(process.execPath, args, o.repo); } catch (e: any) { return fail('P8', `publish dry run: ${tail(e)}`); }
       return 'publish dry run green (stopped before the first network write)';
@@ -151,6 +160,9 @@ const fail = (id: string, detail: string): Check => ({ id, ok: false, detail });
 export function publishArgs(o: Opts, sha: string): string[] {
   const args = ['tools/publish-public.ts', 'release', o.tag, '--ref', sha, '--native-version', o.nativeVersion ?? '', '--prev-ini', o.prevIni ?? '', '--prev-package', o.prevPkg ?? '',
     '--package', o.packages[0] ?? join(o.repo, 'tools/setup/build-fixes.ts'), '--message', `${o.tag} pre-gate dry run`];
+  // publish-public reads the tested ini (default native/ts3native/out/ts3native.ini, absent in a clean checkout) and the extra strip list (a real push needs it)
+  if (o.ini) args.push('--ini', o.ini);
+  args.push('--strip-extra', o.stripExtra ?? 'tools/public-strip-preview.json');
   return args; // never --yes: a dry run stops before the first network write
 }
 export function resumeLine(argv: string[], id: string): string {
@@ -228,8 +240,13 @@ async function selfCheck(): Promise<void> {
     // P8 runs publish-public without --yes
     runs.length = 0; w('docs/PLAYERS.md', '[GC]\nkGoHomeShortcut kBuildingTripShortcut kLotTripShortcut kVirtualHomeShortcut\n'); g('commit', '-qam', 'players');
     const seen: string[][] = [];
-    r = await go({ publishDryRun: true, run: (c, a, cwd, env) => { seen.push(a); if (a[0] !== 'tools/publish-public.ts') execFileSync(c, a, { ...BIG, cwd, env, stdio: 'ignore' }); } });
+    const dry = { publishDryRun: true, ini: 'tested.ini', run: (c: string, a: string[], cwd: string, env?: NodeJS.ProcessEnv) => { seen.push(a); if (a[0] !== 'tools/publish-public.ts') execFileSync(c, a, { ...BIG, cwd, env, stdio: 'ignore' }); } };
+    r = await go(dry);
     assert.equal(r.failed, undefined); assert.ok(seen.some(a => a[0] === 'tools/publish-public.ts' && a[1] === 'release' && !a.includes('--yes')), 'P8: dry run, no --yes');
+    const pa = seen.find(a => a[0] === 'tools/publish-public.ts')!;
+    assert.equal(pa[pa.indexOf('--ini') + 1], 'tested.ini', 'P8 passes the tested ini'); assert.equal(pa[pa.indexOf('--strip-extra') + 1], 'tools/public-strip-preview.json', 'P8 passes the extra strip list');
+    assert.equal(publishArgs({ ...base, stripExtra: 'x.json' }, 'abc').at(-1), 'x.json', 'explicit strip list wins');
+    r = await go({ ...dry, ini: undefined }); assert.equal(r.failed?.id, 'P8', 'P8 without --ini refused'); assert.match(r.failed!.detail, /needs --ini/);
   } finally { rmSync(root, { recursive: true, force: true }); }
   console.log('pre-gate self-check ok');
 }
@@ -238,14 +255,14 @@ if (import.meta.filename === resolve(process.argv[1] ?? '')) {
   const argv = process.argv.slice(2);
   const { values: a } = parseArgs({ args: argv, options: { ref: { type: 'string' }, tag: { type: 'string' }, 'native-version': { type: 'string' }, 'prev-ini': { type: 'string' },
     'prev-package': { type: 'string' }, package: { type: 'string', multiple: true }, 'public-paths': { type: 'string' }, from: { type: 'string' }, until: { type: 'string' }, json: { type: 'string' },
-    'publish-dry-run': { type: 'boolean' }, 'self-check': { type: 'boolean' } } });
+    'publish-dry-run': { type: 'boolean' }, ini: { type: 'string' }, 'strip-extra': { type: 'string' }, 'self-check': { type: 'boolean' } } });
   if (a['self-check']) await selfCheck();
-  else if (!a.ref || !a.tag) { console.error('usage: node tools/release/pre-gate.ts --ref <sha> --tag vX.Y.Z --prev-ini <f> --prev-package <f> [--native-version V] [--package <f>]... [--public-paths <f>] [--from P<n>] [--until P<n>] [--json <out>] [--publish-dry-run] | --self-check'); process.exit(2); }
+  else if (!a.ref || !a.tag) { console.error('usage: node tools/release/pre-gate.ts --ref <sha> --tag vX.Y.Z --prev-ini <f> --prev-package <f> [--native-version V] [--package <f>]... [--public-paths <f>] [--from P<n>] [--until P<n>] [--json <out>] [--publish-dry-run --ini <tested ts3native.ini> [--strip-extra <json>]] | --self-check'); process.exit(2); }
   else {
     const work = mkdtempSync(join(tmpdir(), 'ts3-pregate-'));
     try {
       const r = await preGate({ repo: resolve(import.meta.dirname, '..', '..'), ref: a.ref, tag: a.tag, nativeVersion: a['native-version'], prevIni: a['prev-ini'], prevPkg: a['prev-package'],
-        packages: a.package ?? [], publicPaths: a['public-paths'] ? readFileSync(a['public-paths'], 'utf8').split(/\r?\n/).filter(Boolean) : undefined, from: a.from, until: a.until, publishDryRun: !!a['publish-dry-run'] }, work);
+        packages: a.package ?? [], publicPaths: a['public-paths'] ? readFileSync(a['public-paths'], 'utf8').split(/\r?\n/).filter(Boolean) : pubPathsFromRef(resolve(import.meta.dirname, '..', '..')), from: a.from, until: a.until, publishDryRun: !!a['publish-dry-run'], ini: a.ini, stripExtra: a['strip-extra'] }, work);
       for (const c of r.checks) console.log(`pre-gate ${c.id} ${c.ok ? 'ok  ' : 'FAIL'} ${c.detail}`);
       // the record names the sha and the inputs, never a time: the same sha and inputs give the same record
       if (a.json) writeFileSync(a.json, JSON.stringify({ schema: 1, sha: r.sha, tag: a.tag, inputs: { prevIni: a['prev-ini'] && sha256(readFileSync(a['prev-ini'])), prevPkg: a['prev-package'] && sha256(readFileSync(a['prev-package'])), packages: (a.package ?? []).map(p => sha256(readFileSync(p))) },

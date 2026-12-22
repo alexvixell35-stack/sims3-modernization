@@ -84,3 +84,9 @@ native/exitdiag/out/
 # orchestrator guard override (only the user creates it)
 .claude/orchestrator-off
 .claude/log-guard-off
+
+# old blocks moved out of STATUS.md (.claude/mods/auto-clear/status-trim.ts, or by hand)
+/.claude/status-archive-*
+
+# type files Claude Code writes when it loads a mod (about 1 MB)
+.claude-plugin/types/
