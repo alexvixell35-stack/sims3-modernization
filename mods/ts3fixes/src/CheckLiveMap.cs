@@ -44,6 +44,7 @@ namespace Ts3Fixes
                 case "autonomyfailcooldownhh": return EpLive(typeof(AutonomyFailCooldownHook), 1);
                 case "autonomyfailcooldownimm": return EpLive(typeof(AutonomyFailCooldownHook), 1);
                 case "autonomyinuseblock": return EpLive(typeof(AibHook), 1, "sAibHeadActive", sAibHeadActive, typeof(bool));
+                case "autoskilldesire": return EpLive(typeof(AsdHook), 1);
                 case "autqueuehh": return EpLive(typeof(AqMgrHook), 0);
                 case "autroommemo": return EpJoin(EpLive(typeof(ArmLotCacheHook), 0), EpLive(typeof(ArmPairHook), 0));
                 case "autslicetime": return EpJoin(EpLive(typeof(ArmLotCacheHook), 0), EpLive(typeof(ArmPairHook), 0));

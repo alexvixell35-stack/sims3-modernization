@@ -273863,5 +273863,209 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "autoskilldesire-force",
+    "bug": "EA's SkillManager.AddAutomaticSkill (skill classes, Telescope, RockBand, Pianist) adds a skill with mValues.Add and skips InternalAddElement: no skill desire motive, no skills-panel refresh and no preferred-venue update until the next load (docs/4503)",
+    "fix": "ts3fixes AutoSkillDesire.cs: autoskilldesire (default on, EA's own AddElement steps), docs/4503",
+    "save": "Baseline-BP-Spring (any world with an instantiated human Sim)",
+    "note": "Case trace: AddAutomaticSkill's only path for a missing skill is Clone, InitSkill, mValues.Add, OnSkillAddition, ForceGainPointsForLevelUp; none of them calls AddDesireIfNecessary (only InternalAddElement and the load-time AddDesires do). The step calls EA's AddAutomaticSkill for a skill with a desire commodity the Sim lacks and checks Motives.HasMotive. undo is EA's RemoveElement.",
+    "expect": "off: 'verdict: BROKEN' (skill added, no motive). on: 'verdict: FIXED' (motive present). errors 0. Counters: off would 40631 up; on fixed 40630 up; errors 40633 = 0.",
+    "switches": [
+      "autoskilldesire"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autoskilldesire": false
+        },
+        "mustMatch": "\"autoskilldesire\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "autoskilldesire_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a human Sim and a skill with a desire commodity it lacks"
+      },
+      {
+        "cmd": "autoskilldesire_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's AddAutomaticSkill, then Motives.HasMotive"
+      },
+      {
+        "cmd": "autoskilldesire_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutoSkillDesireCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "autoskilldesire_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's RemoveElement of the added skill"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autoskilldesire": true
+        },
+        "mustMatch": "\"autoskilldesire\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "autoskilldesire_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a human Sim and a skill with a desire commodity it lacks"
+      },
+      {
+        "cmd": "autoskilldesire_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's AddAutomaticSkill, then Motives.HasMotive"
+      },
+      {
+        "cmd": "autoskilldesire_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutoSkillDesireCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "autoskilldesire_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's RemoveElement of the added skill"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autoskilldesire": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autoskilldesire": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "autoskilldesire_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the skill the trigger added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"autoskilldesire force (switch off): Ann Lee, AddAutomaticSkill Painting: skill added True, desire motive False; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"autoskilldesire force (switch on): Ann Lee, AddAutomaticSkill Painting: skill added True, desire motive True; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"autoskilldesire force (switch off): Ann Lee, AddAutomaticSkill Painting: skill added False, desire motive False; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "autoskilldesire result (switch off): would 40631=1, fixed 40630=0, missing 40632=0, errors 40633=0"
+        ],
+        "noMatch": [
+          "autoskilldesire result (switch off): would 40631=0, fixed 40630=0, missing 40632=0, errors 40633=0",
+          "autoskilldesire result (switch on): would 40631=1, fixed 40630=1, missing 40632=0, errors 40633=0"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"autoskilldesire force (switch on): Ann Lee, AddAutomaticSkill Painting: skill added True, desire motive True; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"autoskilldesire force (switch off): Ann Lee, AddAutomaticSkill Painting: skill added True, desire motive False; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"autoskilldesire force (switch on): Ann Lee, AddAutomaticSkill Painting: skill added True, desire motive False; would 0, fixed 0, errors 1; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "autoskilldesire result (switch on): would 40631=1, fixed 40630=1, missing 40632=0, errors 40633=0"
+        ],
+        "noMatch": [
+          "autoskilldesire result (switch on): would 40631=1, fixed 40630=1, missing 40632=0, errors 40633=1",
+          "autoskilldesire result (switch on): would 40631=1, fixed 40630=0, missing 40632=0, errors 40633=0",
+          "autoskilldesire result (switch off): would 40631=1, fixed 40630=1, missing 40632=0, errors 40633=0"
+        ]
+      },
+      "\"autoskilldesire\":false": {
+        "match": [
+          "{\"autoskilldesire\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"autoskilldesire\":true}"
+        ]
+      },
+      "\"autoskilldesire\":true": {
+        "match": [
+          "{\"autoskilldesire\":true}"
+        ],
+        "noMatch": [
+          "{\"autoskilldesire\":false}"
+        ]
+      }
+    }
   }
 ]
