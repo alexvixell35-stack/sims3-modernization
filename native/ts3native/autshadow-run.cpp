@@ -48,6 +48,7 @@ typedef void(__cdecl* AsAddIcFn)(const char* name, const void* fn);
 typedef void(__cdecl* AsAddRootsFn)(void* lo, void* hi);
 typedef void*(__cdecl* AsGcMallocFn)(size_t n);
 static AsAddIcFn g_asAddIc = (AsAddIcFn)(uintptr_t)TS3A(0x00E82550);          // mono_add_internal_call
+static bool g_asIcWillRegister;  // icguard.inl: AsSimEnter is installed, so AsRegisterIcs runs at the first Simulate (else stubs)
 static AsAddRootsFn g_asAddRoots = (AsAddRootsFn)(uintptr_t)TS3A(0x00E4D9F0);  // GC_add_roots (P3 site 17)
 static AsGcMallocFn g_asGcMalloc = (AsGcMallocFn)(uintptr_t)TS3A(0x00E4BE30);  // GC_malloc (P3-locked)
 static u8** g_asHostPtr = (u8**)(uintptr_t)TS3A(0x011EE514);                  // MonoScriptHost; script RNG at +0xC30 (docs/27 §1.1)
@@ -1041,6 +1042,7 @@ static void AsInstallRun(const wchar_t* ini, bool slotStub) {
     g_satbWorkerBusy = AsSatbBusy;
     if (!slotStub) return;
     g_mtOnEnter = AsSimEnter;
+    g_asIcWillRegister = true;
     g_mtOnLeave = AsSimLeaveLoop;
     g_mtJobHook = AsJobHook;
     g_mtQuitDrain = AsQuitDrain;

@@ -29,6 +29,17 @@ namespace Ts3Fixes
                 catch (Exception) { PatchCounters()[12385]++; }
                 VerifyOrig();
             }
+
+            // VerifyHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void VerifyHook_v036()
+            {
+                if (ShortcutOn("rolenullpurge"))
+                {
+                    try { RolePurgeNulls(((RoleManager)(object)this).mRoles); }
+                    catch (Exception) { PatchCounters()[2777]++; }
+                }
+                VerifyOrig();
+            }
             public void VerifyOrig() { } // receives RoleManager.VerifyRoleGivingObjectRoles' original body
         }
 
