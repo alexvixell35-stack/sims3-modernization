@@ -343,3 +343,4 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+takeallrefused_force,ForceTakeAllRefusedHandlers,Live,"none: an apple put into the family inventory and made invalid for Sim inventories, then EA's Take All handler invoked with the family inventory as the container (repro takeallrefused-force); a player gets there with Take All on a chest or display case holding a bunk bed or group station",cheat,"the active household Sim, HUD inventory panel",handler,live

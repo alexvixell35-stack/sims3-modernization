@@ -270679,6 +270679,210 @@
     ]
   },
   {
+    "id": "takeallrefused-force",
+    "bug": "EA's InventoryPanel.OnTakeAllButtonClick removes each stack from the container and ignores a refused add to the Sim's inventory, so the stack is lost from both (docs/3701)",
+    "fix": "ts3fixes TakeAllRefused.cs: takeallrefused (default on, EA bug fix), docs/3701",
+    "save": "Baseline-BP-Spring (any save with a household Sim)",
+    "note": "Case trace: Take All -> TryRemoveStackFromInventory (RemoveInternal puts the objects out of world) -> TryAddNewStackToInventory on the Sim (refused when the ItemComponent does not list Sim, e.g. FamilyInventoryItem bunk beds or group stations stored in a chest), result ignored. The force step uses the family inventory and EA's RemoveTypeFromValidInventories(Sim) on an apple. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (apple in neither inventory), would 35808 up. on: 'verdict: FIXED' (apple still in the family inventory), fixed 35809 up. errors 35811 = 0.",
+    "switches": [
+      "takeallrefused"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "takeallrefused": false
+        },
+        "mustMatch": "\"takeallrefused\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "takeallrefused_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: one apple in the household's family inventory, Sim taken off its valid inventories (stand-in for items a Sim inventory refuses)"
+      },
+      {
+        "cmd": "takeallrefused_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's InventoryPanel.OnTakeAllButtonClick with the family inventory as the open container"
+      },
+      {
+        "cmd": "takeallrefused_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TakeAllRefusedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "takeallrefused_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "takeallrefused": true
+        },
+        "mustMatch": "\"takeallrefused\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "takeallrefused_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: one apple in the household's family inventory, Sim taken off its valid inventories (stand-in for items a Sim inventory refuses)"
+      },
+      {
+        "cmd": "takeallrefused_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's InventoryPanel.OnTakeAllButtonClick with the family inventory as the open container"
+      },
+      {
+        "cmd": "takeallrefused_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TakeAllRefusedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "takeallrefused_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "takeallrefused": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "takeallrefused": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "takeallrefused_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup if a step failed before its undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"takeallrefused force (switch off): Ann Lee, Take All on a family inventory with an apple the Sim refuses; in family False, in Sim False; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"takeallrefused force (switch on): Ann Lee, Take All on a family inventory with an apple the Sim refuses; in family True, in Sim False; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"takeallrefused force (switch off): Ann Lee, Take All on a family inventory with an apple the Sim refuses; in family False, in Sim False; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"takeallrefused force (switch on): Ann Lee, Take All on a family inventory with an apple the Sim refuses; in family True, in Sim False; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"takeallrefused force (switch off): Ann Lee, Take All on a family inventory with an apple the Sim refuses; in family False, in Sim False; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"takeallrefused force (switch on): Ann Lee, Take All on a family inventory with an apple the Sim refuses; in family True, in Sim False; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"takeallrefused\":false": {
+        "match": [
+          "{\"takeallrefused\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"takeallrefused\":true}"
+        ]
+      },
+      "\"takeallrefused\":true": {
+        "match": [
+          "{\"takeallrefused\":true}"
+        ],
+        "noMatch": [
+          "{\"takeallrefused\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "takeallrefused result (switch off): would 35808=1, fixed 35809=0, put back 35810=0, errors 35811=0, clicks 35812=1"
+        ],
+        "noMatch": [
+          "takeallrefused result (switch on): would 35808=1, fixed 35809=1, put back 35810=0, errors 35811=0, clicks 35812=2",
+          "takeallrefused result (switch off): would 35808=0, fixed 35809=0, put back 35810=0, errors 35811=0, clicks 35812=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "takeallrefused result (switch on): would 35808=1, fixed 35809=1, put back 35810=0, errors 35811=0, clicks 35812=2"
+        ],
+        "noMatch": [
+          "takeallrefused result (switch off): would 35808=1, fixed 35809=0, put back 35810=0, errors 35811=0, clicks 35812=1",
+          "takeallrefused result (switch on): would 35808=1, fixed 35809=1, put back 35810=0, errors 35811=1, clicks 35812=2",
+          "takeallrefused result (switch on): would 35808=1, fixed 35809=0, put back 35810=0, errors 35811=0, clicks 35812=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
