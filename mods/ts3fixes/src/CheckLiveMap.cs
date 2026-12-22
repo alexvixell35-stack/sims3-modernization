@@ -866,6 +866,7 @@ namespace Ts3Fixes
                 case "splitpartner": return EpLive(typeof(SplitPartnerHook), 0);
                 case "splotdensity": return EpLive(typeof(BSpDensityHook), 3);
                 case "splotlookup": return EpJoin(EpJoin(EpLive(typeof(BSpBigHook), 2), EpLive(typeof(BSpHorseHook), 1, "sLlStalls", sLlStalls, null, "sLlStalls", sLlStalls, typeof(uint))), EpLive(typeof(BSpSmallHook), 2));
+                case "spmergelot": return EpLive(typeof(MlHook), 1);
                 case "spoccultpick": return EpLive(typeof(BSpOccultHook), 1);
                 case "spoilbroadcast": return EpLive(typeof(SpbSpoilHook), 1, "sSpbField", sSpbField, null);
                 case "spoonreset": return EpLive(typeof(SrHook), 1, "sSrMasterI", sSrMasterI, null, "sSrSlaveI", sSrSlaveI, null, "sSrIsSlave", sSrIsSlave, typeof(bool), "sSrIsMaster", sSrIsMaster, typeof(bool), "sSrSpooning", sSrSpooning, typeof(bool), "sSrSmc", sSrSmc, null, "sSrClear", sSrClear, 0);
