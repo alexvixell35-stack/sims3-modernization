@@ -89,7 +89,7 @@ namespace Ts3Agent
             {
                 if (!OtfOk(sOtfSim)) throw new McpException("overtimetone_force: the Sim is no longer at work (run op setup again)");
                 Career c = (Career)sOtfSim.SimDescription.Occupation;
-                MethodInfo end = typeof(Career).GetMethod("RegularWorkDayEndAlarmHandler", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                MethodInfo end = c.GetType().GetMethod("RegularWorkDayEndAlarmHandler", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);  // the career's own override: a delegate does no virtual call
                 if (end == null) throw new McpException("overtimetone_force: Career.RegularWorkDayEndAlarmHandler not found");
                 sOtfBonus = (float)a.Double("bonus", 5.0);
                 float orig = c.PerformanceBonusPerHour;
@@ -98,7 +98,7 @@ namespace Ts3Agent
                 {
                     c.PerformanceBonusPerHour += sOtfBonus;  // a tone starts
                     sOtfBefore = c.PerformanceBonusPerHour;
-                    end.Invoke(c, null);
+                    ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), c, end))();  // bind-ok: concrete; hooked, so Invoke would throw
                     sOtfAfter = c.PerformanceBonusPerHour;
                 }
                 finally
