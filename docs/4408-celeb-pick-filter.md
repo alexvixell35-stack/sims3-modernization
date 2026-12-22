@@ -15,7 +15,8 @@ same rows, EP3 only). Source `mods/ts3fixes/src/CelebPickFilter.cs`, check `Fixe
 
 ## Fix
 
-One swap, installed only when the switch is on at load: the same checks as EA (EP3, empty lists, first row a Sim, which
+One swap (on the internal `Sims3.Gameplay.UI.PieMenu`, not the public window `Sims3.UI.Hud.PieMenu`; the first build named
+the window and never installed, seen in the 2026-12-22 load), installed only when the switch is on at load: the same checks as EA (EP3, empty lists, first row a Sim, which
 Sim's rules apply), then one `List.RemoveAll` pass with EA's test. The same rows are left, in the same order, and the
 method answers the same (true when no row is left). With the runtime switch off the hook runs EA's method and counts the
 rows it removed (`would`).

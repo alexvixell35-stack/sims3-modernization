@@ -28,10 +28,14 @@ namespace Ts3Fixes
     {
         const int kCpfFixed = 40080, kCpfFixedHh = 40081, kCpfErrors = 40082, kCpfWould = 40083;
 
+        // Sims3.Gameplay.UI.PieMenu is internal, so typeof(PieMenu) binds the public window Sims3.UI.Hud.PieMenu, which has no such
+        // method (12-22 load: the hook never went in).
+        static readonly Type sCpfPieMenu = typeof(Sim).Assembly.GetType("Sims3.Gameplay.UI.PieMenu");  // null (a core mod without it): Patch refuses and logs it
+
         static void ApplyCelebPickFilter()
         {
             if (!ShortcutOn("celebpickfilter")) return;
-            Patch(typeof(PieMenu), "HideNonSocializableCelebritySimsAndPickerIfNecessary", new Type[] { typeof(bool), typeof(InteractionInstanceParameters), typeof(MenuItem) },
+            Patch(sCpfPieMenu, "HideNonSocializableCelebritySimsAndPickerIfNecessary", new Type[] { typeof(bool), typeof(InteractionInstanceParameters), typeof(MenuItem) },
                 typeof(CpfHook), "HideHook", "HideOrig");
         }
 
