@@ -10,6 +10,14 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kMemorypicturefree = true;  // ON by default (EA bug fix); memorypicturefree (docs/8704): the picture of a memory that is never shown is deleted
+        [Tunable] public static bool kToyboxrefill = true;  // ON by default (EA bug fix); toyboxrefill (docs/8704): a toy box that has toys gets no starter toys on a move or a copy
+        [Tunable] public static bool kWalkerdrag = true;  // ON by default (EA bug fix); walkerdrag (docs/8704): a baby walker is free again after a failed Put in
+        [Tunable] public static bool kToastretry = true;  // ON by default (EA bug fix); toastretry (docs/8704): a toast that was cancelled before the speech can be made later
+        [Tunable] public static bool kStrollershare = true;  // ON by default (better logic; nothing is moved before somebody uses it); strollershare (docs/8704): a parent at home can take the stroller the other one carries
+        [Tunable] public static bool kSeesawcallwait = true;  // ON by default (EA bug fix); seesawcallwait (docs/8704): a call to the seesaw that comes too late no longer leaves the second Sim waiting for ever
+        [Tunable] public static bool kSlidepets = true;  // ON by default (EA bug fix); slidepets (docs/8704): pets are not offered as guests for the slip slide
+        [Tunable] public static bool kWasherdrag = true;  // ON by default (EA bug fix); washerdrag (docs/8704): clothes dragged into the washing machine are used up
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

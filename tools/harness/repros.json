@@ -273863,5 +273863,1025 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "memorypicturefree-force",
+    "bug": "LifeEventManager takes the picture first and then shows only the highest memory of a 3-minute group. The others stay hidden for good and keep their picture, and Purge forgets the visible ones only before it clears the list (docs/8704)",
+    "fix": "ts3fixes GenerationsSmall.cs: memorypicturefree (default on, EA bug fix), docs/8704",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Several memories at once (a wedding, a graduation, a birth): each picture is about 130 KB in TravelDB.package, and nothing in the game can show or delete it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 74120 up). on: 'verdict: FIXED' (fixed 74121 up). errors 74122 = 0.",
+    "switches": [
+      "memorypicturefree"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "memorypicturefree": false
+        },
+        "mustMatch": "\"memorypicturefree\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "memorypicturefree_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a hidden memory with a picture for the selected Sim"
+      },
+      {
+        "cmd": "memorypicturefree_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets EA close the group"
+      },
+      {
+        "cmd": "memorypicturefree_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MemorypicturefreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "memorypicturefree_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "memorypicturefree": true
+        },
+        "mustMatch": "\"memorypicturefree\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "memorypicturefree_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a hidden memory with a picture for the selected Sim"
+      },
+      {
+        "cmd": "memorypicturefree_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets EA close the group"
+      },
+      {
+        "cmd": "memorypicturefree_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MemorypicturefreeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "memorypicturefree_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "memorypicturefree": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "memorypicturefree": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "memorypicturefree_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"memorypicturefree force (switch off): a memory nobody will see keeps its picture True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"memorypicturefree force (switch on): a memory nobody will see keeps its picture True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"memorypicturefree force (switch off): a memory nobody will see keeps its picture True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"memorypicturefree force (switch on): a memory nobody will see keeps its picture True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"memorypicturefree force (switch off): a memory nobody will see keeps its picture True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"memorypicturefree force (switch on): a memory nobody will see keeps its picture True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"memorypicturefree\":false": {
+        "match": [
+          "{\"memorypicturefree\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"memorypicturefree\":true}"
+        ]
+      },
+      "\"memorypicturefree\":true": {
+        "match": [
+          "{\"memorypicturefree\":true}"
+        ],
+        "noMatch": [
+          "{\"memorypicturefree\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "memorypicturefree result (switch off): would 74120=1, fixed 74121=0, errors 74122=0"
+        ],
+        "noMatch": [
+          "memorypicturefree result (switch on): would 74120=1, fixed 74121=1, errors 74122=0",
+          "memorypicturefree result (switch off): would 74120=0, fixed 74121=0, errors 74122=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "memorypicturefree result (switch on): would 74120=1, fixed 74121=1, errors 74122=0"
+        ],
+        "noMatch": [
+          "memorypicturefree result (switch off): would 74120=1, fixed 74121=0, errors 74122=0",
+          "memorypicturefree result (switch on): would 74120=1, fixed 74121=1, errors 74122=2",
+          "memorypicturefree result (switch on): would 74120=1, fixed 74121=0, errors 74122=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "toyboxrefill-force",
+    "bug": "ToyBox.ImportContent fills the box with four starter toys after the saved toys were read back (docs/8704)",
+    "fix": "ts3fixes GenerationsSmall.cs: toyboxrefill (default on, EA bug fix), docs/8704",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Move a family, copy a house or place it from the bin: every toy box in it gets four more toys, each time. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 74123 up). on: 'verdict: FIXED' (fixed 74124 up). errors 74125 = 0.",
+    "switches": [
+      "toyboxrefill"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toyboxrefill": false
+        },
+        "mustMatch": "\"toyboxrefill\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "toyboxrefill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing"
+      },
+      {
+        "cmd": "toyboxrefill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes a new box and runs the last line of its import"
+      },
+      {
+        "cmd": "toyboxrefill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToyboxrefillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "toyboxrefill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toyboxrefill": true
+        },
+        "mustMatch": "\"toyboxrefill\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "toyboxrefill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing"
+      },
+      {
+        "cmd": "toyboxrefill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes a new box and runs the last line of its import"
+      },
+      {
+        "cmd": "toyboxrefill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToyboxrefillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "toyboxrefill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toyboxrefill": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "toyboxrefill": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "toyboxrefill_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"toyboxrefill force (switch off): toys before a move 4, after it 8; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"toyboxrefill force (switch on): toys before a move 4, after it 8; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"toyboxrefill force (switch off): toys before a move 4, after it 8; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"toyboxrefill force (switch on): toys before a move 4, after it 8; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"toyboxrefill force (switch off): toys before a move 4, after it 8; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"toyboxrefill force (switch on): toys before a move 4, after it 8; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"toyboxrefill\":false": {
+        "match": [
+          "{\"toyboxrefill\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"toyboxrefill\":true}"
+        ]
+      },
+      "\"toyboxrefill\":true": {
+        "match": [
+          "{\"toyboxrefill\":true}"
+        ],
+        "noMatch": [
+          "{\"toyboxrefill\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "toyboxrefill result (switch off): would 74123=1, fixed 74124=0, errors 74125=0"
+        ],
+        "noMatch": [
+          "toyboxrefill result (switch on): would 74123=1, fixed 74124=1, errors 74125=0",
+          "toyboxrefill result (switch off): would 74123=0, fixed 74124=0, errors 74125=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "toyboxrefill result (switch on): would 74123=1, fixed 74124=1, errors 74125=0"
+        ],
+        "noMatch": [
+          "toyboxrefill result (switch off): would 74123=1, fixed 74124=0, errors 74125=0",
+          "toyboxrefill result (switch on): would 74123=1, fixed 74124=1, errors 74125=2",
+          "toyboxrefill result (switch on): would 74123=1, fixed 74124=0, errors 74125=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "strollershare-force",
+    "bug": "after every walk the stroller goes into the inventory of the Sim who pushed it, and Stroller.GetStroller looks only into the own inventory and on the lot (docs/8704)",
+    "fix": "ts3fixes GenerationsSmall.cs: strollershare (default on, better logic; nothing is moved before somebody uses it), docs/8704",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One parent has been out with the stroller. The other one has no \"walk with stroller\" although it is in the house; the player has to drag it from one inventory to the other. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 74132 up). on: 'verdict: FIXED' (fixed 74133 up). errors 74134 = 0.",
+    "switches": [
+      "strollershare"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "strollershare": false
+        },
+        "mustMatch": "\"strollershare\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "strollershare_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two members of a family at home, one with the stroller in the inventory"
+      },
+      {
+        "cmd": "strollershare_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for a stroller for the other one"
+      },
+      {
+        "cmd": "strollershare_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StrollershareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "strollershare_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "strollershare": true
+        },
+        "mustMatch": "\"strollershare\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "strollershare_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two members of a family at home, one with the stroller in the inventory"
+      },
+      {
+        "cmd": "strollershare_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for a stroller for the other one"
+      },
+      {
+        "cmd": "strollershare_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StrollershareCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "strollershare_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "strollershare": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "strollershare": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "strollershare_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"strollershare force (switch off): the other parent finds the stroller False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"strollershare force (switch on): the other parent finds the stroller False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"strollershare force (switch off): the other parent finds the stroller False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"strollershare force (switch on): the other parent finds the stroller False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"strollershare force (switch off): the other parent finds the stroller False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"strollershare force (switch on): the other parent finds the stroller False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"strollershare\":false": {
+        "match": [
+          "{\"strollershare\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"strollershare\":true}"
+        ]
+      },
+      "\"strollershare\":true": {
+        "match": [
+          "{\"strollershare\":true}"
+        ],
+        "noMatch": [
+          "{\"strollershare\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "strollershare result (switch off): would 74132=1, fixed 74133=0, errors 74134=0"
+        ],
+        "noMatch": [
+          "strollershare result (switch on): would 74132=1, fixed 74133=1, errors 74134=0",
+          "strollershare result (switch off): would 74132=0, fixed 74133=0, errors 74134=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "strollershare result (switch on): would 74132=1, fixed 74133=1, errors 74134=0"
+        ],
+        "noMatch": [
+          "strollershare result (switch off): would 74132=1, fixed 74133=0, errors 74134=0",
+          "strollershare result (switch on): would 74132=1, fixed 74133=1, errors 74134=2",
+          "strollershare result (switch on): would 74132=1, fixed 74133=0, errors 74134=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "seesawcallwait-force",
+    "bug": "the second Sim on a seesaw waits in Join.Run until no call is pending, in a loop that looks at nothing else. Only the waiting action of the first Sim ends a call, and that action is over by then (docs/8704)",
+    "fix": "ts3fixes GenerationsSmall.cs: seesawcallwait (default on, EA bug fix), docs/8704",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim sits on the seesaw and a second one gets on. In the seconds in between the player asks a third Sim to join: the second one stands there until the seesaw is reset, and no cancel helps. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 74135 up). on: 'verdict: FIXED' (fixed 74136 up). errors 74137 = 0.",
+    "switches": [
+      "seesawcallwait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seesawcallwait": false
+        },
+        "mustMatch": "\"seesawcallwait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "seesawcallwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs and a seesaw"
+      },
+      {
+        "cmd": "seesawcallwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a call arrive while the first Sim teeters already"
+      },
+      {
+        "cmd": "seesawcallwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeesawcallwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "seesawcallwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seesawcallwait": true
+        },
+        "mustMatch": "\"seesawcallwait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "seesawcallwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs and a seesaw"
+      },
+      {
+        "cmd": "seesawcallwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a call arrive while the first Sim teeters already"
+      },
+      {
+        "cmd": "seesawcallwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeesawcallwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "seesawcallwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seesawcallwait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "seesawcallwait": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "seesawcallwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"seesawcallwait force (switch off): the second Sim would wait for ever True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"seesawcallwait force (switch on): the second Sim would wait for ever True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"seesawcallwait force (switch off): the second Sim would wait for ever True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"seesawcallwait force (switch on): the second Sim would wait for ever True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"seesawcallwait force (switch off): the second Sim would wait for ever True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"seesawcallwait force (switch on): the second Sim would wait for ever True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"seesawcallwait\":false": {
+        "match": [
+          "{\"seesawcallwait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"seesawcallwait\":true}"
+        ]
+      },
+      "\"seesawcallwait\":true": {
+        "match": [
+          "{\"seesawcallwait\":true}"
+        ],
+        "noMatch": [
+          "{\"seesawcallwait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "seesawcallwait result (switch off): would 74135=1, fixed 74136=0, errors 74137=0"
+        ],
+        "noMatch": [
+          "seesawcallwait result (switch on): would 74135=1, fixed 74136=1, errors 74137=0",
+          "seesawcallwait result (switch off): would 74135=0, fixed 74136=0, errors 74137=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "seesawcallwait result (switch on): would 74135=1, fixed 74136=1, errors 74137=0"
+        ],
+        "noMatch": [
+          "seesawcallwait result (switch off): would 74135=1, fixed 74136=0, errors 74137=0",
+          "seesawcallwait result (switch on): would 74135=1, fixed 74136=1, errors 74137=2",
+          "seesawcallwait result (switch on): would 74135=1, fixed 74136=0, errors 74137=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "slidepets-force",
+    "bug": "AskToJoinSlippySlide leaves out toddlers and strangers only (docs/8704)",
+    "fix": "ts3fixes GenerationsSmall.cs: slidepets (default on, EA bug fix), docs/8704",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With Pets, \"Ask to join\" on the slip slide lists dogs, cats and horses. A pet that is picked is sent into an action made for people. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 74138 up). on: 'verdict: FIXED' (fixed 74139 up). errors 74140 = 0.",
+    "switches": [
+      "slidepets"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slidepets": false
+        },
+        "mustMatch": "\"slidepets\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "slidepets_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a grown pet and an NPC"
+      },
+      {
+        "cmd": "slidepets_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks whether the pet can be invited to slide"
+      },
+      {
+        "cmd": "slidepets_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlidepetsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "slidepets_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slidepets": true
+        },
+        "mustMatch": "\"slidepets\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "slidepets_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a grown pet and an NPC"
+      },
+      {
+        "cmd": "slidepets_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks whether the pet can be invited to slide"
+      },
+      {
+        "cmd": "slidepets_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlidepetsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "slidepets_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slidepets": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "slidepets": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "slidepets_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"slidepets force (switch off): the pet is in the list of guests True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"slidepets force (switch on): the pet is in the list of guests True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"slidepets force (switch off): the pet is in the list of guests True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"slidepets force (switch on): the pet is in the list of guests True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"slidepets force (switch off): the pet is in the list of guests True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"slidepets force (switch on): the pet is in the list of guests True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"slidepets\":false": {
+        "match": [
+          "{\"slidepets\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"slidepets\":true}"
+        ]
+      },
+      "\"slidepets\":true": {
+        "match": [
+          "{\"slidepets\":true}"
+        ],
+        "noMatch": [
+          "{\"slidepets\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "slidepets result (switch off): would 74138=1, fixed 74139=0, errors 74140=0"
+        ],
+        "noMatch": [
+          "slidepets result (switch on): would 74138=1, fixed 74139=1, errors 74140=0",
+          "slidepets result (switch off): would 74138=0, fixed 74139=0, errors 74140=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "slidepets result (switch on): would 74138=1, fixed 74139=1, errors 74140=0"
+        ],
+        "noMatch": [
+          "slidepets result (switch off): would 74138=1, fixed 74139=0, errors 74140=0",
+          "slidepets result (switch on): would 74138=1, fixed 74139=1, errors 74140=2",
+          "slidepets result (switch on): would 74138=1, fixed 74139=0, errors 74140=0"
+        ]
+      }
+    }
   }
 ]

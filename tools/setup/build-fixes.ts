@@ -27,6 +27,14 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kMemorypicturefree value="True" />
+    <kToyboxrefill value="True" />
+    <kWalkerdrag value="True" />
+    <kToastretry value="True" />
+    <kStrollershare value="True" />
+    <kSeesawcallwait value="True" />
+    <kSlidepets value="True" />
+    <kWasherdrag value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

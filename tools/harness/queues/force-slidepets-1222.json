@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro slidepets-force (2026-12-22): slidepets off then on (runtime switch, default on): asks whether the pet can be invited to slide; off = BROKEN (would 74138), on = FIXED (fixed 74139). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-slidepets",
+      "note": "[est 8 min] slidepets off then on (runtime switch, default on): asks whether the pet can be invited to slide; off = BROKEN (would 74138), on = FIXED (fixed 74139).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "slidepets-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSlidepets(, |$)": 1,
+        "^ts3fixes: slidepets result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: slidepets result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: slidepets result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSlidepets(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSlidepets, kZzz",
+            "ts3fixes: settings on: kSlidepets"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSlidepetsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: slidepets result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: slidepets result (switch off): would 74138=1, fixed 74139=0, errors 74140=0"
+          ],
+          "noMatch": [
+            "ts3fixes: slidepets result (switch off): would 74138=0, fixed 74139=0, errors 74140=0",
+            "ts3fixes: slidepets result (switch on): would 74138=1, fixed 74139=1, errors 74140=0",
+            "slidepets result (switch off): would 74138=1, fixed 74139=0, errors 74140=0"
+          ]
+        },
+        "^ts3fixes: slidepets result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: slidepets result (switch on): would 74138=1, fixed 74139=1, errors 74140=0"
+          ],
+          "noMatch": [
+            "ts3fixes: slidepets result (switch on): would 74138=1, fixed 74139=0, errors 74140=0",
+            "ts3fixes: slidepets result (switch off): would 74138=1, fixed 74139=0, errors 74140=0",
+            "slidepets result (switch on): would 74138=1, fixed 74139=1, errors 74140=0"
+          ]
+        },
+        "^ts3fixes: slidepets result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: slidepets result (switch on): would 74138=1, fixed 74139=1, errors 74140=2"
+          ],
+          "noMatch": [
+            "ts3fixes: slidepets result (switch on): would 74138=1, fixed 74139=1, errors 74140=0",
+            "ts3fixes: slidepets result (switch off): would 74138=1, fixed 74139=0, errors 74140=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
