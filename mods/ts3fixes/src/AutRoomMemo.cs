@@ -141,6 +141,28 @@ namespace Ts3Fixes
                 }
                 finally { if (apT >= 0) ApPairEnd(iop, apT); }
             }
+
+            // PairHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void PairHook_v036(InteractionObjectPair iop)
+            {
+                if (!sArmPairReady || OnWorker()) { PairOrig(iop); return; }
+                if (RcRefusePair((Sims3.Gameplay.Autonomy.Autonomy)(object)this, iop)) return;  // reachcache (ReachCache.cs, docs/688): a pair whose route it refused, lot portals unchanged
+                if (OfmRefuse((Sims3.Gameplay.Autonomy.Autonomy)(object)this, iop)) return;  // objfailmemo (ObjFailMemo.cs, docs/650): blocked (NPC, object) pair
+                ArmSwitches();
+                if (!sArmMemoOn && !sArmSliceOn) { PairOrig(iop); return; }
+                int[] c = PatchCounters();
+                c[1024]++;
+                // a new segment starts at depth 0 (a pair whose task died inside a yield never ran its finally)
+                if (sArmScope.Renew(this, Simulator.TicksElapsed(), Simulator.CurrentTask.Value)) { ArmOpen(c); sArmScope.Depth = 0; }
+                int before = sArmScope.Depth;
+                sArmScope.Depth = before + 1;
+                try { PairOrig(iop); }
+                finally
+                {
+                    sArmScope.Depth = before;
+                    if (sArmTimed) sArmLastExitUs = sArmWatch.GetElapsedTime();
+                }
+            }
             public void PairOrig(InteractionObjectPair iop) { } // receives Autonomy.CalculateScoreAndAddToCandidates's original header
         }
 
