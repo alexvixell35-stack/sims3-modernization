@@ -93,10 +93,19 @@ namespace Ts3Agent
             if (part == 0) { sZgfAttack.Cleanup(); return; }
             // the unused soil stands apart: the sweep keeps everything at the plant of a queued attack
             sZgfFree.SetPosition(sZgfPlant.GetSoil().Position + new Vector3(5f, 0f, 0f));
-            if (!sZgfSim.InteractionQueue.Add(sZgfAttack)) throw new McpException("graaiinssweep_force: the attack was not queued");
+            // EA's queue may refuse the attack (its Test fails for this NPC); then it goes on the running stack, where the sweep looks too
+            Stack<InteractionInstance> running = typeof(Sims3.Gameplay.ActorSystems.InteractionQueue).GetField("mRunningInteractions", kZgfAll).GetValue(sZgfSim.InteractionQueue) as Stack<InteractionInstance>;
+            bool queued = sZgfSim.InteractionQueue.Add(sZgfAttack);
+            r["queued"] = queued ? "queue" : "running stack";
+            if (!queued)
+            {
+                if (running == null) throw new McpException("graaiinssweep_force: the attack was not queued");
+                running.Push(sZgfAttack);
+            }
             Plant.CleanupGardeningObjects();
             r["held_kept"] = ZgfThere(sZgfHeld);
-            sZgfSim.InteractionQueue.CancelInteraction(sZgfAttack.Id, ExitReason.CanceledByScript);
+            if (queued) sZgfSim.InteractionQueue.CancelInteraction(sZgfAttack.Id, ExitReason.CanceledByScript);
+            else if (running.Count > 0 && running.Peek() == sZgfAttack) running.Pop();
             if (r["held_kept"].Equals(false)) throw new McpException("graaiinssweep_force: the soil of a queued attack was destroyed");
         }
 

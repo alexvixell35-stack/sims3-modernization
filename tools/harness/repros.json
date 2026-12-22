@@ -274271,5 +274271,290 @@
         ]
       }
     }
+  },
+  {
+    "id": "graaiinssweep-saveload",
+    "bug": "Plant.CleanupGardeningObjects skips every IsDummyIk soil, so the ones Plant.Graaiins left stay in the save (docs/6700)",
+    "fix": "ts3fixes ZombieGarden.cs: graaiinssweep (default on, EA bug fix), docs/6700",
+    "save": "any",
+    "note": "A real save and reload. The two hidden soils are made by hand with the switch off, saved, loaded with the switch off (counter would, soils stay), then loaded again with the switch on (counter fixed, soils gone). Compare object_types before the save and after each load: only the hidden soils may differ. Built 2026-12-22.",
+    "expect": "off load: would 56003 up, soils stay. on load: fixed 56004 up, errors 56005 = 0, Soil count down by the two hidden soils only.",
+    "switches": [
+      "graaiinssweep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "graaiinssweep": false
+        },
+        "mustMatch": "\"graaiinssweep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "graaiinssweep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "two hidden soils nobody uses (set by hand, as an old plant attack leaves them)"
+      },
+      {
+        "cmd": "object_types",
+        "args": {
+          "match": "Sims3",
+          "all": true
+        },
+        "max": 400000,
+        "waitS": 1,
+        "note": "objects by type before the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "h1222-gsweep"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "h1222-gsweep.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "h1222-gsweep.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "off: load the save in the same session (EA in-game load path)"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared in the loaded world"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "off: switch state after the load"
+      },
+      {
+        "cmd": "object_types",
+        "args": {
+          "match": "Sims3",
+          "all": true
+        },
+        "max": 400000,
+        "waitS": 1,
+        "note": "off: objects by type after the load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GraaiinsSweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off counters of the load cleanup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "graaiinssweep": true
+        },
+        "mustMatch": "\"graaiinssweep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "h1222-gsweep.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "h1222-gsweep.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on: load the save in the same session (EA in-game load path)"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared in the loaded world"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "on: switch state after the load"
+      },
+      {
+        "cmd": "object_types",
+        "args": {
+          "match": "Sims3",
+          "all": true
+        },
+        "max": 400000,
+        "waitS": 1,
+        "note": "on: objects by type after the load"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GraaiinsSweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on counters of the load cleanup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "graaiinssweep": true
+        },
+        "note": "default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "graaiinssweep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "graaiinssweep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"graaiinssweep force (switch off): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"graaiinssweep force (switch on): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"graaiinssweep force (switch off): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"graaiinssweep force (switch on): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"graaiinssweep force (switch off): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"graaiinssweep force (switch on): unused hidden soil still in the world after the load cleanup true, soil of a queued attack kept true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"graaiinssweep\":false": {
+        "match": [
+          "{\"graaiinssweep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"graaiinssweep\":true}"
+        ]
+      },
+      "\"graaiinssweep\":true": {
+        "match": [
+          "{\"graaiinssweep\":true}"
+        ],
+        "noMatch": [
+          "{\"graaiinssweep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "graaiinssweep result (switch off): would 56003=1, fixed 56004=0, errors 56005=0"
+        ],
+        "noMatch": [
+          "graaiinssweep result (switch on): would 56003=1, fixed 56004=1, errors 56005=0",
+          "graaiinssweep result (switch off): would 56003=0, fixed 56004=0, errors 56005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "graaiinssweep result (switch on): would 56003=1, fixed 56004=1, errors 56005=0"
+        ],
+        "noMatch": [
+          "graaiinssweep result (switch off): would 56003=1, fixed 56004=0, errors 56005=0",
+          "graaiinssweep result (switch on): would 56003=1, fixed 56004=1, errors 56005=2",
+          "graaiinssweep result (switch on): would 56003=1, fixed 56004=0, errors 56005=0"
+        ]
+      }
+    }
   }
 ]
