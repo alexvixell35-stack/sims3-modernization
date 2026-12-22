@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro costumecoat-force (2026-12-22): costumecoat off then on (runtime switch, default on): gives EA's reason \"too cold\"; off = BROKEN (would 99006), on = FIXED (fixed 99007). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-costumecoat",
+      "note": "[est 8 min] costumecoat off then on (runtime switch, default on): gives EA's reason \"too cold\"; off = BROKEN (would 99006), on = FIXED (fixed 99007).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "costumecoat-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCostumecoat(, |$)": 1,
+        "^ts3fixes: costumecoat result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: costumecoat result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: costumecoat result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCostumecoat(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCostumecoat, kZzz",
+            "ts3fixes: settings on: kCostumecoat"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCostumecoatX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: costumecoat result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: costumecoat result (switch off): would 99006=1, fixed 99007=0, errors 99008=0"
+          ],
+          "noMatch": [
+            "ts3fixes: costumecoat result (switch off): would 99006=0, fixed 99007=0, errors 99008=0",
+            "ts3fixes: costumecoat result (switch on): would 99006=1, fixed 99007=1, errors 99008=0",
+            "costumecoat result (switch off): would 99006=1, fixed 99007=0, errors 99008=0"
+          ]
+        },
+        "^ts3fixes: costumecoat result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: costumecoat result (switch on): would 99006=1, fixed 99007=1, errors 99008=0"
+          ],
+          "noMatch": [
+            "ts3fixes: costumecoat result (switch on): would 99006=1, fixed 99007=0, errors 99008=0",
+            "ts3fixes: costumecoat result (switch off): would 99006=1, fixed 99007=0, errors 99008=0",
+            "costumecoat result (switch on): would 99006=1, fixed 99007=1, errors 99008=0"
+          ]
+        },
+        "^ts3fixes: costumecoat result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: costumecoat result (switch on): would 99006=1, fixed 99007=1, errors 99008=2"
+          ],
+          "noMatch": [
+            "ts3fixes: costumecoat result (switch on): would 99006=1, fixed 99007=1, errors 99008=0",
+            "ts3fixes: costumecoat result (switch off): would 99006=1, fixed 99007=0, errors 99008=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

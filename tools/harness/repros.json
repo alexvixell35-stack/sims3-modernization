@@ -273863,5 +273863,1025 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "coatinside-force",
+    "bug": "EA takes the coat off only at the end of a walk that began outside, ended inside and succeeded. A new order, a cancel or a blocked last step ends it without success, and the next walk begins inside (docs/11200)",
+    "fix": "ts3fixes WinterCoat.cs: coatinside (default on, EA bug fix), docs/11200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every winter day: the family comes home and gets the next order just inside the door. The coat stays on until the next trip out. The own choice to take it off does not help: it is scored by the cold a Sim feels, and that is nothing in a warm house. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 99000 up). on: 'verdict: FIXED' (fixed 99001 up). errors 99002 = 0.",
+    "switches": [
+      "coatinside"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coatinside": false
+        },
+        "mustMatch": "\"coatinside\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "coatinside_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC at home, inside"
+      },
+      {
+        "cmd": "coatinside_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "off arm: puts a coat on him and sends him to another room"
+      },
+      {
+        "cmd": "coatinside_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoatinsideCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "coatinside_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coatinside": true
+        },
+        "mustMatch": "\"coatinside\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "coatinside_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC at home, inside"
+      },
+      {
+        "cmd": "coatinside_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "on arm: puts a coat on him and sends him to another room"
+      },
+      {
+        "cmd": "coatinside_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoatinsideCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "coatinside_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coatinside": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "coatinside": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "coatinside_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"coatinside force (switch off): a Sim in a coat walked from one room to another: he wears Outerwear, inside True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"coatinside force (switch on): a Sim in a coat walked from one room to another: he wears Outerwear, inside True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"coatinside force (switch off): a Sim in a coat walked from one room to another: he wears Outerwear, inside True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"coatinside force (switch on): a Sim in a coat walked from one room to another: he wears Outerwear, inside True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"coatinside force (switch off): a Sim in a coat walked from one room to another: he wears Outerwear, inside True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"coatinside force (switch on): a Sim in a coat walked from one room to another: he wears Outerwear, inside True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"coatinside\":false": {
+        "match": [
+          "{\"coatinside\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"coatinside\":true}"
+        ]
+      },
+      "\"coatinside\":true": {
+        "match": [
+          "{\"coatinside\":true}"
+        ],
+        "noMatch": [
+          "{\"coatinside\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "coatinside result (switch off): would 99000=1, fixed 99001=0, errors 99002=0"
+        ],
+        "noMatch": [
+          "coatinside result (switch on): would 99000=1, fixed 99001=1, errors 99002=0",
+          "coatinside result (switch off): would 99000=0, fixed 99001=0, errors 99002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "coatinside result (switch on): would 99000=1, fixed 99001=1, errors 99002=0"
+        ],
+        "noMatch": [
+          "coatinside result (switch off): would 99000=1, fixed 99001=0, errors 99002=0",
+          "coatinside result (switch on): would 99000=1, fixed 99001=1, errors 99002=2",
+          "coatinside result (switch on): would 99000=1, fixed 99001=0, errors 99002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "coatback-force",
+    "bug": "when a coat goes on, EA stores only the category of the clothes under it. For special outfits it then goes back to number 0, the first one the Sim ever got (docs/11200)",
+    "fix": "ts3fixes WinterCoat.cs: coatback (default on, EA bug fix), docs/11200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim who has been a mermaid, a singer or a skater wears another special outfit in the cold: after the coat he stands there in the old one. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 99003 up). on: 'verdict: FIXED' (fixed 99004 up). errors 99005 = 0.",
+    "switches": [
+      "coatback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coatback": false
+        },
+        "mustMatch": "\"coatback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "coatback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with two special outfits"
+      },
+      {
+        "cmd": "coatback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts the second one on, then EA's coat on and off"
+      },
+      {
+        "cmd": "coatback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoatbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "coatback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coatback": true
+        },
+        "mustMatch": "\"coatback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "coatback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with two special outfits"
+      },
+      {
+        "cmd": "coatback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts the second one on, then EA's coat on and off"
+      },
+      {
+        "cmd": "coatback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoatbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "coatback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coatback": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "coatback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "coatback_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"coatback force (switch off): coat on over the second special outfit and off again: he wears Special 0, the right one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"coatback force (switch on): coat on over the second special outfit and off again: he wears Special 0, the right one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"coatback force (switch off): coat on over the second special outfit and off again: he wears Special 0, the right one False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"coatback force (switch on): coat on over the second special outfit and off again: he wears Special 0, the right one False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"coatback force (switch off): coat on over the second special outfit and off again: he wears Special 0, the right one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"coatback force (switch on): coat on over the second special outfit and off again: he wears Special 0, the right one False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"coatback\":false": {
+        "match": [
+          "{\"coatback\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"coatback\":true}"
+        ]
+      },
+      "\"coatback\":true": {
+        "match": [
+          "{\"coatback\":true}"
+        ],
+        "noMatch": [
+          "{\"coatback\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "coatback result (switch off): would 99003=1, fixed 99004=0, errors 99005=0"
+        ],
+        "noMatch": [
+          "coatback result (switch on): would 99003=1, fixed 99004=1, errors 99005=0",
+          "coatback result (switch off): would 99003=0, fixed 99004=0, errors 99005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "coatback result (switch on): would 99003=1, fixed 99004=1, errors 99005=0"
+        ],
+        "noMatch": [
+          "coatback result (switch off): would 99003=1, fixed 99004=0, errors 99005=0",
+          "coatback result (switch on): would 99003=1, fixed 99004=1, errors 99005=2",
+          "coatback result (switch on): would 99003=1, fixed 99004=0, errors 99005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "costumecoat-force",
+    "bug": "EA keeps the costume on when its wearer goes out or leaves the lot, but forgot the two other reasons for a coat: he gets cold, or he steps from a room onto a porch or terrace (docs/11200)",
+    "fix": "ts3fixes WinterCoat.cs: costumecoat (default on, EA bug fix), docs/11200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Spooky Day evening at 32 F or below: the child waits on the porch or walks to the next house and swaps the costume for a coat. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 99006 up). on: 'verdict: FIXED' (fixed 99007 up). errors 99008 = 0.",
+    "switches": [
+      "costumecoat"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "costumecoat": false
+        },
+        "mustMatch": "\"costumecoat\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "costumecoat_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC in a trick-or-treat costume"
+      },
+      {
+        "cmd": "costumecoat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives EA's reason \"too cold\""
+      },
+      {
+        "cmd": "costumecoat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CostumecoatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "costumecoat_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "costumecoat": true
+        },
+        "mustMatch": "\"costumecoat\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "costumecoat_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC in a trick-or-treat costume"
+      },
+      {
+        "cmd": "costumecoat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives EA's reason \"too cold\""
+      },
+      {
+        "cmd": "costumecoat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CostumecoatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "costumecoat_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "costumecoat": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "costumecoat": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "costumecoat_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"costumecoat force (switch off): a Sim in a trick-or-treat costume got cold: he wears Outerwear, costume False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"costumecoat force (switch on): a Sim in a trick-or-treat costume got cold: he wears Outerwear, costume False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"costumecoat force (switch off): a Sim in a trick-or-treat costume got cold: he wears Outerwear, costume False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"costumecoat force (switch on): a Sim in a trick-or-treat costume got cold: he wears Outerwear, costume False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"costumecoat force (switch off): a Sim in a trick-or-treat costume got cold: he wears Outerwear, costume False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"costumecoat force (switch on): a Sim in a trick-or-treat costume got cold: he wears Outerwear, costume False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"costumecoat\":false": {
+        "match": [
+          "{\"costumecoat\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"costumecoat\":true}"
+        ]
+      },
+      "\"costumecoat\":true": {
+        "match": [
+          "{\"costumecoat\":true}"
+        ],
+        "noMatch": [
+          "{\"costumecoat\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "costumecoat result (switch off): would 99006=1, fixed 99007=0, errors 99008=0"
+        ],
+        "noMatch": [
+          "costumecoat result (switch on): would 99006=1, fixed 99007=1, errors 99008=0",
+          "costumecoat result (switch off): would 99006=0, fixed 99007=0, errors 99008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "costumecoat result (switch on): would 99006=1, fixed 99007=1, errors 99008=0"
+        ],
+        "noMatch": [
+          "costumecoat result (switch off): would 99006=1, fixed 99007=0, errors 99008=0",
+          "costumecoat result (switch on): would 99006=1, fixed 99007=1, errors 99008=2",
+          "costumecoat result (switch on): would 99006=1, fixed 99007=0, errors 99008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "toddlercoat-force",
+    "bug": "toddlers get a snowsuit at 40 F and below, adults a coat at 32 F and below. EA undresses the toddler only together with a carrier who takes off his own coat, and its test for walkers asks for children and older (docs/11200)",
+    "fix": "ts3fixes WinterCoat.cs: toddlercoat (default on, EA bug fix), docs/11200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Late fall to early spring: at 33 to 40 F the parent wears no coat, brings the toddler in, and the snowsuit stays on all day. The same for a toddler who comes in by himself. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 99009 up). on: 'verdict: FIXED' (fixed 99010 up). errors 99011 = 0.",
+    "switches": [
+      "toddlercoat"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toddlercoat": false
+        },
+        "mustMatch": "\"toddlercoat\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "toddlercoat_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a toddler inside"
+      },
+      {
+        "cmd": "toddlercoat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts a snowsuit on and ends a walk"
+      },
+      {
+        "cmd": "toddlercoat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToddlercoatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "toddlercoat_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toddlercoat": true
+        },
+        "mustMatch": "\"toddlercoat\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "toddlercoat_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a toddler inside"
+      },
+      {
+        "cmd": "toddlercoat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts a snowsuit on and ends a walk"
+      },
+      {
+        "cmd": "toddlercoat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToddlercoatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "toddlercoat_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toddlercoat": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "toddlercoat": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "toddlercoat_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"toddlercoat force (switch off): a toddler in a snowsuit ends a walk inside: he wears Outerwear, inside True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"toddlercoat force (switch on): a toddler in a snowsuit ends a walk inside: he wears Outerwear, inside True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"toddlercoat force (switch off): a toddler in a snowsuit ends a walk inside: he wears Outerwear, inside True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"toddlercoat force (switch on): a toddler in a snowsuit ends a walk inside: he wears Outerwear, inside True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"toddlercoat force (switch off): a toddler in a snowsuit ends a walk inside: he wears Outerwear, inside True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"toddlercoat force (switch on): a toddler in a snowsuit ends a walk inside: he wears Outerwear, inside True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"toddlercoat\":false": {
+        "match": [
+          "{\"toddlercoat\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"toddlercoat\":true}"
+        ]
+      },
+      "\"toddlercoat\":true": {
+        "match": [
+          "{\"toddlercoat\":true}"
+        ],
+        "noMatch": [
+          "{\"toddlercoat\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "toddlercoat result (switch off): would 99009=1, fixed 99010=0, errors 99011=0"
+        ],
+        "noMatch": [
+          "toddlercoat result (switch on): would 99009=1, fixed 99010=1, errors 99011=0",
+          "toddlercoat result (switch off): would 99009=0, fixed 99010=0, errors 99011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "toddlercoat result (switch on): would 99009=1, fixed 99010=1, errors 99011=0"
+        ],
+        "noMatch": [
+          "toddlercoat result (switch off): would 99009=1, fixed 99010=0, errors 99011=0",
+          "toddlercoat result (switch on): would 99009=1, fixed 99010=1, errors 99011=2",
+          "toddlercoat result (switch on): would 99009=1, fixed 99010=0, errors 99011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "touristcoat-force",
+    "bug": "EA lets nobody with an active role put on a coat, except paparazzi. The shipped role table keeps merchants, bouncers and other people on duty from getting cold, but not tourists (docs/11200)",
+    "fix": "ts3fixes WinterCoat.cs: touristcoat (default on, EA bug fix, rare), docs/11200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Winter in Starlight Shores and Moonlight Falls: tourists are out from 14:00 to 3:00 without a coat and can freeze solid. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 99012 up). on: 'verdict: FIXED' (fixed 99013 up). errors 99014 = 0.",
+    "switches": [
+      "touristcoat"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "touristcoat": false
+        },
+        "mustMatch": "\"touristcoat\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "touristcoat_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with the role of a tourist on duty"
+      },
+      {
+        "cmd": "touristcoat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sends him out into the cold"
+      },
+      {
+        "cmd": "touristcoat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TouristcoatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "touristcoat_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "touristcoat": true
+        },
+        "mustMatch": "\"touristcoat\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "touristcoat_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with the role of a tourist on duty"
+      },
+      {
+        "cmd": "touristcoat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sends him out into the cold"
+      },
+      {
+        "cmd": "touristcoat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TouristcoatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "touristcoat_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "touristcoat": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "touristcoat": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "touristcoat_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"touristcoat force (switch off): a tourist on duty goes out into the cold: he wears Everyday; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"touristcoat force (switch on): a tourist on duty goes out into the cold: he wears Everyday; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"touristcoat force (switch off): a tourist on duty goes out into the cold: he wears Everyday; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"touristcoat force (switch on): a tourist on duty goes out into the cold: he wears Everyday; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"touristcoat force (switch off): a tourist on duty goes out into the cold: he wears Everyday; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"touristcoat force (switch on): a tourist on duty goes out into the cold: he wears Everyday; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"touristcoat\":false": {
+        "match": [
+          "{\"touristcoat\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"touristcoat\":true}"
+        ]
+      },
+      "\"touristcoat\":true": {
+        "match": [
+          "{\"touristcoat\":true}"
+        ],
+        "noMatch": [
+          "{\"touristcoat\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "touristcoat result (switch off): would 99012=1, fixed 99013=0, errors 99014=0"
+        ],
+        "noMatch": [
+          "touristcoat result (switch on): would 99012=1, fixed 99013=1, errors 99014=0",
+          "touristcoat result (switch off): would 99012=0, fixed 99013=0, errors 99014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "touristcoat result (switch on): would 99012=1, fixed 99013=1, errors 99014=0"
+        ],
+        "noMatch": [
+          "touristcoat result (switch off): would 99012=1, fixed 99013=0, errors 99014=0",
+          "touristcoat result (switch on): would 99012=1, fixed 99013=1, errors 99014=2",
+          "touristcoat result (switch on): would 99012=1, fixed 99013=0, errors 99014=0"
+        ]
+      }
+    }
   }
 ]

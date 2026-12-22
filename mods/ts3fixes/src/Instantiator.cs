@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kCoatinside = true;  // ON by default (EA bug fix); coatinside (docs/11200): a Sim who still wears his coat inside takes it off before his next walk through the house
+        [Tunable] public static bool kCoatback = true;  // ON by default (EA bug fix); coatback (docs/11200): a Sim who wore a special outfit under his coat gets that one back, not the first special outfit he ever had
+        [Tunable] public static bool kCostumecoat = true;  // ON by default (EA bug fix); costumecoat (docs/11200): a trick-or-treat costume also stays on when the Sim gets cold or steps onto a porch or terrace
+        [Tunable] public static bool kToddlercoat = true;  // ON by default (EA bug fix); toddlercoat (docs/11200): a toddler's snowsuit comes off inside when the Sim who carries him wears no coat, and when he crawls in by himself
+        [Tunable] public static bool kTouristcoat = true;  // ON by default (EA bug fix, rare); touristcoat (docs/11200): tourists on duty may put on a coat, as paparazzi may
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

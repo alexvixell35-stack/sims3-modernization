@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro coatback-force (2026-12-22): coatback off then on (runtime switch, default on): puts the second one on, then EA's coat on and off; off = BROKEN (would 99003), on = FIXED (fixed 99004). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-coatback",
+      "note": "[est 8 min] coatback off then on (runtime switch, default on): puts the second one on, then EA's coat on and off; off = BROKEN (would 99003), on = FIXED (fixed 99004).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "coatback-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCoatback(, |$)": 1,
+        "^ts3fixes: coatback result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: coatback result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: coatback result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCoatback(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCoatback, kZzz",
+            "ts3fixes: settings on: kCoatback"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCoatbackX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: coatback result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: coatback result (switch off): would 99003=1, fixed 99004=0, errors 99005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: coatback result (switch off): would 99003=0, fixed 99004=0, errors 99005=0",
+            "ts3fixes: coatback result (switch on): would 99003=1, fixed 99004=1, errors 99005=0",
+            "coatback result (switch off): would 99003=1, fixed 99004=0, errors 99005=0"
+          ]
+        },
+        "^ts3fixes: coatback result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: coatback result (switch on): would 99003=1, fixed 99004=1, errors 99005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: coatback result (switch on): would 99003=1, fixed 99004=0, errors 99005=0",
+            "ts3fixes: coatback result (switch off): would 99003=1, fixed 99004=0, errors 99005=0",
+            "coatback result (switch on): would 99003=1, fixed 99004=1, errors 99005=0"
+          ]
+        },
+        "^ts3fixes: coatback result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: coatback result (switch on): would 99003=1, fixed 99004=1, errors 99005=2"
+          ],
+          "noMatch": [
+            "ts3fixes: coatback result (switch on): would 99003=1, fixed 99004=1, errors 99005=0",
+            "ts3fixes: coatback result (switch off): would 99003=1, fixed 99004=0, errors 99005=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
