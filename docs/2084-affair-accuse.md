@@ -32,6 +32,8 @@ Claim marks: **[verified]** = read in the decompiled game code; **[inferred]** =
 - A direction counts only while its affair exists: EA's `CommonCheatingTest(betrayer, victim)`, or the victim already
   feels Betrayed and the betrayer still has more than one active romance (`GetActiveRomanceCount`), so EA's
   betrayed-then-breakup path for a continuing affair stays.
+- A romance with a dead Sim (no playable ghost) is no affair. EA's count does not ask, and a widow can still be "engaged" to the
+  dead spouse (docs/2545), so her next partner would accuse her. Counted here on its own, so it holds with or without that fix.
 - No affair in either direction: EA's body does not run and the listener is removed (parked, its field cleared). EA's
   own `RegisterToAccuseCheatingSim` adds it again at the next `SetRomanceToCheating` (a new affair) or Sim instantiation.
 - One direction live, the other stale: the stale mark (and an auto flag naming the stale direction) is hidden from EA's

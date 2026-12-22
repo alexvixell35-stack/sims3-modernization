@@ -21,7 +21,7 @@ namespace Ts3Fixes
     // RegisterToAccuseCheatingSim never adds it again while both Sims stay instantiated (a later affair is never noticed).
     // Fix (switch on, every couple; EA's body otherwise unchanged):
     //  - a direction counts only while its affair exists: EA's CommonCheatingTest, or the victim already feels betrayed and
-    //    the cheater still has more than one active romance (EA's breakup path stays);
+    //    the cheater still has more than one active romance (EA's breakup path stays); a romance with a dead Sim is none;
     //  - no affair left in either direction: EA's body is not run and the listener is removed (parked); EA's own
     //    RegisterToAccuseCheatingSim adds it again at the next SetRomanceToCheating (a new affair) or Sim instantiation;
     //  - a stale direction or auto flag is hidden from EA's body for that call (restored after);
@@ -92,13 +92,28 @@ namespace Ts3Fixes
                 + (sAaWhy.Length > 0 ? " note=" + sAaWhy : "");
         }
 
+        // Romances EA counts as active although the other Sim is dead (and no playable ghost): EA's GetActiveRomanceCount does not ask,
+        // and its death step can leave a widow engaged to the dead spouse (docs/2545). Nobody cheats with the dead.
+        static int AaDeadRomances(SimDescription d)
+        {
+            int n = 0;
+            foreach (Relationship r in Relationship.Get(d))
+            {
+                SimDescription o = r == null ? null : r.GetOtherSimDescription(d);
+                if (o != null && o.IsDead && !o.IsPlayableGhost && r.AreRomantic()) n++;
+            }
+            return n;
+        }
+
         // the betrayer's affair still exists, as EA's menu test asks it (or EA's betrayed breakup path applies)
         static bool AaOngoing(Sim betrayer, Sim victim)
         {
+            int dead = AaDeadRomances(betrayer.SimDescription);
+            if (dead > 0 && (int)sAaCount.Invoke(null, new object[] { betrayer.SimDescription }) - dead <= 1) return false;
             if ((bool)sAaCommon.Invoke(null, new object[] { betrayer, victim })) return true;
             BuffBetrayed.BuffInstanceBetrayed inst;
             return BuffBetrayed.DoesSimFeelBetrayed(victim, betrayer.SimDescription, out inst)
-                && (int)sAaCount.Invoke(null, new object[] { betrayer.SimDescription }) > 1;
+                && (int)sAaCount.Invoke(null, new object[] { betrayer.SimDescription }) - dead > 1;
         }
 
         static void AaSet(FieldInfo f, object self, int v) { f.SetValue(self, Enum.ToObject(f.FieldType, v)); }
