@@ -273863,5 +273863,209 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "hhbirthcap-force",
+    "bug": "Household.GetAllowableNumChildren subtracts the pregnancy placeholder in its human/pet tests but not in its 10-total test, so a household of 8 with one pregnant gets 1 baby instead of twins (docs/3803)",
+    "fix": "ts3fixes HhBirthCap.cs: hhbirthcap (default on), docs/3803",
+    "save": "Baseline-BP-Spring (any world with instantiated Sims)",
+    "note": "Case trace: Pregnancy/PetPregnancy.GetNumForBirth pass counts from GetNumberOfSimsAndPets(includePregnancyInCount: true) (the pregnant member counts 2) to Household.GetAllowableNumChildren; its total test `simCount + petCount + desired > 10` counts the baby to come twice. The force step calls EA's method for twins with counts 6 humans + 3 pets (8 members, one pregnant). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'babies 1 ... verdict: BROKEN' (would 36430 up). on: 'babies 2 ... verdict: FIXED' (fixed 36431 up). errors 0.",
+    "switches": [
+      "hhbirthcap"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhbirthcap": false
+        },
+        "mustMatch": "\"hhbirthcap\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hhbirthcap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the selected Sim's description (human)"
+      },
+      {
+        "cmd": "hhbirthcap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Household.GetAllowableNumChildren(desc, 2, 6, 3)"
+      },
+      {
+        "cmd": "hhbirthcap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HhBirthCapResult",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hhbirthcap_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the off arm setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhbirthcap": true
+        },
+        "mustMatch": "\"hhbirthcap\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hhbirthcap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the selected Sim's description (human)"
+      },
+      {
+        "cmd": "hhbirthcap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Household.GetAllowableNumChildren(desc, 2, 6, 3)"
+      },
+      {
+        "cmd": "hhbirthcap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HhBirthCapResult",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hhbirthcap_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the on arm setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hhbirthcap": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hhbirthcap": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hhbirthcap_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo any setup left"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"hhbirthcap force (switch off): twins wanted, household of 8 with one pregnant (counts 6 humans + 3 pets): babies 1; cut below the cap 1, given the cap 0, errors 0; verdict: BROKEN\",\"would_36430\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hhbirthcap force (switch on): twins wanted, household of 8 with one pregnant (counts 6 humans + 3 pets): babies 2; cut below the cap 0, given the cap 1, errors 0; verdict: FIXED\",\"would_36430\":0}",
+          "{\"line\":\"hhbirthcap force (switch off): twins wanted, household of 8 with one pregnant (counts 6 humans + 3 pets): babies 1; cut below the cap 1, given the cap 0, errors 0; verdict: NOBUG\",\"would_36430\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"hhbirthcap force (switch on): twins wanted, household of 8 with one pregnant (counts 6 humans + 3 pets): babies 2; cut below the cap 0, given the cap 1, errors 0; verdict: FIXED\",\"would_36430\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hhbirthcap force (switch off): twins wanted, household of 8 with one pregnant (counts 6 humans + 3 pets): babies 1; cut below the cap 1, given the cap 0, errors 0; verdict: BROKEN\",\"would_36430\":1}",
+          "{\"line\":\"hhbirthcap force (switch on): twins wanted, household of 8 with one pregnant (counts 6 humans + 3 pets): babies 2; cut below the cap 0, given the cap 1, errors 0; verdict: NOBUG\",\"would_36430\":0}"
+        ]
+      },
+      "\"hhbirthcap\":false": {
+        "match": [
+          "{\"hhbirthcap\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hhbirthcap\":true}"
+        ]
+      },
+      "\"hhbirthcap\":true": {
+        "match": [
+          "{\"hhbirthcap\":true}"
+        ],
+        "noMatch": [
+          "{\"hhbirthcap\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hhbirthcap result (switch off): would 36430=1, fixed 36431=0, errors 36432=0"
+        ],
+        "noMatch": [
+          "hhbirthcap result (switch on): would 36430=1, fixed 36431=1, errors 36432=0",
+          "hhbirthcap result (switch off): would 36430=0, fixed 36431=0, errors 36432=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hhbirthcap result (switch on): would 36430=1, fixed 36431=1, errors 36432=0"
+        ],
+        "noMatch": [
+          "hhbirthcap result (switch off): would 36430=1, fixed 36431=0, errors 36432=0",
+          "hhbirthcap result (switch on): would 36430=1, fixed 36431=1, errors 36432=1",
+          "hhbirthcap result (switch on): would 36430=1, fixed 36431=0, errors 36432=0"
+        ]
+      }
+    }
   }
 ]
