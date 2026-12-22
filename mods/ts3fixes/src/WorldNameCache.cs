@@ -24,15 +24,24 @@ namespace Ts3Fixes
         const int kWncWould = 37008, kWncFixed = 37009, kWncErrors = 37010, kWncFills = 37011, kWncMismatch = 37012, kWncSessions = 37013;
         static readonly int kSwWnc = SwSlot("worldnamecache");
         static bool sWncReady, sWncHaveName, sWncHaveType;
+        static bool sWncNameIn, sWncTypeIn;  // the hook went in
         static WorldName sWncName;
         static WorldType sWncType;
+
+        // From Apply (before the tuning is read), not ApplyTuned: by app startup EA has called GetCurrentWorld, and Patch refuses a
+        // compiled method (12-22 load: only the type hook was in, 6000 of 9000 calls counted). Both hooks only pass through
+        // until ApplyWorldNameCache arms them (sWncReady stays false while the switch is off at load).
+        static void ApplyWorldNameHooks()
+        {
+            sWncNameIn = Patch(typeof(GameUtils), "GetCurrentWorld", Type.EmptyTypes, typeof(WncHook), "NameHook", "NameOrig");
+            sWncTypeIn = Patch(typeof(GameUtils), "GetCurrentWorldType", Type.EmptyTypes, typeof(WncHook), "TypeHook", "TypeOrig");
+        }
 
         static void ApplyWorldNameCache()
         {
             if (!ShortcutOn("worldnamecache")) return;
-            bool a = Patch(typeof(GameUtils), "GetCurrentWorld", Type.EmptyTypes, typeof(WncHook), "NameHook", "NameOrig");
-            bool b = Patch(typeof(GameUtils), "GetCurrentWorldType", Type.EmptyTypes, typeof(WncHook), "TypeHook", "TypeOrig");
-            if (!a && !b) return;
+            AppliedLog().Add("tuned: kWorldNameCache on: GetCurrentWorld " + (sWncNameIn ? "hooked" : "not hooked") + ", GetCurrentWorldType " + (sWncTypeIn ? "hooked" : "not hooked"));
+            if (!sWncNameIn && !sWncTypeIn) return;
             World.OnWorldLoadFinishedEventHandler += WncLoaded;
             World.OnWorldQuitEventHandler += WncQuit;
             // ApplyTuned may run inside the first world load's own OnWorldLoadFinished (handlers added now miss it)
@@ -94,12 +103,21 @@ namespace Ts3Fixes
 
         // WorldNameCheck (repro worldnamecache-force, docs/3901):
         //   run     the use rule (cheat override first, then session, then switch) and the state
-        //   force   GameUtils.GetCurrentWorld + GetCurrentWorldType + IsOnVacation, 3000 rounds, timed; every answer is
-        //           compared with the native answer read through the original body (same in both arms = sane). Line
+        //   force   GameUtils.GetCurrentWorld + GetCurrentWorldType + IsOnVacation, 3000 rounds, timed; the last answers are
+        //           compared with EA's native side asked directly (WncNative), not through NameOrig / TypeOrig: the stub of a
+        //           refused hook has no EA body and answers Undefined (the 12-22 load's "mismatches 1"). Line
         //           "worldname force (switch on|off): calls <n>, us <t>, world <name>/<type>, would +<a>, fixed +<b>,
-        //           errors +<e>, mismatches <m>; verdict: BROKEN|FIXED|NOBUG"
+        //           errors +<e>, mismatches <m>, hooked name <b> type <b>; verdict: BROKEN|FIXED|NOBUG|NOTHOOKED"
         //   result  "worldname result (switch on|off): would 37008=, fixed 37009=, errors 37010=, fills 37011=,
         //           mismatches 37012=, sessions 37013=" (also to ts3native.log)
+        static void WncNative(out WorldName name, out WorldType type)
+        {
+            WorldName cheat = GameUtils.CheatOverrideCurrentWorld;
+            IGameUtils g = (IGameUtils)AppDomain.CurrentDomain.GetData("GameUtils");  // GameUtils.gGameUtils' source
+            name = cheat != WorldName.Undefined ? cheat : g.GetCurrentWorldName();
+            type = cheat != WorldName.Undefined ? GameUtils.GetWorldType(cheat) : g.GetCurrentWorldType();
+        }
+
         public static object WorldNameCheck(string what)
         {
             int[] c = PatchCounters();
@@ -122,15 +140,14 @@ namespace Ts3Fixes
             t.Start();
             for (int i = 0; i < rounds; i++) { n = GameUtils.GetCurrentWorld(); ty = GameUtils.GetCurrentWorldType(); GameUtils.IsOnVacation(); }
             t.Stop();
-            // the native answer, read through the original body (bypasses the cache in both arms)
-            int mm = 0;
-            if (WncHook.NameOrig() != n) mm++;
-            if (WncHook.TypeOrig() != ty) mm++;
+            WorldName nn; WorldType nt;
+            WncNative(out nn, out nt);
+            int mm = (nn != n ? 1 : 0) + (nt != ty ? 1 : 0);
             c[kWncMismatch] += mm;
             int calls = rounds * 3, dw = c[kWncWould] - w0, df = c[kWncFixed] - f0, de = c[kWncErrors] - e0;
-            string v = de > 0 || mm > 0 ? "NOBUG" : !on && dw >= calls && df == 0 ? "BROKEN" : on && df >= calls - 2 && dw == 0 ? "FIXED" : "NOBUG";
+            string v = !sWncNameIn || !sWncTypeIn ? "NOTHOOKED" : de > 0 || mm > 0 ? "NOBUG" : !on && dw >= calls && df == 0 ? "BROKEN" : on && df >= calls - 2 && dw == 0 ? "FIXED" : "NOBUG";
             return "worldname force " + sw + ": calls " + calls + ", us " + t.GetElapsedTimeFloat().ToString("F0") + ", world " + n + "/" + ty
-                + ", would +" + dw + ", fixed +" + df + ", errors +" + de + ", mismatches " + mm + "; verdict: " + v;
+                + ", would +" + dw + ", fixed +" + df + ", errors +" + de + ", mismatches " + mm + ", hooked name " + sWncNameIn + " type " + sWncTypeIn + "; verdict: " + v;
         }
     }
 }

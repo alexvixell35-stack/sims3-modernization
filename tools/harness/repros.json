@@ -270683,7 +270683,7 @@
     "bug": "GameUtils.GetCurrentWorld and GetCurrentWorldType make an interface call and a native call on every call (Autonomy.CheckAvailability per autonomy pair with a world restriction, Occupation.IsWorkHour, GetTuning, RoleData); the answer cannot change inside a world session; docs/3901",
     "fix": "ts3fixes WorldNameCache.cs: worldnamecache (default ON), docs/3901",
     "save": "Baseline-BP-Spring (any save with an active Sim)",
-    "note": "Case trace: the world name and type are fixed between OnWorldLoadFinished and OnWorldQuit (travel and new games quit the world first). The step calls GetCurrentWorld, GetCurrentWorldType and IsOnVacation 3000 times each, times them and compares the answers with the native answer read through the original body. Off: every call is a native read (would). On: answers from the session cache (fixed), the same world name and type.",
+    "note": "Case trace: the world name and type are fixed between OnWorldLoadFinished and OnWorldQuit (travel and new games quit the world first). The step calls GetCurrentWorld, GetCurrentWorldType and IsOnVacation 3000 times each, times them and compares the answers with EA's native side, asked directly. Off: every call is a native read (would). On: answers from the session cache (fixed), the same world name and type.",
     "expect": "off: 'verdict: BROKEN' (would 37008 rises by 9000+). on: 'verdict: FIXED' (fixed 37009 rises), mismatches 0, errors 37010 = 0.",
     "switches": [
       "worldnamecache"
