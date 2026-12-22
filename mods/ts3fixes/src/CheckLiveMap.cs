@@ -64,6 +64,7 @@ namespace Ts3Fixes
                 case "beehivealarm": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AsGypsyCleanupHook), 0), EpLive(typeof(AsHoneyHook), 0)), EpLive(typeof(AsSprinklerCleanupHook), 0)), EpLive(typeof(BDb3ArcadeHook), 1)), EpLive(typeof(BDb3DecadesHook), 1)), EpLive(typeof(BDb3PinballHook), 1));
                 case "beeperend": return EpJoin(EpLive(typeof(BeLawHook), 1), EpLive(typeof(BeMedHook), 1));
                 case "beeperendhh": return EpJoin(EpLive(typeof(BeLawHook), 1), EpLive(typeof(BeMedHook), 1));
+                case "benchmodel": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AbnClientHook), 0, "sAbnPrimary", sAbnPrimary, null), EpLive(typeof(AbnFrankenHook), 0)), EpLive(typeof(AbnGnomeHook), 0)), EpLive(typeof(AbnMakeHook), 0)), EpLive(typeof(AbnReserveHook), 0));
                 case "betrayednullsim": return EpLive(typeof(BBtHook), 1);
                 case "birdtvnull": return EpLive(typeof(BirdHook), 0);
                 case "birthdayagerecord": return EpLive(typeof(BapAgeHook), 1);
@@ -714,6 +715,9 @@ namespace Ts3Fixes
                 case "registeradultonlyhh": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
                 case "relremovesafe": return EpLive(typeof(RrsHook), 1);
                 case "reltablesapart": return EpLive(typeof(RelTablesApartHook), 1);
+                case "renojobs": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AbnClientHook), 0, "sAbnPrimary", sAbnPrimary, null), EpLive(typeof(AbnFrankenHook), 0)), EpLive(typeof(AbnGnomeHook), 0)), EpLive(typeof(AbnJobsHook), 0, "sAbnPrimary", sAbnPrimary, null)), EpLive(typeof(AbnMakeHook), 0)), EpLive(typeof(AbnReserveHook), 0));
+                case "renonoclient": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AbnClientHook), 0, "sAbnPrimary", sAbnPrimary, null), EpLive(typeof(AbnFrankenHook), 0)), EpLive(typeof(AbnGnomeHook), 0)), EpLive(typeof(AbnMakeHook), 0)), EpLive(typeof(AbnReserveHook), 0));
+                case "renoreserve": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AbnClientHook), 0, "sAbnPrimary", sAbnPrimary, null), EpLive(typeof(AbnFrankenHook), 0)), EpLive(typeof(AbnGnomeHook), 0)), EpLive(typeof(AbnMakeHook), 0)), EpLive(typeof(AbnReserveHook), 0));
                 case "repairmanskill": return EpLive(typeof(B13RsHook), 1, "sRsMin", sRsMin, typeof(int), "sRsMin", sRsMin, "static", "sRsMax", sRsMax, typeof(int), "sRsMax", sRsMax, "static");
                 case "repairtimecache": return EpLive(typeof(RtcHook), 1, "sRtcTime", sRtcTime, typeof(float), "sRtcTime", sRtcTime, null);
                 case "replandefer": return EpJoin(EpLive(typeof(PortalReplanHook), 0), EpLive(typeof(ReplanSpreadHook), 1));
@@ -915,6 +919,7 @@ namespace Ts3Fixes
                 case "termlenguard": return EpLive(typeof(TlCourseHook), 2);
                 case "tileguard": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TgCreateHook), 0), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
                 case "tileguardhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TgCreateHook), 0), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
+                case "timeexit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AbnClientHook), 0, "sAbnPrimary", sAbnPrimary, null), EpLive(typeof(AbnExitHook), 0)), EpLive(typeof(AbnFrankenHook), 0)), EpLive(typeof(AbnGnomeHook), 0)), EpLive(typeof(AbnMakeHook), 0)), EpLive(typeof(AbnReserveHook), 0));
                 case "timeralarmleak": return EpLive(typeof(W86TimerHook), 1);
                 case "timetravelleave": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwBurAlarmHook), 0), EpLive(typeof(SwBurPetHook), 1)), EpLive(typeof(SwCopKegHook), 0)), EpLive(typeof(SwCopTeenHook), 0)), EpLive(typeof(SwTtLeaveHook), 0)), EpLive(typeof(SwWwHook), 0));
                 case "tipsnpcend": return EpLive(typeof(TneLoopHook), 1);
@@ -1052,6 +1057,7 @@ namespace Ts3Fixes
                 case "werewolfvoice": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(OccBiteHook), 2), EpLive(typeof(OccCureHook), 1)), EpLive(typeof(OccGoHomeHook), 1)), EpLive(typeof(OccMermaidHook), 0, "sOccMermAlarm", sOccMermAlarm, null)), EpLive(typeof(OccWolfFxHook), 1)), EpLive(typeof(OccWolfRevertHook), 1)), EpLive(typeof(OccZombieHook), 2));
                 case "werewolfvoicehh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(OccBiteHook), 2), EpLive(typeof(OccCureHook), 1)), EpLive(typeof(OccGoHomeHook), 1)), EpLive(typeof(OccMermaidHook), 0, "sOccMermAlarm", sOccMermAlarm, null)), EpLive(typeof(OccWolfFxHook), 1)), EpLive(typeof(OccWolfRevertHook), 1)), EpLive(typeof(OccZombieHook), 2));
                 case "whackwatchnull": return EpLive(typeof(WwWatchHook), 0);
+                case "widgetwish": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AbnClientHook), 0, "sAbnPrimary", sAbnPrimary, null), EpLive(typeof(AbnFrankenHook), 0)), EpLive(typeof(AbnGnomeHook), 0)), EpLive(typeof(AbnMakeHook), 0)), EpLive(typeof(AbnReserveHook), 0)), EpLive(typeof(AbnWidgetHook), 0, "sAbnQuality", sAbnQuality, null));
                 case "wildflowerprobe": return EpLive(typeof(WildflowerTaskHook), 0, "sWfLots", sWfLots, null, "sWfLots", sWfLots, "static", "sWfClear", sWfClear, 0);
                 case "wildflowertask": return EpLive(typeof(WildflowerTaskHook), 0, "sWfLots", sWfLots, null, "sWfLots", sWfLots, "static", "sWfClear", sWfClear, 0);
                 case "wildherdmother": return EpLive(typeof(WildHerdMotherHook), 0, "sWhMother", sWhMother, typeof(ulong), "sWhMother", sWhMother, null);

@@ -10,6 +10,12 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kRenonoclient = true;  // ON by default (EA bug fix: no jobs any more); renonoclient (docs/8803): a birthday in a home without parents no longer ends all architect jobs
+        [Tunable] public static bool kRenojobs = true;  // ON by default (restores EA's intent); renojobs (docs/8803): nurseries and rooms for new housemates are offered to architects
+        [Tunable] public static bool kRenoreserve = true;  // ON by default (EA bug fix); renoreserve (docs/8803): things in the family inventory are free again after a renovation
+        [Tunable] public static bool kBenchmodel = true;  // ON by default (EA bug fix); benchmodel (docs/8803): an unfinished invention can be continued after the workbench was moved
+        [Tunable] public static bool kWidgetwish = true;  // ON by default (restores EA's intent); widgetwish (docs/8803): a masterful widget counts for the wish for an improved one
+        [Tunable] public static bool kTimeexit = true;  // ON by default (EA bug fix); timeexit (docs/8803): a child of the time machine steps out with one sound, not two
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

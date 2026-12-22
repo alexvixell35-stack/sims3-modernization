@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro renojobs-force (2026-12-22): renojobs off then on (runtime switch, default on): lets a Sim move in with another one; off = BROKEN (would 75093), on = FIXED (fixed 75094). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-renojobs",
+      "note": "[est 8 min] renojobs off then on (runtime switch, default on): lets a Sim move in with another one; off = BROKEN (would 75093), on = FIXED (fixed 75094).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "renojobs-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRenojobs(, |$)": 1,
+        "^ts3fixes: renojobs result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: renojobs result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: renojobs result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRenojobs(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRenojobs, kZzz",
+            "ts3fixes: settings on: kRenojobs"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRenojobsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: renojobs result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: renojobs result (switch off): would 75093=1, fixed 75094=0, errors 75095=0"
+          ],
+          "noMatch": [
+            "ts3fixes: renojobs result (switch off): would 75093=0, fixed 75094=0, errors 75095=0",
+            "ts3fixes: renojobs result (switch on): would 75093=1, fixed 75094=1, errors 75095=0",
+            "renojobs result (switch off): would 75093=1, fixed 75094=0, errors 75095=0"
+          ]
+        },
+        "^ts3fixes: renojobs result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: renojobs result (switch on): would 75093=1, fixed 75094=1, errors 75095=0"
+          ],
+          "noMatch": [
+            "ts3fixes: renojobs result (switch on): would 75093=1, fixed 75094=0, errors 75095=0",
+            "ts3fixes: renojobs result (switch off): would 75093=1, fixed 75094=0, errors 75095=0",
+            "renojobs result (switch on): would 75093=1, fixed 75094=1, errors 75095=0"
+          ]
+        },
+        "^ts3fixes: renojobs result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: renojobs result (switch on): would 75093=1, fixed 75094=1, errors 75095=2"
+          ],
+          "noMatch": [
+            "ts3fixes: renojobs result (switch on): would 75093=1, fixed 75094=1, errors 75095=0",
+            "ts3fixes: renojobs result (switch off): would 75093=1, fixed 75094=0, errors 75095=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
