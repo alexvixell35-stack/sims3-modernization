@@ -1,0 +1,40 @@
+{
+ "note": "bgr-1212c (one grid refresh per rebuild): one fresh load, ui-buffgridreuse (moodlet grid rebuild keeps cells). Bin copy BinRewindSlots.",
+ "stopQueueOnFail": false,
+ "agentPackage": "game-copy/rewind-clouded-1207/ts3agent.package",
+ "jobs": [
+  {
+   "asi": "game-copy/rewind-clouded-1207/ts3native.asi",
+   "iniBase": "game-copy/rewind-clouded-1207/ts3native.ini",
+   "fixesPackage": "game-copy/bgr-1212c/ts3fixes.package",
+   "pinReason": "ts3fixes post/buffgridreuse-1212 (on post/buffgridtick-1212), bgr-1212c (one grid refresh per rebuild)",
+   "releaseDefaults": true,
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "ini": {
+    "Startup.DxDiagCache": 1
+   },
+   "id": "bp-bgr-3",
+   "save": "Baseline-BP-Spring",
+   "note": "[est 16 min] fresh load: ui-buffgridreuse (A/B in one load)",
+   "scriptErrorsMax": 10,
+   "timeoutMin": 30,
+   "run": {
+    "profile": {
+     "minutes": 1,
+     "seed": 12345,
+     "noSamplers": true,
+     "noProf": true,
+     "repros": [
+      {
+       "id": "ui-buffgridreuse",
+       "minutes": 6
+      }
+     ]
+    }
+   }
+  }
+ ]
+}
