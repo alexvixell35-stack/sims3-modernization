@@ -25,11 +25,11 @@ namespace Ts3Fixes
                 if (sim == null) return "gohomewalk check: no selected Sim (N/A)";
                 bool on = ShortcutOn("gohomewalk");
                 Sim.WalkStyle st = Sim.WalkStyle.Run;
-                int before = GhWalkCount(sim, st);
+                int before = GhCount(sim, st);
                 if (before < 0 || GhTable(sim) == null) return "gohomewalk check: walk-style table not readable (N/A); " + counters;
                 sim.RequestWalkStyle(st);                       // what GoHome.Run does
                 if (on) GhWalkRelease(sim, st, before);        // what GoHomeHook does after Run (switch on)
-                int after = GhWalkCount(sim, st);
+                int after = GhCount(sim, st);
                 bool left = after > before;
                 if (left) sim.UnrequestWalkStyle(st);           // undo the check's own request
                 string verdict = !on ? (left ? "BROKEN" : "UNEXPECTED") : (left ? "UNEXPECTED" : "FIXED");
