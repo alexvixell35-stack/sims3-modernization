@@ -36,6 +36,8 @@ namespace Ts3Agent
     // undo takes back every occult, trait, skill, buff and field changed for the test and cancels the Sims' queues.
     public static partial class Handlers
     {
+        delegate bool WwfStoneTestFn(Sim a, WeatherStone target, bool isAutonomous, ref GreyedOutTooltipCallback tip);
+        delegate int WwfBandFn(ref int[] weights);
         static readonly string[] kWwfSwitch = { "wolfpackend", "topdogloser", "dyingbite", "hunterstormtest", "gathererhunt", "exwolfmotive" };
         const int kWwfFirst = 50200;  // would / fixed / errors, three slots a switch
         const BindingFlags kWwfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -180,17 +182,18 @@ namespace Ts3Agent
                     Type dt = st != null ? st.GetNestedType("Definition", BindingFlags.Public | BindingFlags.NonPublic) : null;
                     MethodInfo test = dt != null ? dt.GetMethod("Test", kWwfAll, null, new Type[] { typeof(Sim), typeof(WeatherStone), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null) : null;
                     if (test == null) throw new McpException("hunterstormtest_force: SummonWeather.Definition.Test not found");
-                    object[] args = { sWwfA, sWwfStone, false, null };
-                    bool pass = (bool)test.Invoke(st.GetField("Singleton", kWwfAll).GetValue(null), args);
-                    sWwfBroken = pass; sWwfOk = !pass && args[3] != null;
-                    sWwfDetail = "pregnant werewolf summon test passes " + pass + ", greyed-out text " + (args[3] != null);
+                    GreyedOutTooltipCallback tip = null;
+                    bool pass = ((WwfStoneTestFn)Delegate.CreateDelegate(typeof(WwfStoneTestFn), st.GetField("Singleton", kWwfAll).GetValue(null), test))(sWwfA, sWwfStone, false, ref tip);  // bind-ok: EA's concrete Definition.Test (hooked by a fix: MethodInfo.Invoke throws TargetException)
+                    sWwfBroken = pass; sWwfOk = !pass && tip != null;
+                    sWwfDetail = "pregnant werewolf summon test passes " + pass + ", greyed-out text " + (tip != null);
                 }
                 else if (part == 4)
                 {
                     MethodInfo ix = typeof(Terrain.WerewolfHuntTerrain).GetMethod("GetIndexFromWeights", kWwfAll);
                     if (ix == null) throw new McpException("gathererhunt_force: GetIndexFromWeights not found");
                     InteractionInstance h = Terrain.WerewolfHuntTerrain.Singleton.CreateInstance(Terrain.Singleton, sWwfA, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                    int band = (int)ix.Invoke(h, new object[] { new int[] { 100000, 0, 0 } });
+                    int[] weights = { 100000, 0, 0 };
+                    int band = ((WwfBandFn)Delegate.CreateDelegate(typeof(WwfBandFn), h, ix))(ref weights);  // bind-ok: EA's concrete GetIndexFromWeights (hooked by a fix: MethodInfo.Invoke throws TargetException)
                     sWwfBroken = band == 0; sWwfOk = band > 0;
                     sWwfDetail = "band of a find with every weight on band 0: " + band;
                 }
