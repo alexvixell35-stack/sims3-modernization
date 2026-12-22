@@ -10,6 +10,12 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kResortuniformheir = true;  // ON by default (EA bug fix); resortuniformheir (docs/9801): the successor of an employee with a uniform of his own gets the uniform of the resort
+        [Tunable] public static bool kResortuniformorder = true;  // ON by default (EA bug fix); resortuniformorder (docs/9801): "assign uniform" for one employee, from the desk, bar, stand or the finance window, also works on one who has a uniform of his own
+        [Tunable] public static bool kResortfirstclerk = true;  // ON by default (EA bug fix); resortfirstclerk (docs/9801): the first employee of a new desk, bar or stand keeps the job
+        [Tunable] public static bool kResortcrewleave = true;  // ON by default (EA bug fix); resortcrewleave (docs/9801): a maintenance worker who is sent home leaves and is not put back to work on the way out
+        [Tunable] public static bool kResortstandowner = true;  // ON by default (EA bug fix); resortstandowner (docs/9801): guests can buy at a food stand the owner runs himself, and the owner goes on with "Do it yourself" after each sale
+        [Tunable] public static bool kResortstandfood = true;  // ON by default (EA bug fix); resortstandfood (docs/9801): a food stand that came with the world has its low quality menu
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

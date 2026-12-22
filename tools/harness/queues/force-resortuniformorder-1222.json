@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro resortuniformorder-force (2026-12-22): resortuniformorder off then on (runtime switch, default on): gives an employee with a uniform of his own the order from the menu of his desk; off = BROKEN (would 85033), on = FIXED (fixed 85034). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-resortuniformorder",
+      "note": "[est 8 min] resortuniformorder off then on (runtime switch, default on): gives an employee with a uniform of his own the order from the menu of his desk; off = BROKEN (would 85033), on = FIXED (fixed 85034).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "resortuniformorder-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kResortuniformorder(, |$)": 1,
+        "^ts3fixes: resortuniformorder result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: resortuniformorder result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: resortuniformorder result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kResortuniformorder(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kResortuniformorder, kZzz",
+            "ts3fixes: settings on: kResortuniformorder"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kResortuniformorderX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: resortuniformorder result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortuniformorder result (switch off): would 85033=1, fixed 85034=0, errors 85035=0"
+          ],
+          "noMatch": [
+            "ts3fixes: resortuniformorder result (switch off): would 85033=0, fixed 85034=0, errors 85035=0",
+            "ts3fixes: resortuniformorder result (switch on): would 85033=1, fixed 85034=1, errors 85035=0",
+            "resortuniformorder result (switch off): would 85033=1, fixed 85034=0, errors 85035=0"
+          ]
+        },
+        "^ts3fixes: resortuniformorder result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortuniformorder result (switch on): would 85033=1, fixed 85034=1, errors 85035=0"
+          ],
+          "noMatch": [
+            "ts3fixes: resortuniformorder result (switch on): would 85033=1, fixed 85034=0, errors 85035=0",
+            "ts3fixes: resortuniformorder result (switch off): would 85033=1, fixed 85034=0, errors 85035=0",
+            "resortuniformorder result (switch on): would 85033=1, fixed 85034=1, errors 85035=0"
+          ]
+        },
+        "^ts3fixes: resortuniformorder result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortuniformorder result (switch on): would 85033=1, fixed 85034=1, errors 85035=2"
+          ],
+          "noMatch": [
+            "ts3fixes: resortuniformorder result (switch on): would 85033=1, fixed 85034=1, errors 85035=0",
+            "ts3fixes: resortuniformorder result (switch off): would 85033=1, fixed 85034=0, errors 85035=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

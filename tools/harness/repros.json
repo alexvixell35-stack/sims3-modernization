@@ -273863,5 +273863,1229 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "resortuniformheir-force",
+    "bug": "the mark \"has a uniform of his own\" is kept with the desk, bar or stand, not with the Sim. ResortWorker.SetWorker clears it, but ValidateWorkersInternal writes the name of the successor in directly (docs/9801)",
+    "fix": "ts3fixes ResortStaffing.cs: resortuniformheir (default on, EA bug fix), docs/9801",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: Design a uniform for the clerk; he ages out, dies or moves in with somebody. The new clerk works in the plain service outfit for good, and \"assign uniform to all\" skips him too. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 85030 up). on: 'verdict: FIXED' (fixed 85031 up). errors 85032 = 0.",
+    "switches": [
+      "resortuniformheir"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortuniformheir": false
+        },
+        "mustMatch": "\"resortuniformheir\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortuniformheir_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to prepare"
+      },
+      {
+        "cmd": "resortuniformheir_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets an employee with a uniform of his own leave the service"
+      },
+      {
+        "cmd": "resortuniformheir_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortuniformheirCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortuniformheir_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortuniformheir": true
+        },
+        "mustMatch": "\"resortuniformheir\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortuniformheir_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "resortuniformheir_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets an employee with a uniform of his own leave the service"
+      },
+      {
+        "cmd": "resortuniformheir_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortuniformheirCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortuniformheir_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortuniformheir": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortuniformheir": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortuniformheir_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortuniformheir force (switch off): the successor counts as one with a uniform of his own True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortuniformheir force (switch on): the successor counts as one with a uniform of his own True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"resortuniformheir force (switch off): the successor counts as one with a uniform of his own True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortuniformheir force (switch on): the successor counts as one with a uniform of his own True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortuniformheir force (switch off): the successor counts as one with a uniform of his own True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortuniformheir force (switch on): the successor counts as one with a uniform of his own True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"resortuniformheir\":false": {
+        "match": [
+          "{\"resortuniformheir\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortuniformheir\":true}"
+        ]
+      },
+      "\"resortuniformheir\":true": {
+        "match": [
+          "{\"resortuniformheir\":true}"
+        ],
+        "noMatch": [
+          "{\"resortuniformheir\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortuniformheir result (switch off): would 85030=1, fixed 85031=0, errors 85032=0"
+        ],
+        "noMatch": [
+          "resortuniformheir result (switch on): would 85030=1, fixed 85031=1, errors 85032=0",
+          "resortuniformheir result (switch off): would 85030=0, fixed 85031=0, errors 85032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortuniformheir result (switch on): would 85030=1, fixed 85031=1, errors 85032=0"
+        ],
+        "noMatch": [
+          "resortuniformheir result (switch off): would 85030=1, fixed 85031=0, errors 85032=0",
+          "resortuniformheir result (switch on): would 85030=1, fixed 85031=1, errors 85032=2",
+          "resortuniformheir result (switch on): would 85030=1, fixed 85031=0, errors 85032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "resortuniformorder-force",
+    "bug": "AssignResortUniform on the desk does nothing and says nothing for an employee with a uniform of his own, while the same order clicked on the Sim takes that uniform off and dresses him (docs/9801)",
+    "fix": "ts3fixes ResortStaffing.cs: resortuniformorder (default on, EA bug fix), docs/9801",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: Once a uniform was designed for an employee, only a click on the Sim himself can change it, and he is there only during his shift. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 85033 up). on: 'verdict: FIXED' (fixed 85034 up). errors 85035 = 0.",
+    "switches": [
+      "resortuniformorder"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortuniformorder": false
+        },
+        "mustMatch": "\"resortuniformorder\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortuniformorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to prepare"
+      },
+      {
+        "cmd": "resortuniformorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives an employee with a uniform of his own the order from the menu of his desk"
+      },
+      {
+        "cmd": "resortuniformorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortuniformorderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortuniformorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortuniformorder": true
+        },
+        "mustMatch": "\"resortuniformorder\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortuniformorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "resortuniformorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives an employee with a uniform of his own the order from the menu of his desk"
+      },
+      {
+        "cmd": "resortuniformorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortuniformorderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortuniformorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortuniformorder": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortuniformorder": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortuniformorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortuniformorder force (switch off): the order for one employee did nothing True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortuniformorder force (switch on): the order for one employee did nothing True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"resortuniformorder force (switch off): the order for one employee did nothing True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortuniformorder force (switch on): the order for one employee did nothing True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortuniformorder force (switch off): the order for one employee did nothing True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortuniformorder force (switch on): the order for one employee did nothing True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"resortuniformorder\":false": {
+        "match": [
+          "{\"resortuniformorder\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortuniformorder\":true}"
+        ]
+      },
+      "\"resortuniformorder\":true": {
+        "match": [
+          "{\"resortuniformorder\":true}"
+        ],
+        "noMatch": [
+          "{\"resortuniformorder\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortuniformorder result (switch off): would 85033=1, fixed 85034=0, errors 85035=0"
+        ],
+        "noMatch": [
+          "resortuniformorder result (switch on): would 85033=1, fixed 85034=1, errors 85035=0",
+          "resortuniformorder result (switch off): would 85033=0, fixed 85034=0, errors 85035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortuniformorder result (switch on): would 85033=1, fixed 85034=1, errors 85035=0"
+        ],
+        "noMatch": [
+          "resortuniformorder result (switch off): would 85033=1, fixed 85034=0, errors 85035=0",
+          "resortuniformorder result (switch on): would 85033=1, fixed 85034=1, errors 85035=2",
+          "resortuniformorder result (switch on): would 85033=1, fixed 85034=0, errors 85035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "resortfirstclerk-force",
+    "bug": "a new object has no name for the job, so any free one of the pool is sent. Right after that ValidateWorkersInternal gives the job to a random one of those who are NOT at work (docs/9801)",
+    "fix": "ts3fixes ResortStaffing.cs: resortfirstclerk (default on, EA bug fix), docs/9801",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: The new clerk walks to the desk, and at the next pass, 25 to 30 minutes later, he is sent home and another one comes. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 85036 up). on: 'verdict: FIXED' (fixed 85037 up). errors 85038 = 0.",
+    "switches": [
+      "resortfirstclerk"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortfirstclerk": false
+        },
+        "mustMatch": "\"resortfirstclerk\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortfirstclerk_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to prepare"
+      },
+      {
+        "cmd": "resortfirstclerk_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: hires the first employee of a desk that has none yet"
+      },
+      {
+        "cmd": "resortfirstclerk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortfirstclerkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortfirstclerk_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortfirstclerk": true
+        },
+        "mustMatch": "\"resortfirstclerk\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortfirstclerk_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "resortfirstclerk_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: hires the first employee of a desk that has none yet"
+      },
+      {
+        "cmd": "resortfirstclerk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortfirstclerkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortfirstclerk_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortfirstclerk": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortfirstclerk": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortfirstclerk_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortfirstclerk force (switch off): the job goes to somebody else right after he was hired True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortfirstclerk force (switch on): the job goes to somebody else right after he was hired True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"resortfirstclerk force (switch off): the job goes to somebody else right after he was hired True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortfirstclerk force (switch on): the job goes to somebody else right after he was hired True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortfirstclerk force (switch off): the job goes to somebody else right after he was hired True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortfirstclerk force (switch on): the job goes to somebody else right after he was hired True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"resortfirstclerk\":false": {
+        "match": [
+          "{\"resortfirstclerk\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortfirstclerk\":true}"
+        ]
+      },
+      "\"resortfirstclerk\":true": {
+        "match": [
+          "{\"resortfirstclerk\":true}"
+        ],
+        "noMatch": [
+          "{\"resortfirstclerk\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortfirstclerk result (switch off): would 85036=1, fixed 85037=0, errors 85038=0"
+        ],
+        "noMatch": [
+          "resortfirstclerk result (switch on): would 85036=1, fixed 85037=1, errors 85038=0",
+          "resortfirstclerk result (switch off): would 85036=0, fixed 85037=0, errors 85038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortfirstclerk result (switch on): would 85036=1, fixed 85037=1, errors 85038=0"
+        ],
+        "noMatch": [
+          "resortfirstclerk result (switch off): would 85036=1, fixed 85037=0, errors 85038=0",
+          "resortfirstclerk result (switch on): would 85036=1, fixed 85037=1, errors 85038=2",
+          "resortfirstclerk result (switch on): would 85036=1, fixed 85037=0, errors 85038=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "resortcrewleave-force",
+    "bug": "ResortMaintenanceSituation.TimeUp stops its two alarms before the worker leaves; SetToLeave, used when he is dismissed, does not. The next check (30 to 60 minutes) finds him neither working nor idling and starts his work again (docs/9801)",
+    "fix": "ts3fixes ResortStaffing.cs: resortcrewleave (default on, EA bug fix), docs/9801",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: Dismiss a worker who needs a while to get off the lot: he turns round and goes on until his four hours are over. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 85039 up). on: 'verdict: FIXED' (fixed 85040 up). errors 85041 = 0.",
+    "switches": [
+      "resortcrewleave"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcrewleave": false
+        },
+        "mustMatch": "\"resortcrewleave\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortcrewleave_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an open resort"
+      },
+      {
+        "cmd": "resortcrewleave_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sends a maintenance worker home"
+      },
+      {
+        "cmd": "resortcrewleave_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortcrewleaveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortcrewleave_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcrewleave": true
+        },
+        "mustMatch": "\"resortcrewleave\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortcrewleave_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an open resort"
+      },
+      {
+        "cmd": "resortcrewleave_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sends a maintenance worker home"
+      },
+      {
+        "cmd": "resortcrewleave_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortcrewleaveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortcrewleave_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcrewleave": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcrewleave": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortcrewleave_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortcrewleave force (switch off): the alarm that puts him back to work still runs True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortcrewleave force (switch on): the alarm that puts him back to work still runs True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"resortcrewleave force (switch off): the alarm that puts him back to work still runs True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortcrewleave force (switch on): the alarm that puts him back to work still runs True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortcrewleave force (switch off): the alarm that puts him back to work still runs True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortcrewleave force (switch on): the alarm that puts him back to work still runs True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"resortcrewleave\":false": {
+        "match": [
+          "{\"resortcrewleave\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortcrewleave\":true}"
+        ]
+      },
+      "\"resortcrewleave\":true": {
+        "match": [
+          "{\"resortcrewleave\":true}"
+        ],
+        "noMatch": [
+          "{\"resortcrewleave\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortcrewleave result (switch off): would 85039=1, fixed 85040=0, errors 85041=0"
+        ],
+        "noMatch": [
+          "resortcrewleave result (switch on): would 85039=1, fixed 85040=1, errors 85041=0",
+          "resortcrewleave result (switch off): would 85039=0, fixed 85040=0, errors 85041=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortcrewleave result (switch on): would 85039=1, fixed 85040=1, errors 85041=0"
+        ],
+        "noMatch": [
+          "resortcrewleave result (switch off): would 85039=1, fixed 85040=0, errors 85041=0",
+          "resortcrewleave result (switch on): would 85039=1, fixed 85040=1, errors 85041=2",
+          "resortcrewleave result (switch on): would 85039=1, fixed 85040=0, errors 85041=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "resortstandowner-force",
+    "bug": "both tests of a sale ask for the hired clerk (ResortWorker.GetWorker), and \"Do it yourself\" has just sent him home. The front desk asks for the working owner first, and the bar keeps its own barman (docs/9801)",
+    "fix": "ts3fixes ResortStaffing.cs: resortstandowner (default on, EA bug fix), docs/9801",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: The player's Sim stands behind his food stand for hours and not one guest comes. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 85042 up). on: 'verdict: FIXED' (fixed 85043 up). errors 85044 = 0.",
+    "switches": [
+      "resortstandowner"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortstandowner": false
+        },
+        "mustMatch": "\"resortstandowner\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "off arm: an NPC as the owner behind a food stand and another one as a guest"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks whether the guest can buy"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortstandownerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortstandowner": true
+        },
+        "mustMatch": "\"resortstandowner\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "on arm: an NPC as the owner behind a food stand and another one as a guest"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks whether the guest can buy"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortstandownerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortstandowner": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortstandowner": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortstandowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortstandowner force (switch off): with the owner at the stand a guest cannot buy True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortstandowner force (switch on): with the owner at the stand a guest cannot buy True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"resortstandowner force (switch off): with the owner at the stand a guest cannot buy True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortstandowner force (switch on): with the owner at the stand a guest cannot buy True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortstandowner force (switch off): with the owner at the stand a guest cannot buy True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortstandowner force (switch on): with the owner at the stand a guest cannot buy True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"resortstandowner\":false": {
+        "match": [
+          "{\"resortstandowner\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortstandowner\":true}"
+        ]
+      },
+      "\"resortstandowner\":true": {
+        "match": [
+          "{\"resortstandowner\":true}"
+        ],
+        "noMatch": [
+          "{\"resortstandowner\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortstandowner result (switch off): would 85042=1, fixed 85043=0, errors 85044=0"
+        ],
+        "noMatch": [
+          "resortstandowner result (switch on): would 85042=1, fixed 85043=1, errors 85044=0",
+          "resortstandowner result (switch off): would 85042=0, fixed 85043=0, errors 85044=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortstandowner result (switch on): would 85042=1, fixed 85043=1, errors 85044=0"
+        ],
+        "noMatch": [
+          "resortstandowner result (switch off): would 85042=1, fixed 85043=0, errors 85044=0",
+          "resortstandowner result (switch on): would 85042=1, fixed 85043=1, errors 85044=2",
+          "resortstandowner result (switch on): would 85042=1, fixed 85043=0, errors 85044=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "resortstandfood-force",
+    "bug": "ResortFoodStand.SaveWorldBuilderData leaves out the quality when it is low, the default; LoadWorldBuilderData starts from 0 and not from low, and no food belongs to quality 0. The desk reads its own values back from the right defaults (docs/9801)",
+    "fix": "ts3fixes ResortStaffing.cs: resortstandfood (default on, EA bug fix), docs/9801",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: At such a stand the player's Sim pays a visit and gets no list, and a guest walks to it, talks to the clerk and leaves without food, until somebody sets the quality. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 85045 up). on: 'verdict: FIXED' (fixed 85046 up). errors 85047 = 0.",
+    "switches": [
+      "resortstandfood"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortstandfood": false
+        },
+        "mustMatch": "\"resortstandfood\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortstandfood_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a food stand"
+      },
+      {
+        "cmd": "resortstandfood_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks a food stand from the world file for its menu"
+      },
+      {
+        "cmd": "resortstandfood_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortstandfoodCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortstandfood_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortstandfood": true
+        },
+        "mustMatch": "\"resortstandfood\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortstandfood_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a food stand"
+      },
+      {
+        "cmd": "resortstandfood_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks a food stand from the world file for its menu"
+      },
+      {
+        "cmd": "resortstandfood_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortstandfoodCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortstandfood_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortstandfood": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortstandfood": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortstandfood_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortstandfood force (switch off): the stand has nothing to eat True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortstandfood force (switch on): the stand has nothing to eat True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"resortstandfood force (switch off): the stand has nothing to eat True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortstandfood force (switch on): the stand has nothing to eat True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortstandfood force (switch off): the stand has nothing to eat True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortstandfood force (switch on): the stand has nothing to eat True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"resortstandfood\":false": {
+        "match": [
+          "{\"resortstandfood\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortstandfood\":true}"
+        ]
+      },
+      "\"resortstandfood\":true": {
+        "match": [
+          "{\"resortstandfood\":true}"
+        ],
+        "noMatch": [
+          "{\"resortstandfood\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortstandfood result (switch off): would 85045=1, fixed 85046=0, errors 85047=0"
+        ],
+        "noMatch": [
+          "resortstandfood result (switch on): would 85045=1, fixed 85046=1, errors 85047=0",
+          "resortstandfood result (switch off): would 85045=0, fixed 85046=0, errors 85047=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortstandfood result (switch on): would 85045=1, fixed 85046=1, errors 85047=0"
+        ],
+        "noMatch": [
+          "resortstandfood result (switch off): would 85045=1, fixed 85046=0, errors 85047=0",
+          "resortstandfood result (switch on): would 85045=1, fixed 85046=1, errors 85047=2",
+          "resortstandfood result (switch on): would 85045=1, fixed 85046=0, errors 85047=0"
+        ]
+      }
+    }
   }
 ]
