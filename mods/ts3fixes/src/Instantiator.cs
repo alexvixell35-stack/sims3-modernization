@@ -10,6 +10,13 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kJunkempty = true;  // ON by default (EA bug fix); junkempty (docs/8802): a junk pile two Sims dig in runs empty
+        [Tunable] public static bool kJunkmessage = true;  // ON by default (EA bug fix); junkmessage (docs/8802): the message after digging counts all the scrap, also with the challenge done
+        [Tunable] public static bool kClotheshome = true;  // ON by default (restores EA's intent); clotheshome (docs/8802): laundry from a clothesline on a community lot freshens the home of the Sim who hung it up
+        [Tunable] public static bool kTattoopay = true;  // ON by default (EA bug fix); tattoopay (docs/8802): a tattoo that cannot be chosen costs nothing
+        [Tunable] public static bool kHousecallload = true;  // ON by default (EA bug fix); housecallload (docs/8802): the follow-up exam of a house call is there again after a load
+        [Tunable] public static bool kConsignlist = true;  // ON by default (small saving, same results); consignlist (docs/8802): consignment shops forget items that count as fresh again
+        [Tunable] public static bool kStylistweights = true;  // ON by default (EA bug fix); stylistweights (docs/8802): makeovers no longer change EA's tuned odds of the reactions for everybody after them
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

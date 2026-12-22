@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro stylistweights-force (2026-12-22): stylistweights off then on (runtime switch, default on): works out the reaction of one customer who must not dislike the result; off = BROKEN (would 75078), on = FIXED (fixed 75079). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-stylistweights",
+      "note": "[est 8 min] stylistweights off then on (runtime switch, default on): works out the reaction of one customer who must not dislike the result; off = BROKEN (would 75078), on = FIXED (fixed 75079).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "stylistweights-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStylistweights(, |$)": 1,
+        "^ts3fixes: stylistweights result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: stylistweights result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: stylistweights result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStylistweights(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStylistweights, kZzz",
+            "ts3fixes: settings on: kStylistweights"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStylistweightsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: stylistweights result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stylistweights result (switch off): would 75078=1, fixed 75079=0, errors 75080=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stylistweights result (switch off): would 75078=0, fixed 75079=0, errors 75080=0",
+            "ts3fixes: stylistweights result (switch on): would 75078=1, fixed 75079=1, errors 75080=0",
+            "stylistweights result (switch off): would 75078=1, fixed 75079=0, errors 75080=0"
+          ]
+        },
+        "^ts3fixes: stylistweights result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stylistweights result (switch on): would 75078=1, fixed 75079=1, errors 75080=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stylistweights result (switch on): would 75078=1, fixed 75079=0, errors 75080=0",
+            "ts3fixes: stylistweights result (switch off): would 75078=1, fixed 75079=0, errors 75080=0",
+            "stylistweights result (switch on): would 75078=1, fixed 75079=1, errors 75080=0"
+          ]
+        },
+        "^ts3fixes: stylistweights result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stylistweights result (switch on): would 75078=1, fixed 75079=1, errors 75080=2"
+          ],
+          "noMatch": [
+            "ts3fixes: stylistweights result (switch on): would 75078=1, fixed 75079=1, errors 75080=0",
+            "ts3fixes: stylistweights result (switch off): would 75078=1, fixed 75079=0, errors 75080=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

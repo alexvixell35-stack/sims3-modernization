@@ -27,6 +27,13 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kJunkempty value="True" />
+    <kJunkmessage value="True" />
+    <kClotheshome value="True" />
+    <kTattoopay value="True" />
+    <kHousecallload value="True" />
+    <kConsignlist value="True" />
+    <kStylistweights value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
