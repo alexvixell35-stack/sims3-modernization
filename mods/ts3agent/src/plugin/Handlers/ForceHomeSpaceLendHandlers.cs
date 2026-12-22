@@ -67,6 +67,12 @@ namespace Ts3Agent
                 sFhlX = GlobalFunctions.CreateObjectOutOfWorld("CarSedan", ProductVersion.BaseGame) as Vehicle;
                 sFhlY = GlobalFunctions.CreateObjectOutOfWorld("CarNormal1", ProductVersion.BaseGame) as Vehicle;
                 if (!(sFhlX is CarOwnable) || !(sFhlY is CarOwnable)) { FhlUndo(); throw new McpException("homespacelend_force setup: EA's cars could not be made"); }
+                // A household car's LotHome is its home lot (CarOwnable.OnStartup / OnHandToolPlacement set it). EA's SetOwnerLot
+                // only moves a LotHome that is already set, and a car made out of the world has none. Without it EA's FadeCarIn
+                // (an alarm a few minutes after ParkVehicle) drops the space's reservation for a car whose LotHome is not that
+                // lot, so the first run's read found the lent space reserved for nobody: "parked elsewhere".
+                ((CarOwnable)sFhlX).LotHome = sFhlHome;
+                ((CarOwnable)sFhlY).LotHome = sFhlHome;
                 sFhlX.SetOwnerLot(sFhlHome);
                 sFhlY.SetOwnerLot(sFhlHome);
                 if (!holder.Inventory.TryToAdd(sFhlX)) { FhlUndo(); throw new McpException("homespacelend_force setup: the inventory refused the car"); }

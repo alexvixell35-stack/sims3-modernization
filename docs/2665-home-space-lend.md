@@ -33,6 +33,7 @@ Forced repros, queue `tools/harness/queues/force-homespacelend-1222.json` (Basel
 - Errors 29574 stay 0.
 - Save needs: a home parking space with no car, and a member of teen age or above in the world. The setup says so if not.
 - Not forced: the "parked on another lot" branch and a real drive home.
+- First run (2026-12-22, Sunset Valley): `homespacelend` off BROKEN (no space, would +1); on, fixed +1 and errors 0, but the read said "parked elsewhere". Cause in the repro: cars made out of the world have no `CarOwnable.LotHome`, and EA's `SetOwnerLot` only moves a `LotHome` that is already set. EA's `FadeCarIn` alarm then cleared the lent space's reservation (it keeps one only for a car whose `LotHome` is that lot) before the read. Real household cars carry their `LotHome`; the setup now sets it on both cars. `homespacelendhh` found no active-household home space with no car in that save.
 
 ## Overlap
 
