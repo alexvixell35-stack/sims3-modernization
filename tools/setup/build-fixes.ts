@@ -27,6 +27,13 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kGigendclean value="True" />
+    <kGiglatestart value="True" />
+    <kSingagramdays value="True" />
+    <kEngagingmeter value="True" />
+    <kCrowdwishown value="True" />
+    <kSingercarryon value="True" />
+    <kSavedstagego value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro crowdwishown-force (2026-12-22): crowdwishown off then on (runtime switch, default on): lets the crowd ask for a song and the singer choose an act on his own; off = BROKEN (would 93012), on = FIXED (fixed 93013). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-crowdwishown",
+      "note": "[est 8 min] crowdwishown off then on (runtime switch, default on): lets the crowd ask for a song and the singer choose an act on his own; off = BROKEN (would 93012), on = FIXED (fixed 93013).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "crowdwishown-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCrowdwishown(, |$)": 1,
+        "^ts3fixes: crowdwishown result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: crowdwishown result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: crowdwishown result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCrowdwishown(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCrowdwishown, kZzz",
+            "ts3fixes: settings on: kCrowdwishown"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCrowdwishownX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: crowdwishown result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: crowdwishown result (switch off): would 93012=1, fixed 93013=0, errors 93014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: crowdwishown result (switch off): would 93012=0, fixed 93013=0, errors 93014=0",
+            "ts3fixes: crowdwishown result (switch on): would 93012=1, fixed 93013=1, errors 93014=0",
+            "crowdwishown result (switch off): would 93012=1, fixed 93013=0, errors 93014=0"
+          ]
+        },
+        "^ts3fixes: crowdwishown result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: crowdwishown result (switch on): would 93012=1, fixed 93013=1, errors 93014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: crowdwishown result (switch on): would 93012=1, fixed 93013=0, errors 93014=0",
+            "ts3fixes: crowdwishown result (switch off): would 93012=1, fixed 93013=0, errors 93014=0",
+            "crowdwishown result (switch on): would 93012=1, fixed 93013=1, errors 93014=0"
+          ]
+        },
+        "^ts3fixes: crowdwishown result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: crowdwishown result (switch on): would 93012=1, fixed 93013=1, errors 93014=2"
+          ],
+          "noMatch": [
+            "ts3fixes: crowdwishown result (switch on): would 93012=1, fixed 93013=1, errors 93014=0",
+            "ts3fixes: crowdwishown result (switch off): would 93012=1, fixed 93013=0, errors 93014=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
