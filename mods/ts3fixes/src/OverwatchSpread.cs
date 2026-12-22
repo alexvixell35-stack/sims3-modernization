@@ -293,7 +293,11 @@ namespace Ts3Fixes
                 n[0] += emptyStacks.Count;
                 if (fix) foreach (uint key in emptyStacks) inv.InventoryItems.Remove(key);
             }
-            catch (Exception) { n[6]++; } // as Overwatch: a broken inventory is left as it is
+            catch (Exception)
+            {
+                n[6]++; // as Overwatch: a broken inventory is left as it is
+                if (fix && ShortcutOn("emptystack")) n[0] += StgSweep(inv, "an Overwatch inventory check that threw"); // but not with stacks this pass emptied (docs/8000)
+            }
         }
 
         // One item of a stack at index i, as Overwatch checks it; true when it is (fix false: would be) taken out of the stack.
@@ -348,7 +352,8 @@ namespace Ts3Fixes
             }
             u.Add(delegate
             {
-                if (stop()) return;
+                IGameObject o = inv.Owner;
+                if (o != null && o.HasBeenDestroyed || failed && !ShortcutOn("emptystack")) return; // after a failure too: the units before it may have emptied stacks (docs/8000)
                 foreach (uint key in keys)
                 {
                     InventoryStack stack;

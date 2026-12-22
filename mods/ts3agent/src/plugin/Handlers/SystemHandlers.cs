@@ -27,7 +27,8 @@ namespace Ts3Agent
             RegisterDoors(); // DoorHandlers.cs, docs/546 §8
             RegisterHoldSims(); // HoldSimsHandlers.cs
             RegisterSeedFridgeProbe(); // SeedFridgeProbeHandlers.cs, repro seedfridgeprobe (docs/8000)
-            RegisterForceMenuGuard(); // ForceMenuGuardHandlers.cs, repros menuguard-force, mixedstackfind-force (docs/8000)
+            RegisterForceMenuGuard(); // ForceMenuGuardHandlers.cs, repros menuguard-force, mixedstackfind-force, emptystack-force, cookscanlive-force (docs/8000)
+            RegisterSeedStackStress(); // SeedStackStressHandlers.cs, repro seedstackstress (docs/8000)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro

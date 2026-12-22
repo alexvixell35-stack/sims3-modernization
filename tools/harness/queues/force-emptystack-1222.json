@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro emptystack-force (2026-12-22): emptystack off then on (runtime switch, default on): puts a stack with an empty list, then one without a list into the inventory and runs EA's ingredient scan and load repair; off = BROKEN (would 68006), on = FIXED (fixed 68007). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-emptystack",
+      "note": "[est 8 min] emptystack off then on (runtime switch, default on): puts a stack with an empty list, then one without a list into the inventory and runs EA's ingredient scan and load repair; off = BROKEN (would 68006), on = FIXED (fixed 68007).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "emptystack-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kEmptystack(, |$)": 1,
+        "^ts3fixes: emptystack result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: emptystack result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: emptystack result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kEmptystack(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kEmptystack, kZzz",
+            "ts3fixes: settings on: kEmptystack"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kEmptystackX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: emptystack result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: emptystack result (switch off): would 68006=1, fixed 68007=0, errors 68008=0"
+          ],
+          "noMatch": [
+            "ts3fixes: emptystack result (switch off): would 68006=0, fixed 68007=0, errors 68008=0",
+            "ts3fixes: emptystack result (switch on): would 68006=1, fixed 68007=1, errors 68008=0",
+            "emptystack result (switch off): would 68006=1, fixed 68007=0, errors 68008=0"
+          ]
+        },
+        "^ts3fixes: emptystack result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: emptystack result (switch on): would 68006=1, fixed 68007=1, errors 68008=0"
+          ],
+          "noMatch": [
+            "ts3fixes: emptystack result (switch on): would 68006=1, fixed 68007=0, errors 68008=0",
+            "ts3fixes: emptystack result (switch off): would 68006=1, fixed 68007=0, errors 68008=0",
+            "emptystack result (switch on): would 68006=1, fixed 68007=1, errors 68008=0"
+          ]
+        },
+        "^ts3fixes: emptystack result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: emptystack result (switch on): would 68006=1, fixed 68007=1, errors 68008=2"
+          ],
+          "noMatch": [
+            "ts3fixes: emptystack result (switch on): would 68006=1, fixed 68007=1, errors 68008=0",
+            "ts3fixes: emptystack result (switch off): would 68006=1, fixed 68007=0, errors 68008=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

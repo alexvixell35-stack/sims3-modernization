@@ -14168,7 +14168,7 @@
       "from": 8000,
       "to": 8000,
       "by": "garden-build-1222",
-      "what": "menuguard, mixedstackfind",
+      "what": "menuguard, mixedstackfind, emptystack, cookscanlive",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 68000,
       "to": 68019,
       "by": "garden-build-1222",
-      "what": "menuguard 68000-68002, mixedstackfind 68003-68005, the rest spare",
+      "what": "menuguard 68000-68002, mixedstackfind 68003-68005, emptystack 68006-68008, cookscanlive 68009-68011, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
     }

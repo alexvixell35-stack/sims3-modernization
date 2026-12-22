@@ -273887,7 +273887,8 @@
       {
         "cmd": "patches",
         "args": {
-          "menuguard": false
+          "menuguard": false,
+          "emptystack": false
         },
         "mustMatch": "\"menuguard\":false",
         "waitS": 1,
@@ -273939,7 +273940,8 @@
       {
         "cmd": "patches",
         "args": {
-          "menuguard": true
+          "menuguard": true,
+          "emptystack": false
         },
         "mustMatch": "\"menuguard\":true",
         "waitS": 1,
@@ -273991,7 +273993,8 @@
       {
         "cmd": "patches",
         "args": {
-          "menuguard": true
+          "menuguard": true,
+          "emptystack": true
         },
         "note": "switch back to the default"
       }
@@ -274000,7 +274003,8 @@
       {
         "cmd": "patches",
         "args": {
-          "menuguard": true
+          "menuguard": true,
+          "emptystack": true
         },
         "note": "switch back to the default"
       },
@@ -274277,7 +274281,7 @@
     "bug": "Player report: \"There's an issue with some special seeds kept in sim's inventory, which makes that sim unable to click on the fridge.\" Three more reports of 2022-2025 name \"Unknown Special Seed\" (one with 53 of them): no menu at all for that Sim, other Sims and autonomy are fine. Not reproduced yet; the reading of the code found no cause (docs/8000)",
     "fix": "none: a probe. ts3fixes MenuGuard.cs: menuguard is the guard, docs/8000",
     "save": "Baseline-BP-Spring",
-    "note": "Puts 1, 2, 20 and 53 unknown special seeds (one stack, stacks of 5) in an inventory, clicks the fridge through OnPick and builds the menu of one object of every class on the home lot; then every seed and plantable kind of the installed packs, one and in stacks, known and unknown, in a Sim's inventory and builds the menus of the kitchen objects. Built 2026-12-22 from code, not yet run in game. The answer is the list 'findings' and the 'seedfridge probe found' lines in ts3native.log: kind, object, exception and first stack lines. No finding with verdict ANSWERED means that no kind the game can make breaks these menus.",
+    "note": "Puts 1, 2, 20 and 53 unknown special seeds (one stack, stacks of 5) in an inventory, clicks the fridge through OnPick and builds the menu of one object of every class on the home lot; then every seed and plantable kind of the installed packs, one and in stacks, known and unknown, in a Sim's inventory and builds the menus of the kitchen objects. Run r22-m1 (2026-12-22): ANSWERED, no seed kind threw. Its two lost entries of a Sim were an artefact: they were gone with and without seeds alike or not at all (docs/8000); since then each short menu is built again without the seeds and the missing entries are named. The answer is the list 'findings' and the 'seedfridge probe found' lines in ts3native.log: kind, object, exception and first stack lines. No finding with verdict ANSWERED means that no kind the game can make breaks these menus.",
     "expect": "verdict ANSWERED: every variant was tried and the hand-made empty stack did stop the fridge menu (so the probe can see the bug). 'menus threw 0' = no seed kind does it.",
     "steps": [
       {
@@ -274343,11 +274347,13 @@
         "cmd": "patches",
         "args": {
           "menuguard": false,
-          "mixedstackfind": false
+          "mixedstackfind": false,
+          "emptystack": false,
+          "cookscanlive": false
         },
         "mustMatch": "\"menuguard\":false",
         "waitS": 1,
-        "note": "both switches off: the probe must see the exceptions"
+        "note": "all four switches off: the probe must see the exceptions"
       },
       {
         "cmd": "seedfridge_probe",
@@ -274400,7 +274406,9 @@
         "cmd": "patches",
         "args": {
           "menuguard": true,
-          "mixedstackfind": true
+          "mixedstackfind": true,
+          "emptystack": true,
+          "cookscanlive": true
         },
         "note": "switch back to the default"
       }
@@ -274410,7 +274418,9 @@
         "cmd": "patches",
         "args": {
           "menuguard": true,
-          "mixedstackfind": true
+          "mixedstackfind": true,
+          "emptystack": true,
+          "cookscanlive": true
         },
         "note": "switch back to the default"
       },
@@ -274437,6 +274447,982 @@
         ],
         "noMatch": [
           "{\"line\":\"seedfridge probe: 700 of 700 variants, 0 menus threw, 0 menus lost entries, 3 not made, 0 slow, 57 clicks, Store or mod kinds 0, absent: none, control throws False; verdict: HOLLOW\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "emptystack-force",
+    "bug": "one inventory stack without items stops every search, add and removal in that inventory and every cooking menu; when its list is missing, EA's repair at load throws on it and the inventories after it are not repaired (docs/8000)",
+    "fix": "ts3fixes StackGuard.cs: emptystack (default on, EA bug fix), docs/8000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Recipe.GetCookableIngredients reads List[0] of each stack. Inventory.RemoveDeadItems (each load, from UpdateInventoryDataStructure) reads List.Count. The state is made by hand: the one way to it in EA's code is an exception while AddInternal purges an item from an NPC. menuguard is off in both arms, or it would save the scan. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 68006 up). on: 'verdict: FIXED' (fixed 68007 up). errors 68008 = 0.",
+    "switches": [
+      "emptystack"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptystack": false,
+          "menuguard": false
+        },
+        "mustMatch": "\"emptystack\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "emptystack_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim"
+      },
+      {
+        "cmd": "emptystack_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts a stack with an empty list, then one without a list into the inventory and runs EA's ingredient scan and EA's load repair"
+      },
+      {
+        "cmd": "emptystack_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EmptystackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "emptystack_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptystack": true,
+          "menuguard": false
+        },
+        "mustMatch": "\"emptystack\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "emptystack_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim"
+      },
+      {
+        "cmd": "emptystack_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts a stack with an empty list, then one without a list into the inventory and runs EA's ingredient scan and EA's load repair"
+      },
+      {
+        "cmd": "emptystack_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EmptystackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "emptystack_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptystack": true,
+          "menuguard": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "emptystack": true,
+          "menuguard": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "emptystack_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"emptystack force (switch off): ingredient scan with an empty stack throws, load repair with a stack without a list throws, stacks still there; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"emptystack force (switch on): ingredient scan with an empty stack ok, load repair with a stack without a list ok, stacks gone; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"emptystack force (switch off): ingredient scan with an empty stack throws, load repair with a stack without a list throws, stacks still there; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"emptystack force (switch on): ingredient scan with an empty stack ok, load repair with a stack without a list ok, stacks gone; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"emptystack force (switch off): ingredient scan with an empty stack throws, load repair with a stack without a list throws, stacks still there; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"emptystack force (switch on): ingredient scan with an empty stack ok, load repair with a stack without a list ok, stacks gone; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"emptystack\":false": {
+        "match": [
+          "{\"emptystack\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"emptystack\":true}"
+        ]
+      },
+      "\"emptystack\":true": {
+        "match": [
+          "{\"emptystack\":true}"
+        ],
+        "noMatch": [
+          "{\"emptystack\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "emptystack result (switch off): would 68006=1, fixed 68007=0, errors 68008=0"
+        ],
+        "noMatch": [
+          "emptystack result (switch on): would 68006=1, fixed 68007=1, errors 68008=0",
+          "emptystack result (switch off): would 68006=0, fixed 68007=0, errors 68008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "emptystack result (switch on): would 68006=1, fixed 68007=1, errors 68008=0"
+        ],
+        "noMatch": [
+          "emptystack result (switch off): would 68006=1, fixed 68007=0, errors 68008=0",
+          "emptystack result (switch on): would 68006=1, fixed 68007=1, errors 68008=2",
+          "emptystack result (switch on): would 68006=1, fixed 68007=0, errors 68008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cookscanlive-force",
+    "bug": "the ingredient scan tests the first item of a stack only and hands out up to three with a cast: from a mixed seed stack it gives missing and destroyed ingredients (docs/8000)",
+    "fix": "ts3fixes StackGuard.cs: cookscanlive (default on, EA bug fix), docs/8000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Seeds of several plants in one stack, identified in place (Garden Station): one below the first is destroyed, RemoveByForce does not find it (CanStack against the first item), so it stays; when it is the first, it has no plant part, PlantHelper.IsSeed says no and the scan takes the stack as food. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 68009 up). on: 'verdict: FIXED' (fixed 68010 up). errors 68011 = 0.",
+    "switches": [
+      "cookscanlive"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cookscanlive": false
+        },
+        "mustMatch": "\"cookscanlive\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cookscanlive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: unknown special seeds of all kinds in one stack, identified in place, one destroyed below the first item, then the items above it taken out"
+      },
+      {
+        "cmd": "cookscanlive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's ingredient scan (Recipe.GetCookableIngredients)"
+      },
+      {
+        "cmd": "cookscanlive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CookscanliveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cookscanlive_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cookscanlive": true
+        },
+        "mustMatch": "\"cookscanlive\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cookscanlive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: unknown special seeds of all kinds in one stack, identified in place, one destroyed below the first item, then the items above it taken out"
+      },
+      {
+        "cmd": "cookscanlive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's ingredient scan (Recipe.GetCookableIngredients)"
+      },
+      {
+        "cmd": "cookscanlive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CookscanliveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cookscanlive_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cookscanlive": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cookscanlive": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cookscanlive_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cookscanlive force (switch off): ingredient scan gave 3 entries, 2 empty, 1 destroyed; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cookscanlive force (switch on): ingredient scan gave 0 entries, 0 empty, 0 destroyed; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cookscanlive force (switch off): ingredient scan gave 3 entries, 2 empty, 1 destroyed; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cookscanlive force (switch on): ingredient scan gave 0 entries, 0 empty, 0 destroyed; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cookscanlive force (switch off): ingredient scan gave 3 entries, 2 empty, 1 destroyed; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cookscanlive force (switch on): ingredient scan gave 0 entries, 0 empty, 0 destroyed; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"cookscanlive\":false": {
+        "match": [
+          "{\"cookscanlive\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cookscanlive\":true}"
+        ]
+      },
+      "\"cookscanlive\":true": {
+        "match": [
+          "{\"cookscanlive\":true}"
+        ],
+        "noMatch": [
+          "{\"cookscanlive\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cookscanlive result (switch off): would 68009=1, fixed 68010=0, errors 68011=0"
+        ],
+        "noMatch": [
+          "cookscanlive result (switch on): would 68009=1, fixed 68010=1, errors 68011=0",
+          "cookscanlive result (switch off): would 68009=0, fixed 68010=0, errors 68011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cookscanlive result (switch on): would 68009=1, fixed 68010=1, errors 68011=0"
+        ],
+        "noMatch": [
+          "cookscanlive result (switch off): would 68009=1, fixed 68010=0, errors 68011=0",
+          "cookscanlive result (switch on): would 68009=1, fixed 68010=1, errors 68011=2",
+          "cookscanlive result (switch on): would 68009=1, fixed 68010=0, errors 68011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "seedstackstress",
+    "bug": "Player report: special seeds in a Sim's inventory stop the fridge menu for that Sim. A hand-made stack without items does exactly that (run r22-m1). Can the ordinary handling of seeds make one? (docs/8000)",
+    "fix": "none: a probe with the four switches off: EA's own code. ts3fixes StackGuard.cs, MenuGuard.cs, docs/8000",
+    "save": "Baseline-BP-Spring",
+    "note": "53 special seeds, then random operations with a fixed random seed through EA's own code: planted, cancelled, dragged, split, sold, consigned, given, moved to the fridge and the family inventory, destroyed in place and while reserved, used up by type, stored and given back, exported and imported. Every stack is checked after each; every 20 the fridge is clicked. Pass 1 without identified seeds, pass 2 with, a save and reload in its middle. The first finding of each kind is logged with the last ten operations ('seedstack stress found'). KEY, DEAD, LOST, PARENT and DOUBLE are known or new inventory faults, not the fridge bug. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "CAUSE = a stack without items or a fridge click without a menu was made by ordinary handling; the log names the operation. CLEAN = 200 and 400 operations made none. HOLLOW fails the step.",
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "menuguard": false,
+          "mixedstackfind": false,
+          "emptystack": false,
+          "cookscanlive": false
+        },
+        "mustMatch": "\"emptystack\":false",
+        "waitS": 1,
+        "note": "all four switches off: EA's own code"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "start",
+          "seed": 1222,
+          "count": 53,
+          "identify": false
+        },
+        "waitS": 1,
+        "note": "pass 1, base game only: no seed is identified in the inventory"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "run",
+          "n": 200,
+          "ms": 1500
+        },
+        "until": {
+          "cmd": "seedstack_stress",
+          "args": {
+            "op": "run",
+            "n": 200,
+            "ms": 1500
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900
+        },
+        "timeoutS": 120,
+        "note": "pass 1: 200 operations"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "seedstack stress: .*verdict: (CAUSE|CLEAN)",
+        "note": "pass 1: the answer, also in ts3native.log"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "start",
+          "seed": 1223,
+          "count": 53,
+          "identify": true
+        },
+        "waitS": 1,
+        "note": "pass 2: seeds are also identified in place, as the Garden Station does"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "run",
+          "n": 200,
+          "ms": 1500
+        },
+        "until": {
+          "cmd": "seedstack_stress",
+          "args": {
+            "op": "run",
+            "n": 200,
+            "ms": 1500
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900
+        },
+        "timeoutS": 120,
+        "note": "pass 2: 200 operations before the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "SeedStackStress"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "scratch name, never a Baseline save"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "SeedStackStress.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "SeedStackStress.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        },
+        "note": "the save, in the same session"
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 20,
+        "note": "let the world settle"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "menuguard": false,
+          "mixedstackfind": false,
+          "emptystack": false,
+          "cookscanlive": false
+        },
+        "mustMatch": "\"emptystack\":false",
+        "waitS": 1,
+        "note": "the switches again: a reload may set them to their defaults"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "resume"
+        },
+        "waitS": 1,
+        "note": "the same Sim after the reload: every stack checked, one fridge click"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "run",
+          "n": 200,
+          "ms": 1500
+        },
+        "until": {
+          "cmd": "seedstack_stress",
+          "args": {
+            "op": "run",
+            "n": 200,
+            "ms": 1500
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900
+        },
+        "timeoutS": 120,
+        "note": "pass 2: 200 operations after the reload"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "seedstack stress: .*verdict: (CAUSE|CLEAN)",
+        "note": "pass 2: the answer, also in ts3native.log"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "menuguard": true,
+          "mixedstackfind": true,
+          "emptystack": true,
+          "cookscanlive": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "menuguard": true,
+          "mixedstackfind": true,
+          "emptystack": true,
+          "cookscanlive": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "undo"
+        },
+        "note": "takes the seeds, plants and soils out"
+      }
+    ],
+    "regexCases": {
+      "\"emptystack\":false": {
+        "match": [
+          "{\"emptystack\":false}"
+        ],
+        "noMatch": [
+          "{\"emptystack\":true}"
+        ]
+      },
+      "seedstack stress: .*verdict: (CAUSE|CLEAN)": {
+        "match": [
+          "{\"line\":\"seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 21 fridge clicks, reloads 1; EMPTY 0, CLICK 0, KEY 0, DEAD 210, LOST 900, PARENT 0, DOUBLE 0, THROW 0; Sim menus with fewer entries 0, still without the seeds 0; verdict: CLEAN\"}",
+          "{\"line\":\"seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 21 fridge clicks, reloads 1; EMPTY 0, CLICK 0, KEY 0, DEAD 210, LOST 900, PARENT 0, DOUBLE 0, THROW 0; Sim menus with fewer entries 0, still without the seeds 0; verdict: CAUSE\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 21 fridge clicks, reloads 1; EMPTY 0, CLICK 0, KEY 0, DEAD 210, LOST 900, PARENT 0, DOUBLE 0, THROW 0; Sim menus with fewer entries 0, still without the seeds 0; verdict: HOLLOW\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "seedstackstress-on",
+    "bug": "Player report: special seeds in a Sim's inventory stop the fridge menu for that Sim. A hand-made stack without items does exactly that (run r22-m1). Can the ordinary handling of seeds make one? (docs/8000)",
+    "fix": "none: a probe with the four switches on: the fridge must open every time. ts3fixes StackGuard.cs, MenuGuard.cs, docs/8000",
+    "save": "Baseline-BP-Spring",
+    "note": "53 special seeds, then random operations with a fixed random seed through EA's own code: planted, cancelled, dragged, split, sold, consigned, given, moved to the fridge and the family inventory, destroyed in place and while reserved, used up by type, stored and given back, exported and imported. Every stack is checked after each; every 20 the fridge is clicked. Pass 1 without identified seeds, pass 2 with, a save and reload in its middle. The first finding of each kind is logged with the last ten operations ('seedstack stress found'). KEY, DEAD, LOST, PARENT and DOUBLE are known or new inventory faults, not the fridge bug. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "CLEAN twice: no stack without items and no failed click",
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "menuguard": true,
+          "mixedstackfind": true,
+          "emptystack": true,
+          "cookscanlive": true
+        },
+        "mustMatch": "\"emptystack\":true",
+        "waitS": 1,
+        "note": "all four switches on"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "start",
+          "seed": 1222,
+          "count": 53,
+          "identify": false
+        },
+        "waitS": 1,
+        "note": "pass 1, base game only: no seed is identified in the inventory"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "run",
+          "n": 200,
+          "ms": 1500
+        },
+        "until": {
+          "cmd": "seedstack_stress",
+          "args": {
+            "op": "run",
+            "n": 200,
+            "ms": 1500
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900
+        },
+        "timeoutS": 120,
+        "note": "pass 1: 200 operations"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "verdict: CLEAN",
+        "note": "pass 1: the answer, also in ts3native.log"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "start",
+          "seed": 1223,
+          "count": 53,
+          "identify": true
+        },
+        "waitS": 1,
+        "note": "pass 2: seeds are also identified in place, as the Garden Station does"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "run",
+          "n": 200,
+          "ms": 1500
+        },
+        "until": {
+          "cmd": "seedstack_stress",
+          "args": {
+            "op": "run",
+            "n": 200,
+            "ms": 1500
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900
+        },
+        "timeoutS": 120,
+        "note": "pass 2: 200 operations before the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "SeedStackStress"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "scratch name, never a Baseline save"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "SeedStackStress.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "SeedStackStress.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        },
+        "note": "the save, in the same session"
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "waitS": 20,
+        "note": "let the world settle"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "menuguard": true,
+          "mixedstackfind": true,
+          "emptystack": true,
+          "cookscanlive": true
+        },
+        "mustMatch": "\"emptystack\":true",
+        "waitS": 1,
+        "note": "the switches again: a reload may set them to their defaults"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "resume"
+        },
+        "waitS": 1,
+        "note": "the same Sim after the reload: every stack checked, one fridge click"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "run",
+          "n": 200,
+          "ms": 1500
+        },
+        "until": {
+          "cmd": "seedstack_stress",
+          "args": {
+            "op": "run",
+            "n": 200,
+            "ms": 1500
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900
+        },
+        "timeoutS": 120,
+        "note": "pass 2: 200 operations after the reload"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "verdict: CLEAN",
+        "note": "pass 2: the answer, also in ts3native.log"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "menuguard": true,
+          "mixedstackfind": true,
+          "emptystack": true,
+          "cookscanlive": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "menuguard": true,
+          "mixedstackfind": true,
+          "emptystack": true,
+          "cookscanlive": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "seedstack_stress",
+        "args": {
+          "op": "undo"
+        },
+        "note": "takes the seeds, plants and soils out"
+      }
+    ],
+    "regexCases": {
+      "\"emptystack\":true": {
+        "match": [
+          "{\"emptystack\":true}"
+        ],
+        "noMatch": [
+          "{\"emptystack\":false}"
+        ]
+      },
+      "verdict: CLEAN": {
+        "match": [
+          "{\"line\":\"seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 21 fridge clicks, reloads 1; EMPTY 0, CLICK 0, KEY 0, DEAD 210, LOST 900, PARENT 0, DOUBLE 0, THROW 0; Sim menus with fewer entries 0, still without the seeds 0; verdict: CLEAN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 21 fridge clicks, reloads 1; EMPTY 0, CLICK 0, KEY 0, DEAD 210, LOST 900, PARENT 0, DOUBLE 0, THROW 0; Sim menus with fewer entries 0, still without the seeds 0; verdict: HOLLOW\"}",
+          "{\"line\":\"seedstack stress: random seed 1223, identify True, 400 operations, 90 seeds, 21 fridge clicks, reloads 1; EMPTY 0, CLICK 0, KEY 0, DEAD 210, LOST 900, PARENT 0, DOUBLE 0, THROW 0; Sim menus with fewer entries 0, still without the seeds 0; verdict: CAUSE\"}"
         ]
       }
     }

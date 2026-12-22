@@ -29,6 +29,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
   <Current_Tuning>
     <kMenuguard value="True" />
     <kMixedstackfind value="True" />
+    <kEmptystack value="True" />
+    <kCookscanlive value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

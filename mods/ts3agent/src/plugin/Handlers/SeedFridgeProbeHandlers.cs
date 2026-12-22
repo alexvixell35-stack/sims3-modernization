@@ -46,7 +46,8 @@ namespace Ts3Agent
         static readonly BindingFlags kSfpAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly string[] kSfpNames = { "fridge", "stove", "grill", "microwave", "food processor", "counter", "planter", "science station" };
         static GameObject[] sSfpTargets;
-        static int[] sSfpEntries, sSfpPass;
+        static int[] sSfpEntries, sSfpPass, sSfpClickBase;  // sSfpClickBase: menu lines of EA's click with the empty inventory
+        static Dictionary<GameObject, Dictionary<string, int>> sSfpHomeNames;
         static List<SfpVariant> sSfpVariants;
         static List<InventoryItem> sSfpKept;
         static Sim sSfpSim;
@@ -299,6 +300,7 @@ namespace Ts3Agent
         static void SfpOne(SfpVariant v)
         {
             List<IGameObject> made = new List<IGameObject>();
+            List<GameObject> again = new List<GameObject>();  // home objects whose menu was shorter
             try
             {
                 try { v.Make(made); }
@@ -316,7 +318,7 @@ namespace Ts3Agent
                     {
                         Exception ce;
                         int c = SfpClick(sSfpTargets[i], out ce);
-                        if (c <= 0) { sSfpThrows++; SfpHit(v.Name + " / click on " + kSfpNames[i] + ": no menu" + (ce == null ? "" : ", " + SfpStack(ce)), false); }
+                        if (c <= 0 && (ce != null || sSfpClickBase[i] > 0)) { sSfpThrows++; SfpHit(v.Name + " / click on " + kSfpNames[i] + ": no menu" + (ce == null ? "" : ", " + SfpStack(ce)), false); }
                     }
                     if (e != null)
                     {
@@ -336,7 +338,8 @@ namespace Ts3Agent
                         Exception e = SfpMenu(h.Key, out n, out p);
                         if (e == null && n >= h.Value) continue;
                         if (e != null) sSfpThrows++; else sSfpDiffs++;
-                        SfpHit(v.Name + " / " + h.Key.GetType().Name + ": " + n + " of " + h.Value + " entries" + (e == null ? "" : ", " + SfpStack(e)), false);
+                        SfpHit(v.Name + " / " + h.Key.GetType().Name + ": " + n + " of " + h.Value + " entries" + (e == null ? ", missing: " + SssLess(sSfpHomeNames[h.Key], SssMenu(h.Key)) : ", " + SfpStack(e)), false);
+                        if (e == null) again.Add(h.Key);
                     }
             }
             finally
@@ -344,6 +347,16 @@ namespace Ts3Agent
                 sSfpSim.Inventory.InventoryItems.Remove(kSfpKey);
                 foreach (IGameObject o in made) { if (o == null || o.HasBeenDestroyed) continue; sSfpSim.Inventory.RemoveByForce(o); o.Destroy(); }
                 SfpSweep();
+            }
+            // the same menu with the empty inventory: as short as with the seeds = the seeds are not the reason
+            foreach (GameObject o in again)
+            {
+                int n, p;
+                if (o.HasBeenDestroyed || SfpMenu(o, out n, out p) != null) continue;
+                SfpHit(v.Name + " / " + o.GetType().Name + " without the seeds: " + n + " of " + sSfpHome[o] + " entries" + (n < sSfpHome[o] ? ", so the seeds are not the reason" : ", so the seeds are the reason"), false);
+                if (n >= sSfpHome[o]) continue;
+                sSfpHome[o] = n;
+                sSfpHomeNames[o] = SssMenu(o);
             }
         }
 
@@ -371,7 +384,7 @@ namespace Ts3Agent
         static void SfpUndo()
         {
             if (sSfpSim != null && sSfpKept != null && sSfpSim.Inventory != null) { SfpSweep(); sSfpSim.Inventory.RestoreInventoryFromList(sSfpKept); }
-            sSfpKept = null; sSfpSim = null; sSfpVariants = null; sSfpHome = null;
+            sSfpKept = null; sSfpSim = null; sSfpVariants = null; sSfpHome = null; sSfpHomeNames = null;
         }
 
         static object SeedFridgeProbe(Args a)
@@ -390,7 +403,7 @@ namespace Ts3Agent
                 for (int i = 0; i < kSfpNames.Length; i++) sSfpTargets[i] = SfpFind(i);
                 if (sSfpTargets[0] == null) { sSfpSim = null; throw new McpException("seedfridge_probe: no fridge in the world"); }
                 sSfpKept = sim.Inventory.DestroyInventoryAndStoreInList() ?? new List<InventoryItem>();  // despite its name nothing is destroyed
-                sSfpEntries = new int[kSfpNames.Length]; sSfpPass = new int[kSfpNames.Length];
+                sSfpEntries = new int[kSfpNames.Length]; sSfpPass = new int[kSfpNames.Length]; sSfpClickBase = new int[kSfpNames.Length];
                 sSfpFound = new List<object>();
                 sSfpNext = sSfpThrows = sSfpDiffs = sSfpFailedMakes = sSfpStore = sSfpSlow = sSfpClicks = 0;
                 sSfpControl = false;
@@ -398,11 +411,11 @@ namespace Ts3Agent
                 for (int i = 0; i < kSfpNames.Length; i++)
                 {
                     if (sSfpTargets[i] == null) { b[kSfpNames[i]] = "not in this world"; continue; }
-                    Exception e = SfpMenu(sSfpTargets[i], out sSfpEntries[i], out sSfpPass[i]);
-                    b[kSfpNames[i]] = sSfpTargets[i].GetType().Name + ": " + sSfpEntries[i] + " entries, " + sSfpPass[i] + " open" + (e == null ? "" : ", throws already: " + SfpStack(e));
+                    Exception cb, e = SfpMenu(sSfpTargets[i], out sSfpEntries[i], out sSfpPass[i]);
+                    b[kSfpNames[i]] = sSfpTargets[i].GetType().Name + ": " + sSfpEntries[i] + " entries, " + sSfpPass[i] + " open, click " + (sSfpClickBase[i] = SfpClick(sSfpTargets[i], out cb)) + " lines" + (e == null ? "" : ", throws already: " + SfpStack(e));
                 }
                 // one object of each class on the home lot whose menu works with an empty inventory
-                sSfpHome = new Dictionary<GameObject, int>();
+                sSfpHome = new Dictionary<GameObject, int>(); sSfpHomeNames = new Dictionary<GameObject, Dictionary<string, int>>();
                 Dictionary<Type, bool> seen = new Dictionary<Type, bool>();
                 if (sim.LotHome != null)
                     foreach (GameObject o in sim.LotHome.GetObjects<GameObject>())
@@ -410,7 +423,10 @@ namespace Ts3Agent
                         int n, p;
                         if (o == null || seen.ContainsKey(o.GetType()) || seen.Count >= 120) continue;
                         seen[o.GetType()] = true;
-                        if (SfpMenu(o, out n, out p) == null) sSfpHome[o] = n;
+                        // built twice: what only the first menu has (as the two entries of a Sim in run r22-m1) is no loss
+                        if (SfpMenu(o, out n, out p) != null || SfpMenu(o, out n, out p) != null) continue;
+                        sSfpHome[o] = n;
+                        sSfpHomeNames[o] = SssMenu(o);
                     }
                 Exception ce;
                 b["click on the fridge"] = SfpClick(sSfpTargets[0], out ce) + " menu lines" + (ce == null ? "" : ", " + SfpStack(ce));

@@ -52,6 +52,9 @@ namespace Ts3Fixes
                 Patch(typeof(Inventory), "FindItemListNotInUse", new Type[] { typeof(Type), typeof(ItemTestFunction), typeof(object), typeof(int) }, typeof(MsfListHook), "ListHook", "ListOrig");
                 Patch(typeof(Inventory), "ContainsType", new Type[] { typeof(Type), typeof(bool), typeof(int), typeof(ItemTestFunction), typeof(object) }, typeof(MsfHasHook), "HasHook", "HasOrig");
             }
+            ApplyStackGuard();  // StackGuard.cs: emptystack, cookscanlive
+            if (ShortcutOn("menuguard") || ShortcutOn("emptystack") || ShortcutOn("cookscanlive"))
+                Patch(typeof(Inventory), "GetCookableIngredients", Type.EmptyTypes, typeof(MgdScanHook), "ScanHook", "ScanOrig");
             if (!ShortcutOn("menuguard")) return;
             Patch(typeof(Sims3.Gameplay.Tasks.PickObjectTask), "ProcessClick", new Type[] { typeof(ScenePickArgs), typeof(bool) }, typeof(MgdClickHook), "ClickHook", "ClickOrig");
             Type pairs = typeof(List<InteractionObjectPair>);
@@ -67,7 +70,6 @@ namespace Ts3Fixes
                 Patch(sMgdPie, "TestAndBringUpPieMenu", new Type[] { typeof(IGameObject), typeof(UIMouseEventArgs), typeof(GameObjectHit), pairs, typeof(InteractionMenuTypes), typeof(string),
                     typeof(bool), typeof(GreyedOutTooltipCallback) }, typeof(MgdPieHook), "PieHook", "PieOrig");
             }
-            Patch(typeof(Inventory), "GetCookableIngredients", Type.EmptyTypes, typeof(MgdScanHook), "ScanHook", "ScanOrig");
             Patch(typeof(Recipe), "CalculateCost", new Type[] { typeof(List<Ingredient>), typeof(List<Ingredient>), typeof(List<Ingredient>).MakeByRefType(), typeof(List<Ingredient>).MakeByRefType(),
                 typeof(List<IngredientData>).MakeByRefType() }, typeof(MgdCostHook), "CostHook", "CostOrig");
         }
@@ -139,6 +141,16 @@ namespace Ts3Fixes
             }
         }
 
+        static void MgdLogClick(ScenePickArgs args, Exception e)
+        {
+            PatchCounters()[kMgd + 2]++;
+            int had = PatchCounters()[kMgd + 1];
+            try { MgdDrop("a click", GameObject.GetObject<IGameObject>(new ObjectGuid(args.mObjectId)), "a menu", e); }
+            catch (ResetException) { throw; }
+            catch (Exception) { }
+            PatchCounters()[kMgd + 1] = had;  // nothing was saved here
+        }
+
         // logs only: names the object and the place of an exception that the other hooks could not keep out of the click
         public class MgdClickHook
         {
@@ -147,14 +159,8 @@ namespace Ts3Fixes
                 try { return ClickOrig(args, targetOnly); }
                 catch (Exception e)
                 {
-                    if (MgdMustThrow(e)) throw;
-                    PatchCounters()[kMgd + 2]++;
-                    int had = PatchCounters()[kMgd + 1];
-                    try { MgdDrop("a click", GameObject.GetObject<IGameObject>(new ObjectGuid(args.mObjectId)), "a menu", e); }
-                    catch (ResetException) { throw; }
-                    catch (Exception) { }
-                    PatchCounters()[kMgd + 1] = had;  // nothing was saved here
-                    throw;
+                    if (!MgdMustThrow(e)) MgdLogClick(args, e);
+                    throw;  // no try or loop of its own before this: the game's Mono would lose the exception (hook-target-check RETHROW)
                 }
             }
             public IGameObject ClickOrig(ScenePickArgs args, bool targetOnly) { return null; }
@@ -256,6 +262,18 @@ namespace Ts3Fixes
             catch (Exception e) { if (MgdMustThrow(e)) throw; return e; }
         }
 
+        // the entries whose test and menu lines work
+        static List<InteractionObjectPair> MgdGood(IGameObject o, GameObjectHit hit, List<InteractionObjectPair> interactions, bool stack)
+        {
+            List<InteractionObjectPair> good = new List<InteractionObjectPair>();
+            foreach (InteractionObjectPair p in interactions)
+            {
+                Exception bad = MgdProbe(p, hit, stack);
+                if (bad == null) good.Add(p); else MgdDrop("menu test", o, p, bad);
+            }
+            return good;
+        }
+
         public class MgdPieHook
         {
             public static void PieHook(IGameObject o, UIMouseEventArgs args, GameObjectHit hit, List<InteractionObjectPair> interactions, InteractionMenuTypes type, string noKey, bool stack, GreyedOutTooltipCallback forced)
@@ -264,12 +282,7 @@ namespace Ts3Fixes
                 catch (Exception e)
                 {
                     if (interactions == null || !MgdOn(e)) throw;
-                    List<InteractionObjectPair> good = new List<InteractionObjectPair>();
-                    foreach (InteractionObjectPair p in interactions)
-                    {
-                        Exception bad = MgdProbe(p, hit, stack);
-                        if (bad == null) good.Add(p); else MgdDrop("menu test", o, p, bad);
-                    }
+                    List<InteractionObjectPair> good = MgdGood(o, hit, interactions, stack);
                     // no entry is at fault (the window itself failed): nothing to leave out
                     if (good.Count == interactions.Count) { PatchCounters()[kMgd + 2]++; throw; }
                     PieOrig(o, args, hit, good, type, noKey, stack, forced);
@@ -278,37 +291,48 @@ namespace Ts3Fixes
             public static void PieOrig(IGameObject o, UIMouseEventArgs args, GameObjectHit hit, List<InteractionObjectPair> interactions, InteractionMenuTypes type, string noKey, bool stack, GreyedOutTooltipCallback forced) { }
         }
 
+        // EA's ingredient scan, stack by stack, without the ones that throw
+        static List<Ingredient> MgdScan(Inventory inv)
+        {
+            List<Ingredient> list = new List<Ingredient>();
+            foreach (InventoryStack st in inv.InventoryItems.Values)
+            {
+                // EA's scan of one stack: by its first item, at most three that are free
+                object at = StgEmpty(st) ? (object)"an empty stack" : null;
+                try
+                {
+                    at = at ?? st.List[0];
+                    Ingredient top = st.List[0].Object as Ingredient;
+                    if (top == null || PlantHelper.IsSeed(top)) continue;
+                    for (int i = 0, n = 0; n < 3 && i < st.List.Count; i++)
+                    {
+                        at = st.List[i];
+                        if (st.List[i].InUse) continue;
+                        list.Add(st.List[i].Object as Ingredient);
+                        n++;
+                    }
+                }
+                catch (Exception e2) { if (MgdMustThrow(e2)) throw; MgdDrop("ingredient scan", inv.Owner, at, e2); }
+            }
+            return list;
+        }
+
+        // shared by menuguard, emptystack and cookscanlive (StackGuard.cs)
         public class MgdScanHook
         {
             public List<Ingredient> ScanHook()
             {
-                try { return ScanOrig(); }
+                Inventory inv = (Inventory)(object)this;
+                List<Ingredient> list;
+                try { list = ScanOrig(); }
                 catch (Exception e)
                 {
-                    if (!MgdOn(e)) throw;
-                    Inventory inv = (Inventory)(object)this;
-                    List<Ingredient> list = new List<Ingredient>();
-                    foreach (InventoryStack st in inv.InventoryItems.Values)
-                    {
-                        // EA's scan of one stack: by its first item, at most three that are free
-                        object at = st == null || st.List == null || st.List.Count == 0 ? (object)"an empty stack" : null;
-                        try
-                        {
-                            at = at ?? st.List[0];
-                            Ingredient top = st.List[0].Object as Ingredient;
-                            if (top == null || PlantHelper.IsSeed(top)) continue;
-                            for (int i = 0, n = 0; n < 3 && i < st.List.Count; i++)
-                            {
-                                at = st.List[i];
-                                if (st.List[i].InUse) continue;
-                                list.Add(st.List[i].Object as Ingredient);
-                                n++;
-                            }
-                        }
-                        catch (Exception e2) { if (MgdMustThrow(e2)) throw; MgdDrop("ingredient scan", inv.Owner, at, e2); }
-                    }
-                    return list;
+                    if (MgdMustThrow(e)) throw;
+                    bool swept = StgSweep(inv, "ingredient scan") > 0 && ShortcutOn("emptystack");
+                    if (!swept && !MgdOn(e)) throw;
+                    list = swept && !ShortcutOn("menuguard") ? ScanOrig() : MgdScan(inv);
                 }
+                return CslLive(inv, list);
             }
             public List<Ingredient> ScanOrig() { return null; }
         }

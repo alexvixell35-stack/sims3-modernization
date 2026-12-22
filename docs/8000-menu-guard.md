@@ -1,6 +1,6 @@
 # 8000. Menu guard, and the special seeds that stop the fridge (2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/MenuGuard.cs`, checks in `MenuGuardChecks.cs`. A swap is installed, with an
+Status: the probe ran once in game (r22-m1, below); `menuguard` caught a hand-made empty stack there. `mixedstackfind`, `emptystack`, `cookscanlive` and the stress step are built from code, NOT RUN. Source `mods/ts3fixes/src/MenuGuard.cs`, `StackGuard.cs`, checks in `MenuGuardChecks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
@@ -14,17 +14,40 @@ Player reports (not reproduced): "There's an issue with some special seeds kept 
 - Of the fridge's own entries only the meals, the pet food entry and the genie lamp entry read the inventory. The meal scan takes three free items of each stack that starts with an `Ingredient` which is no seed; `PlantHelper.IsSeed` skips every seed with a plant part and reads no rarity, quality or name.
 - The nine entries every object gets from the Sim (`AddSelfObjectInteractions`) read no seed either.
 - `IsIngredientMeOrAChildOfMe` answers no for an item without data and for an empty entry. A destroyed seed that is still listed counts as produce: wrong, but no exception.
-- A stack whose list is null or empty throws at `List[0]`. All ways to add, remove, load and drag items were read; none leaves such a stack.
+- A stack whose list is null or empty throws at `List[0]`: see "How a stack can become empty".
 - The tables of the game have no doubled key, no plant without a record and no missing parent (78 ingredients, 63 plants).
 - Store plants: one table each for ingredients and plants (`Ingredients_store`, `Plants_store`). When a Store set is added while the game runs, the first row that is already loaded throws and the rest is not read. No Store content is installed on the machine used, so the set "Bohemian Garden" could not be read. A missing record leaves a seed without data or without plant; on this path both are tested for.
 - A mod can still be the cause: one that puts its own entries on kitchen objects runs its own code in this menu. The log line names the entry's class.
+
+## Run r22-m1 (2026-12-22, Bridgeport)
+
+- Fridge, 782 variants: none stopped the menu. 1, 2, 20 and 53 special seeds, unknown or identified: the menu opened each time. The hand-made empty stack stopped it as the players describe (`ArgumentOutOfRangeException` in the ingredient scan, no menu, no message).
+- "Sim: 360 of 362 entries": not shown to have to do with seeds. The home objects were looked at for the seven report variants only (so "no other kind did it" was never tested), all seven had it, and the baseline was a single earlier build. With both switches on it was gone, but for one lone seed the hooks return EA's own answer unless EA throws, and nothing threw. So something other than the seeds or the switches changed the menu after the first build. **Which two entries is not known**: that run kept no names. The probe now builds the baseline twice, names the entries, and builds a short menu again without the seeds.
+- "Click on microwave: no menu": never compared with an empty inventory. The log shows EA's "no interactions" tooltip at that moment, so no entry of that object passed its test. The probe now clicks every object once before the seeds.
+
+## How a stack can become empty
+
+Read [verified, decompiled]: `Inventory` (all of it), `InventoryStack`, `InventoryItem`, `ListSorted`, `InventoryModel`, the drag code of `InventoryPanel`, `ItemComponent`, `GameObject.Destroy` / `Dispose`, `PlantHelper.ShouldStack`, both `StacksWith`, `PlantObject`, `DoPlant`, the consignment register, `DoIdentifySeeds`.
+
+- A removal takes the stack out in the same step in which it loses its last item (`RemoveInternal`), whatever the seeds in it are by then. A changed identity makes an item impossible to find, not a stack empty.
+- `AddInternal` puts the new stack into the inventory before the item. In between it destroys the item when the owner is an NPC (`testPurge`). An exception there, a reset of the running Sim included, leaves a stack without a list. This is EA's one way found, and it concerns NPCs, not a Sim that is played. No case of it in play is known.
+- `CanAddToStack(list)` says yes to an empty list, which would make a stack without a list; every caller in the UI checks for that first.
+- Load: `UpdateInventoryDataStructure` (from the post-world initialisers) runs `RemoveDeadItems`, which takes out dead items and stacks with an empty list. So a stack with an empty list does not survive a load. One without a list makes this repair throw, and all inventories after it are skipped.
+- Mods: an inventory check like NRaas Overwatch's empties stacks item by item and removes them at the end; an exception in between leaves them. Our spread version of that check (`OverwatchSpread.cs`) did the same; fixed here under `emptystack`.
+- **An empty stack does not explain the reports fully.** It holds no seeds, so taking the seeds out would not remove it. The players say that this helped at once.
+
+What the changed identity does leave behind, in EA's code alone: seeds identified in place (Garden Station) and then planted or destroyed stay listed, in the end as destroyed objects; when one of them is the first item, it no longer counts as a seed, and the ingredient scan returns it, with `null` for the Money Trees and Death Flowers below it. EA's fridge copes with that; the Store grill and oven do not (`item2.Key`), nor does a mod that reads those entries, for example one that replaces the fridge menu. That fits "only this Sim", "many objects", "seeds out helps" and "resets do not". It is a candidate, **not proven**: it needs the Garden Station or the like, and a mod or Store appliance.
+
+Consignment: `Ingredient` seeds can be consigned (`ICraft`), Money Tree, Death Flower and Omni Plant seeds cannot. Each is removed on its own with `TryToRemove`; nothing is left behind while the seeds are unknown.
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
 | `menuguard` | on | 68000 / 68001 / 68002 | one entry or item that throws no longer takes a whole object menu down |
 | `mixedstackfind` | on | 68003 / 68004 / 68005 | a search in an inventory looks at the type of every item, not only of the first one in a stack |
+| `emptystack` | on | 68006 / 68007 / 68008 | an inventory stack without items is taken out of the inventory |
+| `cookscanlive` | on | 68009 / 68010 / 68011 | the ingredient scan hands out no missing or destroyed item |
 
-68006-68019 are spare.
+68012-68019 are spare.
 
 ## menuguard
 
@@ -38,7 +61,20 @@ Player reports (not reproduced): "There's an issue with some special seeds kept 
 - When: Unknown seeds of one rarity stack together (PlantHelper.ShouldStack). An "Unknown Special Seed" stack holds Life Fruit, Flame Fruit and Plasma Fruit, which are Ingredient, next to Money Tree and Death Flower, which are not. MakeGourmetFoodForPet.IsHorseFood then reads a null, each time a Sim of a household with horses weighs that entry of the fridge. FindAll tests each item.
 - Fix: EA's search runs first. When it threw, or found an item of another type, it runs once more with the type test on each item, as `FindAll` has it. Any other answer goes on unchanged. The generic `AmountIn<T>` has the same shape; a generic method cannot be hooked, and none of its test functions reads the item without a check.
 
+## emptystack
+
+- Cause: most inventory methods read `List[0]` of every stack, so one stack without items stops searches, adds and removals and each cooking menu; without a list it also ends EA's repair at load for all later inventories.
+- Fix: such a stack is taken out, and the inventory window is told as after any removal. Places: `AddInternal` (when it throws), `RemoveInternal` (a stack that lost its last item), `RemoveDeadItems` (before EA's repair at each load; an inventory whose repair throws does not end the others'), and the ingredient scan when it throws. Each removal is logged with the call that led to it: this is how an unknown origin would show up. An empty stack holds nothing, so nothing is lost.
+
+## cookscanlive
+
+- Cause: `Inventory.GetCookableIngredients` tests the first item of a stack only, then casts up to three free ones.
+- When: see above. `TeppanyakiGrill` and `WoodFireOven.GetIngredients` read `Key` of each entry and throw on the null; a meal can use up a destroyed fruit.
+- Fix: when EA's answer holds a missing or destroyed entry, the scan runs again with EA's two tests on each item. Any other answer goes on unchanged.
+
 ## Overlap
+
+- `familyinvghost` removes destroyed items from the family inventory, `invfindref` and `seedidrestack` keep them from being left behind. `cookscanlive` covers what is already there.
 
 - `invfindref` hooks the two searches by object, `invfindallfast` the walker of `FindAll`; the three hooked here are the searches by type. They stack.
 - `piecachefacts` (#1556, open) and `socialtestmemo` (open) hook `GameObject.OnPick`, one level above; the scope they open closes in a `finally`. They stack.
@@ -56,10 +92,23 @@ Player reports (not reproduced): "There's an issue with some special seeds kept 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
 
+`emptystack-force` runs with `menuguard` off in both arms, `menuguard-force` with `emptystack` off, so each shows its own work.
+
+## The stress step
+
+`seedstack_stress` (repros `seedstackstress` with all four switches off, `seedstackstress-on`; queue `force-seedstackstress-1222`): 53 special
+seeds from EA's `PlantHelper`, then 200 operations without identified seeds, then 400 with, a save and reload in the middle, fixed random
+seeds 1222 and 1223. Operations: planted (EA's `CreatePlantFromSeed`), cancelled, planted while the window holds the stack, plant removed,
+sold, consigned and returned, dragged, split, a stack dragged with one seed reserved, given, moved to the fridge and the family inventory and
+back, to an NPC, destroyed in place and while reserved, used up by type, stored and given back, exported and imported. After each one every
+stack is checked; every 20 the fridge is clicked and the menus of the Sims at home are compared. `CAUSE` = an empty stack or a click
+without a menu; the first finding of each kind is logged with the last ten operations. The seeds' kinds come from EA's own random numbers, so
+two runs do not match exactly. The steps that need a Sim to walk or a Store object are done by the calls EA makes at that point, not by the interaction.
+
 ## The probe
 
 `seedfridgeprobe` (agent step `seedfridge_probe`, queue `force-seedfridgeprobe-1222`) empties the active Sim's inventory, turns
-both switches off and then tries, in this order:
+all four switches off and then tries, in this order:
 
 1. The reported case: 1, 2, 20 and 53 unknown special seeds (quality and secrecy from a seed spawner of the world), in one stack
    and in stacks of five, and 53 identified in place. The click is EA's own `OnPick`; the menu of one object of every class on the

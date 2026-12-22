@@ -27,10 +27,12 @@ namespace Ts3Agent
         {
             Dispatcher.Register("menuguard_force", delegate (Args a) { return WmgRun(a, 0); });
             Dispatcher.Register("mixedstackfind_force", delegate (Args a) { return WmgRun(a, 1); });
+            Dispatcher.Register("emptystack_force", delegate (Args a) { return WmgRun(a, 2); });
+            Dispatcher.Register("cookscanlive_force", delegate (Args a) { return WmgRun(a, 3); });
         }
 
-        static readonly string[] kWmgSwitch = { "menuguard", "mixedstackfind" };
-        static readonly int[] kWmgWould = { 68000, 68003 };
+        static readonly string[] kWmgSwitch = { "menuguard", "mixedstackfind", "emptystack", "cookscanlive" };
+        static readonly int[] kWmgWould = { 68000, 68003, 68006, 68009 };
         const BindingFlags kWmgAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sWmgBase;
         static bool sWmgSet;
@@ -93,7 +95,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sWmgSet; WmgUndo(); return r; }
             if (!sWmgSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 68005) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 68011) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sWmgBase = (int[])c.Clone(); WmgTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sWmgBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -122,6 +124,14 @@ namespace Ts3Agent
                     if (sWmgFridge == null) throw new McpException("menuguard_force: no fridge in the world");
                     break;
                 }
+                case "emptystack":
+                case "cookscanlive":
+                {
+                    sWmgSim = Sim.ActiveActor;
+                    if (sWmgSim == null || sWmgSim.Inventory == null) throw new McpException(sw + "_force: no active Sim");
+                    if (sw == "cookscanlive") WmgDeadTop(r);
+                    break;
+                }
                 case "mixedstackfind":
                 {
                     sWmgSim = Sim.ActiveActor;
@@ -136,6 +146,34 @@ namespace Ts3Agent
             string sw = kWmgSwitch[part];
             switch (sw)
             {
+                case "emptystack":
+                {
+                    // the two states by hand: a stack with an empty list, one without a list; then EA's ingredient scan, EA's add and EA's repair at load
+                    Inventory inv = sWmgSim.Inventory;
+                    WmgVoidFn repair = (WmgVoidFn)Delegate.CreateDelegate(typeof(WmgVoidFn), inv, typeof(Inventory).GetMethod("RemoveDeadItems", kWmgAll));  // bind-ok: EA's concrete method
+                    InventoryStack a = new InventoryStack();
+                    a.List = new Sims3.Gameplay.Utilities.ListSorted<InventoryItem>();
+                    inv.InventoryItems[0xFFFFFFF0u] = a;
+                    bool scan = WmgThrows(delegate { Recipe.GetCookableIngredients(inv); });
+                    bool left = inv.InventoryItems.ContainsKey(0xFFFFFFF0u);
+                    inv.InventoryItems.Remove(0xFFFFFFF0u);
+                    inv.InventoryItems[0xFFFFFFF1u] = new InventoryStack();
+                    bool load = WmgThrows(repair);
+                    left |= inv.InventoryItems.ContainsKey(0xFFFFFFF1u);
+                    inv.InventoryItems.Remove(0xFFFFFFF1u);
+                    sWmgBug = scan || load || left;
+                    sWmgWhat = "ingredient scan with an empty stack " + (scan ? "throws" : "ok") + ", load repair with a stack without a list " + (load ? "throws" : "ok") + ", stacks " + (left ? "still there" : "gone");
+                    break;
+                }
+                case "cookscanlive":
+                {
+                    List<Ingredient> got = Recipe.GetCookableIngredients(sWmgSim.Inventory);
+                    int none = 0, dead = 0;
+                    foreach (Ingredient g in got) if (g == null) none++; else if (g.HasBeenDestroyed) dead++;
+                    sWmgBug = none + dead > 0;
+                    sWmgWhat = "ingredient scan gave " + got.Count + " entries, " + none + " empty, " + dead + " destroyed";
+                    break;
+                }
                 case "menuguard":
                 {
                     Sims3.Gameplay.Objects.Appliances.Fridge fridge = sWmgFridge;
@@ -204,6 +242,43 @@ namespace Ts3Agent
             }
         }
 
+        static readonly List<IGameObject> sWmgSeeds = new List<IGameObject>();
+
+        // three unknown special seeds in one stack, all identified in place, then one Ingredient below the first item destroyed: EA's
+        // removal by object does not find it, so it stays. The items above it are taken out until it is the first one.
+        static void WmgDeadTop(Dictionary<string, object> r)
+        {
+            Inventory inv = sWmgSim.Inventory;
+            uint key = 0;
+            foreach (string fruit in new string[] { "Lifefruit", "Steak", "Egg" })
+            {
+                IngredientData d;
+                if (!IngredientData.NameToDataMap.TryGetValue(fruit, out d)) continue;
+                IGameObject o = Ingredient.Create(d, Sims3.Gameplay.Objects.Quality.Neutral, true, PlayerDisclosure.Concealed);
+                if (o == null) continue;
+                if (key == 0) key = inv.CreateNewStack(o); else if (!inv.TryToAddToStack(o, key)) { o.Destroy(); continue; }
+                sWmgSeeds.Add(o);
+            }
+            foreach (PlantableNonIngredientData n in PlantableNonIngredientData.GetSeeds(PlantRarity.Special))
+            {
+                IGameObject o = PlantableNonIngredient.Create(n, Sims3.Gameplay.Objects.Quality.Neutral, true, PlayerDisclosure.Concealed);
+                if (o != null) { if (inv.TryToAddToStack(o, key)) sWmgSeeds.Add(o); else o.Destroy(); }
+            }
+            InventoryStack st;
+            if (key == 0 || !inv.InventoryItems.TryGetValue(key, out st) || st.List.Count < 2) throw new McpException("cookscanlive_force: no stack of special seeds");
+            foreach (IGameObject o in sWmgSeeds) o.Plantable.PlayerKnowledgeOfPlantableType = PlayerDisclosure.Exposed;
+            IGameObject dead = null;
+            foreach (InventoryItem i in st.List) if (i.Object != st.List[0].Object && i.Object is Ingredient) dead = i.Object;
+            if (dead == null) throw new McpException("cookscanlive_force: no second Ingredient in the stack");
+            dead.Destroy();
+            bool stayed = false;
+            foreach (InventoryItem i in st.List) stayed |= i.Object == dead;
+            r["destroyed seed still listed"] = stayed;  // false: another switch (invfindref) found it; then it is put back by hand
+            if (!stayed) st.AddItem(new InventoryItem(dead, key));
+            while (st.List.Count > 1 && st.List[0].Object != dead) { IGameObject top = st.List[0].Object; if (!inv.TryToRemove(top)) break; top.Destroy(); }
+            r["first item is the destroyed seed"] = st.List[0].Object == dead; r["items"] = st.List.Count;
+        }
+
         static string WmgRead(int part, out bool bug)
         {
             bug = sWmgBug;
@@ -212,6 +287,22 @@ namespace Ts3Agent
 
         static void WmgUndo()
         {
+            if (sWmgSim != null && !sWmgSim.HasBeenDestroyed && sWmgSim.Inventory != null && sWmgSeeds.Count > 0)
+            {
+                // by hand: EA's removal does not find all of them
+                foreach (uint k in new List<uint>(sWmgSim.Inventory.InventoryItems.Keys))
+                {
+                    InventoryStack st = sWmgSim.Inventory.InventoryItems[k];
+                    if (st == null || st.List == null) continue;
+                    int had = st.List.Count;
+                    foreach (InventoryItem i in new List<InventoryItem>(st.List)) if (sWmgSeeds.Contains(i.Object)) st.List.Remove(i);
+                    if (st.List.Count > 0 || had == 0) continue;
+                    sWmgSim.Inventory.InventoryItems.Remove(k);
+                    if (sWmgSim.Inventory.EventCallback != null) sWmgSim.Inventory.EventCallback(k, InventoryEvent.kStackDeleted, null);
+                }
+                foreach (IGameObject o in sWmgSeeds) if (!o.HasBeenDestroyed) o.Destroy();
+            }
+            sWmgSeeds.Clear();
             sWmgSim = null; sWmgFridge = null; sWmgWhat = null;
             sWmgSet = false; sWmgBase = null;
         }
