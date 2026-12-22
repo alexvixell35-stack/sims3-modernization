@@ -12,10 +12,10 @@ namespace Ts3Agent
 {
     // careerlimo_force {sim?, n?: 20} (repro careerlimo-force, docs/4700): with Seasons installed, every route a Sim creates
     // runs EA's SetRouteOptions UFO test, which builds and drops a career limo for a Sim at limo level with no car.
-    //   Sim: `sim` if given, else the first NPC young adult or adult in the world outside the active household with no job
-    //   (it joins Political at the nearest City Hall). The Sim is promoted (EA's PromoteSim) until Political.kLevelForLimo.
-    //   The step throws when the case cannot be shown: no Seasons, no City Hall, or the Sim has a car of its own (EA's
-    //   GetOwnedAndUsableVehicle then answers that car, not a limo).
+    //   Sim: `sim` if given, else up to 10 NPCs of normal households with a home lot (Political first, then young adults and
+    //   adults with no job, who join Political at the nearest City Hall), each promoted (EA's PromoteSim) to
+    //   Political.kLevelForLimo, until EA's GetOwnedAndUsableVehicle answers a throwaway CarLimo for one (a Sim with a car
+    //   of its own gets that car instead). The step throws, with each skipped Sim's answers, when none does.
     //   Then n x EA's sim.CreateRoute(); out-of-world limos counted before and after.
     //   Line "careerlimo force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG". BROKEN = n new limos and would (41801)
     //   up by n; FIXED = no new limo and fixed (41800) up by n.
@@ -31,18 +31,53 @@ namespace Ts3Agent
             return n;
         }
 
-        static Sim ClfPick(Args a)
+        // Candidates in order: `sim` if given; else NPCs of a normal household with a home lot (no service or special
+        // household), those already in Political first, then young adults and adults with no job.
+        static List<Sim> ClfCandidates(Args a)
         {
-            if (a.Has("sim")) return Util.FindSimDescription(a, "sim").CreatedSim;
+            List<Sim> r = new List<Sim>();
+            if (a.Has("sim")) { Sim one = Util.FindSimDescription(a, "sim").CreatedSim; if (one != null) r.Add(one); return r; }
             Household active = Household.ActiveHousehold;
+            List<Sim> jobless = new List<Sim>();
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
                 if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.SimDescription == null) continue;
-                if (active != null && s.Household == active) continue;
-                Political p = s.Occupation as Political;
-                if (p != null) return s;
-                if (s.Occupation == null && (s.SimDescription.YoungAdult || s.SimDescription.Adult)) return s;
+                Household h = s.Household;
+                if (h == null || h == active || h.IsSpecialHousehold || s.LotHome == null) continue;
+                if (s.Occupation is Political) r.Add(s);
+                else if (s.Occupation == null && (s.SimDescription.YoungAdult || s.SimDescription.Adult)) jobless.Add(s);
             }
+            r.AddRange(jobless);
+            return r;
+        }
+
+        // EA's own answer for one Sim outside the UFO test; null when this Sim cannot show the case (reason in why).
+        // A throwaway answer is destroyed at once.
+        static Political ClfMakeLimoSim(Sim sim, int limoLevel, out string why)
+        {
+            why = null;
+            if (!(sim.Occupation is Political))
+            {
+                CareerLocation loc = Career.FindClosestCareerLocation(sim, OccupationNames.Political);
+                if (loc == null) { why = "no City Hall"; return null; }
+                AcquireOccupationParameters p = new AcquireOccupationParameters(loc, false, true);
+                p.CharacterImportRequest = false;
+                if (!sim.AcquireOccupation(p)) { why = "Political job refused"; return null; }
+            }
+            Political pol = sim.Occupation as Political;
+            for (int i = 0; i < 12 && pol != null && pol.Level < limoLevel; i++) pol.PromoteSim();
+            if (pol == null || pol.Level < limoLevel) { why = "level " + (pol != null ? pol.Level : 0) + " < " + limoLevel; return null; }
+            Vehicle probe = sim.GetOwnedAndUsableVehicle(sim.LotHome, false, false, false, true);
+            bool probeLimo = probe != null && probe.DestroyOnRelease && probe is CarLimo;
+            string probeType = probe != null ? probe.GetType().Name : "null";
+            if (probe != null && probe.DestroyOnRelease && !probe.HasBeenDestroyed) probe.Destroy();
+            if (probeLimo) return pol;
+            // the career's own answer, to tell "the Sim has a car" from "the career gives no limo"
+            Car direct = null;
+            try { direct = pol.GetCareerCar(); } catch (Exception e) { probeType += ", career answer threw " + e.GetType().Name; }
+            string directType = direct != null ? direct.GetType().Name : "null";
+            if (direct != null && direct.DestroyOnRelease && !direct.HasBeenDestroyed) direct.Destroy();
+            why = "vehicle answer " + probeType + ", Political.GetCareerCar answer " + directType;
             return null;
         }
 
@@ -53,34 +88,26 @@ namespace Ts3Agent
             int n = (int)a.Long("n", 20);
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 41808) throw new McpException("careerlimo_force: ts3fixes counters too short (this ts3fixes build has no careerlimo)");
-            Sim sim = ClfPick(a);
-            if (sim == null) throw new McpException("careerlimo_force: no NPC young adult or adult without a job in the world");
             FieldInfo lvlF = typeof(Political).GetField("kLevelForLimo", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
             int limoLevel = lvlF != null ? Convert.ToInt32(lvlF.GetValue(null)) : 7;
-            if (!(sim.Occupation is Political))
+            List<Sim> cands = ClfCandidates(a);
+            if (cands.Count == 0) throw new McpException("careerlimo_force: no NPC in Political and no NPC young adult or adult without a job in a normal household with a home");
+            Sim sim = null; Political pol = null; List<string> tried = new List<string>();
+            for (int k = 0; k < cands.Count && k < 10 && pol == null; k++)
             {
-                CareerLocation loc = Career.FindClosestCareerLocation(sim, OccupationNames.Political);
-                if (loc == null) throw new McpException("careerlimo_force: no City Hall in this world");
-                AcquireOccupationParameters p = new AcquireOccupationParameters(loc, false, true);
-                p.CharacterImportRequest = false;
-                if (!sim.AcquireOccupation(p)) throw new McpException("careerlimo_force: the game refused the Political job for " + sim.FullName);
+                string why;
+                Political p = ClfMakeLimoSim(cands[k], limoLevel, out why);
+                if (p != null) { sim = cands[k]; pol = p; }
+                else tried.Add(cands[k].FullName + ": " + why);
             }
-            Political pol = sim.Occupation as Political;
-            for (int i = 0; i < 12 && pol != null && pol.Level < limoLevel; i++) pol.PromoteSim();
-            if (pol == null || pol.Level < limoLevel) throw new McpException("careerlimo_force: " + sim.FullName + " did not reach Political level " + limoLevel);
-            // EA's own answer outside the UFO test: a limo built to be thrown away, or the Sim's own car (case not showable)
-            Vehicle probe = sim.GetOwnedAndUsableVehicle(sim.LotHome, false, false, false, true);
-            string probeType = probe != null ? probe.GetType().Name : "null";
-            bool probeLimo = probe != null && probe.DestroyOnRelease && probe is CarLimo;
-            if (probe != null && probe.DestroyOnRelease && !probe.HasBeenDestroyed) probe.Destroy();
-            if (!probeLimo) throw new McpException("careerlimo_force: " + sim.FullName + "'s vehicle answer is " + probeType + ", not a career limo: the case cannot be shown with this Sim");
+            if (pol == null) throw new McpException("careerlimo_force: no candidate NPC gets a throwaway career limo from EA (the case cannot be shown): " + string.Join("; ", tried.ToArray()));
             int out0 = ClfLimosOut(), fixd0 = c[41800], would0 = c[41801], err0 = c[41802];
             for (int i = 0; i < n; i++) sim.CreateRoute();
             int made = ClfLimosOut() - out0, fixd = c[41800] - fixd0, would = c[41801] - would0, err = c[41802] - err0;
             bool? on = ModOn("careerlimo");
             string verdict = err > 0 ? "NOBUG" : on == true ? (made <= 0 && fixd >= n ? "FIXED" : "NOBUG") : (made >= n && would >= n ? "BROKEN" : "NOBUG");
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "careerlimo force (switch " + (on == true ? "on" : "off") + "): " + sim.FullName + ", Political level " + pol.Level + " (limo from " + limoLevel + "), " + n
+            res["line"] = "careerlimo force (switch " + (on == true ? "on" : "off") + "): " + sim.FullName + (tried.Count > 0 ? " (skipped " + tried.Count + ": " + string.Join("; ", tried.ToArray()) + ")" : "") + ", Political level " + pol.Level + " (limo from " + limoLevel + "), " + n
                 + " routes created; new out-of-world limos " + made + ", would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             res["made"] = made; res["would_41801"] = would; res["fixed_41800"] = fixd; res["errors_41802"] = err;
             return res;
