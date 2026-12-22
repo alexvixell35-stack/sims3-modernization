@@ -27,13 +27,16 @@ import { homedir } from 'node:os';
 import { probeReader, readLine } from './read-chain.ts';
 import { fillStep, keepVars, movesSeen, newMoves, walkTarget } from './walk-target.ts';
 import { runTiers, TIER_HOLLOW } from './tiers.ts';
+import { clockSteps, notWritten, retryStep, rereadVerdict, saveRefused } from './setup-retry.ts';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const LIB = JSON.parse(readFileSync(join(ROOT, 'tools', 'harness', 'repros.json'), 'utf8')) as any[];
 const [cmd, id] = process.argv.slice(2);
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 const stamp = () => new Date().toISOString().slice(11, 19);
-const ag = async (c: string, args?: object, timeoutS = 8): Promise<any> => { // timeoutS: a step's own reply timeout, as profile-world.ts
+// timeoutS: a step's own reply timeout, as profile-world.ts. A forced step may wait inside EA's code: curing a vampire rebuilds the outfits
+// (12 s), a route plan in the agent's task polls up to 1000 frames (r22-w1). After 8 s it counted as hung and took the repros behind it along.
+const ag = async (c: string, args?: object, timeoutS = /_(force|saveload)$/.test(c) ? 60 : 8): Promise<any> => {
   const q = new URLSearchParams({ cmd: c, timeout: String(timeoutS * 1000) });
   if (args) q.set('args', JSON.stringify(args));
   try { return await (await fetch(`http://127.0.0.1:47891/agent?${q}`, { signal: AbortSignal.timeout(Math.max(20000, timeoutS * 1000 + 5000)) })).json(); } catch (e) { return { ok: false, error: String(e) }; }
@@ -218,10 +221,14 @@ for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
     : s.cmd === 'delete_scratch'
     ? (() => { try { return { ok: true, result: deleteScratch(process.env.TS3_USER ?? join(homedir(), 'Documents', 'Electronic Arts', 'The Sims 3'), args ?? {}) }; } catch (e) { return { ok: false, error: String(e) }; } })()
     : s.tiers ? await runTiers(s.cmd, s.tiers, a => ag(s.cmd, a as object, s.timeoutS), l => console.log(`${stamp()} ${l}`)) // tiers.ts: run-time pick, then the hard-coded target, else hollow
+    : s.cmd === 'clock_hour' // one hour at a time, the game runs in between (setup-retry.ts)
+    ? await clockSteps(args, x => ag(s.cmd, x, s.timeoutS), sleep)
     : await ag(s.cmd, args, s.timeoutS);
   // set_speed while a dialog locks the speed (recloud-rc1i 2026-12-05: Smart Phone tutorial right after Play): retry as profile-world.ts
   const res = s.cmd === 'set_speed' ? await untilUnlocked(() => ag(s.cmd, args, s.timeoutS), res0, { sleep, now: Date.now, log: l => console.log(`${stamp()} ${l}`),
-    dialog: async () => JSON.stringify((await ag('pending_dialogs').catch(() => null))?.result ?? null).slice(0, 300) }) : res0;
+    dialog: async () => JSON.stringify((await ag('pending_dialogs').catch(() => null))?.result ?? null).slice(0, 300) })
+    // a forced step that found nobody to work with, or whose state has not come yet: made ready / waited for, then asked again (setup-retry.ts)
+    : await retryStep(s, res0, { redo: () => ag(s.cmd, args, s.timeoutS), ready: () => ag('repro_ready', {}), sleep, now: Date.now, log: l => console.log(`${stamp()} ${l}`) });
   // "show": "<prefix>" prints only the result keys with that prefix (the 160-char cut hid the compaction_* counters, 2026-11-02); "max": chars logged
   const shown = res.ok ? JSON.stringify(show(res.result, s.show)) : '', cutAt = s.max ?? (s.show ? 1200 : 160);
   const vm = /verdict: [A-Z][A-Z ]*[A-Z]/.exec(shown), vTail = vm && vm.index + vm[0].length > cutAt ? ` ... ${vm[0]}` : ''; // a cut verdict stays readable
@@ -233,9 +240,10 @@ for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
   // walk_target's own "hollow: ..." (no routable target, not the made lot): the FAIL says hollow, as an until's hollow does
   // mutant: ["walk_target's hollow reads as a plain step failure","const walkHollow = (s.cmd === 'walk_target' && /^hollow: /.test(String(res.error))) ||","const walkHollow = (false) ||"]
   const walkHollow = (s.cmd === 'walk_target' && /^hollow: /.test(String(res.error))) || (!!s.tiers && TIER_HOLLOW.test(String(res.error)));
-  if (!res.ok && (!s.optional || s.tiers) && !s.until) { if (walkHollow) await bad(s, stepNo, s.tiers ? `FAIL: ${String(res.error)}` : `FAIL: hollow repro: ${String(res.error).slice(8)}`); else await bad(s, stepNo, 'FAIL: step failed'); }
+  if (!res.ok && (!s.optional || s.tiers) && (!s.until || saveRefused(s, res))) { if (walkHollow) await bad(s, stepNo, s.tiers ? `FAIL: ${String(res.error)}` : `FAIL: hollow repro: ${String(res.error).slice(8)}`); else await bad(s, stepNo, 'FAIL: step failed'); }
   // "mustMatch": the answer must match (as profile-world.ts), e.g. a read-back of a value
-  const { r: resF, fail: mm } = await mustMatchRetry(s, res, () => ag(s.cmd, args, s.timeoutS), sleep);  // the `left 0` race: re-read while the fill drains
+  const { r: resF, fail: mm } = await mustMatchRetry(s, res, () => ag(s.cmd, args, s.timeoutS), sleep)
+    .then(x => rereadVerdict(s, x, () => ag(s.cmd, args, s.timeoutS), sleep));  // the `left 0` race: re-read while the fill drains
   if (mm) await bad(s, stepNo, 'FAIL: ' + mm);
   // mutant: ["expected verdict not tested", "if (vf) await bad(s, stepNo, 'FAIL: ' + vf);", ""]
   const vf = verdictFail(r.expect, resF);
@@ -284,6 +292,8 @@ for (const s0 of (r.steps ?? []).slice(stepFrom, stepTo)) {
     }
     if (met) console.log(`${stamp()}   until met after ${((Date.now() - t0) / 1000).toFixed(0)} s: ${JSON.stringify(show(last.result, u.show)).slice(0, u.show ? 1200 : 160)}`);
     if (met && mv) console.log(`${stamp()}   ${mv.line}`);
+    const lost = met && s.cmd === 'save_game' ? notWritten({ ...s, args }, await ag('game_state')) : null;
+    if (lost) await bad(s, stepNo, `${stamp()} FAIL: ${lost}`);
   }
   await mem(`after ${s.cmd}`);
 }

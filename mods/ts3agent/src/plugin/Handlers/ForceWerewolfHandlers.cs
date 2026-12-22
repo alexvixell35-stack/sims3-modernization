@@ -249,10 +249,11 @@ namespace Ts3Agent
             InteractionDefinition d = Terrain.WerewolfHuntTerrain.Singleton;
             InteractionPriority p = new InteractionPriority(InteractionPriorityLevel.UserDirected);
             GameObjectHit hit = new GameObjectHit(GameObjectHitType.None);
-            for (int i = 0; i < 60 && hit.mPoint == Vector3.Empty; i++)
+            for (int i = 0; i < 20 && hit.mPoint == Vector3.Empty; i++)
             {
-                Vector3 at = sWwfB.LotCurrent.GetRandomPosition(false, true, TerrainType.LotTerrain);
-                if (at != Vector3.Invalid && World.GetRoomId(at) == 0 && Array.IndexOf(Terrain.WerewolfHuntTerrain.kValidTerrainTypes, World.GetTerrainSurfaceType(at)) >= 0) hit.mPoint = at;
+                Vector3 at;
+                if (!RrSpot(sWwfB.LotCurrent, sWwfB, false, out at)) break;  // on the ground, where he can get to
+                if (Array.IndexOf(Terrain.WerewolfHuntTerrain.kValidTerrainTypes, World.GetTerrainSurfaceType(at)) >= 0) hit.mPoint = at;
             }
             if (hit.mPoint == Vector3.Empty) throw new McpException("wolfpackend_force: no grass, earth or sand on the lot of " + sWwfB.FullName);
             InteractionObjectPair iop = new InteractionObjectPair(d, Terrain.Singleton);
