@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro gradestuck-force (2026-12-22): gradestuck off then on (runtime switch, default on): fails the first term of a major that has bonus credit, passes the second with an A, then loads an old save with a stuck grade; off = BROKEN (would 72000), on = FIXED (fixed 72001). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-gradestuck",
+      "note": "[est 8 min] gradestuck off then on (runtime switch, default on): fails the first term of a major that has bonus credit, passes the second with an A, then loads an old save with a stuck grade; off = BROKEN (would 72000), on = FIXED (fixed 72001).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "gradestuck-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGradestuck(, |$)": 1,
+        "^ts3fixes: gradestuck result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: gradestuck result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: gradestuck result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGradestuck(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGradestuck, kZzz",
+            "ts3fixes: settings on: kGradestuck"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGradestuckX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: gradestuck result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gradestuck result (switch off): would 72000=1, fixed 72001=0, errors 72002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gradestuck result (switch off): would 72000=0, fixed 72001=0, errors 72002=0",
+            "ts3fixes: gradestuck result (switch on): would 72000=1, fixed 72001=1, errors 72002=0",
+            "gradestuck result (switch off): would 72000=1, fixed 72001=0, errors 72002=0"
+          ]
+        },
+        "^ts3fixes: gradestuck result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gradestuck result (switch on): would 72000=1, fixed 72001=1, errors 72002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gradestuck result (switch on): would 72000=1, fixed 72001=0, errors 72002=0",
+            "ts3fixes: gradestuck result (switch off): would 72000=1, fixed 72001=0, errors 72002=0",
+            "gradestuck result (switch on): would 72000=1, fixed 72001=1, errors 72002=0"
+          ]
+        },
+        "^ts3fixes: gradestuck result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gradestuck result (switch on): would 72000=1, fixed 72001=1, errors 72002=2"
+          ],
+          "noMatch": [
+            "ts3fixes: gradestuck result (switch on): would 72000=1, fixed 72001=1, errors 72002=0",
+            "ts3fixes: gradestuck result (switch off): would 72000=1, fixed 72001=0, errors 72002=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

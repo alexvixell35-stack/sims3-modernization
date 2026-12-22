@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro gradfinale-force (2026-12-22): gradfinale off then on (runtime switch, default on): ends a graduation ceremony; off = BROKEN (would 72009), on = FIXED (fixed 72010). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-gradfinale",
+      "note": "[est 8 min] gradfinale off then on (runtime switch, default on): ends a graduation ceremony; off = BROKEN (would 72009), on = FIXED (fixed 72010).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "gradfinale-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGradfinale(, |$)": 1,
+        "^ts3fixes: gradfinale result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: gradfinale result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: gradfinale result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGradfinale(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGradfinale, kZzz",
+            "ts3fixes: settings on: kGradfinale"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGradfinaleX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: gradfinale result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gradfinale result (switch off): would 72009=1, fixed 72010=0, errors 72011=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gradfinale result (switch off): would 72009=0, fixed 72010=0, errors 72011=0",
+            "ts3fixes: gradfinale result (switch on): would 72009=1, fixed 72010=1, errors 72011=0",
+            "gradfinale result (switch off): would 72009=1, fixed 72010=0, errors 72011=0"
+          ]
+        },
+        "^ts3fixes: gradfinale result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gradfinale result (switch on): would 72009=1, fixed 72010=1, errors 72011=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gradfinale result (switch on): would 72009=1, fixed 72010=0, errors 72011=0",
+            "ts3fixes: gradfinale result (switch off): would 72009=1, fixed 72010=0, errors 72011=0",
+            "gradfinale result (switch on): would 72009=1, fixed 72010=1, errors 72011=0"
+          ]
+        },
+        "^ts3fixes: gradfinale result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: gradfinale result (switch on): would 72009=1, fixed 72010=1, errors 72011=2"
+          ],
+          "noMatch": [
+            "ts3fixes: gradfinale result (switch on): would 72009=1, fixed 72010=1, errors 72011=0",
+            "ts3fixes: gradfinale result (switch off): would 72009=1, fixed 72010=0, errors 72011=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
