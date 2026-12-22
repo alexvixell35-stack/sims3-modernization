@@ -23,6 +23,10 @@ Scope: Edit Town only; it does not touch save or load code. Both hooks (`MergeHo
 
 Not done: the merge path also never re-links the genealogy of a carried urn's dead Sim (the place path does it in `PostImport` through the old-id map). That needs the map of the whole import and is left as a lead.
 
+Rethrow (2026-12-22): with the switch on, the clean-up ran in a `try` inside the `catch`. The game's Mono then drops the pending exception,
+and `throw;` raised `ExecutionEngineException` instead of the merge's own (docs/8100, `fix/hookoffpath`). The clean-up is a method of its
+own now, so the exception does go on unchanged.
+
 ## Counters
 
 | Slot | Meaning |

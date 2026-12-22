@@ -90,6 +90,16 @@ namespace Ts3Fixes
             }
         }
 
+        // The merge threw: closes EA's progress dialog and clears its id map; the caller then lets the exception go on.
+        // A method of its own: a try inside the hook's catch would make its `throw;` raise ExecutionEngineException (docs/5600).
+        static void LmuCleanUp()
+        {
+            int[] c = PatchCounters();
+            if (!ShortcutOn("libmergeurns")) { c[kLmuWould]++; return; }
+            try { ProgressDialog.Close(); Household.CleanupOldIdToNewSimDescriptionMap(); c[kLmuFixed]++; }
+            catch (Exception) { c[kLmuErrors]++; }
+        }
+
         public class LmuHook
         {
             public static PlaceResult MergeHook(ExportBinContents exportBinItem, Lot lot, bool showConfirmDialog)
@@ -99,13 +109,7 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception)
                 {
-                    int[] c = PatchCounters();
-                    if (!ShortcutOn("libmergeurns")) c[kLmuWould]++;
-                    else
-                    {
-                        try { ProgressDialog.Close(); Household.CleanupOldIdToNewSimDescriptionMap(); c[kLmuFixed]++; }
-                        catch (Exception) { c[kLmuErrors]++; }
-                    }
+                    LmuCleanUp();
                     throw;
                 }
                 finally { sLmuDepth--; }
