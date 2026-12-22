@@ -7,7 +7,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // tripmergefields (tuning kTripMergeFields, ON by default, restores EA intent; docs/1059).
+    // tripmergefields (tuning kTripMergeFields, ON by default, restores EA intent; docs/2751).
     //
     // [verified, decompiled] When a traveller comes home (or revisits a world that kept a copy), EA imports the travelling
     // description and copies it field by field into the resident one: SimDescription.MergeTravelInformation, which calls
@@ -159,7 +159,7 @@ namespace Ts3Fixes
             public bool ImportOrig(IPropertyStreamReader reader) { return false; } // receives Racing.ImportContent(IPropertyStreamReader)
         }
 
-        // TripMergeFieldsCheck (harness, docs/1059).
+        // TripMergeFieldsCheck (harness, docs/2751).
         //   force   forced repro, any world: EA's own MergeTravelData on two pairs of throw-away skill objects that no Sim owns.
         //           Shape A: a SculptingSkill travel copy with mTotalMoneyEarned 123 merged into a fresh one. Shape B: a fresh
         //           StreetArtSkill travel copy merged into one with mPreventGettingCaught set. One line "tripmergefields force

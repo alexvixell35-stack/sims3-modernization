@@ -14163,10 +14163,10 @@
       "worktree": "bugfix-fireclip-stuck-1220"
     },
     {
-      "id": "doc-1059",
+      "id": "doc-2751",
       "kind": "doc",
-      "from": 1059,
-      "to": 1059,
+      "from": 2751,
+      "to": 2751,
       "by": "save-transit-1222",
       "what": "tripmergefields (fix/tripmergefields)",
       "at": "2026-12-22T02:16:00.000Z",
@@ -14178,7 +14178,7 @@
       "from": 28752,
       "to": 28759,
       "by": "save-transit-1222",
-      "what": "tripmergefields (fix/tripmergefields, docs/1059): 28752 would (switch off: a field value EA's trip merge or import drops), 28753 fixed (a field value carried over), 28754 errors; 28755-28759 spare; written by hand under the registry lock",
+      "what": "tripmergefields (fix/tripmergefields, docs/2751): 28752 would (switch off: a field value EA's trip merge or import drops), 28753 fixed (a field value carried over), 28754 errors; 28755-28759 spare; written by hand under the registry lock",
       "at": "2026-12-22T02:16:00.000Z",
       "worktree": "<worktree>"
     }

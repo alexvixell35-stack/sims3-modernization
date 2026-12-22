@@ -1,4 +1,4 @@
-# 1059. Trip merge: fields dropped or reset when a traveller comes home (tripmergefields, 2026-12-22)
+# 2751. Trip merge: fields dropped or reset when a traveller comes home (tripmergefields, 2026-12-22)
 
 Status: built from code, NOT RUN in game. Switch `tripmergefields` (tuning `kTripMergeFields`), default ON because it restores EA's intended behavior. Source: `mods/ts3fixes/src/TripMergeFields.cs`. Counters 28752-28759.
 

@@ -273866,8 +273866,8 @@
   },
   {
     "id": "tripmergefields-force",
-    "bug": "EA's trip merge drops fields it exports and imports (celebrity-journal counts, skill-journal fields) and overwrites never-exported flags (StreetArtSkill.mPreventGettingCaught, Collecting.mAmateurRockCollectorIsNew) with the constructor default on every return (docs/1059)",
-    "fix": "ts3fixes TripMergeFields.cs: tripmergefields (default on), docs/1059",
+    "bug": "EA's trip merge drops fields it exports and imports (celebrity-journal counts, skill-journal fields) and overwrites never-exported flags (StreetArtSkill.mPreventGettingCaught, Collecting.mAmateurRockCollectorIsNew) with the constructor default on every return (docs/2751)",
+    "fix": "ts3fixes TripMergeFields.cs: tripmergefields (default on), docs/2751",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: the only copy from the imported travel description to the resident one is SimDescription.MergeTravelInformation -> CelebrityManager.MergeTravelData / SkillManager -> Skill.MergeTravelData (virtual; every override starts with base.MergeTravelData). The overrides list their fields one by one and nothing copies the rest later, so there is no fallback. The harness cannot travel, so the force step calls EA's own public MergeTravelData on two pairs of throw-away skill objects no Sim owns: a SculptingSkill travel copy with mTotalMoneyEarned 123 into a fresh one (shape A, dropped) and a fresh StreetArtSkill travel copy into one with mPreventGettingCaught set (shape B, overwritten). CelebrityManager (its constructor registers event listeners) and Racing.ImportContent (needs a property stream) are not forced; they run the same carry routine, and the field table is checked complete in the same step. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. Counters: off would 28752 up; on fixed 28753 up; errors 28754 = 0.",
