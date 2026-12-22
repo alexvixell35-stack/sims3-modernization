@@ -27,6 +27,16 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kErrandtowork value="True" />
+    <kMeetingunlockall value="True" />
+    <kFakesickfired value="True" />
+    <kJobpayevent value="True" />
+    <kCasesolvedtext value="True" />
+    <kInvestwhy value="True" />
+    <kDoorlinecancel value="True" />
+    <kDrugstextsim value="True" />
+    <kDonatetext value="True" />
+    <kCareeruiskip value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
