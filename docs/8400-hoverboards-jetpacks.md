@@ -46,7 +46,7 @@ otherwise.
 ## Looked at and left alone
 
 - Other Cleanups that send events or stop a skill gain (dance at the Spring Festival in `DanceOnCounterOrTable`, `Stereo`, `MusicalInstrument`; `InventionWorkbench`, `TrainingDummy`, `BoardBreaker`, `TutorSkillInteraction`, `ReadBook`): all test a field that is only set while they run. Clean.
-- `Sim.SleepWhileStanding`: EA pushes it as the running action, it does not wait in a queue. Left alone.
+- `Sim.SleepWhileStanding`: has the same unguarded Cleanup, but only autonomy can start it, and only under a chloroform moodlet. Left alone.
 - Backpack, cane, umbrella and jetpack have one use mode only. Clean.
 - The tube elevator searches its column a few times per menu (`TubeElevator.cs`): only on a click, not worth a cache.
 - Hoverboards and jetpacks lost on a trip: EA resets the Sims before the travel save, which puts both back into the inventory. Clean.
