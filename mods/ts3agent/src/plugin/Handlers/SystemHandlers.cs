@@ -27,6 +27,7 @@ namespace Ts3Agent
             RegisterDoors(); // DoorHandlers.cs, docs/546 §8
             RegisterHoldSims(); // HoldSimsHandlers.cs
             RegisterForceStormJigSweep(); // ForceStormJigSweepHandlers.cs, repros stormjigsweep-force (docs/8403)
+            RegisterStormSaveLoad();  // StormSaveLoadHandlers.cs, repro stormjigsweep-saveload (docs/8403)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro

@@ -274067,5 +274067,375 @@
         ]
       }
     }
+  },
+  {
+    "id": "stormjigsweep-saveload",
+    "bug": "the lightning of a meteor storm leaves invisible jigs at the origin of the world, and they are saved (docs/8403)",
+    "fix": "ts3fixes StormJigSweep.cs: stormjigsweep (default on, DELETES SAVED OBJECTS), docs/8403",
+    "save": "any",
+    "note": "A real save and two loads of it. Three leftovers are made with the lightning's own call; controls: the same object at a real place, at a real place with a Sim entered, outside the world, and EA's SleepingJig under an NPC who is passed out while the game is saved. Objects are counted by class before the save, after the load with the switch off and after the load with it on.",
+    "expect": "before the save: MADE. off load: 'verdict: BROKEN', leftovers 3 of 3, would 71090 up. on load: 'verdict: FIXED', leftovers 0, no control of the other load missing, fixed 71091 up, errors 0. A verdict LOST is a failure of the fix. NOBUG after the off load: EA does not save the leftovers, and the switch is not needed.",
+    "switches": [
+      "stormjigsweep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stormjigsweep": false
+        },
+        "mustMatch": "\"stormjigsweep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stormjigsweep_saveload",
+        "args": {
+          "op": "make"
+        },
+        "note": "three leftovers at the origin, three controls, and an NPC who is told to pass out on EA's own jig",
+        "until": {
+          "cmd": "stormjigsweep_saveload",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "stormjigsweep_saveload",
+        "args": {
+          "op": "cansave"
+        },
+        "note": "no death, move or birth in the household: EA would ask before the save, and the autopilot would cancel it",
+        "until": {
+          "cmd": "stormjigsweep_saveload",
+          "args": {
+            "op": "cansave"
+          },
+          "all": [
+            {
+              "path": "cansave",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "stormjigsweep_saveload",
+        "args": {
+          "op": "census"
+        },
+        "mustMatch": "controls 4 of 4.*verdict: MADE",
+        "max": 3000,
+        "note": "objects by class and the jigs before the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1222-stormjig"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1222-stormjig.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1222-stormjig.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1222-stormjig.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        },
+        "note": "off: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "normal",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared; the clock must run: the look comes one sim-minute after a load"
+      },
+      {
+        "cmd": "stormjigsweep_saveload",
+        "args": {
+          "op": "settled",
+          "load": "off"
+        },
+        "note": "off: four sim-minutes after the load",
+        "until": {
+          "cmd": "stormjigsweep_saveload",
+          "args": {
+            "op": "settled",
+            "load": "off"
+          },
+          "all": [
+            {
+              "path": "settled",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        }
+      },
+      {
+        "cmd": "stormjigsweep_saveload",
+        "args": {
+          "op": "census",
+          "load": "off"
+        },
+        "mustMatch": "\\(switch off\\).*leftovers 3 of 3.*verdict: BROKEN",
+        "max": 3000,
+        "note": "off: the leftovers were saved and are still there"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StormjigsweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stormjigsweep": true
+        },
+        "mustMatch": "\"stormjigsweep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1222-stormjig.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1222-stormjig.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        },
+        "note": "on: load the same save"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "normal",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared; the clock must run: the look comes one sim-minute after a load"
+      },
+      {
+        "cmd": "stormjigsweep_saveload",
+        "args": {
+          "op": "settled",
+          "load": "on"
+        },
+        "note": "on: four sim-minutes after the load",
+        "until": {
+          "cmd": "stormjigsweep_saveload",
+          "args": {
+            "op": "settled",
+            "load": "on"
+          },
+          "all": [
+            {
+              "path": "settled",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        }
+      },
+      {
+        "cmd": "stormjigsweep_saveload",
+        "args": {
+          "op": "census",
+          "load": "on"
+        },
+        "mustMatch": "\\(switch on\\).*leftovers 0 of 3.*verdict: FIXED",
+        "max": 3000,
+        "note": "on: the leftovers are gone, every control of the other load is there"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StormjigsweepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stormjigsweep": true
+        },
+        "note": "default"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1222-stormjig"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stormjigsweep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"stormjigsweep\":false": {
+        "match": [
+          "{\"stormjigsweep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stormjigsweep\":true}"
+        ]
+      },
+      "\"stormjigsweep\":true": {
+        "match": [
+          "{\"stormjigsweep\":true}"
+        ],
+        "noMatch": [
+          "{\"stormjigsweep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stormjigsweep result (switch off): would 71090=1, fixed 71091=0, errors 71092=0"
+        ],
+        "noMatch": [
+          "stormjigsweep result (switch on): would 71090=1, fixed 71091=1, errors 71092=0",
+          "stormjigsweep result (switch off): would 71090=0, fixed 71091=0, errors 71092=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stormjigsweep result (switch on): would 71090=1, fixed 71091=1, errors 71092=0"
+        ],
+        "noMatch": [
+          "stormjigsweep result (switch off): would 71090=1, fixed 71091=0, errors 71092=0",
+          "stormjigsweep result (switch on): would 71090=1, fixed 71091=1, errors 71092=2",
+          "stormjigsweep result (switch on): would 71090=1, fixed 71091=0, errors 71092=0"
+        ]
+      },
+      "controls 4 of 4.*verdict: MADE": {
+        "match": [
+          "{\"line\": \"stormjigsweep_saveload census before the save (switch off): leftovers 3 of 3, controls 4 of 4, other jigs at the origin 0, elsewhere 6; verdict: MADE\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stormjigsweep_saveload census after the load (switch off): leftovers 3 of 3, controls 4 of 4, other jigs at the origin 0, elsewhere 6; verdict: BROKEN\"}",
+          "{\"line\": \"stormjigsweep_saveload census before the save (switch off): leftovers 3 of 3, controls 3 of 4, lost: jig of a sleeping Sim, other jigs at the origin 0, elsewhere 6; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "\\(switch off\\).*leftovers 3 of 3.*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stormjigsweep_saveload census after the load (switch off): leftovers 3 of 3, controls 4 of 4, other jigs at the origin 0, elsewhere 6; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stormjigsweep_saveload census after the load (switch on): leftovers 0 of 3, controls 4 of 4 (4 after the other load), other jigs at the origin 0, elsewhere 6; verdict: FIXED\"}",
+          "{\"line\": \"stormjigsweep_saveload census after the load (switch on): leftovers 3 of 3, controls 4 of 4 (4 after the other load), other jigs at the origin 0, elsewhere 6; verdict: BROKEN\"}",
+          "{\"line\": \"stormjigsweep_saveload census after the load (switch off): leftovers 0 of 3, controls 4 of 4, other jigs at the origin 0, elsewhere 6; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*leftovers 0 of 3.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stormjigsweep_saveload census after the load (switch on): leftovers 0 of 3, controls 4 of 4 (4 after the other load), other jigs at the origin 0, elsewhere 6; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stormjigsweep_saveload census after the load (switch off): leftovers 3 of 3, controls 4 of 4, other jigs at the origin 0, elsewhere 6; verdict: BROKEN\"}",
+          "{\"line\": \"stormjigsweep_saveload census after the load (switch on): leftovers 0 of 3, controls 3 of 4 (4 after the other load), lost: same object, a Sim entered, other jigs at the origin 0, elsewhere 6; verdict: LOST\"}",
+          "{\"line\": \"stormjigsweep_saveload census after the load (switch on): leftovers 3 of 3, controls 4 of 4 (4 after the other load), other jigs at the origin 0, elsewhere 6; verdict: BROKEN\"}"
+        ]
+      }
+    }
   }
 ]
