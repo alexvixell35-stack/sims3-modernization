@@ -1,0 +1,76 @@
+{
+  "note": "Forced repro desireslope-force (2026-12-22): desireslope off then on (runtime switch, default on): 3000 desire calls on the active Sim's scorer, timed, answers checked against EA's formula. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-desireslope",
+      "note": "[est 8 min] desireslope off then on: off = would 32867 +3000, on = memo 32864 and computed 32865, same answers; us per arm.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "desireslope-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDesireSlope(, |$)": 1,
+        "^ts3fixes: desireslope result \\(switch off\\): .*would \\d+=[1-9]": 1,
+        "^ts3fixes: desireslope result \\(switch on\\): memo \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: desireslope (result .*errors \\d+=[1-9]|check .*verdict: UNEXPECTED)": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDesireSlope(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDesireSlope, kZzz",
+            "ts3fixes: settings on: kDesireSlope"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDesireSlopeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: desireslope result \\(switch off\\): .*would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: desireslope result (switch off): memo 32864=0, computed 32865=0, chained 32866=0, would 32867=3000, errors 32868=0"
+          ],
+          "noMatch": [
+            "desireslope result (switch off): memo 32864=0, computed 32865=0, chained 32866=0, would 32867=3000, errors 32868=0"
+          ]
+        },
+        "^ts3fixes: desireslope result \\(switch on\\): memo \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: desireslope result (switch on): memo 32864=2994, computed 32865=6, chained 32866=0, would 32867=3000, errors 32868=0"
+          ],
+          "noMatch": [
+            "ts3fixes: desireslope result (switch on): memo 32864=0, computed 32865=6, chained 32866=0, would 32867=3000, errors 32868=0"
+          ]
+        },
+        "^ts3fixes: desireslope (result .*errors \\d+=[1-9]|check .*verdict: UNEXPECTED)": {
+          "match": [
+            "ts3fixes: desireslope check (switch on): calls 3000, same answer False, us 1900; memo +2994, computed +6, chained +0, would +0, errors +0; verdict: UNEXPECTED"
+          ],
+          "noMatch": [
+            "ts3fixes: desireslope check (switch on): calls 3000, same answer True, us 1900; memo +2994, computed +6, chained +0, would +0, errors +0; verdict: FIXED"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

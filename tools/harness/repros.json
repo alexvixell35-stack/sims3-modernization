@@ -270679,6 +270679,158 @@
     ]
   },
   {
+    "id": "desireslope-force",
+    "bug": "InteractionScorer.HowMuchCommodityChangeIsDesired recomputes the desire curve slope (Commodities.GetValue + GetDYFromDX) for every output of every scored pair although it depends only on the commodity; docs/3206",
+    "fix": "ts3fixes DesireSlope.cs: desireslope (default on), docs/3206",
+    "save": "Baseline-BP-Spring (any save with an active Sim at home)",
+    "note": "Forced on the active Sim's InteractionScorer: 500 rounds of six commodities (change 10) in one tick, timed, every answer compared with EA's formula over EA's own desire map. Off arm: EA's body per call (would). On arm: six slopes computed, the rest memo answers, the same answers. Gameplay sites (autonomy scoring) get the same per tick.",
+    "expect": "off: 'same answer True ... verdict: BROKEN' (would 32867 +3000). on: 'same answer True ... verdict: FIXED' (memo 32864, computed 32865), lower us. errors 32868 = 0.",
+    "switches": [
+      "desireslope"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "desireslope": false
+        },
+        "mustMatch": "\"desireslope\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DesireSlopeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "note": "off arm: 3000 desire calls on the active Sim's scorer, timed",
+        "mustMatch": "desireslope check \\(switch off\\):.*same answer True.*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DesireSlopeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): .*would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "desireslope": true
+        },
+        "mustMatch": "\"desireslope\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DesireSlopeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "note": "on arm: 3000 desire calls on the active Sim's scorer, timed",
+        "mustMatch": "desireslope check \\(switch on\\):.*same answer True.*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DesireSlopeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): memo \\d+=[1-9]\\d*, computed \\d+=[1-9].*errors \\d+=0$",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "desireslope": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "desireslope": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"desireslope\":false": {
+        "match": [
+          "{\"desireslope\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"desireslope\":true,\"counters\":{}}"
+        ]
+      },
+      "\"desireslope\":true": {
+        "match": [
+          "{\"desireslope\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"desireslope\":false,\"counters\":{}}"
+        ]
+      },
+      "desireslope check \\(switch off\\):.*same answer True.*verdict: BROKEN": {
+        "match": [
+          "desireslope check (switch off): calls 3000, same answer True, us 4100; memo +0, computed +0, chained +0, would +3000, errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "desireslope check (switch on): calls 3000, same answer True, us 1900; memo +2994, computed +6, chained +0, would +0, errors +0; verdict: FIXED"
+        ]
+      },
+      "desireslope check \\(switch on\\):.*same answer True.*verdict: FIXED": {
+        "match": [
+          "desireslope check (switch on): calls 3000, same answer True, us 1900; memo +2994, computed +6, chained +0, would +0, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "desireslope check (switch off): calls 3000, same answer True, us 4100; memo +0, computed +0, chained +0, would +3000, errors +0; verdict: BROKEN",
+          "desireslope check (switch on): calls 3000, same answer False, us 1900; memo +2994, computed +6, chained +0, would +0, errors +0; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\): .*would \\d+=[1-9]": {
+        "match": [
+          "desireslope result (switch off): memo 32864=0, computed 32865=0, chained 32866=0, would 32867=3000, errors 32868=0"
+        ],
+        "noMatch": [
+          "desireslope result (switch off): memo 32864=0, computed 32865=0, chained 32866=0, would 32867=0, errors 32868=0"
+        ]
+      },
+      "\\(switch on\\): memo \\d+=[1-9]\\d*, computed \\d+=[1-9].*errors \\d+=0$": {
+        "match": [
+          "desireslope result (switch on): memo 32864=2994, computed 32865=6, chained 32866=0, would 32867=3000, errors 32868=0"
+        ],
+        "noMatch": [
+          "desireslope result (switch on): memo 32864=2994, computed 32865=6, chained 32866=0, would 32867=3000, errors 32868=1",
+          "desireslope result (switch on): memo 32864=0, computed 32865=6, chained 32866=0, would 32867=3000, errors 32868=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
