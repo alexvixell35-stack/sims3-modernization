@@ -69,7 +69,10 @@ Forced repro `getinrelax-force` (agent step `getinrelax_force`):
 - setup: instead of placing blockers, the step searches a car centre near the active Sim whose 2 / 2.75 / 3.5 m rings
   are not Sim-routable in the world's own routing data (shore, cliff, world edge). It puts a driverless NPC taxi there
   and the Sim 14-20 m away, and keeps the spot only when EA's own `car.CreateGetInRoute(sim)` does not plan while the
-  10 m ring plans to an outdoor point. It refuses when the save has no such spot;
+  10 m ring plans to an outdoor point. It refuses when the save has no such spot. The search runs as its own script
+  task and the repro polls `op status` until `state` is `ready` (at most 240 s): `Route.Plan` waits for the route worker
+  and yields, and the first run (2026-12-22, two loads) ran it on the agent's mailbox task, which then never answered
+  (every later step "previous request still pending"). No arm ran then; the fix was not reached;
 - trigger: EA's `GetInCarPassenger` as a player order;
 - off: the Sim is not in the taxi, `would hh` 29933 up, verdict BROKEN;
 - on: the Sim is seated, `fixed hh` 29931 up, verdict FIXED; errors 29934 = 0;

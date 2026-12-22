@@ -273901,7 +273901,21 @@
           "op": "setup"
         },
         "waitS": 2,
-        "note": "a driverless taxi where the world blocks the 2-3.5 m ring, the active Sim 14-20 m away; both plans checked"
+        "until": {
+          "cmd": "getinrelax_force",
+          "args": {
+            "op": "status"
+          },
+          "all": [
+            {
+              "path": "state",
+              "equals": "ready"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 240
+        },
+        "note": "the search runs as its own task (Route.Plan yields; on the mailbox task the first run never answered), polled with op status until ready; a driverless taxi where the world blocks the 2-3.5 m ring, the active Sim 14-20 m away; both plans checked"
       },
       {
         "cmd": "getinrelax_force",
