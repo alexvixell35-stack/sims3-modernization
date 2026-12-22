@@ -273863,5 +273863,208 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "hiddenroomambience-force",
+    "bug": "Bridgeport hidden-room ambience (docs/4603): HiddenRoomMarker arms its day/night loop alarms once (InitializeSound) at that day's World.GetSunriseTime() + kDaySoundsDelta and GetSunsetTime() + kNightSoundsDelta; SeasonsManager.Update moves sunrise and sunset continuously, so on a lot that stays active the loops switch at stale hours",
+    "fix": "ts3fixes HiddenRoomAmbience.cs: hiddenroomambience (default on), docs/4603",
+    "save": "Baseline-BP-Spring (Bridgeport with Seasons: apartment buildings with hidden-room markers)",
+    "note": "Case trace: InitializeSound adds the two AddAlarmDay alarms only while their handles are invalid; RemoveAlarms runs only on OnBecameInactiveLot / sound type None, so an active lot keeps the first hours. The force step arms the marker's night alarm 2 h past today's sunset + kNightSoundsDelta with EA's own RemoveAlarm/AddAlarmDay and the marker's StartNightSound callback (the state a long stay across a season change leaves), then runs EA's StartDaySound (the day switch). Off: the night alarm stays 2 h off. On: it is moved to today's hour. Setup runs EA's OnBecameActiveLot on a marker of a lot that is not active (undo runs OnBecameInactiveLot); on the active lot undo puts the alarm back at today's hour.",
+    "expect": "off: 'verdict: BROKEN' (night alarm drifted, would 1). on: 'verdict: FIXED' (night alarm right, fixed 1). errors 0.",
+    "switches": [
+      "hiddenroomambience"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hiddenroomambience": false
+        },
+        "mustMatch": "\"hiddenroomambience\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hiddenroomambience_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a hidden-room marker with ambience, night alarm 2 h past today's sunset + delta"
+      },
+      {
+        "cmd": "hiddenroomambience_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's StartDaySound (the day switch)"
+      },
+      {
+        "cmd": "hiddenroomambience_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "hiddenroomambience_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: put the world back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenRoomAmbienceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "hiddenroomambience result \\(switch off\\): would 41261=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hiddenroomambience": true
+        },
+        "mustMatch": "\"hiddenroomambience\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hiddenroomambience_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a hidden-room marker with ambience, night alarm 2 h past today's sunset + delta"
+      },
+      {
+        "cmd": "hiddenroomambience_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's StartDaySound (the day switch)"
+      },
+      {
+        "cmd": "hiddenroomambience_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "hiddenroomambience_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: put the world back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HiddenRoomAmbienceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "hiddenroomambience result \\(switch on\\): would 41261=\\d+, fixed 41260=[1-9].*errors 41262=0$",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hiddenroomambience": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hiddenroomambience": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "hiddenroomambience_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "put the world back"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hiddenroomambience force (switch off): marker 123, night alarm 22.10 h (want 20.10 h, drifted), would 1 fixed 0; errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hiddenroomambience force (switch on): marker 123, night alarm 20.10 h (want 20.10 h, right), would 0 fixed 1; errors 0; verdict: FIXED\"}",
+          "{\"line\": \"hiddenroomambience force (switch off): marker 123, night alarm 22.10 h (want 20.10 h, drifted), would 1 fixed 0; errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hiddenroomambience force (switch on): marker 123, night alarm 20.10 h (want 20.10 h, right), would 0 fixed 1; errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hiddenroomambience force (switch off): marker 123, night alarm 22.10 h (want 20.10 h, drifted), would 1 fixed 0; errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"hiddenroomambience force (switch on): marker 123, night alarm 20.10 h (want 20.10 h, right), would 0 fixed 1; errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"hiddenroomambience\":false": {
+        "match": [
+          "{\"hiddenroomambience\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hiddenroomambience\":true}"
+        ]
+      },
+      "\"hiddenroomambience\":true": {
+        "match": [
+          "{\"hiddenroomambience\":true}"
+        ],
+        "noMatch": [
+          "{\"hiddenroomambience\":false}"
+        ]
+      },
+      "hiddenroomambience result \\(switch off\\): would 41261=[1-9]": {
+        "match": [
+          "hiddenroomambience result (switch off): would 41261=1, fixed 41260=0, already right 41263=0, errors 41262=0"
+        ],
+        "noMatch": [
+          "hiddenroomambience result (switch on): would 41261=1, fixed 41260=1, already right 41263=2, errors 41262=0",
+          "hiddenroomambience result (switch off): would 41261=0, fixed 41260=0, already right 41263=0, errors 41262=0"
+        ]
+      },
+      "hiddenroomambience result \\(switch on\\): would 41261=\\d+, fixed 41260=[1-9].*errors 41262=0$": {
+        "match": [
+          "hiddenroomambience result (switch on): would 41261=1, fixed 41260=1, already right 41263=2, errors 41262=0"
+        ],
+        "noMatch": [
+          "hiddenroomambience result (switch off): would 41261=1, fixed 41260=0, already right 41263=0, errors 41262=0",
+          "hiddenroomambience result (switch on): would 41261=1, fixed 41260=1, already right 41263=2, errors 41262=1"
+        ]
+      }
+    }
   }
 ]
