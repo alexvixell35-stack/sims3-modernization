@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro lifeguardteencount-force (2026-12-22): lifeguardteencount off then on (runtime switch, default on): ends the first aid for a Sim who is hurt as a teen is; off = BROKEN (would 70120), on = FIXED (fixed 70121). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-lifeguardteencount",
+      "note": "[est 8 min] lifeguardteencount off then on (runtime switch, default on): ends the first aid for a Sim who is hurt as a teen is; off = BROKEN (would 70120), on = FIXED (fixed 70121).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "lifeguardteencount-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLifeguardteencount(, |$)": 1,
+        "^ts3fixes: lifeguardteencount result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: lifeguardteencount result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: lifeguardteencount result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLifeguardteencount(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLifeguardteencount, kZzz",
+            "ts3fixes: settings on: kLifeguardteencount"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLifeguardteencountX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: lifeguardteencount result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lifeguardteencount result (switch off): would 70120=1, fixed 70121=0, errors 70122=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lifeguardteencount result (switch off): would 70120=0, fixed 70121=0, errors 70122=0",
+            "ts3fixes: lifeguardteencount result (switch on): would 70120=1, fixed 70121=1, errors 70122=0",
+            "lifeguardteencount result (switch off): would 70120=1, fixed 70121=0, errors 70122=0"
+          ]
+        },
+        "^ts3fixes: lifeguardteencount result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lifeguardteencount result (switch on): would 70120=1, fixed 70121=1, errors 70122=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lifeguardteencount result (switch on): would 70120=1, fixed 70121=0, errors 70122=0",
+            "ts3fixes: lifeguardteencount result (switch off): would 70120=1, fixed 70121=0, errors 70122=0",
+            "lifeguardteencount result (switch on): would 70120=1, fixed 70121=1, errors 70122=0"
+          ]
+        },
+        "^ts3fixes: lifeguardteencount result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lifeguardteencount result (switch on): would 70120=1, fixed 70121=1, errors 70122=2"
+          ],
+          "noMatch": [
+            "ts3fixes: lifeguardteencount result (switch on): would 70120=1, fixed 70121=1, errors 70122=0",
+            "ts3fixes: lifeguardteencount result (switch off): would 70120=1, fixed 70121=0, errors 70122=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro slidequeueempty-force (2026-12-22): slidequeueempty off then on (runtime switch, default on): asks an empty line at the water slide toy who is next; off = BROKEN (would 70123), on = FIXED (fixed 70124). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-slidequeueempty",
+      "note": "[est 8 min] slidequeueempty off then on (runtime switch, default on): asks an empty line at the water slide toy who is next; off = BROKEN (would 70123), on = FIXED (fixed 70124).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "slidequeueempty-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSlidequeueempty(, |$)": 1,
+        "^ts3fixes: slidequeueempty result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: slidequeueempty result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: slidequeueempty result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSlidequeueempty(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSlidequeueempty, kZzz",
+            "ts3fixes: settings on: kSlidequeueempty"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSlidequeueemptyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: slidequeueempty result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: slidequeueempty result (switch off): would 70123=1, fixed 70124=0, errors 70125=0"
+          ],
+          "noMatch": [
+            "ts3fixes: slidequeueempty result (switch off): would 70123=0, fixed 70124=0, errors 70125=0",
+            "ts3fixes: slidequeueempty result (switch on): would 70123=1, fixed 70124=1, errors 70125=0",
+            "slidequeueempty result (switch off): would 70123=1, fixed 70124=0, errors 70125=0"
+          ]
+        },
+        "^ts3fixes: slidequeueempty result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: slidequeueempty result (switch on): would 70123=1, fixed 70124=1, errors 70125=0"
+          ],
+          "noMatch": [
+            "ts3fixes: slidequeueempty result (switch on): would 70123=1, fixed 70124=0, errors 70125=0",
+            "ts3fixes: slidequeueempty result (switch off): would 70123=1, fixed 70124=0, errors 70125=0",
+            "slidequeueempty result (switch on): would 70123=1, fixed 70124=1, errors 70125=0"
+          ]
+        },
+        "^ts3fixes: slidequeueempty result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: slidequeueempty result (switch on): would 70123=1, fixed 70124=1, errors 70125=2"
+          ],
+          "noMatch": [
+            "ts3fixes: slidequeueempty result (switch on): would 70123=1, fixed 70124=1, errors 70125=0",
+            "ts3fixes: slidequeueempty result (switch off): would 70123=1, fixed 70124=0, errors 70125=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

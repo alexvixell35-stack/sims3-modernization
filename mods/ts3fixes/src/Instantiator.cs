@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kLifeguardteencount = true;  // ON by default (EA bug fix); lifeguardteencount (docs/8304): an injured teen the beach survey put there counts as a rescue
+        [Tunable] public static bool kSlidequeueempty = true;  // ON by default (crash guard); slidequeueempty (docs/8304): the line of the water slide toy survives an empty or dead entry
+        [Tunable] public static bool kFirewalkshoes = true;  // ON by default (EA bug fix); firewalkshoes (docs/8304): an interrupted fire walk gives the shoes back
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

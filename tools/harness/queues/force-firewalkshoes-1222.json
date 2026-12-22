@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro firewalkshoes-force (2026-12-22): firewalkshoes off then on (runtime switch, default on): cuts off a fire walk after the shoes came off; off = BROKEN (would 70126), on = FIXED (fixed 70127). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-firewalkshoes",
+      "note": "[est 8 min] firewalkshoes off then on (runtime switch, default on): cuts off a fire walk after the shoes came off; off = BROKEN (would 70126), on = FIXED (fixed 70127).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "firewalkshoes-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFirewalkshoes(, |$)": 1,
+        "^ts3fixes: firewalkshoes result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: firewalkshoes result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: firewalkshoes result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFirewalkshoes(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFirewalkshoes, kZzz",
+            "ts3fixes: settings on: kFirewalkshoes"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFirewalkshoesX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: firewalkshoes result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firewalkshoes result (switch off): would 70126=1, fixed 70127=0, errors 70128=0"
+          ],
+          "noMatch": [
+            "ts3fixes: firewalkshoes result (switch off): would 70126=0, fixed 70127=0, errors 70128=0",
+            "ts3fixes: firewalkshoes result (switch on): would 70126=1, fixed 70127=1, errors 70128=0",
+            "firewalkshoes result (switch off): would 70126=1, fixed 70127=0, errors 70128=0"
+          ]
+        },
+        "^ts3fixes: firewalkshoes result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firewalkshoes result (switch on): would 70126=1, fixed 70127=1, errors 70128=0"
+          ],
+          "noMatch": [
+            "ts3fixes: firewalkshoes result (switch on): would 70126=1, fixed 70127=0, errors 70128=0",
+            "ts3fixes: firewalkshoes result (switch off): would 70126=1, fixed 70127=0, errors 70128=0",
+            "firewalkshoes result (switch on): would 70126=1, fixed 70127=1, errors 70128=0"
+          ]
+        },
+        "^ts3fixes: firewalkshoes result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firewalkshoes result (switch on): would 70126=1, fixed 70127=1, errors 70128=2"
+          ],
+          "noMatch": [
+            "ts3fixes: firewalkshoes result (switch on): would 70126=1, fixed 70127=1, errors 70128=0",
+            "ts3fixes: firewalkshoes result (switch off): would 70126=1, fixed 70127=0, errors 70128=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
