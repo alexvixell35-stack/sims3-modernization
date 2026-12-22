@@ -710,6 +710,7 @@ namespace Ts3Fixes
                 case "reactiongrumpy": return EpLive(typeof(BRgHook), 1, "sRgType", sRgType, null);
                 case "readyowndone": return EpLive(typeof(RouteBackoffHook), 4);
                 case "reaperflow": return EpJoin(EpLive(typeof(RfChessHook), 0), EpLive(typeof(RfVendingHook), 0));
+                case "recitalbus": return EpLive(typeof(RbHook), 3);
                 case "registeradultonly": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
                 case "registeradultonlyhh": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
                 case "relremovesafe": return EpLive(typeof(RrsHook), 1);

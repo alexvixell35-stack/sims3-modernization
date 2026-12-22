@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro recitalbus-force (2026-12-22): recitalbus off then on (runtime switch, default on): a finished activity on a teen and (when the active household has one) a school-age Sim; off = job refused and rider left (would 30230), on = job allowed and rider in (fixed 30231). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-recitalbus",
+      "note": "[est 8 min] recitalbus off then on (runtime switch, default on): a finished activity on a teen and (when the active household has one) a school-age Sim; off = job refused and rider left (would 30230), on = job allowed and rider in (fixed 30231).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "recitalbus-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRecitalBus(, |$)": 1,
+        "^ts3fixes: recitalbus result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: recitalbus result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: recitalbus result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRecitalBus(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRecitalBus, kZzz",
+            "ts3fixes: settings on: kRecitalBus"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRecitalBusX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: recitalbus result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: recitalbus result (switch off): would 30230=2, fixed 30231=0, errors 30232=0"
+          ],
+          "noMatch": [
+            "ts3fixes: recitalbus result (switch off): would 30230=0, fixed 30231=0, errors 30232=0",
+            "ts3fixes: recitalbus result (switch on): would 30230=2, fixed 30231=2, errors 30232=0",
+            "recitalbus result (switch off): would 30230=2, fixed 30231=0, errors 30232=0"
+          ]
+        },
+        "^ts3fixes: recitalbus result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: recitalbus result (switch on): would 30230=2, fixed 30231=2, errors 30232=0"
+          ],
+          "noMatch": [
+            "ts3fixes: recitalbus result (switch on): would 30230=2, fixed 30231=0, errors 30232=0",
+            "ts3fixes: recitalbus result (switch off): would 30230=2, fixed 30231=0, errors 30232=0",
+            "recitalbus result (switch on): would 30230=2, fixed 30231=2, errors 30232=0"
+          ]
+        },
+        "^ts3fixes: recitalbus result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: recitalbus result (switch on): would 30230=2, fixed 30231=2, errors 30232=2"
+          ],
+          "noMatch": [
+            "ts3fixes: recitalbus result (switch on): would 30230=2, fixed 30231=2, errors 30232=0",
+            "ts3fixes: recitalbus result (switch off): would 30230=2, fixed 30231=0, errors 30232=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

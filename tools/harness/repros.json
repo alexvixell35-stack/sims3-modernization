@@ -273863,5 +273863,186 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "recitalbus-force",
+    "bug": "After the recital the after-school activity stays on the school's list; EA's school day treats it as none (HasCompletedRecitalForType) but School.PickUpYoungsters still leaves the Sim off the school bus on its days and DoesJobConflictWithActivities still refuses teen jobs on its days (docs/2813)",
+    "fix": "ts3fixes RecitalBus.cs: recitalbus (default on, restores EA intent), docs/2813",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: GiveActivityRecitalReward only calls AddCompletedRecitalType; GoToSchoolInRabbitHole.GetAfterschoolActivity then reports no activity, so the Sim leaves at the bell, but PickUpYoungsters skips a Sim for which HasAfterschoolActivityOnDays(today) is true and DoesJobConflictWithActivities loops over the raw list. The force step gives a teen (NPC first) a teen activity whose days and hours overlap a career's first level and marks the recital done, then calls EA's DoesJobConflictWithActivities; when the active household has a child or teen with a school and no car it also gives that Sim an activity meeting today, marks it done and calls EA's PickUpYoungsters on its school. Every list and visit field is put back. Off: job refused (and rider left), would 30230 up; on: job allowed (and rider in), fixed 30231 up. The bus part is n/a on a save whose active household has no school-age Sim; the job part always runs.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 30230 up; on fixed 30231 up; errors 30232 = 0.",
+    "switches": [
+      "recitalbus"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, Sims instantiated",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "recitalbus": false
+        },
+        "mustMatch": "\"recitalbus\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "recitalbus_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a teen with an overlapping teen activity and career; a school-age Sim of the active household for the bus part when there is one"
+      },
+      {
+        "cmd": "recitalbus_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: activity given and its recital marked done, EA's DoesJobConflictWithActivities and PickUpYoungsters called, lists put back"
+      },
+      {
+        "cmd": "recitalbus_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RecitalBusCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "recitalbus": true
+        },
+        "mustMatch": "\"recitalbus\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "recitalbus_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a teen with an overlapping teen activity and career; a school-age Sim of the active household for the bus part when there is one"
+      },
+      {
+        "cmd": "recitalbus_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: activity given and its recital marked done, EA's DoesJobConflictWithActivities and PickUpYoungsters called, lists put back"
+      },
+      {
+        "cmd": "recitalbus_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RecitalBusCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "recitalbus": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "recitalbus": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"recitalbus force (switch off): teen Ann Lee with SportsClub done: job Business refused; bus left (Bo Lee, Scouts done); kept 2, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"recitalbus force (switch on): teen Ann Lee with SportsClub done: job Business allowed; bus rides (Bo Lee, Scouts done); kept 0, fixed 2, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"recitalbus force (switch off): teen Ann Lee with SportsClub done: job Business refused; bus left (Bo Lee, Scouts done); kept 2, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"recitalbus force (switch on): teen Ann Lee with SportsClub done: job Business allowed; bus rides (Bo Lee, Scouts done); kept 0, fixed 2, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"recitalbus force (switch off): teen Ann Lee with SportsClub done: job Business refused; bus left (Bo Lee, Scouts done); kept 2, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"recitalbus force (switch on): teen Ann Lee with SportsClub done: job Business allowed; bus rides (Bo Lee, Scouts done); kept 0, fixed 2, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"recitalbus\":false": {
+        "match": [
+          "{\"recitalbus\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"recitalbus\":true}"
+        ]
+      },
+      "\"recitalbus\":true": {
+        "match": [
+          "{\"recitalbus\":true}"
+        ],
+        "noMatch": [
+          "{\"recitalbus\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "recitalbus result (switch off): would 30230=2, fixed 30231=0, errors 30232=0"
+        ],
+        "noMatch": [
+          "recitalbus result (switch on): would 30230=2, fixed 30231=2, errors 30232=0",
+          "recitalbus result (switch off): would 30230=0, fixed 30231=0, errors 30232=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "recitalbus result (switch on): would 30230=2, fixed 30231=2, errors 30232=0"
+        ],
+        "noMatch": [
+          "recitalbus result (switch off): would 30230=2, fixed 30231=0, errors 30232=0",
+          "recitalbus result (switch on): would 30230=2, fixed 30231=2, errors 30232=3",
+          "recitalbus result (switch on): would 30230=2, fixed 30231=0, errors 30232=0"
+        ]
+      }
+    }
   }
 ]
