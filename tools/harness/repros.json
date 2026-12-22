@@ -273883,6 +273883,7 @@
       },
       {
         "cmd": "alarm_heap_census",
+        "max": 4000,
         "args": {
           "label": "start",
           "top": 10
@@ -273900,6 +273901,7 @@
       },
       {
         "cmd": "alarm_heap_census",
+        "max": 4000,
         "args": {
           "label": "after15m",
           "top": 10
@@ -273917,6 +273919,7 @@
       },
       {
         "cmd": "alarm_heap_census",
+        "max": 4000,
         "args": {
           "label": "after30m",
           "top": 10
