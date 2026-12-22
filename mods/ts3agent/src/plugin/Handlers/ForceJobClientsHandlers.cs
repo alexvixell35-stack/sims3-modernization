@@ -92,7 +92,13 @@ namespace Ts3Agent
                 { s = c; break; }
             if (s == null) throw new McpException("no idle NPC without a job on a lot");
             s.InteractionQueue.CancelAllInteractions();
-            if (!s.AcquireOccupation(new Sims3.Gameplay.Careers.AcquireOccupationParameters(career, false, true)) || s.Occupation == null || s.Occupation.Guid != career) throw new McpException("the game refused the career " + career);
+            Sims3.Gameplay.Careers.CareerLocation at = null;
+            if (Sims3.Gameplay.Careers.Occupation.GetOccupationType(career) == Sims3.Gameplay.Careers.OccupationType.Rabbithole)
+            {
+                at = Sims3.Gameplay.Careers.Career.FindClosestCareerLocation(s, career);
+                if (at == null) throw new McpException("this town has no place of work for " + career);
+            }
+            if (!s.AcquireOccupation(new Sims3.Gameplay.Careers.AcquireOccupationParameters(career, at, false, true)) || s.Occupation == null || s.Occupation.Guid != career) throw new McpException("the game refused the career " + career);
             sFjkHired = s;
             for (int i = 1; i < level && s.Occupation.Level < level; i++) s.Occupation.PromoteSim();
             return s;
@@ -132,6 +138,8 @@ namespace Ts3Agent
                 sFjkHad = s.Occupation;
                 sFjkLent = o.Clone();
                 sFjkLent.OwnerDescription = s.SimDescription;
+                Sims3.Gameplay.Careers.Career c = sFjkLent as Sims3.Gameplay.Careers.Career;
+                if (c != null) FjkSet(c, typeof(Sims3.Gameplay.Careers.Career), "mCurLevel", c.CareerLevels["Base"][1]);
                 FjkSet(s.CareerManager, typeof(Sims3.Gameplay.Careers.CareerManager), "mJob", sFjkLent);
                 return s;
             }
