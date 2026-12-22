@@ -42,8 +42,8 @@ namespace Ts3Fixes
     // Never socials, Go Here or any other interaction; never a route to routing slots (blockeduse's case), a route
     // the game shows no balloon for (its caller has its own answer), an aborted plan, pets, riders.
     //
-    // Scope: viewlenient = Sims the player does not control, viewlenienthh = household and selected Sims; each stands
-    // alone. Off = compare mode: counted, nothing done. viewlenientlog writes one line per act. Counters 4510-4525.
+    // Scope: viewlenient = every Sim, household and selected too (docs/1024; viewlenienthh no longer read).
+    // Off = compare mode: counted, nothing done. viewlenientlog writes one line per act. Counters 4510-4525.
     // Check: ViewLenientCheck. No swap of its own.
     public static partial class Fixes
     {
@@ -55,7 +55,7 @@ namespace Ts3Fixes
 
         sealed class VlCase
         {
-            public Route Near; public Vector3 Goal, Eye, Fwd; public int Kind; public float Range; public ulong LotId; public bool Quiet; public string Head, Why;
+            public Route Near; public Vector3 Goal, Eye, Fwd; public int Kind; public float Range; public ulong LotId; public bool Quiet; public string Head, Why; public Sim Who;
         }
 
         static readonly Dictionary<ulong, long> sVlCool = new Dictionary<ulong, long>();  // Sim ^ target tile -> ticks of the last search that found no place
@@ -130,7 +130,7 @@ namespace Ts3Fixes
             bool front = (at.x - v.Goal.x) * v.Fwd.x + (at.z - v.Goal.z) * v.Fwd.z > 0f;
             int st = ViewLenientCore.Stand(v.Kind, flat, dy, false, front, v.Range + slack, kRuMaxDy);
             if (st != ReachUseCore.kStandOk || v.LotId == 0UL) return st;
-            return ViewLenientCore.Stand(v.Kind, flat, dy, RuWall(v.LotId, at, v.Eye), front, v.Range + slack, kRuMaxDy);
+            return ViewLenientCore.Stand(v.Kind, flat, dy, RdWall(kRdSiteView, v.Who, v.LotId, at, v.Eye), front, v.Range + slack, kRuMaxDy);
         }
 
         static bool VlStayHere(Sim sim) { return ViewLenientCore.StayHere(RuInPosture(sim), sim.Posture is SwimmingInPool); }
@@ -148,7 +148,7 @@ namespace Ts3Fixes
             RoutePlanResult pr = r.PlanResult;
             IGameObject target = ia.Target;
             int mode = ViewLenientCore.Mode(kind, ViewLenientCore.PlanKind((int)pr.mType), BuSimOk(sim), r.DoRouteFail, BuIsSlotRoute(r));
-            VlCase v = new VlCase();
+            VlCase v = new VlCase(); v.Who = sim;
             v.Kind = kind;
             Vector3 goal = r.GetApproximateOriginalDestination();
             bool known = BuValid(goal);
@@ -171,7 +171,7 @@ namespace Ts3Fixes
 
             c[kVlTries]++;
             if (afterWalk) c[kVlAfterWalk]++;
-            int d = BlockedUseCore.Decide(true, IsPlayerSim(sim), ShortcutOn("viewlenient"), ShortcutOn("viewlenienthh"));
+            int d = BlockedUseCore.Decide(true, false, ShortcutOn("viewlenient"), false);  // docs/1024: relaxed routing, every Sim (viewlenienthh unused)
             if (d == BlockedUseCore.kWould) { c[kVlWould]++; return null; }
             if (d == BlockedUseCore.kExempt) { c[kVlExempt]++; return null; }
 
@@ -305,7 +305,7 @@ namespace Ts3Fixes
                 targets++;
                 if (seen >= 40) continue;
                 seen++;
-                VlCase v = new VlCase();
+                VlCase v = new VlCase(); v.Who = sel;
                 v.Kind = kind;
                 VlAim(v, VlLookAt(o), o);
                 // the game's ring per kind, in the target's room: a TV from 2 m, an instrument from 1 m, a viewable from its own minimum

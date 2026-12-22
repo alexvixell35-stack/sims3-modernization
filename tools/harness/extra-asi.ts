@@ -9,6 +9,10 @@
 // (LEGACY_MARKER) is still swept. Launch gate: strayAsi(bin) = Bin .asi files no Bin state and no Bin marker accounts for;
 // queue.ts and apex-run.ts refuse to start the game while it is not empty.
 // Every function takes the Bin dir (and the marker path), so --self-check runs them in a temp dir without the game.
+// Local Bin-state modules (localStateAsi): a player's own .asi that stays in Bin under every Bin state (a loading-screen mod).
+// Named in the env var TS3_STATE_ASI ("A.asi,B.asi") or in the gitignored tools/harness/local-state-asi.json (["A.asi"]); both
+// optional, default none. They pass the launch gate and are never the harness's to delete: extraOwned drops them and their
+// .ini from every marker, and extraAsiInstall never writes over them (they are in Bin and no marker owns them).
 //
 // Usage: node tools/harness/extra-asi.ts --self-check
 import assert from 'node:assert/strict';
@@ -28,10 +32,24 @@ export const INI_BAK = '.queue-bak';
 export const extraIni = (asi: string) => asi.replace(/\.asi$/i, '.ini'), extraLog = (asi: string) => asi.replace(/\.asi$/i, '.log');
 const sha256 = (p: string) => createHash('sha256').update(readFileSync(p)).digest('hex');
 
+export const LOCAL_STATE_FILE = join(import.meta.dirname, 'local-state-asi.json');
+export function localStateAsi(env = process.env.TS3_STATE_ASI, file = LOCAL_STATE_FILE): string[] {
+  const fromFile: unknown = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : [];
+  if (!Array.isArray(fromFile)) throw new Error(`${basename(file)}: must be a JSON list of .asi file names`);
+  const all = [...fromFile, ...(env ?? '').split(/[,;]/).map(s => s.trim()).filter(Boolean)];
+  const bad = all.find(x => typeof x !== 'string' || !/^[^\\/:*?"<>|]+\.asi$/i.test(x));
+  if (bad !== undefined) throw new Error(`local Bin-state module ${JSON.stringify(bad)} (TS3_STATE_ASI / ${basename(file)}): must be a plain <name>.asi file name`);
+  return all as string[];
+}
+let localOverride: string[] | undefined; // self-check only: the machine's own list must not change its cases
+const localLower = () => (localOverride ?? localStateAsi()).map(f => f.toLowerCase());
+
 // the Bin file names a marker owns; anything that is not a plain <name>.asi / <name>.ini is dropped (the list is used for deletes)
 export function extraOwned(marker: string): string[] {
-  try { const f = JSON.parse(readFileSync(marker, 'utf8')).files; return Array.isArray(f) ? f.filter((x: unknown): x is string => typeof x === 'string' && /^[\w-]+\.(asi|ini)$/i.test(x) && !BLOCKED.test(x)) : []; }
-  catch { return []; }
+  let f: unknown;
+  try { f = JSON.parse(readFileSync(marker, 'utf8')).files; } catch { return []; }
+  const mine = localLower(); // a bad local list throws here: nothing is deleted on a guess
+  return Array.isArray(f) ? f.filter((x: unknown): x is string => typeof x === 'string' && /^[\w-]+\.(asi|ini)$/i.test(x) && !BLOCKED.test(x) && !mine.includes(x.toLowerCase().replace(/\.ini$/, '.asi'))) : [];
 }
 // a queue's leftovers are pending (the Bin marker or an old checkout marker)
 export const extraPending = (bin: string, legacy = LEGACY_MARKER) => existsSync(extraMarker(bin)) || (!!legacy && existsSync(legacy));
@@ -41,7 +59,7 @@ export const extraSweep = (bin: string, logs = false, legacy = LEGACY_MARKER) =>
 // Bin .asi files that are neither a Bin-state module nor named by the Bin marker (the running job's own module): a launch with
 // any of them would load a module nobody asked for (a killed queue of another checkout, a hand copy)
 export function strayAsi(bin: string): string[] {
-  const ok = new Set([...STATE_ASI, ...extraOwned(extraMarker(bin))].map(f => f.toLowerCase()));
+  const ok = new Set([...STATE_ASI, ...extraOwned(extraMarker(bin))].map(f => f.toLowerCase()).concat(localLower()));
   try { return readdirSync(bin).filter(f => /\.asi$/i.test(f) && !ok.has(f.toLowerCase())); } catch { return []; }
 }
 
@@ -106,6 +124,7 @@ export function iniLine(text: string, sectionKey: string): string {
 export function selfCheck(): void {
   const d = mkdtempSync(join(tmpdir(), 'extra-asi-')), bin = join(d, 'Bin'), marker = join(d, 'q', 'extra-asi.json'), src = join(d, 'src', 'atlas.asi');
   try {
+    localOverride = [];
     mkdirSync(bin); mkdirSync(dirname(src)); writeFileSync(src, 'MZ1');
     const pin = sha256(src);
     assert.throws(() => extraAsiInstall(bin, marker, join(d, 'none.asi'), ''), /missing/);
@@ -155,6 +174,26 @@ export function selfCheck(): void {
     assert.ok(extraPending(bin, legacy)); assert.equal(extraSweep(bin, false, legacy), '');
     assert.ok(!existsSync(legacy) && !existsSync(join(bin, 'atlas.asi')) && !existsSync(join(bin, 'atlas.ini')), 'migration: an old probe-out marker is honoured');
     for (const f of ['ApexRadiance.asi', 'MonoPatcher.asi', 'ts3native.asi', 'Turbo.asi']) rmSync(join(bin, f));
+    // local Bin-state modules: the player's own module passes the gate, is never owned by a marker and never deleted
+    const lf = join(d, 'local.json'), mine = 'Loading Screens-2.asi';
+    assert.deepEqual(localStateAsi('', lf), [], 'no env, no file: none (default unchanged)');
+    assert.deepEqual(localStateAsi(' A.asi ; b.ASI,', lf), ['A.asi', 'b.ASI']);
+    writeFileSync(lf, JSON.stringify([mine])); assert.deepEqual(localStateAsi('A.asi', lf), [mine, 'A.asi']);
+    for (const bad of ['x.dll', '..\\x.asi', 'a/b.asi', 'x']) assert.throws(() => localStateAsi(bad, join(d, 'none.json')), /plain <name>\.asi/);
+    writeFileSync(lf, '{"a":1}'); assert.throws(() => localStateAsi('', lf), /JSON list/); writeFileSync(lf, JSON.stringify([7])); assert.throws(() => localStateAsi('', lf), /plain <name>/);
+    writeFileSync(join(bin, mine), 'theirs'); writeFileSync(join(bin, extraIni(mine)), 'their ini'); writeFileSync(join(bin, 'Mine.asi'), 'theirs'); writeFileSync(join(bin, 'Mine.ini'), 'their ini');
+    assert.deepEqual(strayAsi(bin).sort(), [mine, 'Mine.asi'].sort(), 'not listed: the launch still refuses (mutation: the list is what excuses it)');
+    localOverride = [mine, 'mine.ASI'];
+    assert.deepEqual(strayAsi(bin), [], 'listed (any case): not stray');
+    writeFileSync(bm, JSON.stringify({ files: ['Mine.asi', 'MINE.ini', 'atlas.asi'] })); writeFileSync(join(bin, 'atlas.asi'), 'x');
+    assert.deepEqual(extraOwned(bm), ['atlas.asi'], 'a marker never owns a local module or its ini');
+    assert.equal(extraSweep(bin, true, legacy), ''); assert.ok(!existsSync(join(bin, 'atlas.asi')));
+    assert.ok(readFileSync(join(bin, 'Mine.asi'), 'utf8') === 'theirs' && readFileSync(join(bin, 'Mine.ini'), 'utf8') === 'their ini' && existsSync(join(bin, mine)), 'a sweep leaves the player\'s files');
+    writeFileSync(join(d, 'src', 'Mine.asi'), 'ours');
+    assert.throws(() => extraAsiInstall(bin, bm, join(d, 'src', 'Mine.asi'), ''), /Mine\.asi is already there/); assert.equal(readFileSync(join(bin, 'Mine.asi'), 'utf8'), 'theirs', 'a job cannot replace it either');
+    localOverride = []; writeFileSync(bm, JSON.stringify({ files: ['Mine.asi'] }));
+    assert.deepEqual(extraOwned(bm), ['Mine.asi'], 'mutation: without the list a marker does own (and would delete) it'); rmSync(bm);
+    for (const f of [mine, extraIni(mine), 'Mine.asi', 'Mine.ini']) rmSync(join(bin, f));
     // Default.ini backup
     const ini = join(bin, 'Default.ini'); writeFileSync(ini, '[Config]\r\nA=1\r\n');
     assert.equal(iniBackupRestore(ini), '');
@@ -165,7 +204,7 @@ export function selfCheck(): void {
     assert.equal(iniLine('[Other]\nSceneQuadTree=1\n[config]\n scenequadtree = 8192,512,8 \n', 'Config.SceneQuadTree'), 'scenequadtree = 8192,512,8');
     assert.equal(iniLine('[Other]\nSceneQuadTree=1\n', 'Config.SceneQuadTree'), '');
     assert.equal(iniBackupRestore(ini), ''); assert.equal(readFileSync(ini, 'utf8'), '[Config]\r\nA=1\r\n'); assert.ok(!existsSync(ini + INI_BAK));
-  } finally { rmSync(d, { recursive: true, force: true }); }
+  } finally { localOverride = undefined; rmSync(d, { recursive: true, force: true }); }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
