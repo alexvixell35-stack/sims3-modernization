@@ -127,6 +127,9 @@ export const journaledWrite = (jp: string, file: string, orig: string, hashes: s
 };
 
 // CLI body shared with gate-check --run-mutants: <root> is the repo/worktree the file lives in
+// 2026-12-18: mutant runs are a fold / master-gate job (only the ts3-merger agent, hook-enforced, sends TS3_SELFTEST_FULL=1 in the command); lanes test only what changed. --dry only lists.
+// mutant: ["mutants need the env gate", "env.TS3_SELFTEST_FULL === '1' || dry", "true"]
+export const mutantGateRefusal = (env: NodeJS.ProcessEnv, dry: boolean): string | undefined => env.TS3_SELFTEST_FULL === '1' || dry ? undefined : 'REFUSED: mutant runs need TS3_SELFTEST_FULL=1 (sent by the ts3-merger agent at a fold / master gate; lanes run no mutants). --dry lists the mutants without running them.';
 export function runMutantsCli(root: string, rel: string, checkCmd: string | undefined, blobSha: (p: string) => string, mutDir: string, dry = false): number {
   const abs = resolve(root, rel);
   if (!existsSync(abs)) { console.error(`no such file: ${rel}`); return 2; }
@@ -160,6 +163,8 @@ export function runMutantsCli(root: string, rel: string, checkCmd: string | unde
 }
 
 function selfCheck() {
+  console.assert(!!mutantGateRefusal({}, false) && !!mutantGateRefusal({ TS3_SELFTEST_FULL: '0' }, false) && !mutantGateRefusal({ TS3_SELFTEST_FULL: '1' }, false) && !mutantGateRefusal({}, true), 'mutant gate: env TS3_SELFTEST_FULL=1 or --dry');
+  if (!mutantGateRefusal({}, false) || mutantGateRefusal({ TS3_SELFTEST_FULL: '1' }, false)) process.exit(1);
   const ok = (c: boolean, w: string) => { if (!c) { console.error(`self-check FAILED: ${w}`); process.exit(1); } };
   const src = 'const a = 1;\n// mutant: ["m1", "a = 1", "a = 2"]\nconst b = a + 1;\n';
   const p = parseMutants(src);
@@ -227,6 +232,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import
   const { values: v, positionals } = parseArgs({ allowPositionals: true, options: { 'self-check': { type: 'boolean' }, check: { type: 'string' }, dry: { type: 'boolean' } } });
   if (v['self-check']) selfCheck();
   else if (!positionals[0]) { console.error('usage: run-mutants.ts <file> [--check "<cmd>"] [--dry] | --self-check'); process.exit(2); }
+  else if (mutantGateRefusal(process.env, !!v.dry)) { console.error(mutantGateRefusal(process.env, !!v.dry)); process.exit(2); }
   else {
     const root = process.cwd(), g = (...a: string[]) => execFileSync('git', ['-C', root, ...a], { encoding: 'utf8', windowsHide: true }).trim();
     process.exit(runMutantsCli(root, positionals[0], v.check, p => g('hash-object', p), join(dirname(resolve(root, g('rev-parse', '--git-common-dir'))), 'probe-out', 'mutation'), !!v.dry));

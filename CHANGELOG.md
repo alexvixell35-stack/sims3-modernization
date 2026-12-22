@@ -2,6 +2,80 @@
 
 Player-facing changes per release. Each `## vX.Y.Z` section becomes the GitHub release notes for that tag (`.github/workflows/build.yml`).
 
+## v0.3.6 (2026-12-21, contributor release)
+
+A contributor release on top of v0.3.5. It brings 28 of Dalexlol's pull requests with fixes for bugs in the game itself (moving house, dating, trips, food, pets, careers, Seasons), and many fixes that used to skip your own Sims now work for them too. Lot clouding is in the code and stays off. There is no new speed number; the table in the README is from v0.3.1. **Many of the new fixes have no in-game test yet:** see "Tested" below for which ones do.
+
+### Download
+
+- `ts3native-v0.3.6.zip` (Steam 1.67): `ts3native.asi` and `ts3native.ini`; replace both. The log shows `ts3native 0.36.372-v036rc4`.
+- `ts3native-ea169-v0.3.6.zip` (EA app 1.69.47): `ts3native.asi`, `ts3native.ini` and `ts3fixes.package`; replace all three.
+- `ts3fixes.package`: replace the v0.3.5 file.
+- Same setup as before (Apex Radiance with its RTX Remix bridge recommended).
+- **Before you update or remove the mod,** back up `Documents\Electronic Arts\The Sims 3\Saves`.
+
+### Fixed since v0.3.5
+
+- **Moodlet panel (by Dalexlol, PR #1178).** A player reported that the panel could get stuck in v0.3.5. A change to another Sim's moodlets no longer replaces the update of the Sim you have selected (`kBuffGridTick`, `kBuffGridReuse`, both on). Checked in the game with a forced test, in a build before the release candidate.
+
+### Your own Sims
+
+- **More fixes work for your household.** Many fixes that skipped your own Sims now cover them: stairs, ladders and lifts, queues, doors, blocked chores and seats (by Dalexlol and us).
+- **Use the toilet before the shower.** A Sim who is sent to shower with a full bladder goes to the toilet first, your own Sims too (`kShowerPeePlan`, `kShowerPeePlanHh`). Checked in the game on Steam with an earlier candidate.
+- **Heckled magicians fail and die more often.** A magician who is heckled while doing the Box of Danger trick on their own box now fails the trick more often and dies more often (`kHeckleFailScale`, `kHeckleFailScaleHh`, both OFF in v0.3.6: left out of this release, code stays in). The total chance of dying per heckled trick is about 7 to 8% at low magic skill (was about 1.5%) and about 3% at skill 10 (was about 0.5%). Without heckling nothing changes. It applies to Sims you do not control too. We do not know what the game's designers intended, and we decided to keep it on.
+- **Stuck on their own idea.** One of your Sims who is stuck in something they chose to do themselves is let go after 12 Sim hours. Something you ordered is never ended.
+
+### Money, ageing, traits and moving
+
+Many of these new fixes have not had a game test of their own (see Tested). They change results you may notice.
+
+- **Money.** Marrying into another home brings the family's full funds, without the game's cap, and the value of the old home is paid out once. Unpaid restaurant and bar bills from trips are owed at home. Six recipes cost more at bars and at the food synthesizer. Your Sim is paid at the kissing booth. Consignment items sell more often at higher skill.
+- **Life stages.** Super Vampire elders no longer die of old age, your own Sims too. Pet life stages follow the lengths set in the options, so with custom lengths a pet past its time may age up after loading. The 24-hour dry-land countdown of mermaids no longer restarts when you reload.
+- **Traits and wishes.** Sims who turn into mermaids and are not yours lose Hydrophobic. The random trait picks for newborns changed, your own Sims too. A "reach level 10" lifetime wish can complete for a Sim who already meets it (not seen working in the game: the test run never met the situation).
+- **Moving.** A family that is not yours may stay without a home until a normal lot is free, instead of getting a reserved, apartment or dormitory lot.
+
+### Fixes for the game's own bugs (by Dalexlol)
+
+Most of these also cover your household. The setting names are in the developer part of the player guide.
+
+- **Moving house (PRs #1109, #1117, #1123).** Moving in with a spouse no longer loses the value of your old home, the belongings of an emptied household, the other family's money or the household description.
+- **Dating and weddings (PR #1126).** Dates that another Sim asked for, and dates between two Sims of your household, get a result. Cancel Wedding ends the engagement. A wedding ceremony goes on after loading a save. Joining a group no longer lowers Fun and Social.
+- **Trips (PR #1127).** Bills and midlife crisis changes from a trip are kept when you come home, and a rezoned vacation home is no longer refunded on every trip.
+- **Food (PRs #1120, #1124).** Natural Cooks learn higher recipes by eating, vegetarians no longer buy meat at food stands (ice creams count as vegetarian, tofu dishes use tofu props, six recipes get their price, bars list Crepes, Banana gives nectar, four stand foods spoil, MacAndCheese and two more are no longer adult-only, a cooked meal takes the cheapest fitting ingredient, register lists hide adult-only food from teens; all on, PR #1124, contributor-reported in-game PASS with the switch off and on), the top Culinary level keeps its restaurant discount, and generated Sims can get the first favourite food on the list.
+- **Seasons (PR #1119).** The kissing booth no longer pays the customer, the love tester knows occult Sims, a snow day is a real day off, and clumsy Sims are easier to hit with a snowball.
+- **Needs (PR #1122).** Not every change in Energy makes a Sim want to go to bed, and an unchlorinated resort pool lowers Hygiene as meant.
+- **Work and town (PRs #1112, #1118, #1125, #1128).** Careers no longer share data after loading a save (PR #1112, on), an Interior Designer's overspend counts once, and the limits for stray and wild animals hold.
+- **Trait tips (PR #1085).** The game's hints about traits ("... is an Evil Sim, which means ...") are no longer shown.
+- **In the files but off:** 139 of the new settings have no recorded game result with the fix off and on, so they are off in this release. That covers most fixes for social interactions, traits, lifetime wishes, ageing, occult Sims, pets and horses, reactions and chances (PRs #1087 to #1113, except the money part of #1109, the lunacy chance of #1088, the scuba fix of #1102 and the career fix of #1112, which are on), and parts of the career, family, food, moving and travel fixes.
+
+### Installing
+
+- **Old files are moved aside.** If an update renames or drops one of our files, the old copy is moved to a folder the game does not read. Nothing is deleted (`[Cleanup] RetiredModules`).
+
+### Tested
+
+- **What we tested ourselves (Steam 1.67):** a general start-and-play test, a test with Sims walking to a venue, and save tests (saving over a save, saving next to it, comparing two saves). Saving over and saving next to passed. The compare test failed; a check without the game showed the difference comes from our test tool, not from the mod. The general test and the venue test each needed a rerun; their result is not confirmed here. Results for the general Steam jobs exist only on the older build `v036rc4b`: mood panel (forced decision), shower on and off, stair hold, stair landing and NPC stall venue. The code of the first four areas changed after `v036rc4b`, so those results do not carry over to `v036rc5d`. Their queue (`v036-steam-v036rc5d-general-1220`, branch `bugfix/rc5d-steam-general-1220`) has not been run yet: **PENDING**. The final-candidate run that did finish is `srm3-rc5d-1220` (smoke, save matrix and 30 saves PASS on c3b4b3e957).
+- **Dalexlol's checks are their own reports on their own build.** Many of them only forced the fix's decision (with the switch off, then on) and did not play the whole situation. For about half of their smaller fixes (social, food, travel, dating, service and wish fixes) that is all we have.
+- **Seen working in the game:** many of the walking and routing fixes (around furniture, doors, stairs and plants), the mood panel, bunk beds and moving.
+- **Not seen working in the game by anyone:** Evil Sims laughing at fires (`kEvilFireLaugh`), the study buff bonus (`kStudyBuffBonus`), the lifetime wish fixes, the boarding-school, lot-pick and carpool moves, the mausoleum ghost fix, six more wish fixes (tested without the game only), the fire half of the door fix, the fire memory for NPCs, the dish and puddle memory, the service worker walk-off, and the household variants of several fixes. A fix tested without the game may do nothing in the game.
+- **Saving:** per 30 saves, 3 saves failed to finish without mods, 16 with v0.3.5 and 18 with an earlier build of this release; the cause is known (see Known issues). The fire half of the save fix: Not tested in v0.3.6.
+- **Save tests on the final build (Steam 1.67, build `v036rc5d`, repo c3b4b3e957, queue `srm3-rc5d-1220`, 2026-12-20):** the full save matrix passed (saving over, back-to-back, unpaused, in build mode, counters; then a reload with all save changes off, one case, passed). Its second reload (all on) is not in the result line, so it is not claimed. The start-and-play smoke test on the same build also passed.
+- **Unfinished saves on `v036rc5d`:** 30 saves were written (job `srm3-sf-rc5-steam`, PASS only means the 30 saves were written). The game-side counter found 0 failed tasks of ours and 0 of the game's in them, and 3 saves with a failed task of unknown origin. The offline scan of the 30 saves (`srm3-scan.ts`, the measure behind the "3 / 16 / 18 of 30" numbers) was not kept, so there is **PENDING** no like-for-like number. A later scan of the 30 saves (2026-12-20 19:53 PHT, kept as `probe-out/keep/srm3-scan-rc5d-1220.out`) found 3 of 30 with one failed task each (fix-05, fix-07, fix-09). The 30 saves in `game-copy/harness-saves` have file times 13:27:48 to 13:37:20 PHT on 2026-12-20, inside the `srm3-rc5d-1220` run (13:06:40 to 13:40:52 PHT) and after the rc5 run (queue log ended 11:05), so they come from the final candidate by file time. The scan tool's saves folder is not recorded in the output, so that the scan read these 30 files is inferred. Do not read this as "fixed".
+- **Fire put-out reach (`kFireClip`, `kFireClipHh`) and the NPC stall end (`kNpcStallEnd`): not tested.** The two fire-rounds jobs on `v036rc5d` ran and passed, and the fix's code ran (its counters rose), but "passed" only means the rounds ran. The round report (`fire-round-report.ts`) could not be produced: no round data was kept, and run on the saved summaries it says INSUFFICIENT (0 rounds). So there is no on-versus-off result. `kNpcStallEnd` was only read back as on.
+EA app 1.69.47: final EA proof PASS (smoke-ea and showerpeeplan-ea on set `v036final3-1221-ea169`, run on the Lenovo). The Privacy-door "shoo" fix (`privacyshoo`) on the EA app: **PENDING**, no result yet.
+- Automatic tests without the game: 603 passed, 0 failed.
+
+### Known issues
+
+- **Busy Sims can start over after loading a save.** Some Sims who were busy when you saved may start over when the save is loaded. One of your own Sims can be affected. This also happens in v0.3.5 and, less often, in the unmodded game. A fix is in progress for v0.3.7. After you remove the mod, busy Sims may start over once.
+- **A Sim saved while getting on a horse** starts over once when you load that save in v0.3.6. This has not been tested in the game.
+- Everything listed under v0.3.5's known issues still applies.
+
+### Thanks
+
+- Thank you, Dalexlol (alexvixell35-stack), for the contributor fixes in this release, and Redemptor (redpantonial02) for bringing them in, extending fixes to your household, and testing.
+- Thank you to the player who reported the stuck moodlet panel.
+
 ## v0.3.5 (2026-12-15, contributor release)
 
 A contributor release on top of v0.3.4, with two fixes for our own bugs: children go to school again, and plants and food keep going after you remove the mod. The contributor fixes that are on have in-game proof: a check that shows the bug with the switch off and gone with it on, or a normal run where the fix did its work. There are three exceptions. For five service and moodlet fixes, that check did not record whether it ran on a played household. Six of the wish fixes are tested offline only. In the travel fix, only the Power Nap case was seen in the game. Other fixes without that proof ship off. The lot clouding code still ships off. There is no new speed number in this release; the table in the README is from v0.3.1.
@@ -32,13 +106,13 @@ A contributor release on top of v0.3.4, with two fixes for our own bugs: childre
 - **Service Sims (PRs #1047, #1052).** Fade-out walks of service Sims check that the Sim is in the world; leaving service Sims and timer alarms no longer leave data behind.
 - **Upper bunk beds (PR #1059).** "Make Bed" on the upper bunk now walks to the bed and finishes instead of never starting. EA bug fix, for every Sim including your household (`kBunkMakeBed`, `kBunkMakeBedHousehold`).
 - **Buffs held by inventory items (PR #1057).** A buff that the game keeps paused while an inventory item is carried is released when the item is gone. This is for your household too (`kInventoryBuffSweep`, `kInventoryBuffSweepHh`).
-- **Wishes (PR #1013).** Ten EA wish bugs fixed, each checked in the game: empty-liking wishes, trait roots, the nurturing tree, photo sales, the full-moon listener, the school gate, promise decay, the geyser rift wish, learn-skill zero checks and wish-list nodes. These repairs are for your household too (`kWishLikingEmpty`, `kWishTraitRootHh`, `kWishNurturingHh`, `kWishPhotoSaleHh`, `kWishFullMoonHh`, `kWishSchoolGateHh`, `kWishPromiseDecayHh`, `kWishGeyserRiftHh`, `kWishLearnSkillHh`, `kWishNoListHh`).
+- **Wishes (PR #1013).** Ten EA wish bugs fixed, each checked in the game by Dalexlol (his report, on his own build): empty-liking wishes, trait roots, the nurturing tree, photo sales, the full-moon listener, the school gate, promise decay, the geyser rift wish, learn-skill zero checks and wish-list nodes. These repairs are for your household too (`kWishLikingEmpty`, `kWishTraitRootHh`, `kWishNurturingHh`, `kWishPhotoSaleHh`, `kWishFullMoonHh`, `kWishSchoolGateHh`, `kWishPromiseDecayHh`, `kWishGeyserRiftHh`, `kWishLearnSkillHh`, `kWishNoListHh`).
 - **Six more wishes (PR #1013, by Dalexlol).** Tested offline only, not yet in the game. These are for your household too. The two Fortune Teller lifetime wishes check their own career branch; the game had them swapped. "Win a fight" wishes against a mummy or another occult Sim look at who really won. Canine Companion counts little dogs too. "Give fashion advice" can be completed. A driving range record counts only at the range the wish names, and a wish for a perfect or great meal counts only for the meal it names; before, any range or meal did (`kWishFortuneBranch`, `kWishFightWinner`, `kWishCanineLittle`, `kWishFashionAdvice`, `kWishGolfRange`, `kWishMealSubject`).
 - **Reach: cheer, scare, come and see, dance (PRs #997, #1003, #1004).** An NPC whose walk to a ring round a Sim is closed by objects (birthday cheer, scare), to come and see something, or to a stereo, jukebox, speaker, DJ booth or karaoke while dancing, now gets as close as the game allows after a short grace. Your household and selected Sim are never moved (`kReachMore`, `kReachProp`, `kReachPlay`).
 - **Doors (PR #1007).** An NPC walking to a door, arch or gate no longer stops dead for every Sim in the way. Your household keeps the game's own behaviour (`kDoorStop`).
 - **Social jigs (PR #1022).** An NPC whose route is blocked only by another pair's social jig walks through the jig after the grace. Your household is left to the game (`kSocialJigClip`).
 - **Door greetings (PR #1039).** The front-door greeting step also runs in the pre-planned route callback, so an NPC visitor is not left ungreeted at the door (`kPrePlanCallbackGreet`).
-- **Finished routes (PR #1040).** A Sim whose route is already worked out no longer waits for other Sims' routes before it sets off. The route itself is the same, only the wait is shorter (`kReadyOwnDone`, works with `kJobYieldReady`). Checked in the game on the EA app edition. Needs both files of this release.
+- **Finished routes (PR #1040).** A Sim whose route is already worked out no longer waits for other Sims' routes before it sets off. The route itself is the same, only the wait is shorter (`kReadyOwnDone`, works with `kJobYieldReady`). Needs both files of this release. Only a native self-check is shown in the PR; no in-game result is claimed here.
 - **Moodlet panel (PRs #1078, #1079).** Adding or removing a moodlet no longer rebuilds the whole moodlet panel each time: changes in one frame rebuild it once, and moodlets that stay keep their place (`kBuffGridTick`, `kBuffGridReuse`). This only changes the panel of the selected Sim, nothing in the world or in the save.
 - **Prank victims no longer pay the police (PR #1115, by Dalexlol).** When somebody pranks your home and the police come, the officer picks up the prankster instead of lecturing and charging you. This is for your household too. It works in the daytime; during curfew hours the officer still just leaves and nobody is charged (`kPolicePrank`, `kPolicePrankHh`).
 - **No burglar for a Criminal's home (PR #1115, by Dalexlol).** The game means to spare homes with a Sim in the Criminal career, but sent a new burglar anyway. This is for your household too (`kBurglarCriminal`, `kBurglarCriminalHh`).
