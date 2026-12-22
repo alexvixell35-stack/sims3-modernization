@@ -1,0 +1,67 @@
+{
+  "note": "Forced repro of giftrejectevent (2026-12-22, docs/5102): a rejected Give Gift between two NPCs; EA sends \"PillowFight\", the fix sends \"Give Gift\". Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-giftrejectevent",
+      "note": "[est 14 min] giftrejectevent off then on: rejected gift event name",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "repro": "giftrejectevent-force"
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3fixes: giftrejectevent result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: giftrejectevent result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: giftrejectevent result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: giftrejectevent result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: giftrejectevent result (switch off): would 44221=1, fixed 44220=0, fixed hh 44223=0, errors 44222=0"
+          ],
+          "noMatch": [
+            "ts3fixes: giftrejectevent result (switch on): would 44221=1, fixed 44220=0, fixed hh 44223=0, errors 44222=0",
+            "ts3fixes: giftrejectevent result (switch off): would 44221=0, fixed 44220=0, fixed hh 44223=0, errors 44222=0"
+          ]
+        },
+        "^ts3fixes: giftrejectevent result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: giftrejectevent result (switch on): would 44221=1, fixed 44220=1, fixed hh 44223=0, errors 44222=0"
+          ],
+          "noMatch": [
+            "ts3fixes: giftrejectevent result (switch off): would 44221=1, fixed 44220=1, fixed hh 44223=0, errors 44222=0",
+            "ts3fixes: giftrejectevent result (switch on): would 44221=0, fixed 44220=0, fixed hh 44223=0, errors 44222=0"
+          ]
+        },
+        "^ts3fixes: giftrejectevent result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: giftrejectevent result (switch on): would 44221=1, fixed 44220=1, fixed hh 44223=0, errors 44222=2"
+          ],
+          "noMatch": [
+            "ts3fixes: giftrejectevent result (switch on): would 44221=1, fixed 44220=1, fixed hh 44223=0, errors 44222=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
