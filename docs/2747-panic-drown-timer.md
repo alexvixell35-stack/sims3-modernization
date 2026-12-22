@@ -7,13 +7,13 @@ Status: built from code, default **ON** (EA-intent fix), **not yet run in game**
 `Lifeguard+PanicAttack` (Island Paradise): the drowning Sim loops in `DoLoop(ExitReason.Default, DrownDelegate, ...)` until the lifeguard arrives. `DrownDelegate(StateMachineClient smc, LoopData loopData)`:
 
 - lifeguard arrived: end the loop;
-- `loopData.mLifeTime < kDrownTimeout` (30): keep waiting;
+- `loopData.mLifeTime < kDrownTimeout` (shipped 90 sim-minutes; 30 is only the code default): keep waiting;
 - past the timeout, and the lifeguard's `CurrentInteraction is Rescue`: `loopData.mLifeTime = 0f; return;`
 - otherwise: add the `Finished` exit reason (the Sim gives up and may complain to the lifeguard).
 
 `InteractionInstance.LoopData` is a `struct`, and the delegate takes it by value. The write of 0 changes the delegate's own copy; `DoLoop` keeps its lifetime. EA's intent is plain: a lifeguard who is on the way restarts the timeout.
 
-What happens instead: while Rescue stays the lifeguard's current interaction, the check repeats every pass and the Sim waits. But once the first timeout has passed, the first pass on which Rescue is not current ends the wait at once (Rescue interrupted, re-queued, or between two interactions), where EA meant a further `kDrownTimeout`.
+What happens instead: while Rescue stays the lifeguard's current interaction, the check repeats every pass and the Sim waits. But once the first timeout has passed, the first pass on which Rescue is not current ends the wait at once (Rescue interrupted, re-queued, or between two interactions), where EA meant a further `kDrownTimeout`. With 90 minutes this takes a rescue that is still under way after an hour and a half and is then interrupted, so it is rare.
 
 ## 2. Fix
 

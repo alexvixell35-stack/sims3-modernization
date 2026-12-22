@@ -1,7 +1,8 @@
 using System;
 using Ts3Fixes;
 
-// Offline checks of PanicDrownTimerCore (mods/ts3fixes/src/PanicDrownTimerCore.cs, docs/2747). kDrownTimeout is 30.
+// Offline checks of PanicDrownTimerCore (mods/ts3fixes/src/PanicDrownTimerCore.cs, docs/2747). The rows use a timeout of 30;
+// the shipped kDrownTimeout is 90, and the rule takes it as an argument.
 static class PanicDrownTimerTest
 {
     static int sFail, sRun;
