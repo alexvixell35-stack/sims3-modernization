@@ -1,0 +1,92 @@
+{
+  "note": "Forced repro venuedesirecalc-force (2026-12-22): venuedesireconst and venuedesirefn off then on (runtime switches, default on): 3 runs of EA's hourly venue total; off = EA's engine reads and reflection calls (would 31800 / 31810), on = memo and typed delegate (fixed 31801 / 31811); both arms compare every answer with EA's (verdict SAME). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-venuedesirecalc",
+      "note": "[est 8 min] venuedesireconst and venuedesirefn off then on (runtime switches, default on): 3 runs of EA's hourly venue total; off = EA's engine reads and reflection calls (would 31800 / 31810), on = memo and typed delegate (fixed 31801 / 31811); both arms compare every answer with EA's (verdict SAME).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-SV-Spring",
+      "run": {
+        "repro": "venuedesirecalc-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVenueDesireConst(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kVenueDesireFn(, |$)": 1,
+        "^ts3fixes: venuedesirecalc result \\(const off, fn off\\): const would \\d+=[1-9].*fn would \\d+=[1-9]": 1,
+        "^ts3fixes: venuedesirecalc result \\(const on, fn on\\): .*fixed \\d+=[1-9].*fn would \\d+=\\d+, fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: venuedesirecalc result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVenueDesireConst(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVenueDesireConst, kZzz",
+            "ts3fixes: settings on: kVenueDesireConst"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVenueDesireConstX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kVenueDesireFn(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVenueDesireFn, kZzz",
+            "ts3fixes: settings on: kVenueDesireFn"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVenueDesireFnX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: venuedesirecalc result \\(const off, fn off\\): const would \\d+=[1-9].*fn would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: venuedesirecalc result (const off, fn off): const would 31800=2952, fixed 31801=0, errors 31802=0, fills 31803=0; fn would 31810=144, fixed 31811=0, errors 31812=0, invoke kept 31813=0, bound 31814=0"
+          ],
+          "noMatch": [
+            "ts3fixes: venuedesirecalc result (const off, fn off): const would 31800=0, fixed 31801=0, errors 31802=0, fills 31803=0; fn would 31810=144, fixed 31811=0, errors 31812=0, invoke kept 31813=0, bound 31814=0",
+            "ts3fixes: venuedesirecalc result (const on, fn on): const would 31800=2952, fixed 31801=5904, errors 31802=0, fills 31803=3; fn would 31810=144, fixed 31811=144, errors 31812=0, invoke kept 31813=0, bound 31814=2",
+            "venuedesirecalc result (const off, fn off): const would 31800=2952, fixed 31801=0, errors 31802=0, fills 31803=0; fn would 31810=144, fixed 31811=0, errors 31812=0, invoke kept 31813=0, bound 31814=0"
+          ]
+        },
+        "^ts3fixes: venuedesirecalc result \\(const on, fn on\\): .*fixed \\d+=[1-9].*fn would \\d+=\\d+, fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: venuedesirecalc result (const on, fn on): const would 31800=2952, fixed 31801=5904, errors 31802=0, fills 31803=3; fn would 31810=144, fixed 31811=144, errors 31812=0, invoke kept 31813=0, bound 31814=2"
+          ],
+          "noMatch": [
+            "ts3fixes: venuedesirecalc result (const on, fn on): const would 31800=2952, fixed 31801=5904, errors 31802=0, fills 31803=3; fn would 31810=144, fixed 31811=0, errors 31812=0, invoke kept 31813=0, bound 31814=2",
+            "ts3fixes: venuedesirecalc result (const off, fn off): const would 31800=2952, fixed 31801=0, errors 31802=0, fills 31803=0; fn would 31810=144, fixed 31811=0, errors 31812=0, invoke kept 31813=0, bound 31814=0",
+            "venuedesirecalc result (const on, fn on): const would 31800=2952, fixed 31801=5904, errors 31802=0, fills 31803=3; fn would 31810=144, fixed 31811=144, errors 31812=0, invoke kept 31813=0, bound 31814=2"
+          ]
+        },
+        "^ts3fixes: venuedesirecalc result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: venuedesirecalc result (const on, fn on): const would 31800=2952, fixed 31801=5904, errors 31802=0, fills 31803=3; fn would 31810=144, fixed 31811=144, errors 31812=2, invoke kept 31813=0, bound 31814=2"
+          ],
+          "noMatch": [
+            "ts3fixes: venuedesirecalc result (const on, fn on): const would 31800=2952, fixed 31801=5904, errors 31802=0, fills 31803=3; fn would 31810=144, fixed 31811=144, errors 31812=0, invoke kept 31813=0, bound 31814=2",
+            "ts3fixes: venuedesirecalc result (const off, fn off): const would 31800=2952, fixed 31801=0, errors 31802=0, fills 31803=0; fn would 31810=144, fixed 31811=0, errors 31812=0, invoke kept 31813=0, bound 31814=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

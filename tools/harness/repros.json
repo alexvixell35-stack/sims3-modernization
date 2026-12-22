@@ -273863,5 +273863,225 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "venuedesirecalc-force",
+    "bug": "MetaAutonomyTuning's desired-Sim count asks the engine for the processor level, the world type and the moon on every call, and calls the venue tuning's desire function (Theatre / Stadium / EquestrianCenter IsShowing) by MethodBase.Invoke with a new boxed argument array on every call (docs/3025, efficiency)",
+    "fix": "ts3fixes VenueDesireCalc.cs: venuedesireconst and venuedesirefn (default on, exact), docs/3025",
+    "save": "Baseline-SV-Spring (Sunset Valley: a theatre and a stadium rabbit hole, whose Venues tuning names IsShowing as its 'Time' function)",
+    "note": "Case trace: CalculateTotalDesiredNumSims (EA's hourly alarm) runs DesiredNumSims for 24 hours x every public venue: GetCapForSimsBasedOnDeviceConfiguration on each call, TryGetDesireCurve (curve venues, via UncappedDesiredSimsCount or the hot-spot branch) and, for the theatre and stadium, GetSimCountForVenueWithCustomDesireFunction (DesiredSimFunction set from the Venues XML 'Time' column, the only path that reads it). Calling that alarm body synchronously reaches all three hooks with no setup; the hooks count inside the methods. Exact: VenueDesireCalcCheck run compares every venue's DesiredNumSims for 24 hours and TryGetDesireCurve for all 16 types per tuning, through the hooks against EA's own method (hooks bypassed), bit for bit, in both arms.",
+    "expect": "off: 'verdict: EAPATH' (const would 31800 and fn would 31810 up, fixed 0). on: 'verdict: MEMO' (fixed 31801 and 31811 up, would 0). Both arms: check 'verdict: SAME'; errors 31802 / 31812 = 0.",
+    "switches": [
+      "venuedesireconst",
+      "venuedesirefn"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 19
+        },
+        "waitS": 1,
+        "note": "evening: the theatre and stadium shows run, so the desire function answers both ways over the 24 hours",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuedesireconst": false,
+          "venuedesirefn": false
+        },
+        "mustMatch": "^(?=.*\"venuedesireconst\":false)(?=.*\"venuedesirefn\":false)",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "venuedesire_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: count the public venues and those whose tuning names a desire function"
+      },
+      {
+        "cmd": "venuedesire_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: 3 runs of EA's MetaAutonomyManager.CalculateTotalDesiredNumSims (24 hours x every public venue)"
+      },
+      {
+        "cmd": "venuedesire_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(const off, fn off\\).*verdict: EAPATH",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueDesireCalcCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: SAME",
+        "note": "off arm: every venue's desired count for 24 hours and every curve pick, through the hooks against EA's own method"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueDesireCalcCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(const off, fn off\\): const would \\d+=[1-9].*fn would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuedesireconst": true,
+          "venuedesirefn": true
+        },
+        "mustMatch": "^(?=.*\"venuedesireconst\":true)(?=.*\"venuedesirefn\":true)",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "venuedesire_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: count the public venues and those whose tuning names a desire function"
+      },
+      {
+        "cmd": "venuedesire_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: 3 runs of EA's MetaAutonomyManager.CalculateTotalDesiredNumSims (24 hours x every public venue)"
+      },
+      {
+        "cmd": "venuedesire_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(const on, fn on\\).*verdict: MEMO",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueDesireCalcCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: SAME",
+        "note": "on arm: every venue's desired count for 24 hours and every curve pick, through the hooks against EA's own method"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueDesireCalcCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(const on, fn on\\): const would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0, .*fn would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuedesireconst": true,
+          "venuedesirefn": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "venuedesireconst": true,
+          "venuedesirefn": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "^(?=.*\"venuedesireconst\":false)(?=.*\"venuedesirefn\":false)": {
+        "match": [
+          "{\"venuedesireconst\":false,\"venuedesirefn\":false}",
+            "{\"venuedesirefn\":false,\"x\":1,\"venuedesireconst\":false}"
+        ],
+        "noMatch": [
+          "{\"venuedesireconst\":true,\"venuedesirefn\":false}",
+          "{\"venuedesireconst\":false,\"venuedesirefn\":true}"
+        ]
+      },
+      "^(?=.*\"venuedesireconst\":true)(?=.*\"venuedesirefn\":true)": {
+        "match": [
+          "{\"venuedesireconst\":true,\"venuedesirefn\":true}",
+            "{\"venuedesirefn\":true,\"x\":1,\"venuedesireconst\":true}"
+        ],
+        "noMatch": [
+          "{\"venuedesireconst\":false,\"venuedesirefn\":true}",
+          "{\"venuedesireconst\":true,\"venuedesirefn\":false}"
+        ]
+      },
+      "\\(const off, fn off\\).*verdict: EAPATH": {
+        "match": [
+          "{\"line\":\"venuedesire force (const off, fn off): 3 hourly venue totals over 41 venues (2 with a desire function): const would 2952, fixed 0, errors 0; fn would 144, fixed 0, errors 0; verdict: EAPATH\",\"const_would_31800\":2952}"
+        ],
+        "noMatch": [
+          "{\"line\":\"venuedesire force (const on, fn on): 3 hourly venue totals over 41 venues (2 with a desire function): const would 0, fixed 5904, errors 0; fn would 0, fixed 144, errors 0; verdict: MEMO\",\"const_would_31800\":0}",
+          "{\"line\":\"venuedesire force (const off, fn off): 3 hourly venue totals over 41 venues (2 with a desire function): const would 2952, fixed 0, errors 0; fn would 144, fixed 0, errors 0; verdict: MIXED\",\"const_would_31800\":2952}"
+        ]
+      },
+      "\\(const on, fn on\\).*verdict: MEMO": {
+        "match": [
+          "{\"line\":\"venuedesire force (const on, fn on): 3 hourly venue totals over 41 venues (2 with a desire function): const would 0, fixed 5904, errors 0; fn would 0, fixed 144, errors 0; verdict: MEMO\",\"const_would_31800\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"venuedesire force (const off, fn off): 3 hourly venue totals over 41 venues (2 with a desire function): const would 2952, fixed 0, errors 0; fn would 144, fixed 0, errors 0; verdict: EAPATH\",\"const_would_31800\":2952}",
+          "{\"line\":\"venuedesire force (const on, fn on): 3 hourly venue totals over 41 venues (2 with a desire function): const would 0, fixed 5904, errors 0; fn would 0, fixed 144, errors 0; verdict: MIXED\",\"const_would_31800\":0}"
+        ]
+      },
+      "verdict: SAME": {
+        "match": [
+          "venuedesirecalc check (const on, fn on): rows=True; live: 41 venues with a tuning, 2 with a desire function; 1640 answers compared with EA's, 0 differ; verdict: SAME; x"
+        ],
+        "noMatch": [
+          "venuedesirecalc check (const on, fn on): rows=True; live: 41 venues with a tuning, 2 with a desire function; 1640 answers compared with EA's, 0 differ; verdict: MISMATCH; x"
+        ]
+      },
+      "\\(const off, fn off\\): const would \\d+=[1-9].*fn would \\d+=[1-9]": {
+        "match": [
+          "venuedesirecalc result (const off, fn off): const would 31800=2952, fixed 31801=0, errors 31802=0, fills 31803=0; fn would 31810=144, fixed 31811=0, errors 31812=0, invoke kept 31813=0, bound 31814=0"
+        ],
+        "noMatch": [
+          "venuedesirecalc result (const off, fn on): const would 31800=2952, fixed 31801=5904, errors 31802=0, fills 31803=3; fn would 31810=144, fixed 31811=144, errors 31812=0, invoke kept 31813=0, bound 31814=2",
+          "venuedesirecalc result (const off, fn off): const would 31800=2952, fixed 31801=0, errors 31802=0, fills 31803=0; fn would 31810=0, fixed 31811=0, errors 31812=0, invoke kept 31813=0, bound 31814=0"
+        ]
+      },
+      "\\(const on, fn on\\): const would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0, .*fn would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "venuedesirecalc result (const on, fn on): const would 31800=2952, fixed 31801=5904, errors 31802=0, fills 31803=3; fn would 31810=144, fixed 31811=144, errors 31812=0, invoke kept 31813=0, bound 31814=2"
+        ],
+        "noMatch": [
+          "venuedesirecalc result (const on, fn on): const would 31800=2952, fixed 31801=5904, errors 31802=4, fills 31803=3; fn would 31810=144, fixed 31811=144, errors 31812=0, invoke kept 31813=0, bound 31814=2",
+          "venuedesirecalc result (const off, fn off): const would 31800=2952, fixed 31801=0, errors 31802=0, fills 31803=0; fn would 31810=144, fixed 31811=0, errors 31812=0, invoke kept 31813=0, bound 31814=0",
+          "venuedesirecalc result (const on, fn on): const would 31800=2952, fixed 31801=5904, errors 31802=0, fills 31803=3; fn would 31810=144, fixed 31811=0, errors 31812=0, invoke kept 31813=0, bound 31814=2"
+        ]
+      }
+    }
   }
 ]
