@@ -273863,5 +273863,289 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "boatskireboard-force",
+    "bug": "Boat.BoardBoat.Run calls Boat.BecomeDriver(Actor) even when the re-board after waterskiing failed; BecomeDriver strips, hides and detaches the current driver before it checks that the new one sits in the boat, then returns (docs/2643)",
+    "fix": "ts3fixes BoatSkiReboard.cs: boatskireboard (default on, EA bug fix), docs/2643",
+    "save": "Baseline-BP-Spring (any world with sea near the active Sim, two NPCs with a home lot; Island Paradise for the speedboat)",
+    "note": "Case trace: WaterskiSki.Run pushes BoardBoat(ShouldReplaceDriverAfterBoarding) for a skier who started in the water; BoardBoat.Run ignores RouteToAndGetIn's result before BecomeDriver. The force step builds the state at that call (a seated driver, the new driver off the boat) and makes EA's own BecomeDriver call on a script task.",
+    "expect": "off: 'verdict: BROKEN' (driver stripped, would 29142 up). on: 'verdict: FIXED' (driver kept, fixed 29140 up). errors 29143 = 0.",
+    "switches": [
+      "boatskireboard"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatskireboard": false
+        },
+        "mustMatch": "\"boatskireboard\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "boatskireboard_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "boatskireboard_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "seated",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 180
+        },
+        "note": "off arm: NPC A boards a fresh speedboat as driver (EA's Board Boat), NPC B on the shore; polls until A is seated as driver"
+      },
+      {
+        "cmd": "boatskireboard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "boatskireboard_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        },
+        "note": "off arm: EA's Boat.BecomeDriver(B) with B not aboard: the call BoardBoat.Run makes after a failed re-board"
+      },
+      {
+        "cmd": "boatskireboard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoatSkiReboardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boatskireboard_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "reset the arm's Sims"
+      },
+      {
+        "cmd": "boatskireboard_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "destroy the emptied boat"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatskireboard": true
+        },
+        "mustMatch": "\"boatskireboard\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "boatskireboard_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "boatskireboard_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "seated",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 180
+        },
+        "note": "on arm: NPC A boards a fresh speedboat as driver (EA's Board Boat), NPC B on the shore; polls until A is seated as driver"
+      },
+      {
+        "cmd": "boatskireboard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "until": {
+          "cmd": "boatskireboard_force",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        },
+        "note": "on arm: EA's Boat.BecomeDriver(B) with B not aboard: the call BoardBoat.Run makes after a failed re-board"
+      },
+      {
+        "cmd": "boatskireboard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoatSkiReboardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boatskireboard_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "reset the arm's Sims"
+      },
+      {
+        "cmd": "boatskireboard_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "destroy the emptied boat"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boatskireboard": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boatskireboard": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "boatskireboard_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "reset the Sims"
+      },
+      {
+        "cmd": "boatskireboard_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "destroy the emptied boat"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"boatskireboard force (switch off): Ann Lee driving, BecomeDriver(Bo Ray) with the skier on the shore; driver after: none, Ann Lee posture SittingInBoat, stripped True; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_29142\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"boatskireboard force (switch on): Ann Lee driving, BecomeDriver(Bo Ray) with the skier on the shore; driver after: Ann Lee, Ann Lee posture SittingInBoat, stripped False; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_29142\":0}",
+          "{\"line\":\"boatskireboard force (switch off): Ann Lee driving, BecomeDriver(Bo Ray) with the skier on the shore; driver after: none, Ann Lee posture SittingInBoat, stripped True; would 1, fixed 0, errors 0; verdict: NOBUG\",\"would_29142\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"boatskireboard force (switch on): Ann Lee driving, BecomeDriver(Bo Ray) with the skier on the shore; driver after: Ann Lee, Ann Lee posture SittingInBoat, stripped False; would 0, fixed 1, errors 0; verdict: FIXED\",\"would_29142\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"boatskireboard force (switch off): Ann Lee driving, BecomeDriver(Bo Ray) with the skier on the shore; driver after: none, Ann Lee posture SittingInBoat, stripped True; would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_29142\":1}",
+          "{\"line\":\"boatskireboard force (switch on): Ann Lee driving, BecomeDriver(Bo Ray) with the skier on the shore; driver after: Ann Lee, Ann Lee posture SittingInBoat, stripped False; would 0, fixed 1, errors 0; verdict: NOBUG\",\"would_29142\":0}"
+        ]
+      },
+      "\"boatskireboard\":false": {
+        "match": [
+          "{\"boatskireboard\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"boatskireboard\":true}"
+        ]
+      },
+      "\"boatskireboard\":true": {
+        "match": [
+          "{\"boatskireboard\":true}"
+        ],
+        "noMatch": [
+          "{\"boatskireboard\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "boatskireboard result (switch off): would 29142=1, fixed 29140=0, fixed self 29141=0, errors 29143=0"
+        ],
+        "noMatch": [
+          "boatskireboard result (switch on): would 29142=1, fixed 29140=1, fixed self 29141=0, errors 29143=0",
+          "boatskireboard result (switch off): would 29142=0, fixed 29140=0, fixed self 29141=0, errors 29143=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "boatskireboard result (switch on): would 29142=1, fixed 29140=1, fixed self 29141=0, errors 29143=0"
+        ],
+        "noMatch": [
+          "boatskireboard result (switch off): would 29142=1, fixed 29140=0, fixed self 29141=0, errors 29143=0",
+          "boatskireboard result (switch on): would 29142=1, fixed 29140=1, fixed self 29141=0, errors 29143=2",
+          "boatskireboard result (switch on): would 29142=1, fixed 29140=0, fixed self 29141=0, errors 29143=0"
+        ]
+      }
+    }
   }
 ]
