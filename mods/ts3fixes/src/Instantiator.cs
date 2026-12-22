@@ -10,6 +10,7 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kFloortocrib = true;  // ON by default (logic improvement); floortocrib (docs/10400): a toddler asleep on the floor at home is carried to a free crib and sleeps on there
         [Tunable] public static bool kInfantexitfair = true;  // ON by default (EA bug fix); infantexitfair (docs/10400): a baby or toddler ends what an adult chose himself only when that adult can do something for it now
         [Tunable] public static bool kLetthemsleep = true;  // ON by default (EA bug fix); letthemsleep (docs/10400): nobody plays with, teaches or reads to a sleeping baby or toddler by free will
         [Tunable] public static bool kServefoodhungry = true;  // ON by default (EA bug fix); servefoodhungry (docs/10400): food is served at the high chair by how hungry the toddler is

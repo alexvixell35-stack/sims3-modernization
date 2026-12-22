@@ -27,6 +27,7 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kFloortocrib value="True" />
     <kInfantexitfair value="True" />
     <kLetthemsleep value="True" />
     <kServefoodhungry value="True" />

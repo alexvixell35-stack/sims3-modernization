@@ -14188,7 +14188,7 @@
       "from": 10400,
       "to": 10400,
       "by": "family-build-1222",
-      "what": "infantexitfair, letthemsleep, servefoodhungry, cribchoice, toddlerbookgone, nokidsfast",
+      "what": "infantexitfair, letthemsleep, servefoodhungry, cribchoice, toddlerbookgone, nokidsfast, floortocrib",
       "at": "2026-12-22T19:30:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14198,7 +14198,7 @@
       "from": 91000,
       "to": 91059,
       "by": "family-build-1222",
-      "what": "infantexitfair 91000-91002, letthemsleep 91003-91005, servefoodhungry 91006-91008, cribchoice 91009-91011, toddlerbookgone 91012-91014, nokidsfast 91015-91017, the rest spare",
+      "what": "infantexitfair 91000-91002, letthemsleep 91003-91005, servefoodhungry 91006-91008, cribchoice 91009-91011, toddlerbookgone 91012-91014, nokidsfast 91015-91017, its shadow count 91018-91019, floortocrib 91020-91022, the rest spare",
       "at": "2026-12-22T19:30:00.000Z",
       "worktree": "<worktree>"
     }
