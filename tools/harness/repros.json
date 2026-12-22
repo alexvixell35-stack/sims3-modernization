@@ -273897,7 +273897,7 @@
         "args": {
           "op": "push"
         },
-        "waitS": 20,
+        "waitS": 60,
         "note": "off arm: EA's Browse the Web app queued on that phone; wait until it runs"
       },
       {
@@ -273949,7 +273949,7 @@
         "args": {
           "op": "push"
         },
-        "waitS": 20,
+        "waitS": 60,
         "note": "on arm: EA's Browse the Web app queued on that phone; wait until it runs"
       },
       {
