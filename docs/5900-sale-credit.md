@@ -37,4 +37,4 @@ Built from decompiled code, not yet run in game. Switches `salecredit` (tuning `
 
 ## 5. Overlap
 
-`nectarcredit` (open PR #1589) also swaps `NotifySellBase(Sim, int)`. The two stack; when both are merged, `ApplySaleCredit` must come after `ApplyNectarCredit`, so the real seller reaches its body. `photosold` (#1451) swaps `SendObjectSoldEvent`, no conflict.
+`nectarcredit` (open PR #1589) also swaps `NotifySellBase(Sim, int)`. The two stack in any order since 2026-12-22: `nectarcredit` no longer has its own copy of the method, so the real seller reaches EA's body for bottles too. `photosold` (#1451) swaps `SendObjectSoldEvent`, no conflict.
