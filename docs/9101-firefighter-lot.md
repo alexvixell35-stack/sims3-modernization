@@ -10,9 +10,8 @@ otherwise.
 | `firereach` | on | 78033 / 78034 / 78035 | fires start only where the firefighter can get to |
 | `fireuniform` | on | 78036 / 78037 / 78038 | a firefighter hired at an even level gets the turnout gear |
 | `gnomeplace` | on | 78039 / 78040 / 78041 | an angry gnome that finds no place does not stop the whole job from starting |
-| `jobstars` | on | 78042 / 78043 / 78044 | the stars after a job show how good the experience was, not always five |
 
-78045-78059 are spare.
+78042-78059 are spare.
 
 ## windowtask
 
@@ -38,12 +37,6 @@ otherwise.
 - When: A gnome invasion on a very full lot: a script error, and the emergency never starts.
 - Fix: the gnome is left out, as EA does with every other task that finds no place; the job starts with the others.
 
-## jobstars
-
-- Cause: the whole experience of a job is divided by the difference between the highest and the lowest value of the level, instead of the part above the lowest value.
-- When: Every finished job of every active career: 200 of a range of 200 to 250 counts as 4, and everything above 0.8 is five stars.
-- Fix: the part above the lowest value is given to EA's method; the four steps (0.2 to 0.8) are EA's. Only the effect over the head changes, not the experience and not the pay. The five stars become rare: most jobs now show one to four.
-
 ## Overlap
 
 - `firerescuecount`, `fireplacesim`, `firerubblereuse`, `firejobgoal` (#1064) work on the same emergencies; `SetupTask` is swapped by `firerescuecount` and `gnomeplace`, and the hooks stack in either order.
@@ -55,6 +48,7 @@ otherwise.
 - Residents who are not moved to the street and trapped Sims who do not panic in a large fire: fixed by `fireplacesim` in #1064.
 - Carrying a child or toddler out on a lot without a mailbox: EA puts a mailbox on every residential lot by itself (`Lot.EnsureLotObjects`), and the search around it covers the whole neighbourhood of the box. The case cannot be reached without deleting the mailbox by a cheat in the middle of the job.
 - The extinguisher upgrade reads the Handiness skill without adding it: the action needs Handiness 3 in the data, so the skill is always there.
+- The five stars after every job (`ActiveCareer.ShowJobCompletionXpEffect` divides the whole experience by the range of the level). The formula looks wrong, but the shipped data makes the correction worse: firefighter and ghost hunter jobs give 200 and their range is 200 to 250, so every ordinary job would show one star instead of five. The first commit of this branch had a switch `jobstars` for it; the second commit takes it out again.
 
 ## Repros
 

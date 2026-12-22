@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Abstracts;
-using Sims3.Gameplay.ActiveCareer;
 using Sims3.Gameplay.ActiveCareer.ActiveCareers;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Careers;
@@ -14,17 +13,16 @@ using Sims3.UI.Hud;
 
 namespace Ts3Fixes
 {
-    // Firefighter emergencies on the lot, and the stars after a job (docs/9101). Five switches, all ON by default. No tuning value
+    // Firefighter emergencies on the lot (docs/9101). Four switches, all ON by default. No tuning value
     // changes. [verified, decompiled]. Counters are would / fixed / errors.
     //
     //   windowtask        [78030-78032] the job panel lists the burning windows of a large fire
     //   firereach         [78033-78035] fires start only where the firefighter can get to
     //   fireuniform       [78036-78038] a firefighter hired at an even level gets the turnout gear
     //   gnomeplace        [78039-78041] an angry gnome that finds no place does not stop the whole job from starting
-    //   jobstars          [78042-78044] the stars after a job show how good the experience was, not always five
     public static partial class Fixes
     {
-        const int kFreTask = 78030, kFreReach = 78033, kFreGear = 78036, kFreGnome = 78039, kFreStars = 78042;
+        const int kFreTask = 78030, kFreReach = 78033, kFreGear = 78036, kFreGnome = 78039;
         const BindingFlags kFreAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). FreDone counts fixed, or an error when the changed state
@@ -57,19 +55,9 @@ namespace Ts3Fixes
                 Patch(typeof(ActiveFireFighter), "GetOutfitForCurrentLevel", new Type[] { typeof(CASAgeGenderFlags), typeof(bool) }, typeof(FreGearHook), "GearHook", "GearOrig");
             if (ShortcutOn("gnomeplace"))
                 Patch(typeof(FireFightingJob), "SetupTask", new Type[] { typeof(TaskId) }, typeof(FreGnomeHook), "TaskHook", "TaskOrig");
-            if (ShortcutOn("jobstars"))
-                Patch(typeof(ActiveCareer), "ShowJobCompletionXpEffect", new Type[] { typeof(Sim), typeof(string), typeof(float), typeof(int), typeof(int), typeof(int) }, typeof(FreStarsHook), "StarsHook", "StarsOrig");
         }
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
-
-        // EA's stars for a share of the range; the steps are EA's tuned ones.
-        internal static int FreStars(float share, float[] steps)
-        {
-            int n = 1;
-            for (int i = 0; i < steps.Length && !(share <= steps[i]); i++) n++;
-            return n;
-        }
 
         // The level at or below this one that has a uniform; -1: none.
         internal static int FreLevelWithGear(bool[] gear, int level)
@@ -194,30 +182,6 @@ namespace Ts3Fixes
                 }
             }
             public bool TaskOrig(TaskId taskId) { return false; }
-        }
-
-        // ---- jobstars --------------------------------------------------------------------------------------------------------
-
-        public class FreStarsHook
-        {
-            public static void StarsHook(Sim sim, string icon, float xpGained, int lowEndXP, int highEndXP, int moneyEarned)
-            {
-                try
-                {
-                    float range = highEndXP - lowEndXP;
-                    float[] steps = XpBasedCareer.kJobCompletionXPGainScale;
-                    // EA divides the whole experience by the range; the part above its low end is meant
-                    if (range > 0f && FreStars(xpGained / range, steps) != FreStars((xpGained - lowEndXP) / range, steps) && FreTry("jobstars", kFreStars))
-                    {
-                        FreDone(true, kFreStars);
-                        xpGained -= lowEndXP;
-                    }
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kFreStars + 2]++; }
-                StarsOrig(sim, icon, xpGained, lowEndXP, highEndXP, moneyEarned);
-            }
-            public static void StarsOrig(Sim sim, string icon, float xpGained, int lowEndXP, int highEndXP, int moneyEarned) { }
         }
     }
 }

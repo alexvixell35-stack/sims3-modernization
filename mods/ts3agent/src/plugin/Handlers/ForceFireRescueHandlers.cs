@@ -31,11 +31,10 @@ namespace Ts3Agent
             Dispatcher.Register("firereach_force", delegate (Args a) { return FrdRun(a, 1); });
             Dispatcher.Register("fireuniform_force", delegate (Args a) { return FrdRun(a, 2); });
             Dispatcher.Register("gnomeplace_force", delegate (Args a) { return FrdRun(a, 3); });
-            Dispatcher.Register("jobstars_force", delegate (Args a) { return FrdRun(a, 4); });
         }
 
-        static readonly string[] kFrdSwitch = { "windowtask", "firereach", "fireuniform", "gnomeplace", "jobstars" };
-        static readonly int[] kFrdWould = { 78030, 78033, 78036, 78039, 78042 };
+        static readonly string[] kFrdSwitch = { "windowtask", "firereach", "fireuniform", "gnomeplace" };
+        static readonly int[] kFrdWould = { 78030, 78033, 78036, 78039 };
         const BindingFlags kFrdAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFrdBase;
         static bool sFrdSet;
@@ -144,7 +143,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sFrdSet; FrdUndo(); return r; }
             if (!sFrdSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 78044) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 78041) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFrdBase = (int[])c.Clone(); FrdTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
             if (sFrdBase == null) throw new McpException(sw + "_force: run op trigger before read");
@@ -185,11 +184,6 @@ namespace Ts3Agent
                     ActiveFireFighter f = (ActiveFireFighter)s.Occupation;
                     if (f.CareerLevel != 2) throw new McpException("fireuniform_force: the Sim is at level " + f.CareerLevel);
                     s.SimDescription.RemoveOutfits(OutfitCategories.AuxCareer, true);  // as when he left the career before
-                    break;
-                }
-                case "jobstars":
-                {
-                    sFrdHired = null;
                     break;
                 }
             }
@@ -236,15 +230,6 @@ namespace Ts3Agent
                 case "gnomeplace":
                 {
                     throw new McpException("no forced repro");
-                    break;
-                }
-                case "jobstars":
-                {
-                    int[] c = (int[])AppDomain.CurrentDomain.GetData("ts3fixes.counters");
-                    int done = c[78043];
-                    ActiveCareer.ShowJobCompletionXpEffect(FrdPick(), "", 200f, 200, 250, 0);  // the lowest experience of a range of 200 to 250
-                    sFrdBug = c[78043] == done;
-                    sFrdWhat = "the lowest experience of the level is shown with five stars " + sFrdBug;
                     break;
                 }
             }

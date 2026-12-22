@@ -14,7 +14,6 @@ namespace Ts3Fixes
         [Tunable] public static bool kFirereach = true;  // ON by default (EA bug fix); firereach (docs/9101): fires start only where the firefighter can get to
         [Tunable] public static bool kFireuniform = true;  // ON by default (EA bug fix); fireuniform (docs/9101): a firefighter hired at an even level gets the turnout gear
         [Tunable] public static bool kGnomeplace = true;  // ON by default (crash guard); gnomeplace (docs/9101): an angry gnome that finds no place does not stop the whole job from starting
-        [Tunable] public static bool kJobstars = true;  // ON by default (EA bug fix, display only); jobstars (docs/9101): the stars after a job show how good the experience was, not always five
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
