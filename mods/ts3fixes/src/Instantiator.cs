@@ -10,6 +10,12 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kSculptopppay = true;  // ON by default (EA bug fix); sculptopppay (docs/8200): an opportunity that wants sculptures pays 1.25 times the value of every piece handed in, whatever object it is
+        [Tunable] public static bool kSculptfinishedkeep = true;  // ON by default (EA bug fix); sculptfinishedkeep (docs/8200): a sculpture that went through a trip, the library or the bin is still finished: it can be viewed, named and sold
+        [Tunable] public static bool kIcemeltkeep = true;  // ON by default (EA bug fix); icemeltkeep (docs/8200): an ice sculpture that was melting goes on melting after a trip
+        [Tunable] public static bool kSculptstuckdone = true;  // ON by default (EA bug fix); sculptstuckdone (docs/8200): a sculpture whose Sim was reset in the last seconds is finished, and the station is free again
+        [Tunable] public static bool kSculptclockreset = true;  // ON by default (EA bug fix); sculptclockreset (docs/8200): a new sculpture starts with a full first stage of its own material
+        [Tunable] public static bool kNpcsculptsell = true;  // ON by default (logic improvement); npcsculptsell (docs/8200): an NPC who finishes a sculpture on a community station sells it, as NPC painters do at an easel
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

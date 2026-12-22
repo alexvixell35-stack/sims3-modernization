@@ -273863,5 +273863,1274 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "sculptopppay-force",
+    "bug": "CalculateSculptureReward counts only objects of class Sculpture, but the hand-in test takes every object with a SculptureComponent; the statue on the base of a sculpted Sim is looked for in the wrong list; and the pieces are destroyed before their value is read, which falls back to the catalog price (docs/8200)",
+    "fix": "ts3fixes Sculpture.cs: sculptopppay (default on, EA bug fix), docs/8200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: At least 54 of the 96 pieces in the shipped SculptingData are chairs, stools, tables, toilets, an easel, a gnome and so on. They are taken and pay nothing. A sculpted Sim counts only its base, which is worth 0. Players reported both. 11 opportunities use this reward. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69000 up). on: 'verdict: FIXED' (fixed 69001 up). errors 69002 = 0.",
+    "switches": [
+      "sculptopppay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptopppay": false
+        },
+        "mustMatch": "\"sculptopppay\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sculptopppay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim"
+      },
+      {
+        "cmd": "sculptopppay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: hands in a stone sculpture that is a chair, table or the like and is worth 1000, as EA completes \"deliver a stone sculpture\""
+      },
+      {
+        "cmd": "sculptopppay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SculptopppayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sculptopppay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptopppay": true
+        },
+        "mustMatch": "\"sculptopppay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sculptopppay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim"
+      },
+      {
+        "cmd": "sculptopppay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: hands in a stone sculpture that is a chair, table or the like and is worth 1000, as EA completes \"deliver a stone sculpture\""
+      },
+      {
+        "cmd": "sculptopppay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SculptopppayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sculptopppay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptopppay": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptopppay": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sculptopppay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sculptopppay force (switch off): 1 stone ChairDining worth 1000 handed in, paid 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sculptopppay force (switch on): 1 stone ChairDining worth 1000 handed in, paid 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sculptopppay force (switch off): 1 stone ChairDining worth 1000 handed in, paid 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sculptopppay force (switch on): 1 stone ChairDining worth 1000 handed in, paid 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sculptopppay force (switch off): 1 stone ChairDining worth 1000 handed in, paid 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sculptopppay force (switch on): 1 stone ChairDining worth 1000 handed in, paid 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"sculptopppay\":false": {
+        "match": [
+          "{\"sculptopppay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sculptopppay\":true}"
+        ]
+      },
+      "\"sculptopppay\":true": {
+        "match": [
+          "{\"sculptopppay\":true}"
+        ],
+        "noMatch": [
+          "{\"sculptopppay\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sculptopppay result (switch off): would 69000=1, fixed 69001=0, errors 69002=0"
+        ],
+        "noMatch": [
+          "sculptopppay result (switch on): would 69000=1, fixed 69001=1, errors 69002=0",
+          "sculptopppay result (switch off): would 69000=0, fixed 69001=0, errors 69002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sculptopppay result (switch on): would 69000=1, fixed 69001=1, errors 69002=0"
+        ],
+        "noMatch": [
+          "sculptopppay result (switch off): would 69000=1, fixed 69001=0, errors 69002=0",
+          "sculptopppay result (switch on): would 69000=1, fixed 69001=1, errors 69002=2",
+          "sculptopppay result (switch on): would 69000=1, fixed 69001=0, errors 69002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sculptfinishedkeep-force",
+    "bug": "SculptureComponent exports every field but mIsFinished (docs/8200)",
+    "fix": "ts3fixes Sculpture.cs: sculptfinishedkeep (default on, EA bug fix), docs/8200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: After a trip nobody can view the piece and its maker cannot name it. Put back on a sculpting station, its menu is switched off, so it cannot be sold and blocks the station. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69003 up). on: 'verdict: FIXED' (fixed 69004 up). errors 69005 = 0.",
+    "switches": [
+      "sculptfinishedkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptfinishedkeep": false
+        },
+        "mustMatch": "\"sculptfinishedkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sculptfinishedkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC"
+      },
+      {
+        "cmd": "sculptfinishedkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: exports a finished sculpture and imports it into another object, as a trip does"
+      },
+      {
+        "cmd": "sculptfinishedkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SculptfinishedkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sculptfinishedkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptfinishedkeep": true
+        },
+        "mustMatch": "\"sculptfinishedkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sculptfinishedkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC"
+      },
+      {
+        "cmd": "sculptfinishedkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: exports a finished sculpture and imports it into another object, as a trip does"
+      },
+      {
+        "cmd": "sculptfinishedkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SculptfinishedkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sculptfinishedkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptfinishedkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptfinishedkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sculptfinishedkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sculptfinishedkeep force (switch off): finished after export and import False, can be viewed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sculptfinishedkeep force (switch on): finished after export and import False, can be viewed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sculptfinishedkeep force (switch off): finished after export and import False, can be viewed False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sculptfinishedkeep force (switch on): finished after export and import False, can be viewed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sculptfinishedkeep force (switch off): finished after export and import False, can be viewed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sculptfinishedkeep force (switch on): finished after export and import False, can be viewed False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"sculptfinishedkeep\":false": {
+        "match": [
+          "{\"sculptfinishedkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sculptfinishedkeep\":true}"
+        ]
+      },
+      "\"sculptfinishedkeep\":true": {
+        "match": [
+          "{\"sculptfinishedkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"sculptfinishedkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sculptfinishedkeep result (switch off): would 69003=1, fixed 69004=0, errors 69005=0"
+        ],
+        "noMatch": [
+          "sculptfinishedkeep result (switch on): would 69003=1, fixed 69004=1, errors 69005=0",
+          "sculptfinishedkeep result (switch off): would 69003=0, fixed 69004=0, errors 69005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sculptfinishedkeep result (switch on): would 69003=1, fixed 69004=1, errors 69005=0"
+        ],
+        "noMatch": [
+          "sculptfinishedkeep result (switch off): would 69003=1, fixed 69004=0, errors 69005=0",
+          "sculptfinishedkeep result (switch on): would 69003=1, fixed 69004=1, errors 69005=2",
+          "sculptfinishedkeep result (switch on): would 69003=1, fixed 69004=0, errors 69005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "icemeltkeep-force",
+    "bug": "the melting alarm of an ice sculpture is not exported and nothing starts it again (docs/8200)",
+    "fix": "ts3fixes Sculpture.cs: icemeltkeep (default on, EA bug fix), docs/8200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: An ice sculpture taken on a trip, or from the library, never melts. The sculptor with the Ice Personality challenge still makes ice that lasts. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69006 up). on: 'verdict: FIXED' (fixed 69007 up). errors 69008 = 0.",
+    "switches": [
+      "icemeltkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "icemeltkeep": false
+        },
+        "mustMatch": "\"icemeltkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "icemeltkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC"
+      },
+      {
+        "cmd": "icemeltkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 12,
+        "note": "off arm: exports a melting ice sculpture, imports it and waits two sim-minutes"
+      },
+      {
+        "cmd": "icemeltkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.IcemeltkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "icemeltkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "icemeltkeep": true
+        },
+        "mustMatch": "\"icemeltkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "icemeltkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC"
+      },
+      {
+        "cmd": "icemeltkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 12,
+        "note": "on arm: exports a melting ice sculpture, imports it and waits two sim-minutes"
+      },
+      {
+        "cmd": "icemeltkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.IcemeltkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "icemeltkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "icemeltkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "icemeltkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "icemeltkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"icemeltkeep force (switch off): ice sculpture goes on melting after export and import False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"icemeltkeep force (switch on): ice sculpture goes on melting after export and import False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"icemeltkeep force (switch off): ice sculpture goes on melting after export and import False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"icemeltkeep force (switch on): ice sculpture goes on melting after export and import False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"icemeltkeep force (switch off): ice sculpture goes on melting after export and import False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"icemeltkeep force (switch on): ice sculpture goes on melting after export and import False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"icemeltkeep\":false": {
+        "match": [
+          "{\"icemeltkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"icemeltkeep\":true}"
+        ]
+      },
+      "\"icemeltkeep\":true": {
+        "match": [
+          "{\"icemeltkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"icemeltkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "icemeltkeep result (switch off): would 69006=1, fixed 69007=0, errors 69008=0"
+        ],
+        "noMatch": [
+          "icemeltkeep result (switch on): would 69006=1, fixed 69007=1, errors 69008=0",
+          "icemeltkeep result (switch off): would 69006=0, fixed 69007=0, errors 69008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "icemeltkeep result (switch on): would 69006=1, fixed 69007=1, errors 69008=0"
+        ],
+        "noMatch": [
+          "icemeltkeep result (switch off): would 69006=1, fixed 69007=0, errors 69008=0",
+          "icemeltkeep result (switch on): would 69006=1, fixed 69007=1, errors 69008=2",
+          "icemeltkeep result (switch on): would 69006=1, fixed 69007=0, errors 69008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sculptstuckdone-force",
+    "bug": "the station leaves its last stage only in FinishSculpture, which runs after the last animations; the loop of Continue does nothing in that stage (docs/8200)",
+    "fix": "ts3fixes Sculpture.cs: sculptstuckdone (default on, EA bug fix), docs/8200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A reset in between leaves the station in EntirelyGone. Continue then sculpts forever, and no new piece can be started until the player scraps it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69009 up). on: 'verdict: FIXED' (fixed 69010 up). errors 69011 = 0.",
+    "switches": [
+      "sculptstuckdone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "SculptingStation",
+          "name": "sculpting",
+          "free": true,
+          "near": "@far",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a sculpting station on the farthest community lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptstuckdone": false
+        },
+        "mustMatch": "\"sculptstuckdone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sculptstuckdone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an empty sculpting station on a community lot and an adult NPC"
+      },
+      {
+        "cmd": "sculptstuckdone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 12,
+        "note": "off arm: starts a clay sculpture, puts the station in its last stage and resets it"
+      },
+      {
+        "cmd": "sculptstuckdone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SculptstuckdoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sculptstuckdone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptstuckdone": true
+        },
+        "mustMatch": "\"sculptstuckdone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sculptstuckdone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an empty sculpting station on a community lot and an adult NPC"
+      },
+      {
+        "cmd": "sculptstuckdone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 12,
+        "note": "on arm: starts a clay sculpture, puts the station in its last stage and resets it"
+      },
+      {
+        "cmd": "sculptstuckdone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SculptstuckdoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sculptstuckdone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptstuckdone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptstuckdone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sculptstuckdone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sculptstuckdone force (switch off): station still stuck in the last stage after a reset True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sculptstuckdone force (switch on): station still stuck in the last stage after a reset True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sculptstuckdone force (switch off): station still stuck in the last stage after a reset True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sculptstuckdone force (switch on): station still stuck in the last stage after a reset True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sculptstuckdone force (switch off): station still stuck in the last stage after a reset True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sculptstuckdone force (switch on): station still stuck in the last stage after a reset True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"sculptstuckdone\":false": {
+        "match": [
+          "{\"sculptstuckdone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sculptstuckdone\":true}"
+        ]
+      },
+      "\"sculptstuckdone\":true": {
+        "match": [
+          "{\"sculptstuckdone\":true}"
+        ],
+        "noMatch": [
+          "{\"sculptstuckdone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sculptstuckdone result (switch off): would 69009=1, fixed 69010=0, errors 69011=0"
+        ],
+        "noMatch": [
+          "sculptstuckdone result (switch on): would 69009=1, fixed 69010=1, errors 69011=0",
+          "sculptstuckdone result (switch off): would 69009=0, fixed 69010=0, errors 69011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sculptstuckdone result (switch on): would 69009=1, fixed 69010=1, errors 69011=0"
+        ],
+        "noMatch": [
+          "sculptstuckdone result (switch off): would 69009=1, fixed 69010=0, errors 69011=0",
+          "sculptstuckdone result (switch on): would 69009=1, fixed 69010=1, errors 69011=2",
+          "sculptstuckdone result (switch on): would 69009=1, fixed 69010=0, errors 69011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sculptclockreset-force",
+    "bug": "only GoToState sets the clock of a stage; a new sculpture begins in stage Untouched with whatever the last piece left (docs/8200)",
+    "fix": "ts3fixes Sculpture.cs: sculptclockreset (default on, EA bug fix), docs/8200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Scrap a piece a minute before a stage ends and the first stage of the next one lasts a minute; start metal after ice and it has the time of ice. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69012 up). on: 'verdict: FIXED' (fixed 69013 up). errors 69014 = 0.",
+    "switches": [
+      "sculptclockreset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "SculptingStation",
+          "name": "sculpting",
+          "free": true,
+          "near": "@far",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a sculpting station on the farthest community lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptclockreset": false
+        },
+        "mustMatch": "\"sculptclockreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sculptclockreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an empty sculpting station on a community lot and an adult NPC"
+      },
+      {
+        "cmd": "sculptclockreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: leaves three minutes on the station clock and starts a new clay sculpture with EA's own method"
+      },
+      {
+        "cmd": "sculptclockreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SculptclockresetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sculptclockreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptclockreset": true
+        },
+        "mustMatch": "\"sculptclockreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sculptclockreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an empty sculpting station on a community lot and an adult NPC"
+      },
+      {
+        "cmd": "sculptclockreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: leaves three minutes on the station clock and starts a new clay sculpture with EA's own method"
+      },
+      {
+        "cmd": "sculptclockreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SculptclockresetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sculptclockreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptclockreset": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sculptclockreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sculptclockreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sculptclockreset force (switch off): first stage of a new sculpture 3 of 45 minutes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sculptclockreset force (switch on): first stage of a new sculpture 3 of 45 minutes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sculptclockreset force (switch off): first stage of a new sculpture 3 of 45 minutes; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sculptclockreset force (switch on): first stage of a new sculpture 3 of 45 minutes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sculptclockreset force (switch off): first stage of a new sculpture 3 of 45 minutes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sculptclockreset force (switch on): first stage of a new sculpture 3 of 45 minutes; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"sculptclockreset\":false": {
+        "match": [
+          "{\"sculptclockreset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sculptclockreset\":true}"
+        ]
+      },
+      "\"sculptclockreset\":true": {
+        "match": [
+          "{\"sculptclockreset\":true}"
+        ],
+        "noMatch": [
+          "{\"sculptclockreset\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sculptclockreset result (switch off): would 69012=1, fixed 69013=0, errors 69014=0"
+        ],
+        "noMatch": [
+          "sculptclockreset result (switch on): would 69012=1, fixed 69013=1, errors 69014=0",
+          "sculptclockreset result (switch off): would 69012=0, fixed 69013=0, errors 69014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sculptclockreset result (switch on): would 69012=1, fixed 69013=1, errors 69014=0"
+        ],
+        "noMatch": [
+          "sculptclockreset result (switch off): would 69012=1, fixed 69013=0, errors 69014=0",
+          "sculptclockreset result (switch on): would 69012=1, fixed 69013=1, errors 69014=2",
+          "sculptclockreset result (switch on): would 69012=1, fixed 69013=0, errors 69014=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "npcsculptsell-force",
+    "bug": "Easel+Paint sells the canvas of an NPC when it is done; the sculpting station has no such step (docs/8200)",
+    "fix": "ts3fixes Sculpture.cs: npcsculptsell (default on, logic improvement), docs/8200",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The piece stays on the station, and Create is gone for every Sim until a player sells it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 69015 up). on: 'verdict: FIXED' (fixed 69016 up). errors 69017 = 0.",
+    "switches": [
+      "npcsculptsell"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "SculptingStation",
+          "name": "sculpting",
+          "free": true,
+          "near": "@far",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a sculpting station on the farthest community lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcsculptsell": false
+        },
+        "mustMatch": "\"npcsculptsell\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "npcsculptsell_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an empty sculpting station on a community lot and an adult NPC"
+      },
+      {
+        "cmd": "npcsculptsell_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts a clay sculpture for the NPC and finishes it with EA's own method"
+      },
+      {
+        "cmd": "npcsculptsell_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcsculptsellCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "npcsculptsell_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcsculptsell": true
+        },
+        "mustMatch": "\"npcsculptsell\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "npcsculptsell_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an empty sculpting station on a community lot and an adult NPC"
+      },
+      {
+        "cmd": "npcsculptsell_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts a clay sculpture for the NPC and finishes it with EA's own method"
+      },
+      {
+        "cmd": "npcsculptsell_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcsculptsellCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "npcsculptsell_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcsculptsell": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcsculptsell": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "npcsculptsell_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"npcsculptsell force (switch off): an NPC finished a sculpture on a community station, sells it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcsculptsell force (switch on): an NPC finished a sculpture on a community station, sells it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"npcsculptsell force (switch off): an NPC finished a sculpture on a community station, sells it False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"npcsculptsell force (switch on): an NPC finished a sculpture on a community station, sells it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcsculptsell force (switch off): an NPC finished a sculpture on a community station, sells it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"npcsculptsell force (switch on): an NPC finished a sculpture on a community station, sells it False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"npcsculptsell\":false": {
+        "match": [
+          "{\"npcsculptsell\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"npcsculptsell\":true}"
+        ]
+      },
+      "\"npcsculptsell\":true": {
+        "match": [
+          "{\"npcsculptsell\":true}"
+        ],
+        "noMatch": [
+          "{\"npcsculptsell\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "npcsculptsell result (switch off): would 69015=1, fixed 69016=0, errors 69017=0"
+        ],
+        "noMatch": [
+          "npcsculptsell result (switch on): would 69015=1, fixed 69016=1, errors 69017=0",
+          "npcsculptsell result (switch off): would 69015=0, fixed 69016=0, errors 69017=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "npcsculptsell result (switch on): would 69015=1, fixed 69016=1, errors 69017=0"
+        ],
+        "noMatch": [
+          "npcsculptsell result (switch off): would 69015=1, fixed 69016=0, errors 69017=0",
+          "npcsculptsell result (switch on): would 69015=1, fixed 69016=1, errors 69017=2",
+          "npcsculptsell result (switch on): would 69015=1, fixed 69016=0, errors 69017=0"
+        ]
+      }
+    }
   }
 ]
