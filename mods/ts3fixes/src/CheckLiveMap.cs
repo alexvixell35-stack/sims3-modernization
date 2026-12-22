@@ -103,6 +103,7 @@ namespace Ts3Fixes
                 case "buffgrid": return EpLive(typeof(BuffGridHook), 0);
                 case "buffgridreuse": return EpLive(typeof(BuffGridHook), 0);
                 case "buffgridtick": return EpLive(typeof(BuffGridTickHook), 0, "sBgtInstance", sBgtInstance, null, "sBgtInstance", sBgtInstance, "static");
+                case "buffloadlisten": return EpLive(typeof(BllHook), 1);
                 case "buffpausedtimeout": return EpLive(typeof(BptHook), 1);
                 case "buffremovedelayed": return EpLive(typeof(BBrdHook), 1);
                 case "buffremovemerge": return EpJoin(EpJoin(EpLive(typeof(BBrdHook), 1), EpLive(typeof(BuffParseHook), 0)), EpLive(typeof(BuffRemoveHook), 0, "sBrCountList", sBrCountList, null));

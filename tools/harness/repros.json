@@ -270679,6 +270679,194 @@
     ]
   },
   {
+    "id": "buffloadlisten-force",
+    "bug": "After a save is loaded, the event listener of an Imminent Romance / Imminent Nemesis / Inner Beauty moodlet is a saved field that the new EventTracker does not hold, and EA never registers it again: the love charm and the nemesis spell do nothing on the next social, Inner Beauty ignores mean socials (docs/2171)",
+    "fix": "ts3fixes BuffLoadListen.cs: buffloadlisten (default on, restores EA intent), docs/2171",
+    "save": "Baseline-BP-Spring (any world with an uncontrolled NPC; needs Supernatural)",
+    "note": "Case trace: BuffImminentRomance / BuffImminentNemesis register mListener only in OnAddition; they have no OnLoadFixup and the base BuffInstance.OnLoadFixup only re-links the buff and the mood effect; BuffManager.OnLoadFixup (called from Sim's load path) is the only load-time call into a buff instance, so nothing else can register the listener. The force step builds the after-load state without a save and load: EA's AddElement adds both moodlets to one NPC, EA's EventTracker.RemoveListener takes each instance's listener out of the tracker while the field keeps the object (what a loaded save holds: EventTracker.PreWorldStartup starts empty, the field is persisted), then EA's BuffManager.OnLoadFixup runs for that Sim. A real save and reload step is not used: it would add two full loads per arm and the listener state it produces is the same one. Inner Beauty goes through the same loop and helper but is not forced (adding the fairy gift runs an outfit swap and an animation). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (0/2 listeners registered, would 29361 up by 2). on: 'verdict: FIXED' (2/2 registered, fixed 29360 up by 2). errors 29362 = 0.",
+    "switches": [
+      "buffloadlisten"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "buffloadlisten": false
+        },
+        "mustMatch": "\"buffloadlisten\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "buffloadlisten_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC gets Imminent Romance and Imminent Nemesis (EA's AddElement); both listeners are taken out of the tracker, the fields keep them (the state after a load)"
+      },
+      {
+        "cmd": "buffloadlisten_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's BuffManager.OnLoadFixup for that Sim (the load-time call)"
+      },
+      {
+        "cmd": "buffloadlisten_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffLoadListenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "buffloadlisten": true
+        },
+        "mustMatch": "\"buffloadlisten\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "buffloadlisten_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC gets Imminent Romance and Imminent Nemesis (EA's AddElement); both listeners are taken out of the tracker, the fields keep them (the state after a load)"
+      },
+      {
+        "cmd": "buffloadlisten_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's BuffManager.OnLoadFixup for that Sim (the load-time call)"
+      },
+      {
+        "cmd": "buffloadlisten_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffLoadListenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "buffloadlisten": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "buffloadlisten": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "buffloadlisten_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the two moodlets"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"buffloadlisten force (switch off): Ann Lee, Imminent Romance + Imminent Nemesis after EA's BuffManager.OnLoadFixup: 0/2 listeners registered; left dead 2, registered again 0, errors 0; verdict: BROKEN\",\"would_29361\":1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"buffloadlisten force (switch on): Ann Lee, Imminent Romance + Imminent Nemesis after EA's BuffManager.OnLoadFixup: 2/2 listeners registered; left dead 0, registered again 2, errors 0; verdict: FIXED\",\"would_29361\":1}",
+          "{\"line\": \"buffloadlisten force (switch off): Ann Lee, Imminent Romance + Imminent Nemesis after EA's BuffManager.OnLoadFixup: 0/2 listeners registered; left dead 2, registered again 0, errors 0; verdict: UNEXPECTED\",\"would_29361\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"buffloadlisten force (switch on): Ann Lee, Imminent Romance + Imminent Nemesis after EA's BuffManager.OnLoadFixup: 2/2 listeners registered; left dead 0, registered again 2, errors 0; verdict: FIXED\",\"would_29361\":1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"buffloadlisten force (switch off): Ann Lee, Imminent Romance + Imminent Nemesis after EA's BuffManager.OnLoadFixup: 0/2 listeners registered; left dead 2, registered again 0, errors 0; verdict: BROKEN\",\"would_29361\":1}",
+          "{\"line\": \"buffloadlisten force (switch on): Ann Lee, Imminent Romance + Imminent Nemesis after EA's BuffManager.OnLoadFixup: 2/2 listeners registered; left dead 0, registered again 2, errors 0; verdict: UNEXPECTED\",\"would_29361\":1}"
+        ]
+      },
+      "\"buffloadlisten\":false": {
+        "match": [
+          "{\"buffloadlisten\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"buffloadlisten\":true}"
+        ]
+      },
+      "\"buffloadlisten\":true": {
+        "match": [
+          "{\"buffloadlisten\":true}"
+        ],
+        "noMatch": [
+          "{\"buffloadlisten\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "buffloadlisten result (switch off): would 29361=2, fixed 29360=0, errors 29362=0"
+        ],
+        "noMatch": [
+          "buffloadlisten result (switch on): would 29361=2, fixed 29360=2, errors 29362=0",
+          "buffloadlisten result (switch off): would 29361=0, fixed 29360=0, errors 29362=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "buffloadlisten result (switch on): would 29361=2, fixed 29360=2, errors 29362=0"
+        ],
+        "noMatch": [
+          "buffloadlisten result (switch off): would 29361=2, fixed 29360=0, errors 29362=0",
+          "buffloadlisten result (switch on): would 29361=2, fixed 29360=2, errors 29362=3",
+          "buffloadlisten result (switch on): would 29361=2, fixed 29360=0, errors 29362=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
