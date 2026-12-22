@@ -20,7 +20,8 @@ namespace Ts3Agent
 {
     // Forced repros for docs/8000 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // One bad item or entry is put into a real fridge menu, three ways; the fridge and the inventory are put back at once.
+    // menuguard: EA's own clicks on the fridge, the active Sim and a carried apple, each with one entry that fails (WmgMenus); off = every
+    // click without a menu, on = every menu there with all other entries. The lists are put back at once.
     public static partial class Handlers
     {
         static void RegisterForceMenuGuard()
@@ -81,7 +82,6 @@ namespace Ts3Agent
         static Sims3.Gameplay.Objects.Appliances.Fridge sWmgFridge;
         static bool sWmgBug;
         static string sWmgWhat;
-        delegate void WmgPieFn(IGameObject o, Sims3.UI.UIMouseEventArgs e, GameObjectHit hit, List<InteractionObjectPair> l, InteractionMenuTypes t, string key, bool stack, GreyedOutTooltipCallback f);
         static bool WmgThrows(WmgVoidFn f)
         {
             try { f(); return false; }
@@ -107,7 +107,7 @@ namespace Ts3Agent
             bool bug;
             string detail = WmgRead(part, out bug);
             bool? on = ModOn(sw);
-            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            string verdict = part == 0 && on != true && sWmgNoMenu < sWmgTold ? "UNEXPECTED" : err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
@@ -185,37 +185,7 @@ namespace Ts3Agent
                     sWmgWhat = "ingredient scan gave " + got.Count + " entries, " + none + " empty, " + dead + " destroyed";
                     break;
                 }
-                case "menuguard":
-                {
-                    Sims3.Gameplay.Objects.Appliances.Fridge fridge = sWmgFridge;
-                    int want = fridge.GetAllInteractionsForActor(sWmgSim).Count;
-                    // 1. an empty stack in the inventory: EA's ingredient scan reads its first item
-                    InventoryStack st = new InventoryStack();
-                    st.List = new Sims3.Gameplay.Utilities.ListSorted<InventoryItem>();
-                    sWmgSim.Inventory.InventoryItems[0xFFFFFFF0u] = st;
-                    int got = 0;
-                    bool scan = WmgThrows(delegate { got = fridge.GetAllInteractionsForActor(sWmgSim).Count; });
-                    sWmgSim.Inventory.InventoryItems.Remove(0xFFFFFFF0u);
-                    // 2. an entry without a definition in the fridge's own list
-                    InteractionObjectPair bad = new InteractionObjectPair(fridge.Interactions[0].InteractionDefinition, fridge);
-                    WmgSet(bad, typeof(InteractionObjectPair), "mInteraction", null);
-                    fridge.Interactions.Insert(0, bad);
-                    int got2 = 0;
-                    bool build = WmgThrows(delegate { got2 = fridge.GetAllInteractionsForActor(sWmgSim).Count; });
-                    // 3. the same entry when the menu tests its entries; the menu is closed again
-                    List<InteractionObjectPair> list = new List<InteractionObjectPair>();
-                    list.Add(bad);
-                    list.Add(fridge.Interactions[1]);
-                    fridge.Interactions.Remove(bad);
-                    Type pie = typeof(GameObject).Assembly.GetType("Sims3.Gameplay.UI.PieMenu");
-                    WmgPieFn show = (WmgPieFn)Delegate.CreateDelegate(typeof(WmgPieFn), pie.GetMethod("TestAndBringUpPieMenu", kWmgAll, null, new Type[] { typeof(IGameObject), typeof(Sims3.UI.UIMouseEventArgs),
-                        typeof(GameObjectHit), typeof(List<InteractionObjectPair>), typeof(InteractionMenuTypes), typeof(string), typeof(bool), typeof(GreyedOutTooltipCallback) }, null));  // bind-ok: EA's static method
-                    bool test = WmgThrows(delegate { show(fridge, (Sims3.UI.UIMouseEventArgs)Sims3.UI.UIMouseEventArgs.Create(), new GameObjectHit(GameObjectHitType.Object), list, InteractionMenuTypes.Normal, "", false, null); });
-                    pie.GetMethod("ClearInteractions", kWmgAll).Invoke(null, null);  // static
-                    sWmgBug = scan || build || test || got != want || got2 != want;
-                    sWmgWhat = "fridge menu " + want + " entries, with an empty stack " + (scan ? "no menu" : got.ToString()) + ", with a broken entry " + (build ? "no menu" : got2.ToString()) + ", menu test " + (test ? "no menu" : "ok");
-                    break;
-                }
+                case "menuguard": WmgMenus(); break;
                 case "mixedstackfind":
                 {
                     // two unknown special seeds in one stack: the first an Ingredient, the second not (EA's own stacking decides the order)
@@ -251,6 +221,92 @@ namespace Ts3Agent
                     break;
                 }
             }
+        }
+
+        // An interaction as a script mod brings it: its class is not EA's. One of its methods throws (or hands out an empty entry), as Fault says.
+        enum WmgFault { None, Test, Name, Add, Empty }
+        class WmgModAct : ImmediateInteraction<Sim, GameObject> { protected override bool Run() { return true; } }
+        [DoesntRequireTuning]
+        class WmgModDef : ImmediateInteractionDefinition<Sim, GameObject, WmgModAct>
+        {
+            readonly WmgFault mFault;
+            public WmgModDef() { }
+            public WmgModDef(WmgFault fault) { mFault = fault; }
+            void Fail(WmgFault at) { if (mFault == at) throw new InvalidOperationException("menuguard_force: a mod's entry fails in " + at); }
+            protected override bool Test(Sim a, GameObject target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { Fail(WmgFault.Test); return true; }
+            protected override string GetInteractionName(Sim a, GameObject target, InteractionObjectPair iop) { Fail(WmgFault.Name); return "menuguard test"; }
+            protected override void AddInteractions(InteractionObjectPair iop, Sim a, GameObject target, List<InteractionObjectPair> results)
+            {
+                Fail(WmgFault.Add);
+                results.Add(mFault == WmgFault.Empty ? null : iop);
+            }
+        }
+
+        static string sWmgCases;
+        static int sWmgNoMenu, sWmgShort, sWmgTold;  // sWmgNoMenu: clicks without a menu, sWmgShort: menus that lost or gained something
+
+        // one click with a bad entry in front of the list (null: the caller has broken something else)
+        static void WmgCase(string name, WmgVoidFn click, int want, List<InteractionObjectPair> list, InteractionObjectPair bad)
+        {
+            List<InteractionObjectPair> tags = new List<InteractionObjectPair>();
+            Exception ex;
+            if (list != null) list.Insert(0, bad);
+            try { SfpClickOf(click, tags, out ex); }
+            finally { if (list != null) list.RemoveAt(0); }  // not Remove: EA's Equals reads the definition, which one entry lacks (run r22-m7)
+            bool dead = ex != null || tags.Count == 0;
+            if (dead) sWmgNoMenu++; else if (tags.Count != want) sWmgShort++;
+            sWmgTold++;
+            sWmgCases += (sWmgCases.Length > 0 ? ", " : "") + name + " " + (dead ? "no menu" + (ex == null ? "" : " (" + ex.GetType().Name + ")") : tags.Count + " of " + want);
+        }
+
+        // what the click offers now; a healthy entry of the mod must be in it
+        static int WmgBase(string what, WmgVoidFn click, List<InteractionObjectPair> list, GameObject o)
+        {
+            List<InteractionObjectPair> tags = new List<InteractionObjectPair>(), more = new List<InteractionObjectPair>();
+            Exception ex;
+            SfpClickOf(click, tags, out ex);
+            if (ex != null) throw new McpException("menuguard_force: the menu of the " + what + " fails already: " + SfpStack(ex));
+            list.Insert(0, new InteractionObjectPair(new WmgModDef(WmgFault.None), o));
+            try { SfpClickOf(click, more, out ex); }
+            finally { list.RemoveAt(0); }
+            if (ex != null || more.Count != tags.Count + 1) throw new McpException("menuguard_force: a healthy entry does not show on the " + what + " (" + tags.Count + ", then " + more.Count + ")" + (ex == null ? "" : ": " + SfpStack(ex)));
+            return tags.Count;
+        }
+
+        // EA's own clicks (OnPick, OnPickFromInventory) on the fridge, on the active Sim and on an apple he carries, each with one bad entry
+        static void WmgMenus()
+        {
+            Sim me = sWmgSim;
+            Sims3.Gameplay.Objects.Appliances.Fridge fridge = sWmgFridge;
+            sWmgCases = ""; sWmgNoMenu = sWmgShort = sWmgTold = 0;
+            WmgVoidFn onFridge = delegate { fridge.OnPick((Sims3.UI.UIMouseEventArgs)Sims3.UI.UIMouseEventArgs.Create(), new GameObjectHit(GameObjectHitType.Object)); };
+            WmgVoidFn onMe = delegate { me.OnPick((Sims3.UI.UIMouseEventArgs)Sims3.UI.UIMouseEventArgs.Create(), new GameObjectHit(GameObjectHitType.Object)); };
+            WmgFault[] faults = { WmgFault.Test, WmgFault.Name, WmgFault.Add, WmgFault.Empty };
+            int want = WmgBase("fridge", onFridge, fridge.Interactions, fridge);
+            InventoryStack st = new InventoryStack();
+            st.List = new Sims3.Gameplay.Utilities.ListSorted<InventoryItem>();
+            me.Inventory.InventoryItems[0xFFFFFFF0u] = st;
+            try { WmgCase("fridge, empty stack in the inventory:", onFridge, want, null, null); }
+            finally { me.Inventory.InventoryItems.Remove(0xFFFFFFF0u); }
+            WmgCase("fridge, entry without a definition:", onFridge, want, fridge.Interactions, new InteractionObjectPair(null, fridge));
+            foreach (WmgFault f in faults) WmgCase("fridge, mod " + f + ":", onFridge, want, fridge.Interactions, new InteractionObjectPair(new WmgModDef(f), fridge));
+            want = WmgBase("active Sim", onMe, me.Interactions, me);
+            WmgCase("Sim, own entry without a definition:", onMe, want, me.SoloInteractions, new InteractionObjectPair(null, me));
+            foreach (WmgFault f in faults) WmgCase("Sim, mod " + f + ":", onMe, want, me.Interactions, new InteractionObjectPair(new WmgModDef(f), me));
+            GameObject apple = Ingredient.Create(IngredientData.NameToDataMap["Apple"], Sims3.Gameplay.Objects.Quality.Neutral, false, PlayerDisclosure.Exposed) as GameObject;
+            if (apple == null) throw new McpException("menuguard_force: no apple");
+            try
+            {
+                if (me.Inventory.CreateNewStack(apple) == 0) throw new McpException("menuguard_force: the inventory refused the apple");
+                WmgVoidFn onApple = delegate { apple.OnPickFromInventory((Sims3.UI.UIMouseEventArgs)Sims3.UI.UIMouseEventArgs.Create(), false); };
+                List<InteractionObjectPair> own = apple.ItemComp.InteractionsInventory;
+                own.Add(new InteractionObjectPair(new WmgModDef(WmgFault.None), apple));  // so that there always is a menu
+                want = WmgBase("apple", onApple, own, apple);
+                foreach (WmgFault f in faults) WmgCase("carried apple, mod " + f + ":", onApple, want, own, new InteractionObjectPair(new WmgModDef(f), apple));
+            }
+            finally { me.Inventory.RemoveByForce(apple); apple.Destroy(); }
+            sWmgBug = sWmgNoMenu + sWmgShort > 0;
+            sWmgWhat = sWmgNoMenu + " of " + sWmgTold + " clicks without a menu, " + sWmgShort + " menus with other entries missing (" + sWmgCases + ")";
         }
 
         static readonly List<IGameObject> sWmgSeeds = new List<IGameObject>();

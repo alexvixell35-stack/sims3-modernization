@@ -8,6 +8,7 @@ using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects.FoodObjects;
 using Sims3.Gameplay.Objects.Gardening;
 using Sims3.SimIFace;
@@ -25,6 +26,8 @@ namespace Ts3Fixes
     // ResetException and ThreadAbortException always go on. Each kind of failure is written to ts3native.log once.
     // A click that still throws (an object with its own click code) is logged with its stack and goes on as in EA: without the
     // log it ends in silence, because the task that handles clicks lets the exception out (docs/8000).
+    // Two more places where one entry ended a click: a Sim's menu is sorted by path and name before it is tested
+    // (InteractionObjectPair.CompareTo), and the menus of a Sim's own entries and of inventory items have loops of their own.
     //
     // mixedstackfind (docs/8000, ON by default, EA bug fix): unknown seeds of one rarity share a stack, whatever they are:
     // "Unknown Special Seed" holds Life Fruit and Flame Fruit (Ingredient) next to Money Tree and Death Flower (not). EA's typed
@@ -62,6 +65,9 @@ namespace Ts3Fixes
             Patch(typeof(GameObject), "BuildInteractions", new Type[] { typeof(IActor), pairs }, typeof(MgdBuildHook), "BuildHook", "BuildOrig");
             Patch(typeof(GameObject), "BuildInteractions", new Type[] { typeof(IActor), pairs, typeof(InteractionDefinition[]) }, typeof(MgdDefsHook), "DefsHook", "DefsOrig");
             Patch(typeof(GameObject), "ValidateInteractionList", new Type[] { typeof(Sim), pairs }, typeof(MgdValidHook), "ValidHook", "ValidOrig");
+            Patch(typeof(GameObject), "GetAllInventoryInteractionsForActor", new Type[] { typeof(IActor) }, typeof(MgdItemHook), "ItemHook", "ItemOrig");
+            Patch(typeof(Sim), "GetAllInteractionsForActor", new Type[] { typeof(IActor) }, typeof(MgdSimHook), "SimHook", "SimOrig");
+            Patch(typeof(InteractionObjectPair), "CompareTo", new Type[] { typeof(InteractionObjectPair) }, typeof(MgdOrderHook), "OrderHook", "OrderOrig");
             MethodInfo init = sMgdPie == null ? null : sMgdPie.GetMethod("InitInteractionMenuItems", kMgdAll);
             if (init == null) AppliedLog().Add("menuguard: PieMenu.InitInteractionMenuItems not found, menu tests not guarded");
             else
@@ -139,6 +145,96 @@ namespace Ts3Fixes
                     MgdDrop("menu", owner, p, e);
                 }
             }
+        }
+
+        // the entries whose AddInteractions works; null = all of them do
+        static List<InteractionObjectPair> MgdWorking(object owner, IActor s, List<InteractionObjectPair> pairs)
+        {
+            if (pairs == null) return null;
+            List<InteractionObjectPair> good = new List<InteractionObjectPair>(), scratch = new List<InteractionObjectPair>();
+            foreach (InteractionObjectPair p in pairs)
+            {
+                try { p.AddInteractions(s, scratch); good.Add(p); }
+                catch (Exception e) { if (MgdMustThrow(e)) throw; MgdDrop("menu", owner, p, e); }
+            }
+            return good.Count == pairs.Count ? null : good;
+        }
+
+        // the menu of an item in an inventory: EA's method again, on a list without the entries that throw
+        public class MgdItemHook
+        {
+            public List<InteractionObjectPair> ItemHook(IActor s)
+            {
+                try { return ItemOrig(s); }
+                catch (Exception e)
+                {
+                    if (!MgdOn(e)) throw;
+                    ItemComponent item = ((GameObject)(object)this).ItemComp;
+                    List<InteractionObjectPair> all = item == null ? null : item.InteractionsInventory, good = MgdWorking(this, s, all);
+                    if (good == null) throw;
+                    item.InteractionsInventory = good;
+                    try { return ItemOrig(s); }
+                    finally { item.InteractionsInventory = all; }
+                }
+            }
+            public List<InteractionObjectPair> ItemOrig(IActor s) { return null; }
+        }
+
+        // a click on the active Sim: his own entries (SoloInteractions) are added in a loop of their own. AddSoloInteraction stores
+        // "def as InteractionDefinition", so an object of the wrong type becomes an entry without a definition
+        public class MgdSimHook
+        {
+            public List<InteractionObjectPair> SimHook(IActor actor)
+            {
+                try { return SimOrig(actor); }
+                catch (Exception e)
+                {
+                    if (!MgdOn(e)) throw;
+                    Sim sim = (Sim)(object)this;
+                    List<InteractionObjectPair> all = sim.SoloInteractions, good = actor == sim ? MgdWorking(sim, actor, all) : null;
+                    if (good == null) throw;
+                    sim.SoloInteractions = good;
+                    try { return SimOrig(actor); }
+                    finally { sim.SoloInteractions = all; }
+                }
+            }
+            public List<InteractionObjectPair> SimOrig(IActor actor) { return null; }
+        }
+
+        // no path or no name: such an entry goes to the end of the order, and the menu test leaves it out
+        static bool MgdUnnamed(InteractionObjectPair p)
+        {
+            if (p == null) return true;
+            try
+            {
+                bool none = p.InteractionDefinition.GetPath(false).Length < 0;
+                Sim s = Sim.ActiveActor;
+                if (s == null) return none;
+                InteractionInstanceParameters ip = new InteractionInstanceParameters(p, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                p.InteractionDefinition.GetInteractionName(ref ip);
+                return none;
+            }
+            catch (Exception e) { if (MgdMustThrow(e)) throw; MgdDrop("menu order", p.Target, p, e); return true; }
+        }
+
+        static int MgdOrder(InteractionObjectPair a, InteractionObjectPair b)
+        {
+            bool x = MgdUnnamed(a), y = MgdUnnamed(b);
+            return x == y ? 0 : x ? 1 : -1;
+        }
+
+        public class MgdOrderHook
+        {
+            public int OrderHook(InteractionObjectPair other)
+            {
+                try { return OrderOrig(other); }
+                catch (Exception e)
+                {
+                    if (!MgdOn(e)) throw;
+                    return MgdOrder((InteractionObjectPair)(object)this, other);
+                }
+            }
+            public int OrderOrig(InteractionObjectPair other) { return 0; }
         }
 
         static void MgdLogClick(ScenePickArgs args, Exception e)

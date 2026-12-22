@@ -105,6 +105,12 @@ namespace Ts3Agent
         // EA's own click, without the Sim's head; -1 = the click threw, else the entries of the menu (0 = no menu)
         static int SfpClick(GameObject o, out Exception ex)
         {
+            return SfpClickOf(delegate { o.OnPick((UIMouseEventArgs)UIMouseEventArgs.Create(), new GameObjectHit(GameObjectHitType.Object)); }, null, out ex);
+        }
+
+        // the same for any click; tags: gets the interactions the menu offers (lines that only open a submenu have none)
+        static int SfpClickOf(WmgVoidFn click, List<InteractionObjectPair> tags, out Exception ex)
+        {
             Type pie = typeof(GameObject).Assembly.GetType("Sims3.Gameplay.UI.PieMenu");
             FieldInfo head = pie.GetField("PieMenuSimHeadEnabled", kSfpAll), tree = pie.GetField("sMenuTree", kSfpAll);
             MethodInfo clear = pie.GetMethod("ClearInteractions", kSfpAll);
@@ -115,10 +121,15 @@ namespace Ts3Agent
             head.SetValue(null, false);
             try
             {
-                o.OnPick((UIMouseEventArgs)UIMouseEventArgs.Create(), new GameObjectHit(GameObjectHitType.Object));
+                click();
                 int n = 0;
                 Sims3.UI.Hud.MenuTree t = (Sims3.UI.Hud.MenuTree)tree.GetValue(null);
-                if (t != null) foreach (object x in t) n++;
+                if (t != null) foreach (Sims3.UI.Hud.MenuItem x in t)
+                {
+                    n++;
+                    InteractionObjectPair p = x.mTag as InteractionObjectPair;
+                    if (tags != null && p != null) tags.Add(p);
+                }
                 return n;
             }
             catch (ResetException) { throw; }

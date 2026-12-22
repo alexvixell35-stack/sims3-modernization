@@ -273908,7 +273908,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: builds the menu of a fridge with an empty stack in the inventory, with a broken entry in the list, and tests the menu with that entry"
+        "note": "off arm: 15 of EA's own clicks on the fridge, the active Sim and a carried apple, each with one entry that fails (no definition, empty, or a mod's entry that throws in Test, GetInteractionName or AddInteractions)"
       },
       {
         "cmd": "menuguard_force",
@@ -273961,7 +273961,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: builds the menu of a fridge with an empty stack in the inventory, with a broken entry in the list, and tests the menu with that entry"
+        "note": "on arm: 15 of EA's own clicks on the fridge, the active Sim and a carried apple, each with one entry that fails (no definition, empty, or a mod's entry that throws in Test, GetInteractionName or AddInteractions)"
       },
       {
         "cmd": "menuguard_force",

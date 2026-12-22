@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro menuguard-force (2026-12-22): menuguard off then on (runtime switch, default on): builds the menu of a fridge with an empty stack in the inventory, with a broken entry in the list, and tests the menu with that entry; off = BROKEN (would 68000), on = FIXED (fixed 68001). Built from code, not yet run in game.",
+  "note": "Forced repro menuguard-force (2026-12-22): menuguard off then on (runtime switch, default on): 15 of EA's own clicks on the fridge, the active Sim and a carried apple, each with one entry that fails (no definition, empty, or a mod's entry that throws in Test, GetInteractionName or AddInteractions); off = BROKEN (would 68000), on = FIXED (fixed 68001). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-menuguard",
-      "note": "[est 8 min] menuguard off then on (runtime switch, default on): builds the menu of a fridge with an empty stack in the inventory, with a broken entry in the list, and tests the menu with that entry; off = BROKEN (would 68000), on = FIXED (fixed 68001).",
+      "note": "[est 8 min] menuguard off then on (runtime switch, default on): 15 of EA's own clicks on the fridge, the active Sim and a carried apple, each with one entry that fails (no definition, empty, or a mod's entry that throws in Test, GetInteractionName or AddInteractions); off = BROKEN (would 68000), on = FIXED (fixed 68001).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
