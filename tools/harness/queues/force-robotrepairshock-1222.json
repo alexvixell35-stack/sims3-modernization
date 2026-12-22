@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro robotrepairshock-force (2026-12-22): robotrepairshock off then on (runtime switch, default on): a robot's computer repair forced to fail; off = singed (would 46630), on = Energized (fixed 46631). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-robotrepairshock",
+      "note": "[est 10 min] robotrepairshock off then on (runtime switch, default on): a robot's computer repair forced to fail; off = singed (would 46630), on = Energized (fixed 46631).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "robotrepairshock-force"
+      },
+      "timeoutMin": 22,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRobotRepairShock(, |$)": 1,
+        "^ts3fixes: robotrepairshock result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: robotrepairshock result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: robotrepairshock result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRobotRepairShock(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRobotRepairShock, kZzz",
+            "ts3fixes: settings on: kRobotRepairShock"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRobotRepairShockX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: robotrepairshock result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: robotrepairshock result (switch off): would 46630=1, fixed 46631=0, errors 46632=0"
+          ],
+          "noMatch": [
+            "ts3fixes: robotrepairshock result (switch off): would 46630=0, fixed 46631=0, errors 46632=0",
+            "ts3fixes: robotrepairshock result (switch on): would 46630=1, fixed 46631=1, errors 46632=0",
+            "robotrepairshock result (switch off): would 46630=1, fixed 46631=0, errors 46632=0"
+          ]
+        },
+        "^ts3fixes: robotrepairshock result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: robotrepairshock result (switch on): would 46630=1, fixed 46631=1, errors 46632=0"
+          ],
+          "noMatch": [
+            "ts3fixes: robotrepairshock result (switch on): would 46630=1, fixed 46631=0, errors 46632=0",
+            "ts3fixes: robotrepairshock result (switch off): would 46630=1, fixed 46631=0, errors 46632=0",
+            "robotrepairshock result (switch on): would 46630=1, fixed 46631=1, errors 46632=0"
+          ]
+        },
+        "^ts3fixes: robotrepairshock result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: robotrepairshock result (switch on): would 46630=1, fixed 46631=1, errors 46632=2"
+          ],
+          "noMatch": [
+            "ts3fixes: robotrepairshock result (switch on): would 46630=1, fixed 46631=1, errors 46632=0",
+            "ts3fixes: robotrepairshock result (switch off): would 46630=1, fixed 46631=0, errors 46632=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
