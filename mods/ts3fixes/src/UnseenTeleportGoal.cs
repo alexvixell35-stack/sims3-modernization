@@ -193,6 +193,7 @@ namespace Ts3Fixes
             AutQueueWorldLoad();  // autqueuehh (AutQueue.cs, docs/983): stamps of the old world dropped, same ride
             PartnerPullWorldLoad();  // partnerpull (PartnerPull.cs, docs/686 §21): its 0.5 sim-minute pass, same ride
             ReactOverlayWorldLoad();  // reactoverlay (ReactOverlay.cs, docs/686 §26): its 0.1 sim-minute pass, same ride
+            MaleBirthWorldLoad();  // malebirthrepush (MaleBirthRepush.cs, docs/5002): its hourly pass, same ride
             NextPlanWorldLoad();   // nextplan (NextPlan.cs, docs/686 §38): gaps, claims and picks of the old world dropped
             PetIdleWorldLoad();    // petidlerearm (PetIdle.cs, docs/891): every pet's standing idle machine checked once, same ride
             MoveHangWorldLoad();   // movefinish (MoveHang.cs, docs/2048): its 30 sim-minute watchdog pass, same ride

@@ -273863,5 +273863,222 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "malebirthrepush-force",
+    "bug": "A male alien pregnancy whose birth interaction is lost never gives a baby: HaveBabyHome.Cleanup removes the MalePregnancy buff when the queued birth is cancelled before it ran, and a birth dropped without Cleanup leaves the buff paused at timeout 1 for good, since OnTimeOutUpdated pushes only once (docs/5002)",
+    "fix": "ts3fixes MaleBirthRepush.cs: malebirthrepush (default on), docs/5002",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: BuffInstanceMalePregnancy.OnTimeOutUpdated pauses the buff and AddNexts MaleHaveBabyHome once (result ignored); BuffManager.UpdateBuffs skips paused buffs, so nothing pushes again. A cancel of the queued birth goes InteractionQueue.CancelInteraction -> RemoveInteraction -> CleanupInteraction -> HaveBabyHome.Cleanup, which removes the buff for a man with no newborns. The force step drives EA's own OnTimeOutUpdated (timeout set to 0.5) and EA's own cancel; case (b) is the paused state with no birth queued, then ts3fixes' hourly pass via reflect_call.",
+    "expect": "off: 'verdict: BROKEN' ((a) buff removed, (b) still paused, would 43621 +2). on: 'verdict: FIXED' ((a) buff kept and running, (b) running, fixed 43620 +2). errors 43622 = 0.",
+    "switches": [
+      "malebirthrepush"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "malebirthrepush": false
+        },
+        "mustMatch": "\"malebirthrepush\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "malebirthrepush_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC man with EA's MalePregnancy buff"
+      },
+      {
+        "cmd": "malebirthrepush_force",
+        "args": {
+          "op": "cancel"
+        },
+        "waitS": 1,
+        "note": "off arm: case (a): EA's OnTimeOutUpdated queues the birth, then it is cancelled (EA's Cleanup)"
+      },
+      {
+        "cmd": "malebirthrepush_force",
+        "args": {
+          "op": "pause"
+        },
+        "waitS": 1,
+        "note": "off arm: case (b): buff paused at timeout 1, no birth queued"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MaleBirthRepushPassNow",
+          "args": []
+        },
+        "waitS": 1,
+        "note": "off arm: ts3fixes' hourly pass, now",
+        "mustMatch": "pass run"
+      },
+      {
+        "cmd": "malebirthrepush_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MaleBirthRepushCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "malebirthrepush": true
+        },
+        "mustMatch": "\"malebirthrepush\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "malebirthrepush_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC man with EA's MalePregnancy buff"
+      },
+      {
+        "cmd": "malebirthrepush_force",
+        "args": {
+          "op": "cancel"
+        },
+        "waitS": 1,
+        "note": "on arm: case (a): EA's OnTimeOutUpdated queues the birth, then it is cancelled (EA's Cleanup)"
+      },
+      {
+        "cmd": "malebirthrepush_force",
+        "args": {
+          "op": "pause"
+        },
+        "waitS": 1,
+        "note": "on arm: case (b): buff paused at timeout 1, no birth queued"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MaleBirthRepushPassNow",
+          "args": []
+        },
+        "waitS": 1,
+        "note": "on arm: ts3fixes' hourly pass, now",
+        "mustMatch": "pass run"
+      },
+      {
+        "cmd": "malebirthrepush_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MaleBirthRepushCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "malebirthrepush": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "malebirthrepush_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the buff, then any queued birth"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "malebirthrepush force (switch off): x; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "malebirthrepush force (switch on): x; verdict: BROKEN",
+          "malebirthrepush force (switch off): x; verdict: NOCASE"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "malebirthrepush force (switch on): x; verdict: FIXED"
+        ],
+        "noMatch": [
+          "malebirthrepush force (switch off): x; verdict: FIXED",
+          "malebirthrepush force (switch on): x; verdict: NOCASE"
+        ]
+      },
+      "\"malebirthrepush\":false": {
+        "match": [
+          "{\"malebirthrepush\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"malebirthrepush\":true}"
+        ]
+      },
+      "\"malebirthrepush\":true": {
+        "match": [
+          "{\"malebirthrepush\":true}"
+        ],
+        "noMatch": [
+          "{\"malebirthrepush\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "malebirthrepush result (switch off): would 43621=2, fixed 43620=0, errors 43622=0, cleanup 43623=1, pass 43624=1, spent 43625=0"
+        ],
+        "noMatch": [
+          "malebirthrepush result (switch on): would 43621=2, fixed 43620=1, errors 43622=0, cleanup 43623=1, pass 43624=1, spent 43625=0",
+          "malebirthrepush result (switch off): would 43621=0, fixed 43620=0, errors 43622=0, cleanup 43623=1, pass 43624=1, spent 43625=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "malebirthrepush result (switch on): would 43621=0, fixed 43620=3, errors 43622=0, cleanup 43623=1, pass 43624=1, spent 43625=0"
+        ],
+        "noMatch": [
+          "malebirthrepush result (switch off): would 43621=2, fixed 43620=0, errors 43622=0, cleanup 43623=1, pass 43624=1, spent 43625=0",
+          "malebirthrepush result (switch on): would 43621=0, fixed 43620=3, errors 43622=2, cleanup 43623=1, pass 43624=1, spent 43625=0",
+          "malebirthrepush result (switch on): would 43621=0, fixed 43620=0, errors 43622=0, cleanup 43623=1, pass 43624=1, spent 43625=0"
+        ]
+      }
+    }
   }
 ]
