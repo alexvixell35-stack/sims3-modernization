@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kRelclearhidden = true;  // ON by default (same result with less work); relclearhidden (docs/10502): the closed relationship panel is not built again 10 seconds after every talk
+        [Tunable] public static bool kRelfilterreset = true;  // ON by default (EA bug fix); relfilterreset (docs/10502): the coworker filter does not stay on when a child or pet is selected
+        [Tunable] public static bool kRelportraitcam = true;  // ON by default (the panel already does it for housemates and visitors); relportraitcam (docs/10502): a right click on a portrait in the relationship panel moves the camera to that Sim, wherever he is in town
+        [Tunable] public static bool kFamilytitleskip = true;  // ON by default (same result with less work); familytitleskip (docs/10502): Sims who are no kin at all are not asked the family questions
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

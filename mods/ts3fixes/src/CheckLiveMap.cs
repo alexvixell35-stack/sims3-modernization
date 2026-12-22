@@ -281,6 +281,7 @@ namespace Ts3Fixes
                 case "familybathhh": return EpLive(typeof(FbHook), 1);
                 case "familybathlog": return EpLive(typeof(FbHook), 1);
                 case "familyinvghost": return EpLive(typeof(FigHook), 1);
+                case "familytitleskip": return EpJoin(EpJoin(EpJoin(EpLive(typeof(RlpAgeHook), 0), EpLive(typeof(RlpClearHook), 0, "sRlpForce", sRlpForce, null)), EpLive(typeof(RlpSimHook), 0)), EpLive(typeof(RlpTitleHook), 0));
                 case "farhold": return EpLive(typeof(FhAlarmHook), 0);
                 case "farholdshadow": return EpLive(typeof(FhAlarmHook), 0);
                 case "farobj": return EpLive(typeof(FoLotHook), 0);
@@ -712,6 +713,9 @@ namespace Ts3Fixes
                 case "reaperflow": return EpJoin(EpLive(typeof(RfChessHook), 0), EpLive(typeof(RfVendingHook), 0));
                 case "registeradultonly": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
                 case "registeradultonlyhh": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
+                case "relclearhidden": return EpJoin(EpJoin(EpLive(typeof(RlpAgeHook), 0), EpLive(typeof(RlpClearHook), 0, "sRlpForce", sRlpForce, null)), EpLive(typeof(RlpSimHook), 0));
+                case "relfilterreset": return EpJoin(EpJoin(EpLive(typeof(RlpAgeHook), 0), EpLive(typeof(RlpClearHook), 0, "sRlpForce", sRlpForce, null)), EpLive(typeof(RlpSimHook), 0));
+                case "relportraitcam": return EpJoin(EpJoin(EpJoin(EpLive(typeof(RlpAgeHook), 0), EpLive(typeof(RlpCameraHook), 0)), EpLive(typeof(RlpClearHook), 0, "sRlpForce", sRlpForce, null)), EpLive(typeof(RlpSimHook), 0));
                 case "relremovesafe": return EpLive(typeof(RrsHook), 1);
                 case "reltablesapart": return EpLive(typeof(RelTablesApartHook), 1);
                 case "repairmanskill": return EpLive(typeof(B13RsHook), 1, "sRsMin", sRsMin, typeof(int), "sRsMin", sRsMin, "static", "sRsMax", sRsMax, typeof(int), "sRsMax", sRsMax, "static");

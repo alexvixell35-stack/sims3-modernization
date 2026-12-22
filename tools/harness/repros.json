@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "relclearhidden-force",
+    "bug": "ten seconds after a talk the panel puts the last partner back in his place in the list. This is the only handler of the panel that does not ask whether the panel is open (docs/10502)",
+    "fix": "ts3fixes RelationPanel.cs: relclearhidden (default on, same result with less work), docs/10502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every talk of the played Sim with the panel closed. For each Sim he knows, a layout is loaded, a portrait fetched and about 20 windows looked up, for a list nobody sees. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 92060 up). on: 'verdict: FIXED' (fixed 92061 up). errors 92062 = 0.",
+    "switches": [
+      "relclearhidden"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relclearhidden": false
+        },
+        "mustMatch": "\"relclearhidden\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "relclearhidden_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the panel filled once"
+      },
+      {
+        "cmd": "relclearhidden_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends the 10 seconds after a talk while the panel is closed"
+      },
+      {
+        "cmd": "relclearhidden_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelclearhiddenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "relclearhidden_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relclearhidden": true
+        },
+        "mustMatch": "\"relclearhidden\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "relclearhidden_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the panel filled once"
+      },
+      {
+        "cmd": "relclearhidden_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends the 10 seconds after a talk while the panel is closed"
+      },
+      {
+        "cmd": "relclearhidden_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelclearhiddenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "relclearhidden_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relclearhidden": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "relclearhidden": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "relclearhidden_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"relclearhidden force (switch off): the closed panel was built again True, rows 60, microseconds 9000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"relclearhidden force (switch on): the closed panel was built again True, rows 60, microseconds 9000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"relclearhidden force (switch off): the closed panel was built again True, rows 60, microseconds 9000; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"relclearhidden force (switch on): the closed panel was built again True, rows 60, microseconds 9000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"relclearhidden force (switch off): the closed panel was built again True, rows 60, microseconds 9000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"relclearhidden force (switch on): the closed panel was built again True, rows 60, microseconds 9000; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"relclearhidden\":false": {
+        "match": [
+          "{\"relclearhidden\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"relclearhidden\":true}"
+        ]
+      },
+      "\"relclearhidden\":true": {
+        "match": [
+          "{\"relclearhidden\":true}"
+        ],
+        "noMatch": [
+          "{\"relclearhidden\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "relclearhidden result (switch off): would 92060=1, fixed 92061=0, errors 92062=0"
+        ],
+        "noMatch": [
+          "relclearhidden result (switch on): would 92060=1, fixed 92061=1, errors 92062=0",
+          "relclearhidden result (switch off): would 92060=0, fixed 92061=0, errors 92062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "relclearhidden result (switch on): would 92060=1, fixed 92061=1, errors 92062=0"
+        ],
+        "noMatch": [
+          "relclearhidden result (switch off): would 92060=1, fixed 92061=0, errors 92062=0",
+          "relclearhidden result (switch on): would 92060=1, fixed 92061=1, errors 92062=2",
+          "relclearhidden result (switch on): would 92060=1, fixed 92061=0, errors 92062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "relfilterreset-force",
+    "bug": "the panel hides the coworker button for children and pets but keeps the filter (docs/10502)",
+    "fix": "ts3fixes RelationPanel.cs: relfilterreset (default on, EA bug fix), docs/10502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player looks at the coworkers of the mother and then clicks on her child or cat: the list is empty and no button is lit. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 92063 up). on: 'verdict: FIXED' (fixed 92064 up). errors 92065 = 0.",
+    "switches": [
+      "relfilterreset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relfilterreset": false
+        },
+        "mustMatch": "\"relfilterreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "relfilterreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the panel is open"
+      },
+      {
+        "cmd": "relfilterreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: selects a child while the coworkers of the parent are shown"
+      },
+      {
+        "cmd": "relfilterreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelfilterresetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "relfilterreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relfilterreset": true
+        },
+        "mustMatch": "\"relfilterreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "relfilterreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the panel is open"
+      },
+      {
+        "cmd": "relfilterreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: selects a child while the coworkers of the parent are shown"
+      },
+      {
+        "cmd": "relfilterreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelfilterresetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "relfilterreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relfilterreset": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "relfilterreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "relfilterreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"relfilterreset force (switch off): a child is shown with the coworker filter on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"relfilterreset force (switch on): a child is shown with the coworker filter on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"relfilterreset force (switch off): a child is shown with the coworker filter on True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"relfilterreset force (switch on): a child is shown with the coworker filter on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"relfilterreset force (switch off): a child is shown with the coworker filter on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"relfilterreset force (switch on): a child is shown with the coworker filter on True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"relfilterreset\":false": {
+        "match": [
+          "{\"relfilterreset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"relfilterreset\":true}"
+        ]
+      },
+      "\"relfilterreset\":true": {
+        "match": [
+          "{\"relfilterreset\":true}"
+        ],
+        "noMatch": [
+          "{\"relfilterreset\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "relfilterreset result (switch off): would 92063=1, fixed 92064=0, errors 92065=0"
+        ],
+        "noMatch": [
+          "relfilterreset result (switch on): would 92063=1, fixed 92064=1, errors 92065=0",
+          "relfilterreset result (switch off): would 92063=0, fixed 92064=0, errors 92065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "relfilterreset result (switch on): would 92063=1, fixed 92064=1, errors 92065=0"
+        ],
+        "noMatch": [
+          "relfilterreset result (switch off): would 92063=1, fixed 92064=0, errors 92065=0",
+          "relfilterreset result (switch on): would 92063=1, fixed 92064=1, errors 92065=2",
+          "relfilterreset result (switch on): would 92063=1, fixed 92064=0, errors 92065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "relportraitcam-force",
+    "bug": "portraits of housemates and visitors move the camera on a right click, all others only know the left button, though the panel has the Sim (docs/10502)",
+    "fix": "ts3fixes RelationPanel.cs: relportraitcam (default on, the panel already does it for housemates and visitors), docs/10502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player right-clicks on a friend who is out in town. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 92066 up). on: 'verdict: FIXED' (fixed 92067 up). errors 92068 = 0.",
+    "switches": [
+      "relportraitcam"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relportraitcam": false
+        },
+        "mustMatch": "\"relportraitcam\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "relportraitcam_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC in town"
+      },
+      {
+        "cmd": "relportraitcam_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 6,
+        "note": "off arm: right-clicks on the portrait"
+      },
+      {
+        "cmd": "relportraitcam_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelportraitcamCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "relportraitcam_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relportraitcam": true
+        },
+        "mustMatch": "\"relportraitcam\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "relportraitcam_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC in town"
+      },
+      {
+        "cmd": "relportraitcam_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 6,
+        "note": "on arm: right-clicks on the portrait"
+      },
+      {
+        "cmd": "relportraitcam_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelportraitcamCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "relportraitcam_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relportraitcam": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "relportraitcam": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "relportraitcam_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"relportraitcam force (switch off): a right click on the portrait of a Sim elsewhere in town does nothing True, camera at 300 m; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"relportraitcam force (switch on): a right click on the portrait of a Sim elsewhere in town does nothing True, camera at 300 m; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"relportraitcam force (switch off): a right click on the portrait of a Sim elsewhere in town does nothing True, camera at 300 m; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"relportraitcam force (switch on): a right click on the portrait of a Sim elsewhere in town does nothing True, camera at 300 m; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"relportraitcam force (switch off): a right click on the portrait of a Sim elsewhere in town does nothing True, camera at 300 m; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"relportraitcam force (switch on): a right click on the portrait of a Sim elsewhere in town does nothing True, camera at 300 m; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"relportraitcam\":false": {
+        "match": [
+          "{\"relportraitcam\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"relportraitcam\":true}"
+        ]
+      },
+      "\"relportraitcam\":true": {
+        "match": [
+          "{\"relportraitcam\":true}"
+        ],
+        "noMatch": [
+          "{\"relportraitcam\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "relportraitcam result (switch off): would 92066=1, fixed 92067=0, errors 92068=0"
+        ],
+        "noMatch": [
+          "relportraitcam result (switch on): would 92066=1, fixed 92067=1, errors 92068=0",
+          "relportraitcam result (switch off): would 92066=0, fixed 92067=0, errors 92068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "relportraitcam result (switch on): would 92066=1, fixed 92067=1, errors 92068=0"
+        ],
+        "noMatch": [
+          "relportraitcam result (switch off): would 92066=1, fixed 92067=0, errors 92068=0",
+          "relportraitcam result (switch on): would 92066=1, fixed 92067=1, errors 92068=2",
+          "relportraitcam result (switch on): would 92066=1, fixed 92067=0, errors 92068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "familytitleskip-force",
+    "bug": "for each Sim in the list the panel asks up to 18 questions about the family tree, one after the other. A stranger, and that is most of the list, gets all of them (docs/10502)",
+    "fix": "ts3fixes RelationPanel.cs: familytitleskip (default on, same result with less work), docs/10502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every refresh of the panel, also while a talk moves the bar, and every family title elsewhere. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 92069 up). on: 'verdict: FIXED' (fixed 92070 up). errors 92071 = 0.",
+    "switches": [
+      "familytitleskip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "familytitleskip": false
+        },
+        "mustMatch": "\"familytitleskip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "familytitleskip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing"
+      },
+      {
+        "cmd": "familytitleskip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks the family title of up to 80 Sims and compares all titles with those of the first arm"
+      },
+      {
+        "cmd": "familytitleskip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamilytitleskipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "familytitleskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "familytitleskip": true
+        },
+        "mustMatch": "\"familytitleskip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "familytitleskip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing"
+      },
+      {
+        "cmd": "familytitleskip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks the family title of up to 80 Sims and compares all titles with those of the first arm"
+      },
+      {
+        "cmd": "familytitleskip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FamilytitleskipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "familytitleskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "familytitleskip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "familytitleskip": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "familytitleskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"familytitleskip force (switch off): every stranger was asked all family questions True, Sims 80, skipped 0, microseconds 5000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"familytitleskip force (switch on): every stranger was asked all family questions True, Sims 80, skipped 0, microseconds 5000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"familytitleskip force (switch off): every stranger was asked all family questions True, Sims 80, skipped 0, microseconds 5000; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"familytitleskip force (switch on): every stranger was asked all family questions True, Sims 80, skipped 0, microseconds 5000; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"familytitleskip force (switch off): every stranger was asked all family questions True, Sims 80, skipped 0, microseconds 5000; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"familytitleskip force (switch on): every stranger was asked all family questions True, Sims 80, skipped 0, microseconds 5000; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"familytitleskip\":false": {
+        "match": [
+          "{\"familytitleskip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"familytitleskip\":true}"
+        ]
+      },
+      "\"familytitleskip\":true": {
+        "match": [
+          "{\"familytitleskip\":true}"
+        ],
+        "noMatch": [
+          "{\"familytitleskip\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "familytitleskip result (switch off): would 92069=1, fixed 92070=0, errors 92071=0"
+        ],
+        "noMatch": [
+          "familytitleskip result (switch on): would 92069=1, fixed 92070=1, errors 92071=0",
+          "familytitleskip result (switch off): would 92069=0, fixed 92070=0, errors 92071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "familytitleskip result (switch on): would 92069=1, fixed 92070=1, errors 92071=0"
+        ],
+        "noMatch": [
+          "familytitleskip result (switch off): would 92069=1, fixed 92070=0, errors 92071=0",
+          "familytitleskip result (switch on): would 92069=1, fixed 92070=1, errors 92071=2",
+          "familytitleskip result (switch on): would 92069=1, fixed 92070=0, errors 92071=0"
+        ]
+      }
+    }
   }
 ]

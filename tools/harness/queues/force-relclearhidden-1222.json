@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro relclearhidden-force (2026-12-22): relclearhidden off then on (runtime switch, default on): ends the 10 seconds after a talk while the panel is closed; off = BROKEN (would 92060), on = FIXED (fixed 92061). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-relclearhidden",
+      "note": "[est 8 min] relclearhidden off then on (runtime switch, default on): ends the 10 seconds after a talk while the panel is closed; off = BROKEN (would 92060), on = FIXED (fixed 92061).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "relclearhidden-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRelclearhidden(, |$)": 1,
+        "^ts3fixes: relclearhidden result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: relclearhidden result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: relclearhidden result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRelclearhidden(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRelclearhidden, kZzz",
+            "ts3fixes: settings on: kRelclearhidden"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRelclearhiddenX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: relclearhidden result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: relclearhidden result (switch off): would 92060=1, fixed 92061=0, errors 92062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: relclearhidden result (switch off): would 92060=0, fixed 92061=0, errors 92062=0",
+            "ts3fixes: relclearhidden result (switch on): would 92060=1, fixed 92061=1, errors 92062=0",
+            "relclearhidden result (switch off): would 92060=1, fixed 92061=0, errors 92062=0"
+          ]
+        },
+        "^ts3fixes: relclearhidden result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: relclearhidden result (switch on): would 92060=1, fixed 92061=1, errors 92062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: relclearhidden result (switch on): would 92060=1, fixed 92061=0, errors 92062=0",
+            "ts3fixes: relclearhidden result (switch off): would 92060=1, fixed 92061=0, errors 92062=0",
+            "relclearhidden result (switch on): would 92060=1, fixed 92061=1, errors 92062=0"
+          ]
+        },
+        "^ts3fixes: relclearhidden result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: relclearhidden result (switch on): would 92060=1, fixed 92061=1, errors 92062=2"
+          ],
+          "noMatch": [
+            "ts3fixes: relclearhidden result (switch on): would 92060=1, fixed 92061=1, errors 92062=0",
+            "ts3fixes: relclearhidden result (switch off): would 92060=1, fixed 92061=0, errors 92062=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
