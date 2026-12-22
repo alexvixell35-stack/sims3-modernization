@@ -60,6 +60,15 @@ namespace Ts3Fixes
             sJbtPerfUi = typeof(CareerManager).GetField("CareerPerformanceChanged", kJbtAll), sJbtPerf = typeof(Career).GetField("mPerformance", kJbtAll);
         static readonly PropertyInfo sJbtConcertPay = typeof(ShowVenue).GetProperty("ConcertPayAmount", kJbtAll);
 
+        // Runs before ApplyObjShare (ApplyTuned): JbtLineHook does EA's wait itself and never calls a hook below it, so it has to
+        // be the innermost one. rhshare / rhsharehh and crowdport (OjsRhHook) then decide first, as without this fix, and come
+        // here only for a Sim who really has to stand in EA's line.
+        static void ApplyDoorLineCancel()
+        {
+            if (ShortcutOn("doorlinecancel"))
+                Patch(typeof(RabbitHole), "WaitForEnterSlot", new Type[] { typeof(Slot), typeof(Sim) }, typeof(JbtLineHook), "WaitHook", "WaitOrig");
+        }
+
         static void ApplyJobBits()
         {
             if (ShortcutOn("errandtowork"))
@@ -85,8 +94,6 @@ namespace Ts3Fixes
             }
             if (ShortcutOn("investwhy"))
                 Patch(typeof(RabbitHole.InvestInRabbithole.Definition), "Test", new Type[] { typeof(Sim), typeof(RabbitHole), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, typeof(JbtWhyHook), "TestHook", "TestOrig");
-            if (ShortcutOn("doorlinecancel"))
-                Patch(typeof(RabbitHole), "WaitForEnterSlot", new Type[] { typeof(Slot), typeof(Sim) }, typeof(JbtLineHook), "WaitHook", "WaitOrig");
             if (ShortcutOn("drugstextsim") || ShortcutOn("jobpayevent"))
                 Patch(typeof(Medical), "ChooseAndDoRandomExperimentalDrugResult", new Type[] { typeof(Sim), typeof(Sim) }, typeof(JbtDrugHook), "DrugHook", "DrugOrig");  // for drugstextsim
             if (ShortcutOn("donatetext"))

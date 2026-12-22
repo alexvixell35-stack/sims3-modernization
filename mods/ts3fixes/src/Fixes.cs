@@ -708,6 +708,7 @@ namespace Ts3Fixes
             ApplyReachPlay();          // docs/733 (ReachPlay.cs): reachplay / reachplayhh, off by default (counts either way in ApplyBlockedUse's DoRoute hook); swaps PlayCatchInteraction.CreateJig and arms the tag plan step only with reachplay on at load
             ApplyFrontRoom();          // docs/737 §4 (FrontRoom.cs): frontroomonce / frontroomoncehh, off by default; swaps Lot.ValidateRoomForFrontDoor only with frontroomonce on at load
             ApplyFireClip();           // docs/629 (FireClip.cs): fireclip / firecliphh, off by default (counts either way); after ApplyReachUse: its fire plan hook hands fireclip's plan over
+            ApplyDoorLineCancel();     // JobBits.cs (docs/9703): doorlinecancel; must come before ApplyObjShare, whose hook on the same method calls it
             ApplyObjShare();           // docs/686 §14 (ObjShare.cs): rhshare / servingshare and their household switches, linewaitlog, off by default (counts either way); the line hook is ApplyShareLanes's
             ApplyShowerShare();        // docs/686 §15 (ShowerShare.cs): showertogether / showerpee and their household switches, off by default (counts either way); the line hook is ApplyShareLanes's
             ApplyJobBits();            // JobBits.cs (docs/9703): errandtowork, meetingunlockall, fakesickfired, jobpayevent, casesolvedtext, investwhy, doorlinecancel, drugstextsim, donatetext, careeruiskip; hooks only when on at load

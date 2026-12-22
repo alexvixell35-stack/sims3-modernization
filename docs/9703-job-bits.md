@@ -81,7 +81,7 @@ otherwise.
 
 ## Overlap
 
-- `objshare` and `crowdport` swap `WaitForEnterSlot`, too, and call EA's method for a Sim who has to wait; there `doorlinecancel` works inside. Any order of the hooks is fine.
+- `objshare` (`rhshare` / `rhsharehh`) and `crowdport` swap `WaitForEnterSlot`, too, and call the method below for a Sim who has to wait; there `doorlinecancel` works inside. The order matters: `doorlinecancel` runs EA's wait itself, so `ApplyDoorLineCancel` goes in before `ApplyObjShare`. Installed after it (as first built), it switched door sharing off for every walking human Sim. A Sim who leaves the wait of `rhshare` or `crowdport` on a cancelled order is counted there (4483), not in 84099.
 - `fnresulttns` (main) guards the last step of career notices, another overload.
 - docs/9203 and up send doctors back to work after a house call; `errandtowork` only looks at opportunities.
 - `ptopayevent` (#1439) removes the second event for vacation pay and pension. Both together: every payment counts once.
