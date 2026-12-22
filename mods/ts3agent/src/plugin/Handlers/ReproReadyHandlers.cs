@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.SimIFace;
+using Sims3.SimIFace.RouteDestinations;
 
 namespace Ts3Agent
 {
@@ -37,19 +39,42 @@ namespace Ts3Agent
 
         static bool RrNpcReady(Sim s) { return s.LotCurrent != null && !s.LotCurrent.IsWorldLot && !s.IsSleeping && s.Parent == null; }
 
-        // A spot on the lot this Sim can stand and walk on; inside a room, or on the ground outside.
+        // A spot on the lot where a Sim can stand and from where he can leave: inside a room, or on the ground outside. s: who will stand there, null = nobody
+        // yet (the selected Sim's rights are used for the plan).
         static bool RrSpot(Lot lot, Sim s, bool inside, out Vector3 spot)
         {
+            Sim by = s ?? PlumbBob.SelectedActor;
             for (int i = 0; i < 60; i++)
             {
-                // outside only on floor 0: without a floor EA also answers with a spot in the air above the ground, from where nobody finds a way (r22-gc1)
+                // outside only on floor 0: without a floor EA also answers with a spot in the air above the ground (r22-gc1: a leader 3 m up, no plan of hers worked)
                 spot = inside ? lot.GetRandomPosition(true, false, TerrainType.LotFloor) : lot.GetRandomPosition(false, true, TerrainType.LotTerrain, (sbyte)0);
                 if (spot == Vector3.Invalid || (World.GetRoomId(spot) != 0) != inside) continue;
                 if (!inside && Math.Abs(spot.y - World.GetTerrainHeight(spot.x, spot.z)) > 0.5f) continue;
-                if (s == null || s.IsPointInLotSafelyRoutable(lot, spot)) return true;
+                if (by != null && by.IsPointInLotSafelyRoutable(lot, spot) && RrLeaves(lot, by, spot)) return true;
             }
             spot = Vector3.Invalid;
             return false;
+        }
+
+        // Does a plan from the spot reach the front door or the mailbox of the lot? A lot with neither has only the test above.
+        static bool RrLeaves(Lot lot, Sim by, Vector3 spot)
+        {
+            Route way = by.SimRoutingComponent.CreateRouteAsAdult();
+            way.DoRouteFail = false;
+            bool any = false;
+            foreach (GameObject goal in new GameObject[] { lot.FindFrontDoor(), lot.FindMailbox() })
+            {
+                if (goal == null) continue;
+                any = true;
+                RadialRangeDestination d = new RadialRangeDestination();
+                d.mCenterPoint = goal.Position;
+                d.mfMinRadius = 0f;
+                d.mfMaxRadius = 3f;
+                way.AddDestination(d);
+            }
+            if (!any) return true;
+            way.PlanFromPoint(spot);
+            return way.PlanResult.Succeeded();
         }
 
         static void RrBring(Sim s, Lot lot, bool inside, List<object> did)
