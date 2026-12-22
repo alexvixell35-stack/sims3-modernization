@@ -1,0 +1,67 @@
+{
+  "note": "Forced repro of rakeroom (2026-12-22, docs/4701): the autonomous rake tile choice for a Sim indoors with leaves outside; EA finds no tile (Run does nothing), the fix finds a rakeable one. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-rakeroom",
+      "note": "[est 14 min] rakeroom off then on: autonomous rake from indoors",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "repro": "rakeroom-force"
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3fixes: rakeroom result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: rakeroom result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: rakeroom result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: rakeroom result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rakeroom result (switch off): would 41811=1, fixed 41810=0, kept 41813=0, none 41814=0, errors 41812=0"
+          ],
+          "noMatch": [
+            "ts3fixes: rakeroom result (switch on): would 41811=1, fixed 41810=0, kept 41813=0, none 41814=0, errors 41812=0",
+            "ts3fixes: rakeroom result (switch off): would 41811=0, fixed 41810=0, kept 41813=0, none 41814=0, errors 41812=0"
+          ]
+        },
+        "^ts3fixes: rakeroom result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rakeroom result (switch on): would 41811=1, fixed 41810=1, kept 41813=0, none 41814=0, errors 41812=0"
+          ],
+          "noMatch": [
+            "ts3fixes: rakeroom result (switch off): would 41811=1, fixed 41810=1, kept 41813=0, none 41814=0, errors 41812=0",
+            "ts3fixes: rakeroom result (switch on): would 41811=0, fixed 41810=0, kept 41813=0, none 41814=0, errors 41812=0"
+          ]
+        },
+        "^ts3fixes: rakeroom result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rakeroom result (switch on): would 41811=1, fixed 41810=1, kept 41813=0, none 41814=0, errors 41812=2"
+          ],
+          "noMatch": [
+            "ts3fixes: rakeroom result (switch on): would 41811=1, fixed 41810=1, kept 41813=0, none 41814=0, errors 41812=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
