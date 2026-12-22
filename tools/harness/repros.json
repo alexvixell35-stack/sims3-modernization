@@ -273863,5 +273863,160 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "decorroomsize-force",
+    "bug": "SimUpdate.CalculateContributingObjectScore interpolates the best object's contribution between the small and the large room with Min + t * (Max - Min): with EA's tuning (small 1, large 0.6) the weight runs backwards (0.6 just above the small room, 1 just below the large room) and jumps at both ends (docs/2111)",
+    "fix": "ts3fixes DecorRoomSize.cs: decorroomsize (default on, restores EA intent), docs/2111",
+    "save": "any world (pure probe: one call of EA's static per room size, nothing in the world changes)",
+    "note": "Case trace: CalculateContributingObjectScore has three inside branches: sqrt(area) <= kTilePartsOfSmallRoom takes the small-room percentage, >= kTilePartsOfLargeRoom the large-room one, and everything between takes Min(small, large) + t * (Max - Min); the result goes straight into the sum, with no later correction. The check's 'force' calls that static (our hook when installed) with one object of score 100 for a 36-tile and a 196-tile inside room and compares with both forms computed from the live tunables. Off: EA's body answers (64 and 96 with the shipped tuning; BROKEN, would 28421 counts per call). On: the tuning's small -> large form (96 and 64; FIXED, fixed 28420). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28421 up; on fixed 28420 up; errors 28422 = 0.",
+    "switches": [
+      "decorroomsize"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "decorroomsize": false
+        },
+        "mustMatch": "\"decorroomsize\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DecorRoomSizeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: EA's CalculateContributingObjectScore for a 36-tile and a 196-tile room, best object 100"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DecorRoomSizeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "decorroomsize": true
+        },
+        "mustMatch": "\"decorroomsize\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DecorRoomSizeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: EA's CalculateContributingObjectScore for a 36-tile and a 196-tile room, best object 100"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DecorRoomSizeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "decorroomsize": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "decorroomsize": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"decorroomsize force (switch off): best object 100, 36-tile room scores 64 (EA's body 64, EA's tuning 96), 196-tile room scores 96 (EA's body 96, EA's tuning 64); verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"decorroomsize force (switch on): best object 100, 36-tile room scores 96 (EA's body 64, EA's tuning 96), 196-tile room scores 64 (EA's body 96, EA's tuning 64); verdict: FIXED\"}",
+          "{\"line\":\"decorroomsize force (switch off): best object 100, 36-tile room scores 64 (EA's body 64, EA's tuning 96), 196-tile room scores 96 (EA's body 96, EA's tuning 64); verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"decorroomsize force (switch on): best object 100, 36-tile room scores 96 (EA's body 64, EA's tuning 96), 196-tile room scores 64 (EA's body 96, EA's tuning 64); verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"decorroomsize force (switch off): best object 100, 36-tile room scores 64 (EA's body 64, EA's tuning 96), 196-tile room scores 96 (EA's body 96, EA's tuning 64); verdict: BROKEN\"}",
+          "{\"line\":\"decorroomsize force (switch on): best object 100, 36-tile room scores 96 (EA's body 64, EA's tuning 96), 196-tile room scores 64 (EA's body 96, EA's tuning 64); verdict: NOBUG\"}"
+        ]
+      },
+      "\"decorroomsize\":false": {
+        "match": [
+          "{\"decorroomsize\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"decorroomsize\":true}"
+        ]
+      },
+      "\"decorroomsize\":true": {
+        "match": [
+          "{\"decorroomsize\":true}"
+        ],
+        "noMatch": [
+          "{\"decorroomsize\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "decorroomsize result (switch off): would 28421=1, fixed 28420=0, errors 28422=0"
+        ],
+        "noMatch": [
+          "decorroomsize result (switch on): would 28421=1, fixed 28420=1, errors 28422=0",
+          "decorroomsize result (switch off): would 28421=0, fixed 28420=0, errors 28422=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "decorroomsize result (switch on): would 28421=1, fixed 28420=1, errors 28422=0"
+        ],
+        "noMatch": [
+          "decorroomsize result (switch off): would 28421=1, fixed 28420=0, errors 28422=0",
+          "decorroomsize result (switch on): would 28421=1, fixed 28420=1, errors 28422=2",
+          "decorroomsize result (switch on): would 28421=1, fixed 28420=0, errors 28422=0"
+        ]
+      }
+    }
   }
 ]
