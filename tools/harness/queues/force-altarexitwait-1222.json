@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro altarexitwait-force (2026-12-22): altarexitwait off then on (runtime switch, default on): puts a chair on both sides and ends the sleep; off = BROKEN (would 55069), on = FIXED (fixed 55070). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-altarexitwait",
+      "note": "[est 8 min] altarexitwait off then on (runtime switch, default on): puts a chair on both sides and ends the sleep; off = BROKEN (would 55069), on = FIXED (fixed 55070).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "altarexitwait-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAltarExitWait(, |$)": 1,
+        "^ts3fixes: altarexitwait result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: altarexitwait result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: altarexitwait result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAltarExitWait(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAltarExitWait, kZzz",
+            "ts3fixes: settings on: kAltarExitWait"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kAltarExitWaitX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: altarexitwait result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: altarexitwait result (switch off): would 55069=1, fixed 55070=0, errors 55071=0"
+          ],
+          "noMatch": [
+            "ts3fixes: altarexitwait result (switch off): would 55069=0, fixed 55070=0, errors 55071=0",
+            "ts3fixes: altarexitwait result (switch on): would 55069=1, fixed 55070=1, errors 55071=0",
+            "altarexitwait result (switch off): would 55069=1, fixed 55070=0, errors 55071=0"
+          ]
+        },
+        "^ts3fixes: altarexitwait result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: altarexitwait result (switch on): would 55069=1, fixed 55070=1, errors 55071=0"
+          ],
+          "noMatch": [
+            "ts3fixes: altarexitwait result (switch on): would 55069=1, fixed 55070=0, errors 55071=0",
+            "ts3fixes: altarexitwait result (switch off): would 55069=1, fixed 55070=0, errors 55071=0",
+            "altarexitwait result (switch on): would 55069=1, fixed 55070=1, errors 55071=0"
+          ]
+        },
+        "^ts3fixes: altarexitwait result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: altarexitwait result (switch on): would 55069=1, fixed 55070=1, errors 55071=2"
+          ],
+          "noMatch": [
+            "ts3fixes: altarexitwait result (switch on): would 55069=1, fixed 55070=1, errors 55071=0",
+            "ts3fixes: altarexitwait result (switch off): would 55069=1, fixed 55070=0, errors 55071=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
