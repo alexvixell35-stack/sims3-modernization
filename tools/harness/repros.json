@@ -273863,5 +273863,617 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "ufoabductlot-force",
+    "bug": "CarUFO.AbductSimA.TryPlaceJigOnLot and TryPlaceJigOnRoad read LotCurrent.FindMailbox().Position without a null test (docs/7300)",
+    "fix": "ts3fixes UfoFixes.cs: ufoabductlot (default on, EA bug fix), docs/7300",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Mailbox.GetMailboxOnLot returns null for every lot that is not residential, base camp or dormitory; CanBeAbducted refuses only the world lot, so the picker offers a Sim at the park. The road search is a fallback with the same read. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 62000 up). on: 'verdict: FIXED' (fixed 62001 up). errors 62002 = 0.",
+    "switches": [
+      "ufoabductlot"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ufoabductlot": false
+        },
+        "mustMatch": "\"ufoabductlot\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ufoabductlot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC on a community lot and a test UFO"
+      },
+      {
+        "cmd": "ufoabductlot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's landing spot search for abducting an NPC on a community lot"
+      },
+      {
+        "cmd": "ufoabductlot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UfoAbductLotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ufoabductlot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ufoabductlot": true
+        },
+        "mustMatch": "\"ufoabductlot\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ufoabductlot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC on a community lot and a test UFO"
+      },
+      {
+        "cmd": "ufoabductlot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's landing spot search for abducting an NPC on a community lot"
+      },
+      {
+        "cmd": "ufoabductlot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UfoAbductLotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ufoabductlot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ufoabductlot": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ufoabductlot": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ufoabductlot_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ufoabductlot force (switch off): landing spot for a Sim on a community lot: script error; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ufoabductlot force (switch on): landing spot for a Sim on a community lot: script error; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ufoabductlot force (switch off): landing spot for a Sim on a community lot: script error; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ufoabductlot force (switch on): landing spot for a Sim on a community lot: script error; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ufoabductlot force (switch off): landing spot for a Sim on a community lot: script error; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ufoabductlot force (switch on): landing spot for a Sim on a community lot: script error; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ufoabductlot\":false": {
+        "match": [
+          "{\"ufoabductlot\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ufoabductlot\":true}"
+        ]
+      },
+      "\"ufoabductlot\":true": {
+        "match": [
+          "{\"ufoabductlot\":true}"
+        ],
+        "noMatch": [
+          "{\"ufoabductlot\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ufoabductlot result (switch off): would 62000=1, fixed 62001=0, errors 62002=0"
+        ],
+        "noMatch": [
+          "ufoabductlot result (switch on): would 62000=1, fixed 62001=1, errors 62002=0",
+          "ufoabductlot result (switch off): would 62000=0, fixed 62001=0, errors 62002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ufoabductlot result (switch on): would 62000=1, fixed 62001=1, errors 62002=0"
+        ],
+        "noMatch": [
+          "ufoabductlot result (switch off): would 62000=1, fixed 62001=0, errors 62002=0",
+          "ufoabductlot result (switch on): would 62000=1, fixed 62001=1, errors 62002=2",
+          "ufoabductlot result (switch on): would 62000=1, fixed 62001=0, errors 62002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ufocrowdonce-force",
+    "bug": "UFOInvasionSituation.PreInvasionBehavior.EnterBroadcastRegion cancels everything and pushes CheckOutUFO on every pulse, also on a Sim that already has one (docs/7300)",
+    "fix": "ts3fixes UfoFixes.cs: ufocrowdonce (default on, EA bug fix), docs/7300",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: kPreInvadeLotBroadcastParams: radius 200, multiple pulses, repeat 5 minutes. mParticipants holds only Sims that have arrived, so it neither stops a repeat nor caps those on the way. The attack phase twin tests both. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 62003 up). on: 'verdict: FIXED' (fixed 62004 up). errors 62005 = 0.",
+    "switches": [
+      "ufocrowdonce"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ufocrowdonce": false
+        },
+        "mustMatch": "\"ufocrowdonce\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ufocrowdonce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle adult NPC"
+      },
+      {
+        "cmd": "ufocrowdonce_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives one NPC two pulses of the crowd call before a UFO invasion"
+      },
+      {
+        "cmd": "ufocrowdonce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UfoCrowdOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ufocrowdonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ufocrowdonce": true
+        },
+        "mustMatch": "\"ufocrowdonce\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ufocrowdonce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle adult NPC"
+      },
+      {
+        "cmd": "ufocrowdonce_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives one NPC two pulses of the crowd call before a UFO invasion"
+      },
+      {
+        "cmd": "ufocrowdonce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UfoCrowdOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ufocrowdonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ufocrowdonce": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ufocrowdonce": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ufocrowdonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ufocrowdonce force (switch off): second pulse replaced the first look at the UFO True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ufocrowdonce force (switch on): second pulse replaced the first look at the UFO True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ufocrowdonce force (switch off): second pulse replaced the first look at the UFO True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ufocrowdonce force (switch on): second pulse replaced the first look at the UFO True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ufocrowdonce force (switch off): second pulse replaced the first look at the UFO True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ufocrowdonce force (switch on): second pulse replaced the first look at the UFO True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ufocrowdonce\":false": {
+        "match": [
+          "{\"ufocrowdonce\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ufocrowdonce\":true}"
+        ]
+      },
+      "\"ufocrowdonce\":true": {
+        "match": [
+          "{\"ufocrowdonce\":true}"
+        ],
+        "noMatch": [
+          "{\"ufocrowdonce\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ufocrowdonce result (switch off): would 62003=1, fixed 62004=0, errors 62005=0"
+        ],
+        "noMatch": [
+          "ufocrowdonce result (switch on): would 62003=1, fixed 62004=1, errors 62005=0",
+          "ufocrowdonce result (switch off): would 62003=0, fixed 62004=0, errors 62005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ufocrowdonce result (switch on): would 62003=1, fixed 62004=1, errors 62005=0"
+        ],
+        "noMatch": [
+          "ufocrowdonce result (switch off): would 62003=1, fixed 62004=0, errors 62005=0",
+          "ufocrowdonce result (switch on): would 62003=1, fixed 62004=1, errors 62005=2",
+          "ufocrowdonce result (switch on): would 62003=1, fixed 62004=0, errors 62005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ufoupgradeflags-force",
+    "bug": "CarUFO.UpgradeExitAnimCallback sets HiddenFlags.Everything and UpgradePostExitAnimFadeIn clears only the Model bit (docs/7300)",
+    "fix": "ts3fixes UfoFixes.cs: ufoupgradeflags (default on, EA bug fix), docs/7300",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: GameObject.FadeIn clears HiddenFlags.Model alone; the next clear is the Sim's next UFO landing or a reset. Whether the Footprint bit really removes a Sim's footprint is what the distances in the line show. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 62006 up). on: 'verdict: FIXED' (fixed 62007 up). errors 62008 = 0.",
+    "switches": [
+      "ufoupgradeflags"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ufoupgradeflags": false
+        },
+        "mustMatch": "\"ufoupgradeflags\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ufoupgradeflags_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle adult NPC and a test UFO"
+      },
+      {
+        "cmd": "ufoupgradeflags_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 12,
+        "note": "off arm: runs the two steps EA runs at the end of a UFO upgrade"
+      },
+      {
+        "cmd": "ufoupgradeflags_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UfoUpgradeFlagsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ufoupgradeflags_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ufoupgradeflags": true
+        },
+        "mustMatch": "\"ufoupgradeflags\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ufoupgradeflags_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle adult NPC and a test UFO"
+      },
+      {
+        "cmd": "ufoupgradeflags_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 12,
+        "note": "on arm: runs the two steps EA runs at the end of a UFO upgrade"
+      },
+      {
+        "cmd": "ufoupgradeflags_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UfoUpgradeFlagsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ufoupgradeflags_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ufoupgradeflags": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ufoupgradeflags": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ufoupgradeflags_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ufoupgradeflags force (switch off): hidden flags after a UFO upgrade FFFFFFFE, free spot found 0.8 m away before, 0.0 m after, 0.8 m with the flags cleared; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ufoupgradeflags force (switch on): hidden flags after a UFO upgrade FFFFFFFE, free spot found 0.8 m away before, 0.0 m after, 0.8 m with the flags cleared; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ufoupgradeflags force (switch off): hidden flags after a UFO upgrade FFFFFFFE, free spot found 0.8 m away before, 0.0 m after, 0.8 m with the flags cleared; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ufoupgradeflags force (switch on): hidden flags after a UFO upgrade FFFFFFFE, free spot found 0.8 m away before, 0.0 m after, 0.8 m with the flags cleared; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ufoupgradeflags force (switch off): hidden flags after a UFO upgrade FFFFFFFE, free spot found 0.8 m away before, 0.0 m after, 0.8 m with the flags cleared; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ufoupgradeflags force (switch on): hidden flags after a UFO upgrade FFFFFFFE, free spot found 0.8 m away before, 0.0 m after, 0.8 m with the flags cleared; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ufoupgradeflags\":false": {
+        "match": [
+          "{\"ufoupgradeflags\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ufoupgradeflags\":true}"
+        ]
+      },
+      "\"ufoupgradeflags\":true": {
+        "match": [
+          "{\"ufoupgradeflags\":true}"
+        ],
+        "noMatch": [
+          "{\"ufoupgradeflags\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ufoupgradeflags result (switch off): would 62006=1, fixed 62007=0, errors 62008=0"
+        ],
+        "noMatch": [
+          "ufoupgradeflags result (switch on): would 62006=1, fixed 62007=1, errors 62008=0",
+          "ufoupgradeflags result (switch off): would 62006=0, fixed 62007=0, errors 62008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ufoupgradeflags result (switch on): would 62006=1, fixed 62007=1, errors 62008=0"
+        ],
+        "noMatch": [
+          "ufoupgradeflags result (switch off): would 62006=1, fixed 62007=0, errors 62008=0",
+          "ufoupgradeflags result (switch on): would 62006=1, fixed 62007=1, errors 62008=2",
+          "ufoupgradeflags result (switch on): would 62006=1, fixed 62007=0, errors 62008=0"
+        ]
+      }
+    }
   }
 ]

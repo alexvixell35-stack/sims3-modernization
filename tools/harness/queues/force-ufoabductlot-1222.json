@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro ufoabductlot-force (2026-12-22): ufoabductlot off then on (runtime switch, default on): runs EA's landing spot search for abducting an NPC on a community lot; off = BROKEN (would 62000), on = FIXED (fixed 62001). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-ufoabductlot",
+      "note": "[est 8 min] ufoabductlot off then on (runtime switch, default on): runs EA's landing spot search for abducting an NPC on a community lot; off = BROKEN (would 62000), on = FIXED (fixed 62001).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ufoabductlot-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kUfoAbductLot(, |$)": 1,
+        "^ts3fixes: ufoabductlot result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ufoabductlot result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ufoabductlot result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kUfoAbductLot(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kUfoAbductLot, kZzz",
+            "ts3fixes: settings on: kUfoAbductLot"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kUfoAbductLotX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ufoabductlot result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ufoabductlot result (switch off): would 62000=1, fixed 62001=0, errors 62002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ufoabductlot result (switch off): would 62000=0, fixed 62001=0, errors 62002=0",
+            "ts3fixes: ufoabductlot result (switch on): would 62000=1, fixed 62001=1, errors 62002=0",
+            "ufoabductlot result (switch off): would 62000=1, fixed 62001=0, errors 62002=0"
+          ]
+        },
+        "^ts3fixes: ufoabductlot result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ufoabductlot result (switch on): would 62000=1, fixed 62001=1, errors 62002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ufoabductlot result (switch on): would 62000=1, fixed 62001=0, errors 62002=0",
+            "ts3fixes: ufoabductlot result (switch off): would 62000=1, fixed 62001=0, errors 62002=0",
+            "ufoabductlot result (switch on): would 62000=1, fixed 62001=1, errors 62002=0"
+          ]
+        },
+        "^ts3fixes: ufoabductlot result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ufoabductlot result (switch on): would 62000=1, fixed 62001=1, errors 62002=2"
+          ],
+          "noMatch": [
+            "ts3fixes: ufoabductlot result (switch on): would 62000=1, fixed 62001=1, errors 62002=0",
+            "ts3fixes: ufoabductlot result (switch off): would 62000=1, fixed 62001=0, errors 62002=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

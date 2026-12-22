@@ -951,8 +951,11 @@ namespace Ts3Fixes
                 case "twinbellyshape": return EpLive(typeof(BPgSetHook), 1);
                 case "twingenderdraw": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "twingenderdrawhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
+                case "ufoabductlot": return EpJoin(EpJoin(EpJoin(EpLive(typeof(UfoLotHook), 0, "sUfoJig", sUfoJig, null), EpLive(typeof(UfoPreHook), 0)), EpLive(typeof(UfoRoadHook), 0, "sUfoJig", sUfoJig, null)), EpLive(typeof(UfoWarHook), 0));
+                case "ufocrowdonce": return EpJoin(EpJoin(EpLive(typeof(UfoLotHook), 0, "sUfoJig", sUfoJig, null), EpLive(typeof(UfoPreHook), 0)), EpLive(typeof(UfoWarHook), 0));
                 case "ufogemweights": return EpJoin(EpJoin(EpJoin(EpLive(typeof(MthBalloonHook), 0, "sMthBalloon", sMthBalloon, null), EpLive(typeof(MthConsignHook), 3)), EpLive(typeof(MthHeckleHook), 1)), EpLive(typeof(MthUfoHook), 0, "sMthUfoGuids", sMthUfoGuids, null));
                 case "ufogemweightshh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(MthBalloonHook), 0, "sMthBalloon", sMthBalloon, null), EpLive(typeof(MthConsignHook), 3)), EpLive(typeof(MthHeckleHook), 1)), EpLive(typeof(MthUfoHook), 0, "sMthUfoGuids", sMthUfoGuids, null));
+                case "ufoupgradeflags": return EpJoin(EpJoin(EpJoin(EpLive(typeof(UfoLotHook), 0, "sUfoJig", sUfoJig, null), EpLive(typeof(UfoPreHook), 0)), EpLive(typeof(UfoUpgradeHook), 0)), EpLive(typeof(UfoWarHook), 0));
                 case "ufplansplit": return EpLive(typeof(RouteBackoffHook), 4);
                 case "uncleguard": return EpLive(typeof(RagUncle), 1);
                 case "unicornspawnfail": return EpLive(typeof(UsfRunHook), 1);
