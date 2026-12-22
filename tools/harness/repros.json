@@ -273863,5 +273863,186 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "treehousetrait-force",
+    "bug": "Treehouse.TryForBaby.OnWooHooFinished sets the treehouse's forced baby trait inside the selected-Sim test meant for the sting sound, so NPC couples (or a couple while another Sim is selected) get no Castle / Space / Club trait (docs/5004)",
+    "fix": "ts3fixes TreehouseTrait.cs: treehousetrait (default on), docs/5004",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA's OnWooHooFinished is ShouldImpregnate && Start && (SelectedActor is a parent) -> sound + SetForcedBabyTrait; for an NPC couple EA starts the pregnancy and sets no trait. Baseline saves have no treehouse, so the step starts the pregnancy with EA's Pregnancy.Start (the part of EA's line that ran) and runs ts3fixes' after-step (the code the hook runs after EA's body) with TreehouseCastle's own trait list.",
+    "expect": "off: 'verdict: BROKEN' (no forced trait, would 43641 +1). on: 'verdict: FIXED' (a TreehouseCastle trait forced, fixed 43640 +1). errors 43642 = 0.",
+    "switches": [
+      "treehousetrait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "treehousetrait": false
+        },
+        "mustMatch": "\"treehousetrait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "treehousetrait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC couple, neither selectable"
+      },
+      {
+        "cmd": "treehousetrait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Pregnancy.Start, then the after-step"
+      },
+      {
+        "cmd": "treehousetrait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TreehouseTraitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "treehousetrait": true
+        },
+        "mustMatch": "\"treehousetrait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "treehousetrait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC couple, neither selectable"
+      },
+      {
+        "cmd": "treehousetrait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Pregnancy.Start, then the after-step"
+      },
+      {
+        "cmd": "treehousetrait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TreehouseTraitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "treehousetrait": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "treehousetrait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "clear the pregnancy"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "treehousetrait force (switch off): x; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "treehousetrait force (switch on): x; verdict: BROKEN",
+          "treehousetrait force (switch off): x; verdict: NOCASE"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "treehousetrait force (switch on): x; verdict: FIXED"
+        ],
+        "noMatch": [
+          "treehousetrait force (switch off): x; verdict: FIXED",
+          "treehousetrait force (switch on): x; verdict: NOCASE"
+        ]
+      },
+      "\"treehousetrait\":false": {
+        "match": [
+          "{\"treehousetrait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"treehousetrait\":true}"
+        ]
+      },
+      "\"treehousetrait\":true": {
+        "match": [
+          "{\"treehousetrait\":true}"
+        ],
+        "noMatch": [
+          "{\"treehousetrait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "treehousetrait result (switch off): would 43641=2, fixed 43640=0, errors 43642=0"
+        ],
+        "noMatch": [
+          "treehousetrait result (switch on): would 43641=2, fixed 43640=1, errors 43642=0",
+          "treehousetrait result (switch off): would 43641=0, fixed 43640=0, errors 43642=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "treehousetrait result (switch on): would 43641=0, fixed 43640=3, errors 43642=0"
+        ],
+        "noMatch": [
+          "treehousetrait result (switch off): would 43641=2, fixed 43640=0, errors 43642=0",
+          "treehousetrait result (switch on): would 43641=0, fixed 43640=3, errors 43642=2",
+          "treehousetrait result (switch on): would 43641=0, fixed 43640=0, errors 43642=0"
+        ]
+      }
+    }
   }
 ]
