@@ -7,7 +7,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // rolekillrelisten (tuning kRoleKillRelisten, ON by default, restores EA intent; docs/1058).
+    // rolekillrelisten (tuning kRoleKillRelisten, ON by default, restores EA intent; docs/2750).
     //
     // [verified, decompiled RoleTourist, RoleExplorer, FutureHobo, TimeTravelerRole, Role, GameStates] Each of the four
     // travel-world roles subscribes its private KillSim to the static event GameStates.PreReturnHome in StartRole (the
@@ -122,7 +122,7 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[kRkrErrors]++; }
         }
 
-        // RoleKillRelistenCheck (harness, docs/1058).
+        // RoleKillRelistenCheck (harness, docs/2750).
         //   force   forced repro, any world: a throw-away RoleExplorer (EA's own parameterless constructor, never added to the
         //           RoleManager, no Sim) is marked active and left off GameStates.PreReturnHome, the state of an active role
         //           after a load; then the per-role load step runs on it. One line "rolekillrelisten force (switch off|on):

@@ -1,4 +1,4 @@
-# 1058. Travel-world roles listen for the player's departure again after a load (rolekillrelisten, 2026-12-22)
+# 2750. Travel-world roles listen for the player's departure again after a load (rolekillrelisten, 2026-12-22)
 
 Status: built from code, NOT RUN in game. Switch `rolekillrelisten` (tuning `kRoleKillRelisten`), default ON because it restores EA's intended behavior. Source: `mods/ts3fixes/src/RoleKillRelisten.cs`. Counters 28744-28751.
 
@@ -34,7 +34,7 @@ The harness cannot travel, so the repro builds the post-load state in the loaded
 
 ## Siblings checked
 
-Other `GameStates.PreReturnHome` listeners: `ConsignmentRegister`, `BotShopRegister`, `PotionShopConsignmentRegister` (static `Startup`, run per load), `UniqueObject`, `PostBoxJobBoard` (per-load start-up): fine. `Mailbox`: EA re-subscribes on load but not in the Future world, fixed in docs/1057 (`futuremail`). The Store's `FruitVeggieStand` was not changed (Store content).
+Other `GameStates.PreReturnHome` listeners: `ConsignmentRegister`, `BotShopRegister`, `PotionShopConsignmentRegister` (static `Startup`, run per load), `UniqueObject`, `PostBoxJobBoard` (per-load start-up): fine. `Mailbox`: EA re-subscribes on load but not in the Future world, fixed in docs/2749 (`futuremail`). The Store's `FruitVeggieStand` was not changed (Store content).
 
 ## Overlap
 

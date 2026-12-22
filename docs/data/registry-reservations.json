@@ -14163,10 +14163,10 @@
       "worktree": "bugfix-fireclip-stuck-1220"
     },
     {
-      "id": "doc-1058",
+      "id": "doc-2750",
       "kind": "doc",
-      "from": 1058,
-      "to": 1058,
+      "from": 2750,
+      "to": 2750,
       "by": "save-transit-1222",
       "what": "rolekillrelisten (fix/rolekillrelisten)",
       "at": "2026-12-22T02:16:00.000Z",
@@ -14178,7 +14178,7 @@
       "from": 28744,
       "to": 28751,
       "by": "save-transit-1222",
-      "what": "rolekillrelisten (fix/rolekillrelisten, docs/1058): 28744 would (switch off: an active tourist / explorer / future hobo / time traveller role found off GameStates.PreReturnHome), 28745 fixed (KillSim subscribed again), 28746 errors; 28747-28751 spare; written by hand under the registry lock",
+      "what": "rolekillrelisten (fix/rolekillrelisten, docs/2750): 28744 would (switch off: an active tourist / explorer / future hobo / time traveller role found off GameStates.PreReturnHome), 28745 fixed (KillSim subscribed again), 28746 errors; 28747-28751 spare; written by hand under the registry lock",
       "at": "2026-12-22T02:16:00.000Z",
       "worktree": "<worktree>"
     }

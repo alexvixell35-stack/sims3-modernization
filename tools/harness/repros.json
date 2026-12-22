@@ -273866,8 +273866,8 @@
   },
   {
     "id": "rolekillrelisten-force",
-    "bug": "RoleTourist / RoleExplorer / FutureHobo / TimeTravelerRole subscribe KillSim to GameStates.PreReturnHome only in StartRole; the static event is not saved, so after loading a save made abroad active roles are not packed back to MiniSims when the player leaves (docs/1058)",
-    "fix": "ts3fixes RoleKillRelisten.cs: rolekillrelisten (default on), docs/1058",
+    "bug": "RoleTourist / RoleExplorer / FutureHobo / TimeTravelerRole subscribe KillSim to GameStates.PreReturnHome only in StartRole; the static event is not saved, so after loading a save made abroad active roles are not packed back to MiniSims when the player leaves (docs/2750)",
+    "fix": "ts3fixes RoleKillRelisten.cs: rolekillrelisten (default on), docs/2750",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: the only subscribers of a role's KillSim are the four StartRole overrides (role creation, daily start alarm); Role.OnLoadFixUp -> RestoreRoleOnLoad only re-adds the role-giver interaction, and nothing else re-subscribes after a load, so there is no fallback. The harness cannot travel, so the force step builds the post-load state in the loaded world: a RoleExplorer made with EA's own parameterless constructor (never added to the RoleManager, no Sim; RoleExplorer because its StartRole subscribes in every world), marked active and not on the event, then the fix's per-role load step (the one the world-load handler runs on every role) and a read of the event's invocation list. A second pass must not subscribe or count again. The role is taken off the event before the step returns; the event is never fired. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. Counters: off would 28744 up; on fixed 28745 up; errors 28746 = 0.",
