@@ -61,7 +61,7 @@ otherwise.
 ## Overlap
 
 - simler90's core mod changes `TravelUtil.SpecialStoryProgressionAtUniversity`, `AddAcademicsDegree+SimSearchContext.IsValid` (it adds the same age test there) and `AddAcademicsDegree.Execute` (docs/data/mod-method-diff.csv). With that mod `degreeage` finds nothing to do in `IsValid` and still covers the other way. The other switches touch none of its methods.
-- `unigradkeep` and `gradstuck` (docs/587, 2052) keep the ceremony interaction and are not touched. #1360 hooks `AttendUniversityClassInRabbitHole`, not the job.
+- `unigradkeep` keeps the ceremony interaction and is not touched. #1360 hooks `AttendUniversityClassInRabbitHole`, not the job.
 
 ## Looked at and left alone
 
