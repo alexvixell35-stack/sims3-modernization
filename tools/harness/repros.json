@@ -255770,7 +255770,8 @@
         "args": {
           "sims": [
             "active"
-          ]
+          ],
+          "near": "@household.LotHome"
         },
         "setup": true
       },
