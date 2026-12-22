@@ -273863,5 +273863,164 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "libmergeurns-force",
+    "bug": "BinCommon.MergeHouseholdFromExportBin (Edit Town merge from the library) never runs the urnstone fixup of the place path: a ghost's urn points at a stale description and carried urns keep ids that are taken in the town; a throw leaves the Processing dialog up (docs/1064)",
+    "fix": "ts3fixes LibMergeUrns.cs: libmergeurns (default on), docs/1064",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the merge runs CreateActors, CreateFamilyInventories, MoveInventoryInto, PostImport, AddSim, CreateSimInventories, PlaceSims; none of them calls UpdateImportedUrnstones or MakeUniqueId for an urn's DeadSimsDescription (PostImport only maps ids already in the old-id map), so there is no fallback. The harness cannot drive the Edit Town library merge, so the force step builds the one state the fix changes on a throw-away object: a new SimDescription (in no household; no urn object is made, its Dispose would act on the id) with the id of an NPC in the world, as a carried urn's dead Sim whose id is taken, and runs the fix's id step (EA's IsSimDescriptionIdUnique, MakeUniqueId, AddOldIdToDescription). Off: the id stays taken (would). On: the id is unique and the town Sim's id is untouched (fixed). The old-id map is put back. The ghost re-link rule and the dialog guard are covered by the rule rows and by the code path only, not by a live merge. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. Counters: off would 28864 up; on fixed 28865 up; errors 28866 = 0.",
+    "switches": [
+      "libmergeurns"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "libmergeurns": false
+        },
+        "mustMatch": "\"libmergeurns\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LibMergeUrnsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "note": "off arm: a throw-away dead-Sim description with an id taken in this town, then the fix's id step"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LibMergeUrnsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "waitS": 1,
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "libmergeurns": true
+        },
+        "mustMatch": "\"libmergeurns\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LibMergeUrnsCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "note": "on arm: a throw-away dead-Sim description with an id taken in this town, then the fix's id step"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LibMergeUrnsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "waitS": 1,
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "libmergeurns": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "libmergeurns": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"result\": \"libmergeurns force (switch off): rows=True, dead Sim of a carried urn with an id taken in this town: id kept=True, unique now=False, town Sim's id untouched=True, would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"libmergeurns force (switch on): rows=True, dead Sim of a carried urn with an id taken in this town: id kept=False, unique now=True, town Sim's id untouched=True, would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"result\": \"libmergeurns force (switch off): rows=True, dead Sim of a carried urn with an id taken in this town: id kept=True, unique now=False, town Sim's id untouched=True, would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"result\": \"libmergeurns force (switch on): rows=True, dead Sim of a carried urn with an id taken in this town: id kept=False, unique now=True, town Sim's id untouched=True, would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"libmergeurns force (switch off): rows=True, dead Sim of a carried urn with an id taken in this town: id kept=True, unique now=False, town Sim's id untouched=True, would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"result\": \"libmergeurns force (switch on): rows=True, dead Sim of a carried urn with an id taken in this town: id kept=False, unique now=True, town Sim's id untouched=True, would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"libmergeurns\":false": {
+        "match": [
+          "{\"libmergeurns\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"libmergeurns\":true}"
+        ]
+      },
+      "\"libmergeurns\":true": {
+        "match": [
+          "{\"libmergeurns\":true}"
+        ],
+        "noMatch": [
+          "{\"libmergeurns\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "libmergeurns result (switch off): would 28864=1, fixed 28865=0, errors 28866=0"
+        ],
+        "noMatch": [
+          "libmergeurns result (switch on): would 28864=1, fixed 28865=1, errors 28866=0",
+          "libmergeurns result (switch off): would 28864=0, fixed 28865=0, errors 28866=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "libmergeurns result (switch on): would 28864=1, fixed 28865=1, errors 28866=0"
+        ],
+        "noMatch": [
+          "libmergeurns result (switch off): would 28864=1, fixed 28865=0, errors 28866=0",
+          "libmergeurns result (switch on): would 28864=1, fixed 28865=1, errors 28866=2",
+          "libmergeurns result (switch on): would 28864=1, fixed 28865=0, errors 28866=0"
+        ]
+      }
+    }
   }
 ]
