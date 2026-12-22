@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kSelfemployedbedtime = true;  // ON by default (EA bug fix); selfemployedbedtime (docs/9900): a self-employed Sim has a bed time, counted from 06:00 as for a Sim without a job
+        [Tunable] public static bool kAlarmmodernwake = true;  // ON by default (EA bug fix); alarmmodernwake (docs/9900): the modern alarm clock wakes the Sims in its room, as the cheap one does
+        [Tunable] public static bool kMakebedafter = true;  // ON by default (better order of the same actions); makebedafter (docs/9900): a Neat Sim makes the bed after the orders that wait, not before them
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

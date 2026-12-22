@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro selfemployedbedtime-force (2026-12-22): selfemployedbedtime off then on (runtime switch, default on): asks how long he may sleep and whether it is bed time; off = BROKEN (would 86000), on = FIXED (fixed 86001). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-selfemployedbedtime",
+      "note": "[est 8 min] selfemployedbedtime off then on (runtime switch, default on): asks how long he may sleep and whether it is bed time; off = BROKEN (would 86000), on = FIXED (fixed 86001).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "selfemployedbedtime-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSelfemployedbedtime(, |$)": 1,
+        "^ts3fixes: selfemployedbedtime result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: selfemployedbedtime result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: selfemployedbedtime result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSelfemployedbedtime(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSelfemployedbedtime, kZzz",
+            "ts3fixes: settings on: kSelfemployedbedtime"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSelfemployedbedtimeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: selfemployedbedtime result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: selfemployedbedtime result (switch off): would 86000=1, fixed 86001=0, errors 86002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: selfemployedbedtime result (switch off): would 86000=0, fixed 86001=0, errors 86002=0",
+            "ts3fixes: selfemployedbedtime result (switch on): would 86000=1, fixed 86001=1, errors 86002=0",
+            "selfemployedbedtime result (switch off): would 86000=1, fixed 86001=0, errors 86002=0"
+          ]
+        },
+        "^ts3fixes: selfemployedbedtime result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: selfemployedbedtime result (switch on): would 86000=1, fixed 86001=1, errors 86002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: selfemployedbedtime result (switch on): would 86000=1, fixed 86001=0, errors 86002=0",
+            "ts3fixes: selfemployedbedtime result (switch off): would 86000=1, fixed 86001=0, errors 86002=0",
+            "selfemployedbedtime result (switch on): would 86000=1, fixed 86001=1, errors 86002=0"
+          ]
+        },
+        "^ts3fixes: selfemployedbedtime result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: selfemployedbedtime result (switch on): would 86000=1, fixed 86001=1, errors 86002=2"
+          ],
+          "noMatch": [
+            "ts3fixes: selfemployedbedtime result (switch on): would 86000=1, fixed 86001=1, errors 86002=0",
+            "ts3fixes: selfemployedbedtime result (switch off): would 86000=1, fixed 86001=0, errors 86002=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

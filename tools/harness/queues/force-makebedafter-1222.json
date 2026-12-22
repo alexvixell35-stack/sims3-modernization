@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro makebedafter-force (2026-12-22): makebedafter off then on (runtime switch, default on): asks whether he makes the bed at once with an order waiting; off = BROKEN (would 86006), on = FIXED (fixed 86007). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-makebedafter",
+      "note": "[est 8 min] makebedafter off then on (runtime switch, default on): asks whether he makes the bed at once with an order waiting; off = BROKEN (would 86006), on = FIXED (fixed 86007).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "makebedafter-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMakebedafter(, |$)": 1,
+        "^ts3fixes: makebedafter result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: makebedafter result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: makebedafter result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMakebedafter(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMakebedafter, kZzz",
+            "ts3fixes: settings on: kMakebedafter"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMakebedafterX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: makebedafter result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: makebedafter result (switch off): would 86006=1, fixed 86007=0, errors 86008=0"
+          ],
+          "noMatch": [
+            "ts3fixes: makebedafter result (switch off): would 86006=0, fixed 86007=0, errors 86008=0",
+            "ts3fixes: makebedafter result (switch on): would 86006=1, fixed 86007=1, errors 86008=0",
+            "makebedafter result (switch off): would 86006=1, fixed 86007=0, errors 86008=0"
+          ]
+        },
+        "^ts3fixes: makebedafter result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: makebedafter result (switch on): would 86006=1, fixed 86007=1, errors 86008=0"
+          ],
+          "noMatch": [
+            "ts3fixes: makebedafter result (switch on): would 86006=1, fixed 86007=0, errors 86008=0",
+            "ts3fixes: makebedafter result (switch off): would 86006=1, fixed 86007=0, errors 86008=0",
+            "makebedafter result (switch on): would 86006=1, fixed 86007=1, errors 86008=0"
+          ]
+        },
+        "^ts3fixes: makebedafter result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: makebedafter result (switch on): would 86006=1, fixed 86007=1, errors 86008=2"
+          ],
+          "noMatch": [
+            "ts3fixes: makebedafter result (switch on): would 86006=1, fixed 86007=1, errors 86008=0",
+            "ts3fixes: makebedafter result (switch off): would 86006=1, fixed 86007=0, errors 86008=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
