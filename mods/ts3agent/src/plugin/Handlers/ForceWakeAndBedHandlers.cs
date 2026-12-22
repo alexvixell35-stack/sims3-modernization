@@ -42,7 +42,7 @@ namespace Ts3Agent
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
-                    && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && s.LotCurrent == s.LotHome && s.LotCurrent.IsResidentialLot
+                    && !s.SimDescription.IsRobot && !s.SimDescription.IsVampire && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && s.LotCurrent == s.LotHome && s.LotCurrent.IsResidentialLot
                     && !s.IsSleeping && s.Household != null && s.Parent == null)
                 {
                     s.InteractionQueue.CancelAllInteractions();

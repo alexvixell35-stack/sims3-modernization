@@ -46,6 +46,11 @@ How EA does it:
 - `bathpjpick` (open PR) asks for bed time after a wash: with `selfemployedbedtime` a self-employed Sim gets his pyjamas in the evening too.
 - docs/data/mod-method-diff.csv: simler90's core mod does not replace any of these methods. A player with that mod sees the same.
 
+## Vampires (corrected 2026-12-22)
+
+The default hour (6:00) puts a self-employed vampire to bed at 22:00, when his night has just begun. A grown vampire therefore keeps EA's answer here, unless `vampbedtime` (docs/10801) is in the build and on: that fix lets a vampire without fixed hours get up at sunset, and then this fix fits him too. The
+switch is asked by name, so the two branches merge in any order.
+
 ## Looked at and left alone
 
 - The alarm clock also rings on days off: EA's design.

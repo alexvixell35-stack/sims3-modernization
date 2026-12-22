@@ -70,6 +70,12 @@ namespace Ts3Fixes
         // A venue that EA keeps open past midnight: every bar, lounge and dance club, the performance venues.
         internal static bool WabNightVenue(bool open, bool hasHours, float opens, float closes) { return open && hasHours && closes < opens; }
 
+        // The switch of a fix on another branch: false while that fix is not in the build.
+        static bool WabOther(string sw) { return ShortcutOn(sw); }
+
+        // A vampire whose bed time would be that of a human, the night.
+        internal static bool WabNightSim(bool grownVampire, bool ownBedTime) { return grownVampire && !ownBedTime; }
+
         // Does this entry of the queue go before making the bed? Everything somebody ordered (the player, work, school), not autonomy.
         internal static bool WabGoesFirst(bool autonomous, bool ofThisBed) { return !autonomous && !ofThisBed; }
 
@@ -95,7 +101,10 @@ namespace Ts3Fixes
             public float HoursHook()
             {
                 float h = HoursOrig();
-                if (!WabNoHour(h)) return h;
+                // The default hour would put a vampire to bed when his night begins. vampbedtime (docs/10801) gives him his own; without it in
+                // the build this switch is not known, and he keeps EA's answer.
+                Sims3.Gameplay.CAS.SimDescription d = ((Sim)(object)this).SimDescription;
+                if (!WabNoHour(h) || d != null && WabNightSim(d.IsVampire && d.YoungAdultOrAbove, WabOther("vampbedtime"))) return h;
                 try
                 {
                     if (WabStaysOut((Sim)(object)this) || !WabTry("selfemployedbedtime", kWabBed)) return h;
