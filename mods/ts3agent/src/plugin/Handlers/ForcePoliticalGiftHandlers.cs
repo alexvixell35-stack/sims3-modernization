@@ -22,6 +22,7 @@ namespace Ts3Agent
     //   {op: "undo"}    the Sim leaves the Political job again; its QuitCareers entry for Political is put back as it was.
     public static partial class Handlers
     {
+        delegate void PgTransferFn();
         static void RegisterForcePoliticalGift() { Dispatcher.Register("politicalgift_force", ForcePoliticalGift); }
 
         const int kPgW = 34616, kPgP = 34617, kPgA = 34618, kPgD = 34619, kPgE = 34620;
@@ -91,7 +92,7 @@ namespace Ts3Agent
                 ev.TankPerformanceMetrics(sPgCareer);
                 MethodInfo m = typeof(Career).GetMethod("DoTransferCareer", kPgAll);
                 if (m == null) throw new McpException("politicalgift_force: Career.DoTransferCareer not found");
-                m.Invoke(sPgCareer, null);
+                ((PgTransferFn)Delegate.CreateDelegate(typeof(PgTransferFn), sPgCareer, m))();  // bind-ok: EA's concrete private DoTransferCareer (hooked: Invoke threw TargetException, 12-22 load)
                 sPgTriggered = true;
                 Dictionary<string, object> t = Util.Obj();
                 t["job"] = sPgSd.Occupation == null ? null : sPgSd.Occupation.Guid.ToString();
