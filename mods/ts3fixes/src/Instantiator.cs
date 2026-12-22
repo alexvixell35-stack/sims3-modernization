@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kBooksputaway = true;  // ON by default (EA wrote it and forgot to add it); booksputaway (docs/10103): the bookshelves at home have EA's own order "Put All Books Away"
+        [Tunable] public static bool kBookreturn = true;  // ON by default (better logic); bookreturn (docs/10103): a book from the shelf at home that has been read to the end goes back to its shelf
+        [Tunable] public static bool kReadstarted = true;  // ON by default (EA bug fix); readstarted (docs/10103): "Read Something" goes on with the book the Sim has begun and carries
+        [Tunable] public static bool kReadwritten = true;  // ON by default (EA bug fix); readwritten (docs/10103): novels by Sims and comics take part when a Sim picks a book by himself
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
