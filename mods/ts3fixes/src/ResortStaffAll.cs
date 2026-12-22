@@ -43,6 +43,7 @@ namespace Ts3Fixes
 
         static readonly FieldInfo sRsaInfo = typeof(ResortWorker).GetField("mWorkerInfo", kInstAll);
         static readonly FieldInfo sRsaPool = typeof(Service).GetField("mPool", kInstAll);
+        delegate bool RsaForObjFn(ObjectGuid id, ResortWorker.WorkerInfo info, SetHoursDialog.Shifts shift, ref ServiceSituation situation, ref Lot lot, ref Sim sim);
         static readonly MethodInfo sRsaForObj = typeof(ResortWorker).GetMethod("FindAssignmentForObject", kInstAll);
 
         // per pass state (a pass = one CheckForAssignment chain; nothing in it yields, so SimClock ticks do not move)
@@ -160,10 +161,12 @@ namespace Ts3Fixes
             if (desks == null) return false;
             foreach (KeyValuePair<ObjectGuid, ResortWorker.WorkerInfo> kv in desks)
             {
-                object[] a = new object[] { kv.Key, kv.Value, shift, null, null, null };
-                if ((bool)sRsaForObj.Invoke(rw, a))
+                ServiceSituation s = null;
+                Lot l = null;
+                Sim c = null;
+                if (((RsaForObjFn)Bind(typeof(RsaForObjFn), rw, sRsaForObj))(kv.Key, kv.Value, shift, ref s, ref l, ref c))  // not Invoke: resortsparewait hooks it
                 {
-                    situation = a[3] as ServiceSituation; assignedLot = a[4] as Lot; createdSim = a[5] as Sim;
+                    situation = s; assignedLot = l; createdSim = c;
                     rw.ValidateWorkersInternal(false);  // as EA's FindAssignment after a hire
                     return true;
                 }

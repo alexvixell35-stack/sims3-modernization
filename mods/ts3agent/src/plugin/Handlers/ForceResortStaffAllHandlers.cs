@@ -114,7 +114,7 @@ namespace Ts3Agent
                 if (cfa == null) throw new McpException("resortstaffall_force: Service.CheckForAssignment not found");
                 sRsfBefore = RsfStaffed();
                 sRsfBase = (int[])RsfCounters().Clone();
-                cfa.Invoke(ResortWorker.Instance, null);
+                ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), ResortWorker.Instance, cfa))();  // bind-ok: concrete; hooked, so Invoke would throw
                 sRsfEnd = (int[])RsfCounters().Clone();
                 sRsfAfter = RsfStaffed();
                 sRsfHires = sRsfAfter - sRsfBefore;
