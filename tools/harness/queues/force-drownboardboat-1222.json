@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro drownboardboat-force (2026-12-22): drownboardboat off then on (runtime switch, default on): an NPC jumps off its own boat into the ocean and starts drowning; off = EA's shore swim only (would 28882), on = EA's Board Boat queued before GetOutOfPool (fixed 28880). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-drownboardboat",
+      "note": "[est 10 min] drownboardboat off then on: drowning ocean swimmer next to its own boat; off = would 28882, on = fixed 28880, errors 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP",
+      "run": {
+        "repro": "drownboardboat-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDrownBoardBoat(, |$)": 1,
+        "^ts3fixes: drownboardboat result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: drownboardboat result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: drownboardboat result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDrownBoardBoat(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDrownBoardBoat, kZzz",
+            "ts3fixes: settings on: kDrownBoardBoat"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDrownBoardBoatX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: drownboardboat result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: drownboardboat result (switch off): would 28882=1, fixed 28880=0, fixed hh 28881=0, errors 28883=0, player 28884=0, test 28885=0, far 28886=0, refused 28887=0"
+          ],
+          "noMatch": [
+            "ts3fixes: drownboardboat result (switch off): would 28882=0, fixed 28880=0, fixed hh 28881=0, errors 28883=0, player 28884=0, test 28885=0, far 28886=0, refused 28887=0",
+            "ts3fixes: drownboardboat result (switch on): would 28882=1, fixed 28880=1, fixed hh 28881=0, errors 28883=0, player 28884=0, test 28885=0, far 28886=0, refused 28887=0",
+            "drownboardboat result (switch off): would 28882=1, fixed 28880=0, fixed hh 28881=0, errors 28883=0, player 28884=0, test 28885=0, far 28886=0, refused 28887=0"
+          ]
+        },
+        "^ts3fixes: drownboardboat result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: drownboardboat result (switch on): would 28882=0, fixed 28880=1, fixed hh 28881=0, errors 28883=0, player 28884=0, test 28885=0, far 28886=0, refused 28887=0"
+          ],
+          "noMatch": [
+            "ts3fixes: drownboardboat result (switch on): would 28882=1, fixed 28880=0, fixed hh 28881=0, errors 28883=0, player 28884=0, test 28885=0, far 28886=0, refused 28887=0",
+            "ts3fixes: drownboardboat result (switch off): would 28882=1, fixed 28880=0, fixed hh 28881=0, errors 28883=0, player 28884=0, test 28885=0, far 28886=0, refused 28887=0",
+            "drownboardboat result (switch on): would 28882=0, fixed 28880=1, fixed hh 28881=0, errors 28883=0, player 28884=0, test 28885=0, far 28886=0, refused 28887=0"
+          ]
+        },
+        "^ts3fixes: drownboardboat result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: drownboardboat result (switch on): would 28882=0, fixed 28880=1, fixed hh 28881=0, errors 28883=2, player 28884=0, test 28885=0, far 28886=0, refused 28887=0"
+          ],
+          "noMatch": [
+            "ts3fixes: drownboardboat result (switch on): would 28882=0, fixed 28880=1, fixed hh 28881=0, errors 28883=0, player 28884=0, test 28885=0, far 28886=0, refused 28887=0",
+            "ts3fixes: drownboardboat result (switch off): would 28882=1, fixed 28880=0, fixed hh 28881=0, errors 28883=0, player 28884=0, test 28885=0, far 28886=0, refused 28887=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
