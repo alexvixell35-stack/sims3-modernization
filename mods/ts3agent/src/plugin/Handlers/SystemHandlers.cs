@@ -32,6 +32,7 @@ namespace Ts3Agent
             RegisterOutfitStress(); // OutfitStressHandlers.cs
             RegisterThumbCensus(); // ThumbCensusHandlers.cs
             RegisterForceMealCallBusy(); // ForceMealCallBusyHandlers.cs, repro mealcallbusy-force (docs/2810)
+            RegisterForceMealCallGroup(); // ForceMealCallGroupHandlers.cs, repro mealcallgroup-force (docs/5700)
             RegisterBoatGone(); // BoatGoneHandlers.cs
             RegisterBoatGetOutStress(); // BoatGetOutStressHandlers.cs
             RegisterBoatNoPathRepro(); // BoatNoPathReproHandlers.cs, docs/851

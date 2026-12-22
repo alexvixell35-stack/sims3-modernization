@@ -344,3 +344,4 @@ school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
 mealcallbusy_force,ForceMealCallBusyHandlers,Live,"none: serves lunch on an empty resort buffet table for the test (undo puts it back), puts a hungry NPC next to the active Sim, queues an EA Chat from it and calls EA's PushSimToEat once; a queued DineHere is taken out at once (test set-up, no player action)",harness,,handler,live
+mealcallgroup_force,ForceMealCallGroupHandlers,Live,"none: makes a group dish next to the active Sim (destroyed in undo), puts a human NPC next to it as the cook, queues two EA Chats on the active Sim and runs EA's CallToMeal on the NPC cook once; every test GrabAServing is cancelled at once (test set-up, no player action)",harness,,handler,live

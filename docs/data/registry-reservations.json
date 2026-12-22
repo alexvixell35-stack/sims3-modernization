@@ -14181,6 +14181,26 @@
       "what": "mealcallbusy 30200-30204 (would / skipped situation / asleep / social / errors), 30205-30209 spare; part of the resorts-work-1222 block 30100-30399, written by hand (tool ranges full)",
       "at": "2026-12-22T07:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-5700",
+      "kind": "doc",
+      "from": 5700,
+      "to": 5700,
+      "by": "cooking-build-1222",
+      "what": "mealcallgroup: butler / roommate group meal call skips sleepers and busy Sims",
+      "at": "2026-12-22T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-47800",
+      "kind": "fixes",
+      "from": 47800,
+      "to": 47809,
+      "by": "cooking-build-1222",
+      "what": "mealcallgroup 47800-47805, 47806-47809 spare",
+      "at": "2026-12-22T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

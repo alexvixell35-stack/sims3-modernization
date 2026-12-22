@@ -1,5 +1,138 @@
 [
   {
+    "id": "mealcallgroup-force",
+    "bug": "A group meal served with SurfaceAndCallToMeal by a cook the player does not control (the butler's ButlerCook.BeginCooking with more than one hungry member, the roommate Make Meal chore) ends with CallToMeal.GetCallToMealInteractionForEveryone pushed on the cook; CallToMeal.Run queues a UserDirected GrabAServing with AddNext on every household Sim and greeted guest, with no sleep, busy or queue test: sleepers get up, a Sim drops the player's queued orders, an NPC leaves a talk with the player's Sim",
+    "fix": "ts3fixes MealCallGroup.cs: mealcallgroup (default ON, EA intent, never override player orders), docs/5700",
+    "save": "Baseline-SV-Spring (any save with the active household on its home lot and a human NPC in the world)",
+    "note": "Case trace: the butler and roommate reach CallToMeal through ServingContainerGroup.PushFollowUpEatOrPutDownAfterFinishedPreparation; the step builds the same list with EA's GetCallToMealInteractionForEveryone for an NPC cook (the cook is what decides: not selectable) and runs EA's CallToMeal once instead of waiting for a butler dinner. The player's orders are two Chats queued on the active Sim at UserDirected, not autonomous; the serving is judged against the second one (the first may already run, AddNext then lands at index 1). Every test GrabAServing is cancelled at once and the dish is destroyed in undo. The asleep and NPC-talk rules are not forced here (their counters 47801/47802 count in play).",
+    "expect": "off: 'verdict: BROKEN' (the serving is ahead of the player's second Chat, would 47800 up). on: 'verdict: FIXED' (the serving is behind it, behind 47803 up). errors 47804 = 0.",
+    "switches": [
+      "mealcallgroup"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mealcallgroup": false
+        },
+        "mustMatch": "\"mealcallgroup\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mealcallgroup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: a group dish next to the active Sim, a human NPC beside it as the cook, two EA Chats queued on the active Sim (player orders)"
+      },
+      {
+        "cmd": "mealcallgroup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's CallToMeal (list from GetCallToMealInteractionForEveryone) run once on the NPC cook; test servings cancelled again"
+      },
+      {
+        "cmd": "mealcallgroup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MealCallGroupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): .*would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mealcallgroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: test entries cancelled, dish destroyed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mealcallgroup": true
+        },
+        "mustMatch": "\"mealcallgroup\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mealcallgroup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: a group dish next to the active Sim, a human NPC beside it as the cook, two EA Chats queued on the active Sim (player orders)"
+      },
+      {
+        "cmd": "mealcallgroup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's CallToMeal (list from GetCallToMealInteractionForEveryone) run once on the NPC cook; test servings cancelled again"
+      },
+      {
+        "cmd": "mealcallgroup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MealCallGroupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*behind \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mealcallgroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: test entries cancelled, dish destroyed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mealcallgroup": true
+        },
+        "note": "switch back to the default (on)"
+      }
+    ]
+  },
+  {
     "id": "mealcallbusy-force",
     "bug": "Three times a day ResortManager.SendNPCsToFeed hands every hungry non-selectable, non-staff Sim on a resort lot to ResortBuffetTable.PushSimToEat, which queues DineHere at UserDirected priority with AddNext; AddNext puts it at the head and RemoveLowerPriorityInteractions drops the Sim's autonomous head, so an NPC talking with the player's Sim walks off mid-talk (also sleeping guests and wedding/party/date guests are pulled to the buffet)",
     "fix": "ts3fixes MealCallBusy.cs: mealcallbusy (default ON, improvement beyond EA, no Sim stranded: a skipped NPC eats on its own later), docs/2810",

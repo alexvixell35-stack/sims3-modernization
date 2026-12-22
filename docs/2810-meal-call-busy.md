@@ -66,3 +66,5 @@ No fixed sizes; the hook looks only at the one Sim and table EA hands it.
 - `WoodFireOven` (Store, around line 367) and `TeppanyakiGrill` (Store, around line 324) build
   `ServingContainerGroup.CallToMeal` for all actors after cooking; check whether they pull busy NPCs the same way.
 - `ServingContainerGroup.CallToMeal` ("Everyone" / "Guests") is a player order: out of scope.
+
+Sibling (2026-12-22): `mealcallgroup` (docs/5700) applies the same busy rules to the butler / roommate group meal Call To Meal.
