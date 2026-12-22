@@ -1,0 +1,78 @@
+{
+  "note": "Forced repro helmportkeep-force (2026-12-22): helmportkeep off then on (runtime switch, default on): EA's Helm.AbandonPort on a Docked houseboat whose LeavePort is cancelled in WaitForSafeToRoute; off = port dropped (would 28702), on = old port put back (kept 28700). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "helmportkeep-force",
+      "note": "[est 10 min] Forced repro helmportkeep-force (2026-12-22): helmportkeep off then on (runtime switch, default on): EA's Helm.AbandonPort on a Docked houseboat whose LeavePort is cancelled in WaitForSafeToRoute; off = port dropped (would 28702), on = old port put back (kept 28700). Built from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "helmportkeep-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHelmPortKeep(, |$)": 1,
+        "^ts3fixes: helmportkeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: helmportkeep result \\(switch on\\): .*kept abandon \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: helmportkeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHelmPortKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHelmPortKeep, kZzz",
+            "ts3fixes: settings on: kHelmPortKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kHelmPortKeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: helmportkeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: helmportkeep result (switch off): would 28702=1, kept abandon 28700=0, kept move 28701=0, taken 28704=0, errors 28703=0"
+          ],
+          "noMatch": [
+            "ts3fixes: helmportkeep result (switch off): would 28702=0, kept abandon 28700=0, kept move 28701=0, taken 28704=0, errors 28703=0",
+            "helmportkeep result (switch off): would 28702=1, kept abandon 28700=0, kept move 28701=0, taken 28704=0, errors 28703=0"
+          ]
+        },
+        "^ts3fixes: helmportkeep result \\(switch on\\): .*kept abandon \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: helmportkeep result (switch on): would 28702=1, kept abandon 28700=1, kept move 28701=0, taken 28704=0, errors 28703=0"
+          ],
+          "noMatch": [
+            "ts3fixes: helmportkeep result (switch on): would 28702=1, kept abandon 28700=0, kept move 28701=0, taken 28704=0, errors 28703=0",
+            "ts3fixes: helmportkeep result (switch off): would 28702=1, kept abandon 28700=1, kept move 28701=0, taken 28704=0, errors 28703=0"
+          ]
+        },
+        "^ts3fixes: helmportkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: helmportkeep result (switch on): would 28702=1, kept abandon 28700=1, kept move 28701=0, taken 28704=0, errors 28703=2"
+          ],
+          "noMatch": [
+            "ts3fixes: helmportkeep result (switch on): would 28702=1, kept abandon 28700=1, kept move 28701=0, taken 28704=0, errors 28703=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
