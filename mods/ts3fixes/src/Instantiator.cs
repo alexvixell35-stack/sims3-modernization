@@ -10,6 +10,7 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kOppdeadlinetrip = true;  // ON by default (EA bug fix); oppdeadlinetrip (docs/10703): an opportunity taken at home does not run out on the trip's clock; one begun on the trip keeps the rest of its time at home, not its full time
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

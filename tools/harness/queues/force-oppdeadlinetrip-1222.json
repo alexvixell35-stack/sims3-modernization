@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro oppdeadlinetrip-force (2026-12-22): oppdeadlinetrip off then on (runtime switch, default on): takes the hours that are left, then a real trip to France and back; off = BROKEN (would 94090), on = FIXED (fixed 94091). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-oppdeadlinetrip",
+      "note": "[est 8 min] oppdeadlinetrip off then on (runtime switch, default on): takes the hours that are left, then a real trip to France and back; off = BROKEN (would 94090), on = FIXED (fixed 94091).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "oppdeadlinetrip-force"
+      },
+      "timeoutMin": 60,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kOppdeadlinetrip(, |$)": 1,
+        "^ts3fixes: oppdeadlinetrip result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: oppdeadlinetrip result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: oppdeadlinetrip result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kOppdeadlinetrip(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kOppdeadlinetrip, kZzz",
+            "ts3fixes: settings on: kOppdeadlinetrip"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kOppdeadlinetripX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: oppdeadlinetrip result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oppdeadlinetrip result (switch off): would 94090=1, fixed 94091=0, errors 94092=0"
+          ],
+          "noMatch": [
+            "ts3fixes: oppdeadlinetrip result (switch off): would 94090=0, fixed 94091=0, errors 94092=0",
+            "ts3fixes: oppdeadlinetrip result (switch on): would 94090=1, fixed 94091=1, errors 94092=0",
+            "oppdeadlinetrip result (switch off): would 94090=1, fixed 94091=0, errors 94092=0"
+          ]
+        },
+        "^ts3fixes: oppdeadlinetrip result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oppdeadlinetrip result (switch on): would 94090=1, fixed 94091=1, errors 94092=0"
+          ],
+          "noMatch": [
+            "ts3fixes: oppdeadlinetrip result (switch on): would 94090=1, fixed 94091=0, errors 94092=0",
+            "ts3fixes: oppdeadlinetrip result (switch off): would 94090=1, fixed 94091=0, errors 94092=0",
+            "oppdeadlinetrip result (switch on): would 94090=1, fixed 94091=1, errors 94092=0"
+          ]
+        },
+        "^ts3fixes: oppdeadlinetrip result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oppdeadlinetrip result (switch on): would 94090=1, fixed 94091=1, errors 94092=2"
+          ],
+          "noMatch": [
+            "ts3fixes: oppdeadlinetrip result (switch on): would 94090=1, fixed 94091=1, errors 94092=0",
+            "ts3fixes: oppdeadlinetrip result (switch off): would 94090=1, fixed 94091=0, errors 94092=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
