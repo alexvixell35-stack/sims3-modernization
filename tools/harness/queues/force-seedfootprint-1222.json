@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro seedfootprint-force (2026-12-22): seedfootprint off then on (runtime switch, default on): puts a seed on the lot and runs the menu test; off = BROKEN (would 68085), on = FIXED (fixed 68086). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-seedfootprint",
+      "note": "[est 8 min] seedfootprint off then on (runtime switch, default on): puts a seed on the lot and runs the menu test; off = BROKEN (would 68085), on = FIXED (fixed 68086).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "seedfootprint-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSeedfootprint(, |$)": 1,
+        "^ts3fixes: seedfootprint result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: seedfootprint result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: seedfootprint result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSeedfootprint(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSeedfootprint, kZzz",
+            "ts3fixes: settings on: kSeedfootprint"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSeedfootprintX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: seedfootprint result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: seedfootprint result (switch off): would 68085=1, fixed 68086=0, errors 68087=0"
+          ],
+          "noMatch": [
+            "ts3fixes: seedfootprint result (switch off): would 68085=0, fixed 68086=0, errors 68087=0",
+            "ts3fixes: seedfootprint result (switch on): would 68085=1, fixed 68086=1, errors 68087=0",
+            "seedfootprint result (switch off): would 68085=1, fixed 68086=0, errors 68087=0"
+          ]
+        },
+        "^ts3fixes: seedfootprint result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: seedfootprint result (switch on): would 68085=1, fixed 68086=1, errors 68087=0"
+          ],
+          "noMatch": [
+            "ts3fixes: seedfootprint result (switch on): would 68085=1, fixed 68086=0, errors 68087=0",
+            "ts3fixes: seedfootprint result (switch off): would 68085=1, fixed 68086=0, errors 68087=0",
+            "seedfootprint result (switch on): would 68085=1, fixed 68086=1, errors 68087=0"
+          ]
+        },
+        "^ts3fixes: seedfootprint result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: seedfootprint result (switch on): would 68085=1, fixed 68086=1, errors 68087=2"
+          ],
+          "noMatch": [
+            "ts3fixes: seedfootprint result (switch on): would 68085=1, fixed 68086=1, errors 68087=0",
+            "ts3fixes: seedfootprint result (switch off): would 68085=1, fixed 68086=0, errors 68087=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

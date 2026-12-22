@@ -10,6 +10,12 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kCrystalcarry = true;  // ON by default (EA bug fix); crystalcarry (docs/8002): crystal plants and charged crystal flowers keep their charge and colour on a move
+        [Tunable] public static bool kPlantcarry = true;  // ON by default (EA bug fix); plantcarry (docs/8002): a moved mushroom keeps its stage, and a plant its Master Planter and wilt marks
+        [Tunable] public static bool kGardenskillcarry = true;  // ON by default (EA bug fix); gardenskillcarry (docs/8002): a trip and a move keep the number of bloomed plants and the Master Planter message
+        [Tunable] public static bool kStoreovenpay = true;  // ON by default (EA bug fix); storeovenpay (docs/8002): the Teppanyaki Grill and the Wood Fire Oven take a dish whose missing part can be paid
+        [Tunable] public static bool kDishlink = true;  // ON by default (EA bug fix, small leak); dishlink (docs/8002): a dish lets go of the appliance when its state changes
+        [Tunable] public static bool kSeedfootprint = true;  // ON by default (EA bug fix); seedfootprint (docs/8002): looking at the menu of a seed on the ground leaves its footprint on
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

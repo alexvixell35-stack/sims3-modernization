@@ -273863,5 +273863,1025 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "crystalcarry-force",
+    "bug": "CrystalPlant has no export of its own for charge, type and cooldown, and CrystalFlower.ImportContent sets the type without the material (docs/8002)",
+    "fix": "ts3fixes PlantCarry.cs: crystalcarry (default on, EA bug fix), docs/8002",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Moving a house and lot copies use this pair. The plant comes out neutral, a charged flower keeps its power and looks neutral. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 68070 up). on: 'verdict: FIXED' (fixed 68071 up). errors 68072 = 0.",
+    "switches": [
+      "crystalcarry"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "crystalcarry": false
+        },
+        "mustMatch": "\"crystalcarry\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "crystalcarry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing"
+      },
+      {
+        "cmd": "crystalcarry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: charges a crystal plant, exports it and imports it into another"
+      },
+      {
+        "cmd": "crystalcarry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CrystalcarryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "crystalcarry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "crystalcarry": true
+        },
+        "mustMatch": "\"crystalcarry\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "crystalcarry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing"
+      },
+      {
+        "cmd": "crystalcarry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: charges a crystal plant, exports it and imports it into another"
+      },
+      {
+        "cmd": "crystalcarry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CrystalcarryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "crystalcarry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "crystalcarry": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "crystalcarry": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "crystalcarry_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"crystalcarry force (switch off): a moved crystal plant is neutral True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"crystalcarry force (switch on): a moved crystal plant is neutral True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"crystalcarry force (switch off): a moved crystal plant is neutral True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"crystalcarry force (switch on): a moved crystal plant is neutral True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"crystalcarry force (switch off): a moved crystal plant is neutral True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"crystalcarry force (switch on): a moved crystal plant is neutral True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"crystalcarry\":false": {
+        "match": [
+          "{\"crystalcarry\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"crystalcarry\":true}"
+        ]
+      },
+      "\"crystalcarry\":true": {
+        "match": [
+          "{\"crystalcarry\":true}"
+        ],
+        "noMatch": [
+          "{\"crystalcarry\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "crystalcarry result (switch off): would 68070=1, fixed 68071=0, errors 68072=0"
+        ],
+        "noMatch": [
+          "crystalcarry result (switch on): would 68070=1, fixed 68071=1, errors 68072=0",
+          "crystalcarry result (switch off): would 68070=0, fixed 68071=0, errors 68072=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "crystalcarry result (switch on): would 68070=1, fixed 68071=1, errors 68072=0"
+        ],
+        "noMatch": [
+          "crystalcarry result (switch off): would 68070=1, fixed 68071=0, errors 68072=0",
+          "crystalcarry result (switch on): would 68070=1, fixed 68071=1, errors 68072=2",
+          "crystalcarry result (switch on): would 68070=1, fixed 68071=0, errors 68072=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "plantcarry-force",
+    "bug": "Plant.ImportContent sets the stage while the plant has no seed, and three fields are not exported (docs/8002)",
+    "fix": "ts3fixes PlantCarry.cs: plantcarry (default on, EA bug fix), docs/8002",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: SetGrowthState lets only mushrooms stand in the Mycelium stage; without a seed it goes on to Sprout. PlantedByMasterPlanter keeps the weeds away and is gone after a move. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 68073 up). on: 'verdict: FIXED' (fixed 68074 up). errors 68075 = 0.",
+    "switches": [
+      "plantcarry"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantcarry": false
+        },
+        "mustMatch": "\"plantcarry\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "plantcarry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing"
+      },
+      {
+        "cmd": "plantcarry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: exports a plant of a Master Planter and imports it into another"
+      },
+      {
+        "cmd": "plantcarry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlantcarryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plantcarry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantcarry": true
+        },
+        "mustMatch": "\"plantcarry\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "plantcarry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing"
+      },
+      {
+        "cmd": "plantcarry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: exports a plant of a Master Planter and imports it into another"
+      },
+      {
+        "cmd": "plantcarry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlantcarryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plantcarry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantcarry": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "plantcarry": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "plantcarry_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"plantcarry force (switch off): the mark of the Master Planter is lost True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plantcarry force (switch on): the mark of the Master Planter is lost True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"plantcarry force (switch off): the mark of the Master Planter is lost True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"plantcarry force (switch on): the mark of the Master Planter is lost True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plantcarry force (switch off): the mark of the Master Planter is lost True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"plantcarry force (switch on): the mark of the Master Planter is lost True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"plantcarry\":false": {
+        "match": [
+          "{\"plantcarry\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"plantcarry\":true}"
+        ]
+      },
+      "\"plantcarry\":true": {
+        "match": [
+          "{\"plantcarry\":true}"
+        ],
+        "noMatch": [
+          "{\"plantcarry\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "plantcarry result (switch off): would 68073=1, fixed 68074=0, errors 68075=0"
+        ],
+        "noMatch": [
+          "plantcarry result (switch on): would 68073=1, fixed 68074=1, errors 68075=0",
+          "plantcarry result (switch off): would 68073=0, fixed 68074=0, errors 68075=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "plantcarry result (switch on): would 68073=1, fixed 68074=1, errors 68075=0"
+        ],
+        "noMatch": [
+          "plantcarry result (switch off): would 68073=1, fixed 68074=0, errors 68075=0",
+          "plantcarry result (switch on): would 68073=1, fixed 68074=1, errors 68075=2",
+          "plantcarry result (switch on): would 68073=1, fixed 68074=0, errors 68075=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gardenskillcarry-force",
+    "bug": "Gardening leaves mNumberBloomed and mMasterPlanterIsNew out of its export, its import and MergeTravelData (docs/8002)",
+    "fix": "ts3fixes PlantCarry.cs: gardenskillcarry (default on, EA bug fix), docs/8002",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Three wishes and challenges read the count. The other eleven values are carried. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 68076 up). on: 'verdict: FIXED' (fixed 68077 up). errors 68078 = 0.",
+    "switches": [
+      "gardenskillcarry"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gardenskillcarry": false
+        },
+        "mustMatch": "\"gardenskillcarry\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gardenskillcarry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs with the Gardening skill"
+      },
+      {
+        "cmd": "gardenskillcarry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sets seven bloomed plants and runs EA's merge after a trip"
+      },
+      {
+        "cmd": "gardenskillcarry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GardenskillcarryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gardenskillcarry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gardenskillcarry": true
+        },
+        "mustMatch": "\"gardenskillcarry\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gardenskillcarry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs with the Gardening skill"
+      },
+      {
+        "cmd": "gardenskillcarry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sets seven bloomed plants and runs EA's merge after a trip"
+      },
+      {
+        "cmd": "gardenskillcarry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GardenskillcarryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gardenskillcarry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gardenskillcarry": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gardenskillcarry": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gardenskillcarry_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gardenskillcarry force (switch off): the bloomed plants are forgotten on a trip True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gardenskillcarry force (switch on): the bloomed plants are forgotten on a trip True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gardenskillcarry force (switch off): the bloomed plants are forgotten on a trip True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gardenskillcarry force (switch on): the bloomed plants are forgotten on a trip True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gardenskillcarry force (switch off): the bloomed plants are forgotten on a trip True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gardenskillcarry force (switch on): the bloomed plants are forgotten on a trip True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gardenskillcarry\":false": {
+        "match": [
+          "{\"gardenskillcarry\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gardenskillcarry\":true}"
+        ]
+      },
+      "\"gardenskillcarry\":true": {
+        "match": [
+          "{\"gardenskillcarry\":true}"
+        ],
+        "noMatch": [
+          "{\"gardenskillcarry\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gardenskillcarry result (switch off): would 68076=1, fixed 68077=0, errors 68078=0"
+        ],
+        "noMatch": [
+          "gardenskillcarry result (switch on): would 68076=1, fixed 68077=1, errors 68078=0",
+          "gardenskillcarry result (switch off): would 68076=0, fixed 68077=0, errors 68078=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gardenskillcarry result (switch on): would 68076=1, fixed 68077=1, errors 68078=0"
+        ],
+        "noMatch": [
+          "gardenskillcarry result (switch off): would 68076=1, fixed 68077=0, errors 68078=0",
+          "gardenskillcarry result (switch on): would 68076=1, fixed 68077=1, errors 68078=2",
+          "gardenskillcarry result (switch on): would 68076=1, fixed 68077=0, errors 68078=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dishlink-force",
+    "bug": "CookingProcess.ObjectClickedOnDestroyed(Event) clears the reference before the handler is taken off (docs/8002)",
+    "fix": "ts3fixes PlantCarry.cs: dishlink (default on, EA bug fix, small leak), docs/8002",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The appliance then keeps the dish alive as long as it stands. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 68082 up). on: 'verdict: FIXED' (fixed 68083 up). errors 68084 = 0.",
+    "switches": [
+      "dishlink"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dishlink": false
+        },
+        "mustMatch": "\"dishlink\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dishlink_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC"
+      },
+      {
+        "cmd": "dishlink_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ties a dish to a fridge and tells it that the fridge changed"
+      },
+      {
+        "cmd": "dishlink_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DishlinkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dishlink_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dishlink": true
+        },
+        "mustMatch": "\"dishlink\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dishlink_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC"
+      },
+      {
+        "cmd": "dishlink_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ties a dish to a fridge and tells it that the fridge changed"
+      },
+      {
+        "cmd": "dishlink_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DishlinkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dishlink_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dishlink": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dishlink": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dishlink_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dishlink force (switch off): the fridge still holds the dish True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dishlink force (switch on): the fridge still holds the dish True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dishlink force (switch off): the fridge still holds the dish True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dishlink force (switch on): the fridge still holds the dish True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dishlink force (switch off): the fridge still holds the dish True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dishlink force (switch on): the fridge still holds the dish True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dishlink\":false": {
+        "match": [
+          "{\"dishlink\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dishlink\":true}"
+        ]
+      },
+      "\"dishlink\":true": {
+        "match": [
+          "{\"dishlink\":true}"
+        ],
+        "noMatch": [
+          "{\"dishlink\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dishlink result (switch off): would 68082=1, fixed 68083=0, errors 68084=0"
+        ],
+        "noMatch": [
+          "dishlink result (switch on): would 68082=1, fixed 68083=1, errors 68084=0",
+          "dishlink result (switch off): would 68082=0, fixed 68083=0, errors 68084=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dishlink result (switch on): would 68082=1, fixed 68083=1, errors 68084=0"
+        ],
+        "noMatch": [
+          "dishlink result (switch off): would 68082=1, fixed 68083=0, errors 68084=0",
+          "dishlink result (switch on): would 68082=1, fixed 68083=1, errors 68084=2",
+          "dishlink result (switch on): would 68082=1, fixed 68083=0, errors 68084=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "seedfootprint-force",
+    "bug": "PlantObjectHere.CanPlaceSoil switches it off for its test and on again only when the test fails (docs/8002)",
+    "fix": "ts3fixes PlantCarry.cs: seedfootprint (default on, EA bug fix), docs/8002",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The menu test uses the same method. After a look the seed can be built over or walked through. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 68085 up). on: 'verdict: FIXED' (fixed 68086 up). errors 68087 = 0.",
+    "switches": [
+      "seedfootprint"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seedfootprint": false
+        },
+        "mustMatch": "\"seedfootprint\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "seedfootprint_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim"
+      },
+      {
+        "cmd": "seedfootprint_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts a seed on the lot and runs the menu test"
+      },
+      {
+        "cmd": "seedfootprint_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeedfootprintCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "seedfootprint_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seedfootprint": true
+        },
+        "mustMatch": "\"seedfootprint\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "seedfootprint_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim"
+      },
+      {
+        "cmd": "seedfootprint_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts a seed on the lot and runs the menu test"
+      },
+      {
+        "cmd": "seedfootprint_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SeedfootprintCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "seedfootprint_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "seedfootprint": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "seedfootprint": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "seedfootprint_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"seedfootprint force (switch off): looking at the menu switches the footprint off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"seedfootprint force (switch on): looking at the menu switches the footprint off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"seedfootprint force (switch off): looking at the menu switches the footprint off True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"seedfootprint force (switch on): looking at the menu switches the footprint off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"seedfootprint force (switch off): looking at the menu switches the footprint off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"seedfootprint force (switch on): looking at the menu switches the footprint off True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"seedfootprint\":false": {
+        "match": [
+          "{\"seedfootprint\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"seedfootprint\":true}"
+        ]
+      },
+      "\"seedfootprint\":true": {
+        "match": [
+          "{\"seedfootprint\":true}"
+        ],
+        "noMatch": [
+          "{\"seedfootprint\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "seedfootprint result (switch off): would 68085=1, fixed 68086=0, errors 68087=0"
+        ],
+        "noMatch": [
+          "seedfootprint result (switch on): would 68085=1, fixed 68086=1, errors 68087=0",
+          "seedfootprint result (switch off): would 68085=0, fixed 68086=0, errors 68087=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "seedfootprint result (switch on): would 68085=1, fixed 68086=1, errors 68087=0"
+        ],
+        "noMatch": [
+          "seedfootprint result (switch off): would 68085=1, fixed 68086=0, errors 68087=0",
+          "seedfootprint result (switch on): would 68085=1, fixed 68086=1, errors 68087=2",
+          "seedfootprint result (switch on): would 68085=1, fixed 68086=0, errors 68087=0"
+        ]
+      }
+    }
   }
 ]
