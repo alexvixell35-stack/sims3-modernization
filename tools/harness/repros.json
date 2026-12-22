@@ -270712,16 +270712,42 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 3,
-        "note": "off arm: a witch NPC with a wand next to a second NPC; EA's limit set to 3 minutes until undo"
+        "note": "off arm: a witch NPC with a wand next to a second NPC; EA's limit set to 3 minutes until undo",
+        "until": {
+          "cmd": "spellwaitcap_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "spellwaitcap_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 25,
-        "note": "off arm: queues an autonomous Good Luck Charm on the second NPC, which passes out for four hours"
+        "note": "off arm: queues an autonomous Good Luck Charm on the second NPC, which passes out for four hours",
+        "until": {
+          "cmd": "spellwaitcap_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "spellwaitcap_force",
@@ -270764,16 +270790,42 @@
         "args": {
           "op": "setup"
         },
-        "waitS": 3,
-        "note": "on arm: a witch NPC with a wand next to a second NPC; EA's limit set to 3 minutes until undo"
+        "note": "on arm: a witch NPC with a wand next to a second NPC; EA's limit set to 3 minutes until undo",
+        "until": {
+          "cmd": "spellwaitcap_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
       },
       {
         "cmd": "spellwaitcap_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 25,
-        "note": "on arm: queues an autonomous Good Luck Charm on the second NPC, which passes out for four hours"
+        "note": "on arm: queues an autonomous Good Luck Charm on the second NPC, which passes out for four hours",
+        "until": {
+          "cmd": "spellwaitcap_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "spellwaitcap_force",

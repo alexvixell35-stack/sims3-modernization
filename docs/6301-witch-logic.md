@@ -77,3 +77,7 @@ Off must read `verdict: BROKEN` with `would` up, on `verdict: FIXED` with `fixed
 The repro does not show a full tips performance; that needs a watcher in play.
 
 Repro built, not yet run in game.
+
+Run r22-q3 (2026-12-22): `spellwaitcap-force` got no cast. EA wants Spellcasting level 1 for the Good Luck Charm (`kSpellLevels`, shipped tuning), and a new
+witch has no skill, which counts as -1 [verified, decompiled]. The step gives her that level, waits until both Sims are free, and tells EA's reason when an
+order is refused. The cast stays autonomous: a player's cast is not touched by the switch. Not run since.

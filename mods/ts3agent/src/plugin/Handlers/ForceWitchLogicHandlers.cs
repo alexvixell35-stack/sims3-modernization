@@ -20,6 +20,9 @@ namespace Ts3Agent
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     //   spellwaitcap_force:  a witch NPC with a wand next to an NPC that is passed out for four hours; trigger queues an autonomous
     //                        Good Luck Charm. EA's limit (kNumMinToWaitOnPreSync) is 3 minutes until undo. BROKEN = still waiting.
+    //                        EA refuses the charm below its Spellcasting level (kSpellLevels, 1), and a new witch has no skill at all
+    //                        (run r22-q3): the step gives her that level. Autonomous on purpose: a player's cast waits as in EA's code.
+    //                        op ready: both Sims are free; op over: the limit has passed and was counted.
     //   spelltips_force:     a witch NPC; trigger asks EA's PracticeSpellCasting entry for its pie menu choices. BROKEN = no tips one.
     //   fireblastbake_force: CastFireBlast's preparation for a cast that simply failed. BROKEN = the target has an open outfit change.
     // undo takes back the occult, skill, wand, field and interactions made for the test.
@@ -57,7 +60,7 @@ namespace Ts3Agent
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && s != not && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.IsHuman && s.SimDescription.YoungAdultOrAbove && !s.IsSelectable
                     && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && s.SimDescription.DeathStyle == SimDescription.DeathType.None && s.Service == null
-                    && s.SimDescription.AssignedRole == null && s.OccultManager != null && s.OccultManager.CurrentOccultTypes == OccultTypes.None && !s.SimDescription.IsEP11Bot
+                    && s.SimDescription.AssignedRole == null && s.OccultManager != null && s.OccultManager.CurrentOccultTypes == OccultTypes.None && !s.SimDescription.IsEP11Bot && !s.SimInRabbitHolePosture
                     && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && s.CanBeSocializedWith && !s.IsSleeping && !s.IsOutfitPending()
                     && s.Inventory != null && s.Inventory.AmountIn<MagicWand>() == 0) return s;
             return null;
@@ -82,11 +85,24 @@ namespace Ts3Agent
                 MagicWand w = GlobalFunctions.CreateObjectOutOfWorld("magicWandClassic", ProductVersion.EP7) as MagicWand;
                 if (w == null || !a.Inventory.TryToAdd(w)) throw new McpException("spellwaitcap_force: no wand");
             }
+            if (a.SkillManager.GetElement(SkillNames.Spellcasting) == null) a.SkillManager.AddElement(SkillNames.Spellcasting);
+            Skill k = a.SkillManager.GetElement(SkillNames.Spellcasting);
+            if (k == null) throw new McpException("spellwaitcap_force: no Spellcasting skill");
+            if (k.SkillLevel < MagicWand.kSpellLevels[0]) k.ForceSkillLevelUp(MagicWand.kSpellLevels[0]);
             a.Autonomy.IncrementAutonomyDisabled(); b.Autonomy.IncrementAutonomyDisabled(); sWlfHeld = true;
             if (!GlobalFunctions.PlaceAtGoodLocation(a, new World.FindGoodLocationParams(b.Position), false)) throw new McpException("spellwaitcap_force: no free spot next to " + b.FullName);
             FieldInfo f = WlfLimitField();
             sWlfLimit = f.GetValue(null);
             f.SetValue(null, 3);
+        }
+
+        // AddNext answers no without a word: ask EA's test first and tell its reason
+        static void WlfPush(Sim s, InteractionInstance i)
+        {
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            InteractionTestResult why = i.InteractionDefinition.Test(ref p, ref tip);
+            if (!InteractionDefinitionUtilities.IsPass(why) || !s.InteractionQueue.AddNext(i)) throw new McpException("force: EA refuses " + i.GetType().Name + " for " + s.FullName + ": " + why);
         }
 
         static void WlfTrigger(int part)
@@ -96,11 +112,11 @@ namespace Ts3Agent
             if (part == 0)
             {
                 sWlfCast = MagicWand.CastGoodLuckCharm.Singleton.CreateInstance(b, a, new InteractionPriority(InteractionPriorityLevel.UserDirected), true, true);
-                if (!a.InteractionQueue.AddNext(sWlfCast)) throw new McpException("spellwaitcap_force: the cast was not queued");
+                WlfPush(a, sWlfCast);
                 BuffExhausted.PassOut busy = BuffExhausted.PassOut.Singleton.CreateInstance(b, b, new InteractionPriority(InteractionPriorityLevel.High), false, false) as BuffExhausted.PassOut;
                 busy.IgnoreExhaustedBuff = true;
                 busy.PassOutMinutesOverride = 240f;
-                b.InteractionQueue.AddNext(busy);
+                WlfPush(b, busy);
             }
             else if (part == 1)
             {
@@ -122,7 +138,7 @@ namespace Ts3Agent
                 MethodInfo m = typeof(MagicWand.CastFireBlast).GetMethod("AdditionalInteractionPreparation", kWlfAll | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
                 if (m == null) throw new McpException("fireblastbake_force: CastFireBlast.AdditionalInteractionPreparation not found");
                 // bind-ok: EA's concrete, non-generic method on an instance of its own class (Invoke on a hooked method throws)
-                WlfBool prep = (WlfBool)Delegate.CreateDelegate(typeof(WlfBool), cast, m);
+                WlfBool prep = (WlfBool)Delegate.CreateDelegate(typeof(WlfBool), cast, m);  // bind-ok: see above
                 sWlfDone = false; sWlfError = null;
                 Simulator.AddObject(new OneShotFunctionTask(delegate  // EA's body waits for the outfit
                 {
@@ -144,7 +160,7 @@ namespace Ts3Agent
             {
                 WlfUndo();
                 Sim a = WlfPick(null), b = WlfPick(a);
-                if (a == null || b == null) throw new McpException(sw + "_force: not enough adult NPCs without an occult and a wand on a lot");
+                if (a == null || b == null) throw new McpException(sw + "_force: no adult NPC without an occult and a wand on a lot, or only one");
                 sWlfA = a; sWlfB = b;
                 try { a.InteractionQueue.CancelAllInteractions(); b.InteractionQueue.CancelAllInteractions(); WlfSetup(part); }
                 catch (Exception) { WlfUndo(); throw; }
@@ -152,6 +168,12 @@ namespace Ts3Agent
                 return r;
             }
             if (sWlfA == null) throw new McpException(sw + "_force: run op setup first");
+            if (op == "ready")
+            {
+                r["ready"] = part != 0 || sWlfA.InteractionQueue.Count == 0 && sWlfB.InteractionQueue.Count == 0;
+                r["sim"] = "" + sWlfA.CurrentInteraction; r["sim2"] = "" + sWlfB.CurrentInteraction;
+                return r;
+            }
             if (op == "trigger")
             {
                 sWlfBase = (int[])WlfCounters().Clone();
@@ -159,8 +181,18 @@ namespace Ts3Agent
                 r["triggered"] = true;
                 return r;
             }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op != "read" && op != "over") throw new McpException(sw + "_force: op setup|ready|trigger|over|read|undo");
             if (sWlfBase == null) throw new McpException(sw + "_force: run op trigger first");
+            if (op == "over")
+            {
+                int[] now = WlfCounters();
+                int at = kWlfFirst + part * 3;
+                bool over = sWlfDone;
+                if (part == 0) over = now[at] > sWlfBase[at] || now[at + 2] > sWlfBase[at + 2] || now[at + 1] > sWlfBase[at + 1] && sWlfA.CurrentInteraction != sWlfCast;
+                r["over"] = over;
+                r["sim"] = "" + sWlfA.CurrentInteraction; r["sim2"] = "" + sWlfB.CurrentInteraction;
+                return r;
+            }
             if (!sWlfDone) throw new McpException(sw + "_force: EA's code still runs");
             if (sWlfError != null) throw new McpException(sw + "_force: EA's code threw " + sWlfError);
             if (part == 0)
