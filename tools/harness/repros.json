@@ -270679,6 +270679,146 @@
     ]
   },
   {
+    "id": "panicdrowntimer-force",
+    "bug": "Lifeguard+PanicAttack.DrownDelegate restarts its give-up timeout with loopData.mLifeTime = 0f, but LoopData is a struct passed by value: the write is lost, and once kDrownTimeout has passed the drowning Sim gives up on the first pass the lifeguard's Rescue is not current (docs/2747)",
+    "fix": "ts3fixes PanicDrownTimer.cs: panicdrowntimer (default ON) hands EA's body a lifetime counted from EA's last reset",
+    "save": "any save with Island Paradise installed; Baseline-BP",
+    "note": "Case trace: past kDrownTimeout EA's body looks up the lifeguard (mLifeguardID) and, when its CurrentInteraction is Rescue, writes 0 to its by-value LoopData and returns; otherwise it adds the Finished exit reason. The step makes a PanicAttack for the active Sim (never queued), names the same Sim as lifeguard and, for the first call only, puts a Rescue instance at the head of that Sim's queue with the head flag set, so EA's own test holds; queue and flag are restored before the second call. Call 2 comes 1 s of lifetime after the reset without Rescue. Off: EA ends the wait, would 28516; on: the wait goes on, fixed 28517, and call 3 past the restarted timeout ends it. One synchronous call, nothing yields while the queue is changed; the Finished exit reason is removed at the end. The hook installs only with kPanicDrownTimer True at load (the release default).",
+    "expect": "off: panicdrowntimer_would >= 1 and the force step answers BROKEN (EA's behaviour kept, would-fix counted); on: panicdrowntimer_fixed >= 1 and FIXED; panicdrowntimer_errors 0",
+    "fixesRequire": "panicdrowntimer_would>=1,panicdrowntimer_fixed>=1,panicdrowntimer_errors<1",
+    "switches": [
+      "panicdrowntimer"
+    ],
+    "regexCases": {
+      "\"panicdrowntimer\":false": {
+        "match": [
+          "{\"applied\":\"ok\",\"panicdrowntimer\":false,\"panicdrowntimer_would\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"panicdrowntimer\":true,\"panicdrowntimer_would\":0}"
+        ]
+      },
+      "\"panicdrowntimer\":true": {
+        "match": [
+          "{\"applied\":\"ok\",\"panicdrowntimer\":true,\"panicdrowntimer_fixed\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"panicdrowntimer\":false,\"panicdrowntimer_fixed\":0}"
+        ]
+      },
+      "\"panicdrowntimer_would\":[1-9]": {
+        "match": [
+          "{\"panicdrowntimer\":false,\"panicdrowntimer_would\":1,\"panicdrowntimer_errors\":0}",
+          "{\"panicdrowntimer_would\":12,\"panicdrowntimer_fixed\":0}"
+        ],
+        "noMatch": [
+          "{\"panicdrowntimer\":false,\"panicdrowntimer_would\":0,\"panicdrowntimer_errors\":0}"
+        ]
+      },
+      "\"panicdrowntimer_fixed\":[1-9]": {
+        "match": [
+          "{\"panicdrowntimer\":true,\"panicdrowntimer_fixed\":2,\"panicdrowntimer_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"panicdrowntimer\":true,\"panicdrowntimer_fixed\":0,\"panicdrowntimer_errors\":0}",
+          "{\"panicdrowntimer_fixedx\":3}"
+        ]
+      },
+      "\"panicdrowntimer_errors\":0[,}]": {
+        "match": [
+          "{\"panicdrowntimer_fixed\":2,\"panicdrowntimer_errors\":0}",
+          "{\"panicdrowntimer_errors\":0,\"panicdrowntimer_fixed\":2}"
+        ],
+        "noMatch": [
+          "{\"panicdrowntimer_fixed\":2,\"panicdrowntimer_errors\":1}",
+          "{\"panicdrowntimer_fixed\":2,\"panicdrowntimer_errors\":10}"
+        ]
+      },
+      "\"verdict\":\"BROKEN\"": {
+        "match": [
+          "{\"line\":\"panicdrowntimer force (switch off): Ann Bee, timeout 30; after the reset: ended yes; after the restarted timeout: ended -; would 1, fixed 0, errors 0; verdict: BROKEN\",\"verdict\":\"BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"panicdrowntimer force (switch on): Ann Bee, timeout 30; after the reset: ended no; after the restarted timeout: ended yes; would 0, fixed 1, errors 0; verdict: FIXED\",\"verdict\":\"FIXED\"}",
+          "{\"line\":\"x\",\"verdict\":\"NOBUG\"}"
+        ]
+      },
+      "\"verdict\":\"FIXED\"": {
+        "match": [
+          "{\"line\":\"panicdrowntimer force (switch on): Ann Bee, timeout 30; after the reset: ended no; after the restarted timeout: ended yes; would 0, fixed 1, errors 0; verdict: FIXED\",\"verdict\":\"FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"panicdrowntimer force (switch off): Ann Bee, timeout 30; after the reset: ended yes; after the restarted timeout: ended -; would 1, fixed 0, errors 0; verdict: BROKEN\",\"verdict\":\"BROKEN\"}",
+          "{\"line\":\"x\",\"verdict\":\"NOBUG\"}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "panicdrowntimer": false
+        },
+        "waitS": 1,
+        "mustMatch": "\"panicdrowntimer\":false",
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "panicdrowntimer_force",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"verdict\":\"BROKEN\"",
+        "note": "off: EA's DrownDelegate at its reset point (lifeguard in Rescue), one pass later without Rescue, then after the restarted timeout"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"panicdrowntimer_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "panicdrowntimer": true
+        },
+        "waitS": 1,
+        "mustMatch": "\"panicdrowntimer\":true",
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "panicdrowntimer_force",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"verdict\":\"FIXED\"",
+        "note": "on: EA's DrownDelegate at its reset point (lifeguard in Rescue), one pass later without Rescue, then after the restarted timeout"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"panicdrowntimer_fixed\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "mustMatch": "\"panicdrowntimer_errors\":0[,}]",
+        "note": "errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "panicdrowntimer": true
+        },
+        "note": "back to the default (on)"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
