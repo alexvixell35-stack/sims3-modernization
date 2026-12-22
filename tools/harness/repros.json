@@ -270679,6 +270679,230 @@
     ]
   },
   {
+    "id": "findsimfilter-force",
+    "bug": "SocialComponent.FindSimOfRelationshipType filters its candidates by list.Remove(current) and a new enumerator from the start on every reject: O(k * n) with re-tests (docs/3508)",
+    "fix": "ts3fixes FindSimFilter.cs: findsimfilter (default on), docs/3508",
+    "save": "Baseline-BP-Spring (any save with an active Sim)",
+    "note": "Case trace: the 6-arg overload (also behind the 1- and 3-arg ones) calls FindAllSimsOfRelationshipType, removes disallowedSim, then walks with restart on each reject (pets, ghosts, service mummies, gender, home world), then GetRandomObjectFromList. The step builds EA's kept set for AcquaintanceOrHigher for the active Sim and checks 30 timed answers are in it. Read-only.",
+    "expect": "off: 'verdict: BROKEN' (EA's walk, would 34664 +30). on: 'verdict: FIXED' (fast 34665 +30, every answer in EA's set). errors 34667 = 0.",
+    "switches": [
+      "findsimfilter"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "findsimfilter": false
+        },
+        "mustMatch": "\"findsimfilter\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "findsimfilter_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim; EA's kept set for AcquaintanceOrHigher"
+      },
+      {
+        "cmd": "findsimfilter_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: 30 timed calls of EA's FindSimOfRelationshipType"
+      },
+      {
+        "cmd": "findsimfilter_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FindSimFilterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "findsimfilter_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to put back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "findsimfilter": true
+        },
+        "mustMatch": "\"findsimfilter\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "findsimfilter_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim; EA's kept set for AcquaintanceOrHigher"
+      },
+      {
+        "cmd": "findsimfilter_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: 30 timed calls of EA's FindSimOfRelationshipType"
+      },
+      {
+        "cmd": "findsimfilter_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FindSimFilterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fast \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "findsimfilter_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to put back"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FindSimFilterCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "pure rows: EA's reject test"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "findsimfilter": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "findsimfilter": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "findsimfilter_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "nothing to put back"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"findsimfilter force (switch off): calls 30, ms 25, candidates 20/60, answers ok True; would 30, fast 0, removed 0, errors 0; verdict: BROKEN\",\"would_34664\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"findsimfilter force (switch on): calls 30, ms 3, candidates 20/60, answers ok True; would 0, fast 30, removed 1200, errors 0; verdict: FIXED\",\"would_34664\":0}",
+          "{\"line\":\"findsimfilter force (switch off): calls 30, ms 25, candidates 20/60, answers ok True; would 30, fast 0, removed 0, errors 0; verdict: NOBUG\",\"would_34664\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"findsimfilter force (switch on): calls 30, ms 3, candidates 20/60, answers ok True; would 0, fast 30, removed 1200, errors 0; verdict: FIXED\",\"would_34664\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"findsimfilter force (switch off): calls 30, ms 25, candidates 20/60, answers ok True; would 30, fast 0, removed 0, errors 0; verdict: BROKEN\",\"would_34664\":1}",
+          "{\"line\":\"findsimfilter force (switch on): calls 30, ms 3, candidates 20/60, answers ok True; would 0, fast 30, removed 1200, errors 0; verdict: NOBUG\",\"would_34664\":0}"
+        ]
+      },
+      "\"findsimfilter\":false": {
+        "match": [
+          "{\"findsimfilter\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"findsimfilter\":true,\"counters\":{}}",
+          "{\"findsimfilterhh\":false}"
+        ]
+      },
+      "\"findsimfilter\":true": {
+        "match": [
+          "{\"findsimfilter\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"findsimfilter\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "findsimfilter result (switch off): would 34664=1, fast 34665=0, removed 34666=0, errors 34667=0"
+        ],
+        "noMatch": [
+          "findsimfilter result (switch on): would 34664=1, fast 34665=1, removed 34666=0, errors 34667=0",
+          "findsimfilter result (switch off): would 34664=0, fast 34665=0, removed 34666=0, errors 34667=0"
+        ]
+      },
+      "\\(switch on\\): .*fast \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "findsimfilter result (switch on): would 34664=1, fast 34665=1, removed 34666=0, errors 34667=0"
+        ],
+        "noMatch": [
+          "findsimfilter result (switch off): would 34664=1, fast 34665=0, removed 34666=0, errors 34667=0",
+          "findsimfilter result (switch on): would 34664=1, fast 34665=1, removed 34666=0, errors 34667=2",
+          "findsimfilter result (switch on): would 34664=1, fast 34665=0, removed 34666=0, errors 34667=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "findsimfilter check (switch on): rows=True; would 34664=1, fast 34665=1, removed 34666=1, errors 34667=0"
+        ],
+        "noMatch": [
+          "findsimfilter check (switch on): rows=False; would 34664=1, fast 34665=1, removed 34666=1, errors 34667=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

@@ -1,0 +1,80 @@
+{
+  "note": "Forced repro findsimfilter-force (2026-12-22): findsimfilter off then on (runtime switch, default on): off = EA's remove-and-restart walk on 30 calls (would 34664), on = one pass (fast 34665), answers in EA's set both arms. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-findsimfilter",
+      "note": "[est 8 min] findsimfilter off then on (runtime switch, default on): off = EA's remove-and-restart walk on 30 calls (would 34664), on = one pass (fast 34665), answers in EA's set both arms.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "findsimfilter-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFindSimFilter(, |$)": 1,
+        "^ts3fixes: findsimfilter result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: findsimfilter result \\(switch on\\): .*fast \\d+=[1-9].*errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: findsimfilter result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFindSimFilter(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFindSimFilter, kZzz",
+            "ts3fixes: settings on: kFindSimFilter"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFindSimFilterX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: findsimfilter result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: findsimfilter result (switch off): would 34664=1, fast 34665=0, removed 34666=0, errors 34667=0"
+          ],
+          "noMatch": [
+            "ts3fixes: findsimfilter result (switch off): would 34664=0, fast 34665=0, removed 34666=0, errors 34667=0",
+            "ts3fixes: findsimfilter result (switch on): would 34664=1, fast 34665=1, removed 34666=0, errors 34667=0",
+            "findsimfilter result (switch off): would 34664=1, fast 34665=0, removed 34666=0, errors 34667=0"
+          ]
+        },
+        "^ts3fixes: findsimfilter result \\(switch on\\): .*fast \\d+=[1-9].*errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: findsimfilter result (switch on): would 34664=1, fast 34665=1, removed 34666=0, errors 34667=0"
+          ],
+          "noMatch": [
+            "ts3fixes: findsimfilter result (switch on): would 34664=1, fast 34665=0, removed 34666=0, errors 34667=0",
+            "ts3fixes: findsimfilter result (switch off): would 34664=1, fast 34665=0, removed 34666=0, errors 34667=0",
+            "findsimfilter result (switch on): would 34664=1, fast 34665=1, removed 34666=0, errors 34667=0"
+          ]
+        },
+        "^ts3fixes: findsimfilter result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: findsimfilter result (switch on): would 34664=1, fast 34665=1, removed 34666=0, errors 34667=2"
+          ],
+          "noMatch": [
+            "ts3fixes: findsimfilter result (switch on): would 34664=1, fast 34665=1, removed 34666=0, errors 34667=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
