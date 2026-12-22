@@ -123,11 +123,19 @@ namespace Ts3Fixes
             // streetparkinglisten (StreetParkingListen.cs, docs/651 §4) wraps the whole call: one stored listener per car
             public bool SpotHook(Car car, ref Matrix44 mat)
             {
+                // streetparkseed / streetparkfull (StreetParkSeed.cs, docs/2741) come first: stale seeded holders cleared, a
+                // full parking's ask granted on the nearest other lot (2), pair starts over a held spot hidden for this call (1)
+                int sks = SksBefore((object)this, car, ref mat);
+                if (sks == 2) return true;
                 System.Collections.Generic.Dictionary<ObjectGuid, EventListener> d = null;
                 EventListener old = null;
                 bool had = SplTake((object)this, car, out d, out old), done = false, r = false;
                 try { r = SpotInner(car, ref mat); done = true; }
-                finally { if (had) SplSettle(d, car, old, done, r); }
+                finally
+                {
+                    if (sks == 1) SksAfter((object)this);
+                    if (had) SplSettle(d, car, old, done, r);
+                }
                 return r;
             }
 

@@ -1164,6 +1164,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kDigSiteEmptyPick = true;    // digsiteemptypick (docs/582 B5 §4): an empty dig keeps the dig site treasure (household-visible)
         [Tunable] public static bool kOppChainWorld = true;    // oppchainworld (docs/582 B5 §5): opportunity chain history cleared from the world change when only the source needs another world (household-visible)
         [Tunable] public static bool kTeleportCommunityLot = true;    // teleportcommunitylot (docs/582 B5 §6): teleport to community lot not offered when no valid lot exists (household-visible, menu)
+        [Tunable] public static bool kStreetParkSeed = true;    // streetparkseed (docs/2741): street spots held by a car that only stood near them at load are free again once that car is gone (ON: EA bug)
+        [Tunable] public static bool kStreetParkFull = true;    // streetparkfull (docs/2741): a full lot sends the car to the nearest other lot's street parking, not all to spot 0; two-spot cars need both spots free (ON: car logic, user rule 2026-12-22)
         [Tunable] public static bool kPhotoSubjectStars = true;    // photosubjectstars (docs/582 B5 §7): photography journal subject stars use float division (UI)
         [Tunable] public static bool kResidentSpawnSlot = true;    // residentspawnslot (docs/582 B5 §8): apartment resident spawn slot judged with the resident's door permissions, not the selected Sim's
         [Tunable] public static bool kTalkOccupationChance = true;    // talkoccupationchance (docs/582 B5 §9): talk-about-occupation Unemployment chance 1/(count+1) as a float, not integer division

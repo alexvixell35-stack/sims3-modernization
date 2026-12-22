@@ -1,0 +1,134 @@
+{
+  "note": "Forced repros of streetparkseed and streetparkfull (2026-12-22, docs/2741): a StreetParking built by EA's constructor next to a test car that then leaves (seed), and one with all ten spots granted (full); each switch off, then on at runtime. Counters logged by StreetParkSeedCheck. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-streetparkseed",
+      "note": "[est 8 min] streetparkseed off then on: seeded holder after its car left",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "repro": "streetparkseed-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: streetparkseed result \\(seed off, full (on|off)\\): seed would \\d+=[1-9]": 1,
+        "^ts3fixes: streetparkseed result \\(seed on, full (on|off)\\): .*seed fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: streetparkseed result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: streetparkseed result \\(seed off, full (on|off)\\): seed would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: streetparkseed result (seed off, full on): seed would 29911=2, seed fixed 29910=0, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0"
+          ],
+          "noMatch": [
+            "ts3fixes: streetparkseed result (seed off, full on): seed would 29911=0, seed fixed 29910=0, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0",
+            "ts3fixes: streetparkseed result (seed on, full on): seed would 29911=2, seed fixed 29910=2, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0",
+            "streetparkseed result (seed off, full on): seed would 29911=2, seed fixed 29910=0, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0"
+          ]
+        },
+        "^ts3fixes: streetparkseed result \\(seed on, full (on|off)\\): .*seed fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: streetparkseed result (seed on, full on): seed would 29911=2, seed fixed 29910=2, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0"
+          ],
+          "noMatch": [
+            "ts3fixes: streetparkseed result (seed on, full on): seed would 29911=2, seed fixed 29910=0, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0",
+            "ts3fixes: streetparkseed result (seed off, full on): seed would 29911=2, seed fixed 29910=2, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0",
+            "streetparkseed result (seed on, full on): seed would 29911=2, seed fixed 29910=2, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0"
+          ]
+        },
+        "^ts3fixes: streetparkseed result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: streetparkseed result (seed on, full on): seed would 29911=2, seed fixed 29910=2, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=2"
+          ],
+          "noMatch": [
+            "ts3fixes: streetparkseed result (seed on, full on): seed would 29911=2, seed fixed 29910=2, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0",
+            "ts3fixes: streetparkseed result (seed off, full on): seed would 29911=2, seed fixed 29910=0, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-streetparkfull",
+      "note": "[est 8 min] streetparkfull off then on: eleventh ask on a full street parking",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "repro": "streetparkfull-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: streetparkseed result \\(seed (on|off), full off\\): .*full would \\d+=[1-9]": 1,
+        "^ts3fixes: streetparkseed result \\(seed (on|off), full on\\): .*full fixed \\d+=[1-9].*lent freed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: streetparkseed result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: streetparkseed result \\(seed (on|off), full off\\): .*full would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: streetparkseed result (seed on, full off): seed would 29911=0, seed fixed 29910=0, full would 29914=1, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0"
+          ],
+          "noMatch": [
+            "ts3fixes: streetparkseed result (seed on, full off): seed would 29911=0, seed fixed 29910=0, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0",
+            "ts3fixes: streetparkseed result (seed on, full on): seed would 29911=0, seed fixed 29910=0, full would 29914=1, full fixed 29913=1, spot0 29915=0, pairs 29916=0, lent freed 29917=1, errors 29912=0",
+            "streetparkseed result (seed on, full off): seed would 29911=0, seed fixed 29910=0, full would 29914=1, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0"
+          ]
+        },
+        "^ts3fixes: streetparkseed result \\(seed (on|off), full on\\): .*full fixed \\d+=[1-9].*lent freed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: streetparkseed result (seed on, full on): seed would 29911=0, seed fixed 29910=0, full would 29914=1, full fixed 29913=1, spot0 29915=0, pairs 29916=0, lent freed 29917=1, errors 29912=0"
+          ],
+          "noMatch": [
+            "ts3fixes: streetparkseed result (seed on, full on): seed would 29911=0, seed fixed 29910=0, full would 29914=1, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0",
+            "ts3fixes: streetparkseed result (seed on, full on): seed would 29911=0, seed fixed 29910=0, full would 29914=1, full fixed 29913=1, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0",
+            "ts3fixes: streetparkseed result (seed on, full off): seed would 29911=0, seed fixed 29910=0, full would 29914=1, full fixed 29913=1, spot0 29915=0, pairs 29916=0, lent freed 29917=1, errors 29912=0",
+            "streetparkseed result (seed on, full on): seed would 29911=0, seed fixed 29910=0, full would 29914=1, full fixed 29913=1, spot0 29915=0, pairs 29916=0, lent freed 29917=1, errors 29912=0"
+          ]
+        },
+        "^ts3fixes: streetparkseed result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: streetparkseed result (seed on, full on): seed would 29911=2, seed fixed 29910=2, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=2"
+          ],
+          "noMatch": [
+            "ts3fixes: streetparkseed result (seed on, full on): seed would 29911=2, seed fixed 29910=2, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0",
+            "ts3fixes: streetparkseed result (seed off, full on): seed would 29911=2, seed fixed 29910=0, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

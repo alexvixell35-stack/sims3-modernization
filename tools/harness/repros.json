@@ -273863,5 +273863,298 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "streetparkseed-force",
+    "bug": "StreetParking's constructor gives each of its ten spots, as holder, the first Car found within 8 m, with no disposed listener; FreeParkingSpotForCar only runs for cars that asked, so a seeded holder is never cleared when the car leaves or is destroyed and the lot loses the spot for the session (the object is rebuilt, and seeded again, at every load) (docs/2741)",
+    "fix": "ts3fixes StreetParkSeed.cs: streetparkseed (default ON), docs/2741",
+    "save": "Baseline-BP (any world with a lot that has ten street spots besides the active and home lots)",
+    "note": "Case trace: GetParkingSpotForCar skips every spot whose ParkedCarId is set and has no test of whether that car still exists or stands there; the only clearing paths are FreeParkingSpotForCar (by the car's own caller) and the disposed listener, and a seeded car has neither. The step builds its own StreetParking with EA's real constructor at a lot's street entrance while a catalogue test car stands on the lot's first street spot, takes the car out of the world, and lets a second test car ask once. The lot's own parking object is not changed. Built from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (spots still held by the car that left). on: 'verdict: FIXED' (none held). errors 0. Counters: off would 29911 up; on fixed 29910 up; errors 29912 = 0.",
+    "switches": [
+      "streetparkseed"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, world running"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "streetparkseed": false
+        },
+        "mustMatch": "\"streetparkseed\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "streetpark_force",
+        "args": {
+          "op": "seed"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 2,
+        "note": "off arm: the seeded holder stays after its car is gone"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StreetParkSeedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(seed off, full (on|off)\\): seed would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "streetparkseed": true
+        },
+        "mustMatch": "\"streetparkseed\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "streetpark_force",
+        "args": {
+          "op": "seed"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 2,
+        "note": "on arm: the next ask clears the stale holder"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StreetParkSeedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(seed on, full (on|off)\\): .*seed fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "streetparkseed": true
+        },
+        "note": "switch back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"streetparkseed force (switch off): lot Aquarius Gym, spots seeded by the test car 2, car taken out of the world, next ask granted True, spots still held by it 2; would 2, fixed 0, errors 0; verdict: BROKEN\",\"would\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"streetparkseed force (switch on): lot Aquarius Gym, spots seeded by the test car 2, car taken out of the world, next ask granted True, spots still held by it 0; would 0, fixed 2, errors 0; verdict: FIXED\",\"would\":1}",
+          "{\"line\":\"streetparkseed force (switch off): lot Aquarius Gym, spots seeded by the test car 2, car taken out of the world, next ask granted True, spots still held by it 0; would 0, fixed 0, errors 0; verdict: NOBUG\",\"would\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"streetparkseed force (switch on): lot Aquarius Gym, spots seeded by the test car 2, car taken out of the world, next ask granted True, spots still held by it 0; would 0, fixed 2, errors 0; verdict: FIXED\",\"would\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"streetparkseed force (switch off): lot Aquarius Gym, spots seeded by the test car 2, car taken out of the world, next ask granted True, spots still held by it 2; would 2, fixed 0, errors 0; verdict: BROKEN\",\"would\":1}",
+          "{\"line\":\"streetparkseed force (switch on): lot Aquarius Gym, spots seeded by the test car 2, car taken out of the world, next ask granted True, spots still held by it 2; would 0, fixed 0, errors 0; verdict: NOBUG\",\"would\":1}"
+        ]
+      },
+      "\\(seed off, full (on|off)\\): seed would \\d+=[1-9]": {
+        "match": [
+          "streetparkseed result (seed off, full on): seed would 29911=2, seed fixed 29910=0, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0"
+        ],
+        "noMatch": [
+          "streetparkseed result (seed off, full on): seed would 29911=0, seed fixed 29910=0, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0",
+          "streetparkseed result (seed on, full on): seed would 29911=2, seed fixed 29910=2, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0"
+        ]
+      },
+      "\\(seed on, full (on|off)\\): .*seed fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "streetparkseed result (seed on, full on): seed would 29911=2, seed fixed 29910=2, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0"
+        ],
+        "noMatch": [
+          "streetparkseed result (seed on, full on): seed would 29911=2, seed fixed 29910=0, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0",
+          "streetparkseed result (seed on, full on): seed would 29911=2, seed fixed 29910=2, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=3",
+          "streetparkseed result (seed off, full on): seed would 29911=2, seed fixed 29910=2, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0"
+        ]
+      },
+      "\"streetparkseed\":false": {
+        "match": [
+          "{\"streetparkseed\":false,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"streetparkseed\":true}",
+          "{\"streetparkseedx\":false}"
+        ]
+      },
+      "\"streetparkseed\":true": {
+        "match": [
+          "{\"streetparkseed\":true,\"other\":false}"
+        ],
+        "noMatch": [
+          "{\"streetparkseed\":false}",
+          "{\"streetparkseedx\":true}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "streetparkfull-force",
+    "bug": "StreetParking.GetParkingSpotForCar answers spot 0 with no reservation, and true, when no spot is free, so every carpool, school bus, service car and truck sent to a full lot stands on spot 0; for a two-spot car it tests only the first spot of a pair and overwrites the second spot's holder (docs/2741)",
+    "fix": "ts3fixes StreetParkSeed.cs: streetparkfull (default ON), docs/2741",
+    "save": "Baseline-BP (any world with a lot that has ten street spots besides the active and home lots)",
+    "note": "Case trace: after the ten-spot loop there is one fallback only, 'mat = spot 0; return true', with no ParkedCarId written and no listener. The step builds its own StreetParking with EA's constructor, clears its seeds, has EA grant all ten spots to one test car (ten asks: EA never tests whether a car already holds a spot), then lets a second test car ask and frees it on that parking as every EA caller does. Off: spot 0, no reservation anywhere. On: EA's grant on the nearest lot's real parking (LotManager.GetNearestLot, requireStreetParking), and the free on the full parking gives that spot back. The pair part (29916) is covered by the rule rows of StreetParkSeedCheck run, not forced. Built from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (spot 0, the car holds no spot). on: 'verdict: FIXED' (a spot on a lot's real parking, freed again). errors 0. Counters: off would 29914 up; on fixed 29913 and lent freed 29917 up; errors 29912 = 0.",
+    "switches": [
+      "streetparkfull"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, world running"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "streetparkfull": false
+        },
+        "mustMatch": "\"streetparkfull\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "streetpark_force",
+        "args": {
+          "op": "full"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 2,
+        "note": "off arm: the eleventh ask gets EA's unreserved spot 0"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StreetParkSeedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(seed (on|off), full off\\): .*full would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "streetparkfull": true
+        },
+        "mustMatch": "\"streetparkfull\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "streetpark_force",
+        "args": {
+          "op": "full"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 2,
+        "note": "on arm: the same ask is granted on the nearest lot's parking and freed again"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StreetParkSeedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(seed (on|off), full on\\): .*full fixed \\d+=[1-9].*lent freed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "streetparkfull": true
+        },
+        "note": "switch back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"streetparkfull force (switch off): lot Aquarius Gym, all 10 spots granted to one test car, next ask answered True at spot 0's place, spots it holds on the full parking 0, on another lot's parking 0, after the free 0; would 1, fixed 0, lent freed 0, errors 0; verdict: BROKEN\",\"would\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"streetparkfull force (switch on): lot Aquarius Gym, all 10 spots granted to one test car, next ask answered True at spot 0's place, spots it holds on the full parking 0, on another lot's parking 1, after the free 0; would 0, fixed 1, lent freed 1, errors 0; verdict: FIXED\",\"would\":1}",
+          "{\"line\":\"streetparkfull force (switch off): lot Aquarius Gym, all 10 spots granted to one test car, next ask answered True at another place, spots it holds on the full parking 0, on another lot's parking 0, after the free 0; would 0, fixed 0, lent freed 0, errors 0; verdict: NOBUG\",\"would\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"streetparkfull force (switch on): lot Aquarius Gym, all 10 spots granted to one test car, next ask answered True at spot 0's place, spots it holds on the full parking 0, on another lot's parking 1, after the free 0; would 0, fixed 1, lent freed 1, errors 0; verdict: FIXED\",\"would\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"streetparkfull force (switch off): lot Aquarius Gym, all 10 spots granted to one test car, next ask answered True at spot 0's place, spots it holds on the full parking 0, on another lot's parking 0, after the free 0; would 1, fixed 0, lent freed 0, errors 0; verdict: BROKEN\",\"would\":1}",
+          "{\"line\":\"streetparkfull force (switch on): lot Aquarius Gym, all 10 spots granted to one test car, next ask answered True at spot 0's place, spots it holds on the full parking 0, on another lot's parking 0, after the free 0; would 0, fixed 0, lent freed 0, errors 0; verdict: NOBUG\",\"would\":1}"
+        ]
+      },
+      "\\(seed (on|off), full off\\): .*full would \\d+=[1-9]": {
+        "match": [
+          "streetparkseed result (seed on, full off): seed would 29911=0, seed fixed 29910=0, full would 29914=1, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0"
+        ],
+        "noMatch": [
+          "streetparkseed result (seed on, full off): seed would 29911=0, seed fixed 29910=0, full would 29914=0, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0",
+          "streetparkseed result (seed on, full on): seed would 29911=0, seed fixed 29910=0, full would 29914=1, full fixed 29913=1, spot0 29915=0, pairs 29916=0, lent freed 29917=1, errors 29912=0"
+        ]
+      },
+      "\\(seed (on|off), full on\\): .*full fixed \\d+=[1-9].*lent freed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "streetparkseed result (seed on, full on): seed would 29911=0, seed fixed 29910=0, full would 29914=1, full fixed 29913=1, spot0 29915=0, pairs 29916=0, lent freed 29917=1, errors 29912=0"
+        ],
+        "noMatch": [
+          "streetparkseed result (seed on, full on): seed would 29911=0, seed fixed 29910=0, full would 29914=1, full fixed 29913=0, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0",
+          "streetparkseed result (seed on, full on): seed would 29911=0, seed fixed 29910=0, full would 29914=1, full fixed 29913=1, spot0 29915=0, pairs 29916=0, lent freed 29917=0, errors 29912=0",
+          "streetparkseed result (seed on, full on): seed would 29911=0, seed fixed 29910=0, full would 29914=1, full fixed 29913=1, spot0 29915=0, pairs 29916=0, lent freed 29917=1, errors 29912=2",
+          "streetparkseed result (seed on, full off): seed would 29911=0, seed fixed 29910=0, full would 29914=1, full fixed 29913=1, spot0 29915=0, pairs 29916=0, lent freed 29917=1, errors 29912=0"
+        ]
+      },
+      "\"streetparkfull\":false": {
+        "match": [
+          "{\"streetparkfull\":false,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"streetparkfull\":true}",
+          "{\"streetparkfullx\":false}"
+        ]
+      },
+      "\"streetparkfull\":true": {
+        "match": [
+          "{\"streetparkfull\":true,\"other\":false}"
+        ],
+        "noMatch": [
+          "{\"streetparkfull\":false}",
+          "{\"streetparkfullx\":true}"
+        ]
+      }
+    }
   }
 ]
