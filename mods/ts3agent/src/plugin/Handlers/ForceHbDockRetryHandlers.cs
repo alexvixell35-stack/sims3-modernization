@@ -93,7 +93,12 @@ namespace Ts3Agent
                 sHdfBlocker.InteractionQueue.CancelAllInteractions();
                 AutonomyCmd(new Args(new Dictionary<string, object> { { "sim", sHdfBlocker.SimDescription.SimDescriptionId.ToString() }, { "enabled", false } }));
                 bool on = false;
-                Vector3[] spots = { sHdfPort.Position, sHdfPort.GetPositionOfSlot(Slot.RoutingSlot_0) };
+                // the gangway's own point and slot first, then a grid around it (in the first runs neither of the two was on the footprint)
+                List<Vector3> spots = new List<Vector3> { sHdfPort.Position, sHdfPort.GetPositionOfSlot(Slot.RoutingSlot_0) };
+                for (int ring = 1; ring <= 14; ring++)
+                    for (int x = -ring; x <= ring; x++)
+                        for (int z = -ring; z <= ring; z++)
+                            if (Math.Max(Math.Abs(x), Math.Abs(z)) == ring) spots.Add(sHdfPort.Position + new Vector3(x, 0f, z));
                 foreach (Vector3 p in spots)
                 {
                     sHdfBlocker.SetPosition(p);
