@@ -11,8 +11,11 @@ namespace Ts3Agent
     // bonfirepartylot_force (repro bonfirepartylot-force, docs/5402): a bonfire party away from the host's home sends the
     // Sims at the host's HOME home when the bonfire is missing or out (EA's BonfireParty uses Host.LotHome), not the guests
     // on the party lot.
-    //   {op: "setup"}   picks a townie (a human teen or older of another household, with a home) and teleports it to the
-    //                   farthest community lot ("far"), autonomy off (cleanup: autonomy on). Wait for the teleport.
+    //   {op: "setup"}   picks a townie (a human teen or older of another household, with a home) who already stands on a
+    //                   community lot: that lot is the party lot. None there: an idle townie is teleported to the farthest
+    //                   community lot. Autonomy off either way (cleanup: autonomy on).
+    //   {op: "ready"}   {ready: the townie is on the party lot}, plus what it is doing; a dropped teleport is queued again.
+    //                   Poll it after setup (12-22: a teleport behind a busy townie's running interaction took over 30 s).
     //   {op: "trigger"} builds a bare BonfireParty (no constructor: no guests, alarms or invitations) with Host = the active
     //                   Sim (at home) and the party lot = "far", and runs its NoBonfireReaction (the "no bonfire, guests
     //                   leave" path). Counters taken around the call. The townie's queue is read for a go-home interaction.
@@ -51,24 +54,41 @@ namespace Ts3Agent
             if (op == "setup")
             {
                 Sim me = Util.ActiveSim();
-                Lot far = FarLot(me);
-                if (far == null) throw new McpException("bonfirepartylot_force: no community lot in this world");
-                Sim pick = null;
+                Sim pick = null, spare = null;
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                    if (s != null && s.IsHuman && s.SimDescription.TeenOrAbove && s.Household != null && s.Household != Sims3.Gameplay.CAS.Household.ActiveHousehold
-                        && s.LotHome != null && s.Service == null && !s.IsSelectable) { pick = s; break; }
+                {
+                    if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || !s.SimDescription.TeenOrAbove || s.Household == null || s.IsSelectable
+                        || s.Household == Sims3.Gameplay.CAS.Household.ActiveHousehold || s.LotHome == null || s.Service != null || s.InteractionQueue == null) continue;
+                    Lot l = s.LotCurrent;
+                    if (l != null && l.IsCommunityLot && !l.IsWorldLot && l != me.LotHome) { pick = s; if (s.IsStandingIdle) break; }
+                    else if (spare == null || (!spare.IsStandingIdle && s.IsStandingIdle)) spare = s;
+                }
+                bool there = pick != null;
+                if (!there) pick = spare;
                 if (pick == null) throw new McpException("bonfirepartylot_force: no townie with a home instantiated");
+                Lot far = there ? pick.LotCurrent : FarLot(me);
+                if (far == null) throw new McpException("bonfirepartylot_force: no community lot in this world");
                 sBflGuest = pick; sBflLot = far; sBflAfter = null;
                 Dictionary<string, object> r = Util.Obj();
                 r["guest"] = pick.FullName; r["far"] = far.Name;
-                r["sims"] = SetupSimsAt(new List<Sim> { pick }, far, far.GetCenterPosition(), true, true, true, false);
+                r["sims"] = SetupSimsAt(new List<Sim> { pick }, far, there ? pick.Position : far.GetCenterPosition(), !there, true, true, false);
                 return r;
             }
             if (sBflGuest == null) throw new McpException("bonfirepartylot_force: run op setup first");
+            if (op == "ready")
+            {
+                bool on = sBflGuest.LotCurrent == sBflLot;
+                Dictionary<string, object> q = Util.Obj();
+                q["ready"] = on; q["guest"] = sBflGuest.FullName; q["lot"] = sBflGuest.LotCurrent == null ? "none" : sBflGuest.LotCurrent.Name;
+                Sims3.Gameplay.Interactions.InteractionInstance head = sBflGuest.InteractionQueue.GetHeadInteraction();
+                q["doing"] = head == null ? "none" : head.GetType().Name;
+                if (!on && sBflGuest.InteractionQueue.IsInteractionQueueEmpty()) q["again"] = SetupSimsAt(new List<Sim> { sBflGuest }, sBflLot, sBflLot.GetCenterPosition(), true, true, true, false);
+                return q;
+            }
             if (op == "trigger")
             {
                 Sim me = Util.ActiveSim();
-                if (sBflGuest.LotCurrent != sBflLot) throw new McpException("bonfirepartylot_force: the townie is not on the party lot yet (wait for the teleport)");
+                if (sBflGuest.LotCurrent != sBflLot) throw new McpException("bonfirepartylot_force: the townie is not on the party lot yet (poll op ready after setup)");
                 if (me.LotHome == null || me.LotHome == sBflLot) throw new McpException("bonfirepartylot_force: the active Sim needs a home lot other than the party lot");
                 sBflGuest.InteractionQueue.CancelAllInteractions();
                 BonfireParty p = (BonfireParty)FormatterServices.GetUninitializedObject(typeof(BonfireParty));
@@ -99,7 +119,7 @@ namespace Ts3Agent
                 res["would_46020"] = would; res["fixed_46021"] = fixd; res["errors_46022"] = err;
                 return res;
             }
-            throw new McpException("bonfirepartylot_force: op setup|trigger|read");
+            throw new McpException("bonfirepartylot_force: op setup|ready|trigger|read");
         }
     }
 }

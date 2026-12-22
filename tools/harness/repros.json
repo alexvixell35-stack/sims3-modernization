@@ -273890,8 +273890,21 @@
           "op": "setup"
         },
         "setup": true,
-        "waitS": 30,
-        "note": "a townie teleported to the farthest community lot, autonomy off"
+        "note": "a townie teleported to the farthest community lot, autonomy off; poll until the townie is on the party lot, at most 180 s",
+        "until": {
+          "cmd": "bonfirepartylot_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        }
       },
       {
         "cmd": "patches",

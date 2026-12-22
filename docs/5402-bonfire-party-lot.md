@@ -1,6 +1,6 @@
 # 5402. Bonfire party reactions on the party lot (bonfirepartylot, 2026-12-22)
 
-Status: built from code, NOT RUN in game. Switch `bonfirepartylot` (tuning `kBonfirePartyLot`), default ON (restores EA's
+Status: built from code. No verdict from the game yet (2026-12-22: the test townie had not teleported after 30 s; the step now prefers a townie who already stands on a community lot and polls until it is there). Switch `bonfirepartylot` (tuning `kBonfirePartyLot`), default ON (restores EA's
 intent). Source `mods/ts3fixes/src/BonfirePartyLot.cs`, check `Fixes.BonfirePartyLotCheck run|result`.
 
 ## Bug
