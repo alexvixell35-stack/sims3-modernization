@@ -1,0 +1,77 @@
+{
+  "note": "Forced repro rhtypeindex-force (2026-12-22): rhtypeindex off then on (runtime switch, default on). GetRabbitHolesOfType for every type x30, timed, answers compared with EA's query Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-rhtypeindex",
+      "note": "[est 6 min] rhtypeindex off then on: off = would 37024 (BROKEN), on = fixed 37025 (FIXED), errors 37026 = 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "rhtypeindex-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRhTypeIndex(, |$)": 1,
+        "^ts3fixes: rhtypeindex result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: rhtypeindex result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": 1
+      },
+      "logForbid": {
+        "^ts3fixes: rhtypeindex result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRhTypeIndex(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRhTypeIndex, kZzz",
+            "ts3fixes: settings on: kRhTypeIndex"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRhTypeIndexX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: rhtypeindex result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rhtypeindex result (switch off): would 37024=120, fixed 37025=0, errors 37026=0, rebuilds 37027=1, mismatches 37028=0, clouded 37029=0"
+          ],
+          "noMatch": [
+            "rhtypeindex result (switch off): would 37024=120, fixed 37025=0, errors 37026=0, rebuilds 37027=1, mismatches 37028=0, clouded 37029=0"
+          ]
+        },
+        "^ts3fixes: rhtypeindex result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+          "match": [
+            "ts3fixes: rhtypeindex result (switch on): would 37024=120, fixed 37025=120, errors 37026=0, rebuilds 37027=1, mismatches 37028=0, clouded 37029=0"
+          ],
+          "noMatch": [
+            "ts3fixes: rhtypeindex result (switch on): would 37024=120, fixed 37025=0, errors 37026=0, rebuilds 37027=1, mismatches 37028=0, clouded 37029=0",
+            "ts3fixes: rhtypeindex result (switch on): would 37024=120, fixed 37025=120, errors 37026=3, rebuilds 37027=1, mismatches 37028=0, clouded 37029=0"
+          ]
+        },
+        "^ts3fixes: rhtypeindex result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rhtypeindex result (switch on): would 37024=120, fixed 37025=120, errors 37026=3, rebuilds 37027=1, mismatches 37028=0, clouded 37029=0"
+          ],
+          "noMatch": [
+            "ts3fixes: rhtypeindex result (switch on): would 37024=120, fixed 37025=120, errors 37026=0, rebuilds 37027=1, mismatches 37028=0, clouded 37029=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

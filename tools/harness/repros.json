@@ -270679,6 +270679,160 @@
     ]
   },
   {
+    "id": "rhtypeindex-force",
+    "bug": "RabbitHole.GetRabbitHolesOfType takes a world query of every RabbitHole, copies it and filters it with RemoveAt on every call (23 callers: opportunities, map tags, schools, job and course scheduling); rabbit holes only change in build/buy/Edit Town, at load or on clouded page-in; docs/3903",
+    "fix": "ts3fixes RhTypeIndex.cs: rhtypeindex (default ON), docs/3903",
+    "save": "Baseline-BP-Spring (any save with an active Sim)",
+    "note": "Case trace: between world changes the query returns the same rabbit holes in the same order. The step calls GetRabbitHolesOfType for every RabbitHoleType value 30 times, times it, then compares each type's answer with EA's body computed directly (query + ordered filter): same objects in the same order. Off: EA's query every call (would). On: answers from the index (fixed) with at most 2 rebuilds, 0 mismatches.",
+    "expect": "off: 'verdict: BROKEN' (would 37024 +calls). on: 'verdict: FIXED' (fixed 37025 +calls, rebuilds 37027 <= 2), mismatches 0, errors 37026 = 0.",
+    "switches": [
+      "rhtypeindex"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rhtypeindex": false
+        },
+        "mustMatch": "\"rhtypeindex\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhTypeIndexCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "note": "off arm: GetRabbitHolesOfType for every type x30, timed, answers compared with EA's query",
+        "mustMatch": "rhtypeindex force \\(switch off\\).*verdict: BROKEN",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhTypeIndexCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rhtypeindex": true
+        },
+        "mustMatch": "\"rhtypeindex\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhTypeIndexCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "note": "on arm: GetRabbitHolesOfType for every type x30, timed, answers compared with EA's query",
+        "mustMatch": "rhtypeindex force \\(switch on\\).*verdict: FIXED",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RhTypeIndexCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rhtypeindex": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rhtypeindex": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"rhtypeindex\":false": {
+        "match": [
+          "{\"rhtypeindex\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"rhtypeindex\":true,\"counters\":{}}"
+        ]
+      },
+      "\"rhtypeindex\":true": {
+        "match": [
+          "{\"rhtypeindex\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"rhtypeindex\":false,\"counters\":{}}"
+        ]
+      },
+      "rhtypeindex force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"result\":\"rhtypeindex force (switch off): types 60, calls 1800, us 30000, holes 31, would +1800, fixed +0, rebuilds +0, errors +0, mismatches 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"result\":\"rhtypeindex force (switch on): types 60, calls 1800, us 30000, holes 31, would +1800, fixed +0, rebuilds +0, errors +0, mismatches 0; verdict: FIXED\"}",
+          "{\"result\":\"rhtypeindex force (switch off): types 60, calls 1800, us 30000, holes 31, would +1800, fixed +0, rebuilds +0, errors +0, mismatches 0; verdict: NOBUG\"}"
+        ]
+      },
+      "rhtypeindex force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"result\":\"rhtypeindex force (switch on): types 60, calls 1800, us 30000, holes 31, would +1800, fixed +0, rebuilds +0, errors +0, mismatches 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"result\":\"rhtypeindex force (switch off): types 60, calls 1800, us 30000, holes 31, would +1800, fixed +0, rebuilds +0, errors +0, mismatches 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rhtypeindex result (switch off): would 37024=120, fixed 37025=0, errors 37026=0, rebuilds 37027=1, mismatches 37028=0, clouded 37029=0"
+        ],
+        "noMatch": [
+          "rhtypeindex result (switch off): would 37024=0, fixed 37025=120, errors 37026=0, rebuilds 37027=1, mismatches 37028=0, clouded 37029=0"
+        ]
+      },
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "rhtypeindex result (switch on): would 37024=120, fixed 37025=120, errors 37026=0, rebuilds 37027=1, mismatches 37028=0, clouded 37029=0"
+        ],
+        "noMatch": [
+          "rhtypeindex result (switch on): would 37024=120, fixed 37025=0, errors 37026=0, rebuilds 37027=1, mismatches 37028=0, clouded 37029=0",
+          "rhtypeindex result (switch on): would 37024=120, fixed 37025=120, errors 37026=3, rebuilds 37027=1, mismatches 37028=0, clouded 37029=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
