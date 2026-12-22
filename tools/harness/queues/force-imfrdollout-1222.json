@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro imfrdollout-force (2026-12-22): imfrdollout off then on (runtime switch, default on): runs EA's household-left step and then EA's next try to come alive; off = BROKEN (would 62049), on = FIXED (fixed 62050). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-imfrdollout",
+      "note": "[est 8 min] imfrdollout off then on (runtime switch, default on): runs EA's household-left step and then EA's next try to come alive; off = BROKEN (would 62049), on = FIXED (fixed 62050).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "imfrdollout-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kImfrDollOut(, |$)": 1,
+        "^ts3fixes: imfrdollout result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: imfrdollout result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: imfrdollout result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kImfrDollOut(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kImfrDollOut, kZzz",
+            "ts3fixes: settings on: kImfrDollOut"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kImfrDollOutX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: imfrdollout result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: imfrdollout result (switch off): would 62049=1, fixed 62050=0, errors 62051=0"
+          ],
+          "noMatch": [
+            "ts3fixes: imfrdollout result (switch off): would 62049=0, fixed 62050=0, errors 62051=0",
+            "ts3fixes: imfrdollout result (switch on): would 62049=1, fixed 62050=1, errors 62051=0",
+            "imfrdollout result (switch off): would 62049=1, fixed 62050=0, errors 62051=0"
+          ]
+        },
+        "^ts3fixes: imfrdollout result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: imfrdollout result (switch on): would 62049=1, fixed 62050=1, errors 62051=0"
+          ],
+          "noMatch": [
+            "ts3fixes: imfrdollout result (switch on): would 62049=1, fixed 62050=0, errors 62051=0",
+            "ts3fixes: imfrdollout result (switch off): would 62049=1, fixed 62050=0, errors 62051=0",
+            "imfrdollout result (switch on): would 62049=1, fixed 62050=1, errors 62051=0"
+          ]
+        },
+        "^ts3fixes: imfrdollout result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: imfrdollout result (switch on): would 62049=1, fixed 62050=1, errors 62051=2"
+          ],
+          "noMatch": [
+            "ts3fixes: imfrdollout result (switch on): would 62049=1, fixed 62050=1, errors 62051=0",
+            "ts3fixes: imfrdollout result (switch off): would 62049=1, fixed 62050=0, errors 62051=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

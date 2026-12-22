@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kImfrRealWait = true;  // ON by default (EA bug fix); imfrrealwait (docs/7302): Turn Real cannot freeze owner and friend for good and block saving
+        [Tunable] public static bool kImfrDollKeep = true;  // ON by default (EA bug fix); imfrdollkeep (docs/7302): a living friend whose doll is gone gets a new one, and a doll without a place is posted, not destroyed
+        [Tunable] public static bool kImfrLiveFail = true;  // ON by default (EA bug fix); imfrlivefail (docs/7302): an imaginary friend who could not come alive leaves instead of standing there unseen
+        [Tunable] public static bool kImfrDollOut = true;  // ON by default (EA bug fix); imfrdollout (docs/7302): the doll of a living friend is put down again after a household switch or a move
+        [Tunable] public static bool kCleanupBase = true;  // ON by default (EA bug fix); cleanupbase (docs/7302): Turn Live, Accept Turn Real and mailing a gem to a friend run the game's own clean-up too
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
