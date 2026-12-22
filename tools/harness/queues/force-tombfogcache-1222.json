@@ -1,0 +1,80 @@
+{
+  "note": "tombfogcache off then on (five runtime switches, default on): stale-cache fog test, uncached fog, autonomy cache, forbidden portals, adjacent rooms on a Bridgeport hidden-room lot; off = would counters, on = fixed counters. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-tombfogcache",
+      "note": "[est 8 min] tombfogcache off then on (five runtime switches, default on): stale-cache fog test, uncached fog, autonomy cache, forbidden portals, adjacent rooms on a Bridgeport hidden-room lot; off = would counters, on = fixed counters.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tombfogcache-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTombFogActor(, |$)": 1,
+        "^ts3fixes: tombfogcache result \\(switches off\\): tombfogactor would \\d+=[1-9]": 1,
+        "^ts3fixes: tombfogcache result \\(switches on\\): .*fixed \\d+=[1-9].*; errors 0$": 1
+      },
+      "logForbid": {
+        "^ts3fixes: tombfogcache result .*errors (\\d+=)?[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTombFogActor(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTombFogActor, kZzz",
+            "ts3fixes: settings on: kTombFogActor"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTombFogActorX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: tombfogcache result \\(switches off\\): tombfogactor would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tombfogcache result (switches off): tombfogactor would 41221=1, fixed 41220=0; tombfogalloc would 41224=20, fixed 41223=0; autcachehh would 41227=2, fixed 41226=0; tombportalcache would 41231=3, fixed 41230=0, rebuilds 41232=1; tombadjskip would 41236=1, fixed 41235=0; errors 0"
+          ],
+          "noMatch": [
+            "ts3fixes: tombfogcache result (switches off): tombfogactor would 41221=0, fixed 41220=0; tombfogalloc would 41224=0, fixed 41223=0; autcachehh would 41227=0, fixed 41226=0; tombportalcache would 41231=0, fixed 41230=0, rebuilds 41232=0; tombadjskip would 41236=0, fixed 41235=0; errors 0",
+            "ts3fixes: tombfogcache result (switches on): tombfogactor would 41221=1, fixed 41220=1; tombfogalloc would 41224=20, fixed 41223=20; autcachehh would 41227=2, fixed 41226=2; tombportalcache would 41231=3, fixed 41230=3, rebuilds 41232=2; tombadjskip would 41236=1, fixed 41235=1; errors 0",
+            "tombfogcache result (switches off): tombfogactor would 41221=1, fixed 41220=0; tombfogalloc would 41224=20, fixed 41223=0; autcachehh would 41227=2, fixed 41226=0; tombportalcache would 41231=3, fixed 41230=0, rebuilds 41232=1; tombadjskip would 41236=1, fixed 41235=0; errors 0"
+          ]
+        },
+        "^ts3fixes: tombfogcache result \\(switches on\\): .*fixed \\d+=[1-9].*; errors 0$": {
+          "match": [
+            "ts3fixes: tombfogcache result (switches on): tombfogactor would 41221=1, fixed 41220=1; tombfogalloc would 41224=20, fixed 41223=20; autcachehh would 41227=2, fixed 41226=2; tombportalcache would 41231=3, fixed 41230=3, rebuilds 41232=2; tombadjskip would 41236=1, fixed 41235=1; errors 0"
+          ],
+          "noMatch": [
+            "ts3fixes: tombfogcache result (switches off): tombfogactor would 41221=1, fixed 41220=0; tombfogalloc would 41224=20, fixed 41223=0; autcachehh would 41227=2, fixed 41226=0; tombportalcache would 41231=3, fixed 41230=0, rebuilds 41232=1; tombadjskip would 41236=1, fixed 41235=0; errors 0",
+            "tombfogcache result (switches on): tombfogactor would 41221=1, fixed 41220=1; tombfogalloc would 41224=20, fixed 41223=20; autcachehh would 41227=2, fixed 41226=2; tombportalcache would 41231=3, fixed 41230=3, rebuilds 41232=2; tombadjskip would 41236=1, fixed 41235=1; errors 0"
+          ]
+        },
+        "^ts3fixes: tombfogcache result .*errors (\\d+=)?[1-9]": {
+          "match": [
+            "ts3fixes: tombfogcache result (switches on): tombfogactor would 41221=1, fixed 41220=1; tombfogalloc would 41224=20, fixed 41223=20; autcachehh would 41227=2, fixed 41226=2; tombportalcache would 41231=3, fixed 41230=3, rebuilds 41232=2; tombadjskip would 41236=1, fixed 41235=1; errors 2"
+          ],
+          "noMatch": [
+            "ts3fixes: tombfogcache result (switches on): tombfogactor would 41221=1, fixed 41220=1; tombfogalloc would 41224=20, fixed 41223=20; autcachehh would 41227=2, fixed 41226=2; tombportalcache would 41231=3, fixed 41230=3, rebuilds 41232=2; tombadjskip would 41236=1, fixed 41235=1; errors 0",
+            "ts3fixes: tombfogcache result (switches off): tombfogactor would 41221=1, fixed 41220=0; tombfogalloc would 41224=20, fixed 41223=0; autcachehh would 41227=2, fixed 41226=0; tombportalcache would 41231=3, fixed 41230=0, rebuilds 41232=1; tombadjskip would 41236=1, fixed 41235=0; errors 0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

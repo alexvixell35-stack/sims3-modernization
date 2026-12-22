@@ -28,6 +28,7 @@ namespace Ts3Agent
             RegisterHoldSims(); // HoldSimsHandlers.cs
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
+            RegisterForceTombFogCache(); // ForceTombFogCacheHandlers.cs, repro tombfogcache-force (docs/4601)
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro
             RegisterOutfitStress(); // OutfitStressHandlers.cs
             RegisterThumbCensus(); // ThumbCensusHandlers.cs

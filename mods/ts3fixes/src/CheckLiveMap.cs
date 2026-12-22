@@ -32,6 +32,7 @@ namespace Ts3Fixes
                 case "asyncroute": return EpLive(typeof(RouteBackoffHook), 4);
                 case "attractionalarm": return EpLive(typeof(RagHook), 0, "sRagParent", sRagParent, null);
                 case "attractioncallgate": return EpLive(typeof(DfCallHook), 1, "sDfCallChance", sDfCallChance, typeof(float), "sDfCallChance", sDfCallChance, "static", "sDfCallChance", sDfCallChance, null);
+                case "autcachehh": return EpJoin(EpJoin(EpJoin(EpLive(typeof(TfcAutHook), 0), EpLive(typeof(TfcMembersHook), 0)), EpLive(typeof(TfcStampHook), 1)), EpLive(typeof(TfcTableHook), 1));
                 case "autlastsearch": return EpLive(typeof(AutPushHook), 0);
                 case "autographfan": return EpJoin(EpLive(typeof(CfAskLoopHook), 1), EpLive(typeof(CfAskTestHook), 1));
                 case "autographfanhh": return EpJoin(EpLive(typeof(CfAskLoopHook), 1), EpLive(typeof(CfAskTestHook), 1));
@@ -918,6 +919,10 @@ namespace Ts3Fixes
                 case "timeralarmleak": return EpLive(typeof(W86TimerHook), 1);
                 case "timetravelleave": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwBurAlarmHook), 0), EpLive(typeof(SwBurPetHook), 1)), EpLive(typeof(SwCopKegHook), 0)), EpLive(typeof(SwCopTeenHook), 0)), EpLive(typeof(SwTtLeaveHook), 0)), EpLive(typeof(SwWwHook), 0));
                 case "tipsnpcend": return EpLive(typeof(TneLoopHook), 1);
+                case "tombadjskip": return EpJoin(EpJoin(EpJoin(EpLive(typeof(TfcAdjHook), 0), EpLive(typeof(TfcMembersHook), 0)), EpLive(typeof(TfcStampHook), 1)), EpLive(typeof(TfcTableHook), 1));
+                case "tombfogactor": return EpJoin(EpJoin(EpJoin(EpLive(typeof(TfcFogHook), 0), EpLive(typeof(TfcMembersHook), 0)), EpLive(typeof(TfcStampHook), 1)), EpLive(typeof(TfcTableHook), 1));
+                case "tombfogalloc": return EpJoin(EpJoin(EpJoin(EpLive(typeof(TfcFogHook), 0), EpLive(typeof(TfcMembersHook), 0)), EpLive(typeof(TfcStampHook), 1)), EpLive(typeof(TfcTableHook), 1));
+                case "tombportalcache": return EpJoin(EpJoin(EpJoin(EpLive(typeof(TfcMembersHook), 0), EpLive(typeof(TfcPortalHook), 0)), EpLive(typeof(TfcStampHook), 1)), EpLive(typeof(TfcTableHook), 1));
                 case "tooltipthrottle": return EpLive(typeof(TooltipThrottleHook), 0);
                 case "trainboost": return EpLive(typeof(TbHook), 1, "sTbShape", sTbShape, typeof(float), "sTbSkillMult", sTbSkillMult, typeof(float), "sTbSkillMult", sTbSkillMult, "static", "sTbShapeMult", sTbShapeMult, typeof(float), "sTbShapeMult", sTbShapeMult, "static");
                 case "trainsimgone": return EpLive(typeof(BTgHook), 1);

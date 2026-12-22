@@ -865,6 +865,11 @@ namespace Ts3Fixes
         [Tunable] public static float kWildLotSkipHours = 6f;          // wildlotskip: sim-hours an (animal, lot) pair stays remembered
         [Tunable] public static float kWildLotSkipWalkHours = 8f;      // wildlotskip: sim-hours one GoToLot may run before the guard cancels it
         [Tunable] public static bool kMakeBedBothHousehold = false;  // makebedbothhh: makebedboth for household and selected Sims (stands alone)
+        [Tunable] public static bool kTombFogActor = true;  // ON by default (bug fix); tombfogactor (docs/4601): IsRoomFogged's cached path reads the running Sim's own autonomy cache, else the selected household's current ids
+        [Tunable] public static bool kTombFogAlloc = true;  // ON by default (speed, same answer); tombfogalloc (docs/4601): IsRoomFogged reuses a kept list of the selected household's ids
+        [Tunable] public static bool kAutCacheHousehold = true;  // ON by default (speed, same content); autcachehh (docs/4601): every autonomy pass reuses the kept household id list
+        [Tunable] public static bool kTombPortalCache = true;  // ON by default (speed, same portals); tombportalcache (docs/4601): AddForbiddenPortalsToRouteForLot answers from a per-lot list rebuilt on change
+        [Tunable] public static bool kTombAdjSkip = true;  // ON by default (speed); tombadjskip (docs/4601): no door scan on room change when nothing on the lot is fogged for the active household
         [Tunable] public static bool kMakeBedBothLog = false;  // makebedbothlog: one ts3native.log line per act
         [Tunable] public static bool kBunkMakeBed = true;  // ON in the v0.3.5 RC (Rodney 2026-12-12);  bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots (the container's floor slots), Sims the player does not control; the hook goes in only when this or bunkmakebedhh is on at load
         [Tunable] public static bool kBunkMakeBedHousehold = true;  // ON in the v0.3.5 RC (Rodney 2026-12-12);  bunkmakebedhh: bunkmakebed for household and selected Sims (stands alone)

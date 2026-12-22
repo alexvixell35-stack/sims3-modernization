@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-4601",
+      "kind": "doc",
+      "from": 4601,
+      "to": 4601,
+      "by": "roomhiders-1222",
+      "what": "tombfogcache: fog household list, forbidden-portal cache, adjacent-room skip",
+      "at": "2026-12-22T09:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-41220",
+      "kind": "fixes",
+      "from": 41220,
+      "to": 41249,
+      "by": "roomhiders-1222",
+      "what": "tombfogcache (TombFogCache.cs, docs/4601): 41220-41222 tombfogactor fixed/would/errors, 41223-41225 tombfogalloc served/would/errors, 41226-41228 autcachehh served/would/errors, 41229 kept-list rebuilds, 41230-41234 tombportalcache hits/would/rebuilds/portals added/errors, 41235-41237 tombadjskip skipped/would/errors, 41238 stamp bumps, 41239-41249 spare",
+      "at": "2026-12-22T09:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
