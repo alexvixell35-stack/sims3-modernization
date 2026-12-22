@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro divetired-force (2026-12-22): divetired off then on (runtime switch, default on): makes him exhausted and asks EA's test of the dive, once as his own wish, once as an order; off = BROKEN (would 98033), on = FIXED (fixed 98034). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-divetired",
+      "note": "[est 8 min] divetired off then on (runtime switch, default on): makes him exhausted and asks EA's test of the dive, once as his own wish, once as an order; off = BROKEN (would 98033), on = FIXED (fixed 98034).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "divetired-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kDivetired(, |$)": 1,
+        "^ts3fixes: divetired result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: divetired result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: divetired result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kDivetired(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kDivetired, kZzz",
+            "ts3fixes: settings on: kDivetired"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kDivetiredX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: divetired result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: divetired result (switch off): would 98033=1, fixed 98034=0, errors 98035=0"
+          ],
+          "noMatch": [
+            "ts3fixes: divetired result (switch off): would 98033=0, fixed 98034=0, errors 98035=0",
+            "ts3fixes: divetired result (switch on): would 98033=1, fixed 98034=1, errors 98035=0",
+            "divetired result (switch off): would 98033=1, fixed 98034=0, errors 98035=0"
+          ]
+        },
+        "^ts3fixes: divetired result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: divetired result (switch on): would 98033=1, fixed 98034=1, errors 98035=0"
+          ],
+          "noMatch": [
+            "ts3fixes: divetired result (switch on): would 98033=1, fixed 98034=0, errors 98035=0",
+            "ts3fixes: divetired result (switch off): would 98033=1, fixed 98034=0, errors 98035=0",
+            "divetired result (switch on): would 98033=1, fixed 98034=1, errors 98035=0"
+          ]
+        },
+        "^ts3fixes: divetired result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: divetired result (switch on): would 98033=1, fixed 98034=1, errors 98035=2"
+          ],
+          "noMatch": [
+            "ts3fixes: divetired result (switch on): would 98033=1, fixed 98034=1, errors 98035=0",
+            "ts3fixes: divetired result (switch off): would 98033=1, fixed 98034=0, errors 98035=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
