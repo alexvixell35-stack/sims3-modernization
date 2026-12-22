@@ -270679,6 +270679,215 @@
     ]
   },
   {
+    "id": "invfindallfast-force",
+    "bug": "EA's Inventory.FindAll(checkInUse: true) asks GetStackInUse for every free item (k*k item visits per stack, in every stack of every type), and GetStackInUse is true when any copy is in use, so one in-use copy hides every free copy of its stack (docs/3702)",
+    "fix": "ts3fixes InvFindAllFast.cs: invfindallfast (default on, perf) + invfindallitem (default on, EA's per-item in-use rule), docs/3702",
+    "save": "Baseline-BP-Spring (any save with a household Sim)",
+    "note": "Case trace: FindAll<T> runs its closure through ApplyFuncToAllItems; the closure tests item.InUse, then GetStackInUse(stack), which is true if the stack flag or any item is in use; EA's per-item finders (FindItem(type), ContainsTypeNotInUse, FindItemListNotInUse) test the item. The force step puts 12 apples into one stack of a household Sim's inventory, marks one in use with EA's SetInUse and calls EA's FindAll<Ingredient>(true) with a test that accepts only those 12. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off (both switches off): 'verdict: BROKEN' (0 of 11 free apples found), would 35816 and item would 35820 up. on (both on): 'verdict: FIXED' (11 found), fixed 35817 up, item fixed 35821 up by 11. errors 35819 = 0.",
+    "switches": [
+      "invfindallfast",
+      "invfindallitem"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "invfindallfast": false,
+          "invfindallitem": false
+        },
+        "mustMatch": "\"invfindallfast\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "invfindall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: 12 apples in one stack of a household Sim's inventory, one marked in use with EA's SetInUse"
+      },
+      {
+        "cmd": "invfindall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Inventory.FindAll<Ingredient>(checkInUse: true) over those apples"
+      },
+      {
+        "cmd": "invfindall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvFindAllFastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "invfindall_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "invfindallfast": true,
+          "invfindallitem": true
+        },
+        "mustMatch": "\"invfindallfast\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "invfindall_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: 12 apples in one stack of a household Sim's inventory, one marked in use with EA's SetInUse"
+      },
+      {
+        "cmd": "invfindall_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Inventory.FindAll<Ingredient>(checkInUse: true) over those apples"
+      },
+      {
+        "cmd": "invfindall_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.InvFindAllFastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "invfindall_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "invfindallfast": true,
+          "invfindallitem": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "invfindallfast": true,
+          "invfindallitem": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "invfindall_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup if a step failed before its undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"invfindallfast force (switch off, invfindallitem off): Ann Lee, 12 apples in one stack, one in use; FindAll(checkInUse) found 0 of 11 free; would 1, fixed 0, item would 11, item fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"invfindallfast force (switch on, invfindallitem on): Ann Lee, 12 apples in one stack, one in use; FindAll(checkInUse) found 11 of 11 free; would 0, fixed 1, item would 0, item fixed 11, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"invfindallfast force (switch off, invfindallitem off): Ann Lee, 12 apples in one stack, one in use; FindAll(checkInUse) found 0 of 11 free; would 1, fixed 0, item would 11, item fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"invfindallfast force (switch on, invfindallitem on): Ann Lee, 12 apples in one stack, one in use; FindAll(checkInUse) found 11 of 11 free; would 0, fixed 1, item would 0, item fixed 11, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"invfindallfast force (switch off, invfindallitem off): Ann Lee, 12 apples in one stack, one in use; FindAll(checkInUse) found 0 of 11 free; would 1, fixed 0, item would 11, item fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"invfindallfast force (switch on, invfindallitem on): Ann Lee, 12 apples in one stack, one in use; FindAll(checkInUse) found 11 of 11 free; would 0, fixed 1, item would 0, item fixed 11, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"invfindallfast\":false": {
+        "match": [
+          "{\"invfindallfast\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"invfindallfast\":true}"
+        ]
+      },
+      "\"invfindallfast\":true": {
+        "match": [
+          "{\"invfindallfast\":true}"
+        ],
+        "noMatch": [
+          "{\"invfindallfast\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "invfindallfast result (switch off): would 35816=3, fixed 35817=0, visits saved 35818=0, errors 35819=0, item would 35820=11, item fixed 35821=0, invfindallitem off"
+        ],
+        "noMatch": [
+          "invfindallfast result (switch on): would 35816=3, fixed 35817=5, visits saved 35818=140, errors 35819=0, item would 35820=11, item fixed 35821=11, invfindallitem on",
+          "invfindallfast result (switch off): would 35816=0, fixed 35817=0, visits saved 35818=0, errors 35819=0, item would 35820=0, item fixed 35821=0, invfindallitem off"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "invfindallfast result (switch on): would 35816=3, fixed 35817=5, visits saved 35818=140, errors 35819=0, item would 35820=11, item fixed 35821=11, invfindallitem on"
+        ],
+        "noMatch": [
+          "invfindallfast result (switch off): would 35816=3, fixed 35817=0, visits saved 35818=0, errors 35819=0, item would 35820=11, item fixed 35821=0, invfindallitem off",
+          "invfindallfast result (switch on): would 35816=3, fixed 35817=5, visits saved 35818=140, errors 35819=2, item would 35820=11, item fixed 35821=11, invfindallitem on",
+          "invfindallfast result (switch on): would 35816=3, fixed 35817=0, visits saved 35818=0, errors 35819=0, item would 35820=11, item fixed 35821=0, invfindallitem on"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

@@ -1,0 +1,81 @@
+{
+  "note": "invfindallfast + invfindallitem off then on (runtime switches, default on): 12 apples in one stack, one in use, EA's FindAll(checkInUse); off = 0 found (would 35816, item would 35820), on = 11 found by the ts3fixes walk (fixed 35817, item fixed 35821). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-invfindallfast",
+      "note": "[est 8 min] invfindallfast + invfindallitem off then on (runtime switches, default on): 12 apples in one stack, one in use, EA's FindAll(checkInUse); off = 0 found (would 35816, item would 35820), on = 11 found by the ts3fixes walk (fixed 35817, item fixed 35821). Built from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "invfindallfast-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kInvFindAllFast(, |$)": 1,
+        "^ts3fixes: invfindallfast result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: invfindallfast result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: invfindallfast result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kInvFindAllFast(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kInvFindAllFast, kZzz",
+            "ts3fixes: settings on: kInvFindAllFast"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kInvFindAllFastX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: invfindallfast result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: invfindallfast result (switch off): would 35816=3, fixed 35817=0, visits saved 35818=0, errors 35819=0, item would 35820=11, item fixed 35821=0, invfindallitem off"
+          ],
+          "noMatch": [
+            "ts3fixes: invfindallfast result (switch off): would 35816=0, fixed 35817=0, visits saved 35818=0, errors 35819=0, item would 35820=0, item fixed 35821=0, invfindallitem off",
+            "ts3fixes: invfindallfast result (switch on): would 35816=3, fixed 35817=5, visits saved 35818=140, errors 35819=0, item would 35820=11, item fixed 35821=11, invfindallitem on",
+            "invfindallfast result (switch off): would 35816=3, fixed 35817=0, visits saved 35818=0, errors 35819=0, item would 35820=11, item fixed 35821=0, invfindallitem off"
+          ]
+        },
+        "^ts3fixes: invfindallfast result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: invfindallfast result (switch on): would 35816=3, fixed 35817=5, visits saved 35818=140, errors 35819=0, item would 35820=11, item fixed 35821=11, invfindallitem on"
+          ],
+          "noMatch": [
+            "ts3fixes: invfindallfast result (switch on): would 35816=3, fixed 35817=0, visits saved 35818=0, errors 35819=0, item would 35820=11, item fixed 35821=0, invfindallitem on",
+            "ts3fixes: invfindallfast result (switch off): would 35816=3, fixed 35817=0, visits saved 35818=0, errors 35819=0, item would 35820=11, item fixed 35821=0, invfindallitem off",
+            "invfindallfast result (switch on): would 35816=3, fixed 35817=5, visits saved 35818=140, errors 35819=0, item would 35820=11, item fixed 35821=11, invfindallitem on"
+          ]
+        },
+        "^ts3fixes: invfindallfast result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: invfindallfast result (switch on): would 35816=3, fixed 35817=5, visits saved 35818=140, errors 35819=4, item would 35820=11, item fixed 35821=11, invfindallitem on"
+          ],
+          "noMatch": [
+            "ts3fixes: invfindallfast result (switch on): would 35816=3, fixed 35817=5, visits saved 35818=140, errors 35819=0, item would 35820=11, item fixed 35821=11, invfindallitem on",
+            "ts3fixes: invfindallfast result (switch off): would 35816=3, fixed 35817=0, visits saved 35818=0, errors 35819=0, item would 35820=11, item fixed 35821=0, invfindallitem off"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

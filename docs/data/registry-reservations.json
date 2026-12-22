@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-3702",
+      "kind": "doc",
+      "from": 3702,
+      "to": 3702,
+      "by": "inv3-1222",
+      "what": "invfindallfast / invfindallitem: faster Inventory.FindAll, per-item in-use test (fix/invfindallfast)",
+      "at": "2026-12-22T07:56:13.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-35816",
+      "kind": "fixes",
+      "from": 35816,
+      "to": 35823,
+      "by": "inv3-1222",
+      "what": "invfindallfast (fix/invfindallfast, docs/3702): 8 slots; assigned block 35800+ checked free on every origin branch",
+      "at": "2026-12-22T07:56:13.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
