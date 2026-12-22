@@ -51,3 +51,5 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+`proprietorjuice` has none (exempt in fix-repro-check): it needs a venue with a proprietor on duty who serves drinks; the counters show in normal play at every glass a proprietor hands over.
