@@ -35,7 +35,8 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = OrdKeep(kOrdModeFirst, true, false, false) && !OrdKeep(kOrdModeFirst, true, false, true) && OrdKeep(kOrdModeEnded, true, false, true) && !OrdKeep(kOrdModeEnded, true, true, true)
+            bool rows = OrdPower(true, 1, false) && !OrdPower(true, 1, true) && !OrdPower(true, 0, false) && !OrdPower(false, 2, false)
+                && OrdKeep(kOrdModeFirst, true, false, false) && !OrdKeep(kOrdModeFirst, true, false, true) && OrdKeep(kOrdModeEnded, true, false, true) && !OrdKeep(kOrdModeEnded, true, true, true)
                 && !OrdKeep(kOrdModeFirst, false, false, false) && !OrdKeep(kOrdModeLeave, true, true, false) && OrdMustClear(7) && !OrdMustClear(4) && !OrdMustClear(6) && OrdMustClear(10)
                 && OrdPick(new bool[] { true, false }, new bool[] { false, false }) == 1 && OrdPick(new bool[] { false, false }, new bool[] { true, false }) == 1 && OrdPick(new bool[] { true }, new bool[] { false }) == -1;
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");

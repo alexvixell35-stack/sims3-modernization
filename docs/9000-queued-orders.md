@@ -97,7 +97,7 @@ The actions that go first in the other switches were read for the same fault (`G
 
 - Cause: ten accidents (lightning, short circuit, empty battery, daze, herb nausea, a failed group experiment, an explosion nearby, a ghost hunter's fight, a cowardly Sim at the time portal, the end of being a werewolf) cancel everything although their own action goes first anyway.
 - When: A SimBot short-circuits, a robot runs out of power, a storm hits a Sim: he recovers and has forgotten everything the player told him.
-- Fix: the accident goes first, the orders follow. When a werewolf is cured, his running action is cancelled as before and the orders stay.
+- Fix: the accident goes first, the orders follow. A Plumbot whose battery was empty charges before he takes them up again, as long as he has EA's moodlet for a low battery (-30 and below in the shipped tuning): at the nearest free charging station of the lot, else with what EA's own search finds there. If one of the orders is to charge, he just follows them. When a werewolf is cured, his running action is cancelled as before and the orders stay.
 
 ## petcallorders
 

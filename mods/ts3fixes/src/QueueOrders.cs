@@ -14,6 +14,7 @@ using Sims3.Gameplay.InteractionsShared;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Objects.Appliances;
+using Sims3.Gameplay.Objects.Beds;
 using Sims3.Gameplay.Objects.Electronics;
 using Sims3.Gameplay.Objects.FoodObjects;
 using Sims3.Gameplay.Objects.HobbiesSkills;
@@ -153,6 +154,7 @@ namespace Ts3Fixes
                 Patch(typeof(OccultFrankenstein), "PushFrankensteinShortOut", new Type[] { typeof(Sim) }, typeof(OrdMisShort), "Hook", "Orig");
                 Patch(typeof(BuffDazed), "OnAddition", new Type[] { typeof(BuffManager), typeof(BuffInstance), typeof(bool) }, typeof(OrdMisDazed), "Hook", "Orig");
                 Patch(typeof(BuffBatteriesDepleted), "OnAddition", new Type[] { typeof(BuffManager), typeof(BuffInstance), typeof(bool) }, typeof(OrdMisPower), "Hook", "Orig");
+                Patch(typeof(BuffBatteriesDepleted.ForcedPowerDown), "Run", Type.EmptyTypes, typeof(OrdMisWake), "RunHook", "RunOrig");
                 Patch(typeof(BuffHerbNausea.BuffInstanceHerbNausea), "AlarmCallback", Type.EmptyTypes, typeof(OrdMisSick), "Hook", "Orig");
                 Patch(typeof(GhostHunter.GhostHunterJob), "OnReactToFight", new Type[] { typeof(Sim), typeof(ReactionBroadcaster) }, typeof(OrdMisFight), "Hook", "Orig");
                 Patch(typeof(TimePortal), "MakeNearbySimsReact", new Type[] { typeof(List<Sim>) }, typeof(OrdMisPortal), "Hook", "Orig");
@@ -896,6 +898,56 @@ namespace Ts3Fixes
                 finally { OrdOut(f); }
             }
             public void Orig(BuffManager bm, BuffInstance bi, bool travelReaddition) { }
+        }
+
+        // A Plumbot who gets up after his battery was empty. EA's queue is empty then and he looks for power; with kept orders he
+        // would work on and fall down again. So while EA's own moodlet says that the battery is low, charging comes first.
+        internal static bool OrdPower(bool low, int orders, bool oneCharges) { return low && orders > 0 && !oneCharges; }
+
+        static void OrdChargeFirst(Sim s)
+        {
+            List<InteractionInstance> l = OrdPlayer(s) && s.InteractionQueue != null ? s.InteractionQueue.InteractionList as List<InteractionInstance> : null;
+            if (l == null) return;
+            InteractionInstance order = null;
+            int orders = 0;
+            bool charges = false;
+            for (int i = 1; i < l.Count; i++)
+            {
+                if (!OrdIs(l[i])) continue;
+                if (orders++ == 0) order = l[i];
+                charges |= l[i].SatisfiesCommodity(CommodityKind.BatteryPower);
+            }
+            if (!OrdPower(s.BuffManager.HasElement(BuffNames.BatteriesRunningLow) || s.BuffManager.HasElement(BuffNames.BatteriesDepleted), orders, charges)) return;
+            InteractionInstance best = null;
+            float near = float.MaxValue;
+            foreach (BotChargingStation b in s.LotCurrent == null || s.LotCurrent.IsWorldLot ? new BotChargingStation[0] : s.LotCurrent.GetObjects<BotChargingStation>())
+            {
+                float d = b.InUse ? float.MaxValue : b.GetDistanceToObject(s);
+                if (d >= near) continue;
+                InteractionInstance i = BotChargingStation.Recharge.Singleton.CreateInstance(b, s, order.GetPriority(), true, true);
+                if (i == null || !i.Test()) continue;  // EA's test: another bot's station is not for him
+                best = i; near = d;
+            }
+            if (best == null)  // no free station here: what EA's own search finds
+            {
+                best = s.Autonomy.FindBestActionForCommodityOnLot(CommodityKind.BatteryPower, s.LotCurrent, AutonomySearchType.BuffAutoSolve);
+                if (best == null || best.Target is BotChargingStation && best.Target.InUse) return;
+                best.SetPriority(order.GetPriority());
+            }
+            OrdDone(s.InteractionQueue.AddNext(best) && s.InteractionQueue.HasInteraction(order), kOrdMishap);
+        }
+
+        public class OrdMisWake
+        {
+            public bool RunHook()
+            {
+                bool r = RunOrig();
+                try { OrdChargeFirst(((InteractionInstance)(object)this).InstanceActor); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kOrdMishap + 2]++; }
+                return r;
+            }
+            public bool RunOrig() { return false; }
         }
 
         public class OrdMisSick
