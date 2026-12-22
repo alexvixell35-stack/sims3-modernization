@@ -25,6 +25,10 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  pregclasskeep: "docs/10601: needs a pregnant student of the played household on a day with a class; the counters 93057 and 93058 show it in play",
+  reportcardonce: "docs/10601: needs two students of the played household at the end of a term; the counters 93042 and 93043 show it in play",
+  workouttonekeep: "docs/10601: needs a Sim with athletic skill in the middle of a workout with a tone picked in the queue panel; the counters 93039 and 93040 show it in play, and the mechanism is the one of studytonekeep-force",
+  firstclassnotice: "docs/10601: EA sets the notice only for a student of the played household; the counters 93030 and 93031 show it in play",
   stalelevel: 'built from code (player log 1210c): the engine pins a Sim\'s level when a route sets it (TS3W FUN_00C8A0E0, flag 0x80) and only a changed position unpins it; no script call reproduces a route leaving the pin on a wrong level, so no forced repro; rule StaleLevelCore.WantsRefresh in tools/selftest/stalelevel, judged by stalelevellog lines in natural play',
   stalelevelhh: 'household scope of stalelevel (same reason; rule in tools/selftest/stalelevel)',
   stalelevellog: DIAG + ' (log only: which copy of a Sim\'s level / room is stale on a no-goal plan, and the last build edit near it)',

@@ -27,6 +27,16 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kFirstclassnotice value="True" />
+    <kGroupstudyseats value="True" />
+    <kStudytonekeep value="True" />
+    <kWorkouttonekeep value="True" />
+    <kReportcardonce value="True" />
+    <kTraitkeepneeds value="True" />
+    <kGradefreezekeep value="True" />
+    <kBookgnome value="True" />
+    <kGradestudy value="True" />
+    <kPregclasskeep value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
