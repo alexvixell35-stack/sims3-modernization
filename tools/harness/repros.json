@@ -62,7 +62,7 @@
     "cleanup": [
       {
         "cmd": "remove_objects",
-        "args": {},
+        "args": { "bought": true },
         "waitS": 2,
         "note": "anything left of the bought sinks"
       },
@@ -120,7 +120,7 @@
       },
       {
         "cmd": "remove_objects",
-        "args": {},
+        "args": { "bought": true },
         "waitS": 3,
         "note": "EA's object delete mid-cycle: Dishwasher.Dispose -> GameObject.Dispose"
       },
@@ -175,7 +175,7 @@
       },
       {
         "cmd": "remove_objects",
-        "args": {},
+        "args": { "bought": true },
         "waitS": 3,
         "note": "EA's object delete mid-cycle: Dishwasher.Dispose -> GameObject.Dispose"
       },
@@ -256053,7 +256053,7 @@
       },
       {
         "cmd": "remove_objects",
-        "args": {},
+        "args": { "bought": true },
         "waitS": 3,
         "note": "EA's object delete through the agent's remove_objects (GameObject.Destroy; the engine runs Sink.Dispose -> GameObject.Dispose); a reflect_call on the hooked Destroy threw TargetException in the 12-22 load"
       },
@@ -256106,7 +256106,7 @@
       },
       {
         "cmd": "remove_objects",
-        "args": {},
+        "args": { "bought": true },
         "waitS": 3,
         "note": "EA's object delete through the agent's remove_objects (GameObject.Destroy; the engine runs Sink.Dispose -> GameObject.Dispose); a reflect_call on the hooked Destroy threw TargetException in the 12-22 load"
       },
@@ -256128,7 +256128,7 @@
     "cleanup": [
       {
         "cmd": "remove_objects",
-        "args": {},
+        "args": { "bought": true },
         "waitS": 2,
         "note": "anything left of the bought sinks"
       },

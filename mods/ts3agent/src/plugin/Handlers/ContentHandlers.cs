@@ -253,6 +253,8 @@ namespace Ts3Agent
         {
             RequireLive();
             List<ulong> created = CreatedObjects();
+            // bought: also what buy_object bought (it does not track its objects; docs/2470 repro, 12-22)
+            if (a.Bool("bought", false)) foreach (ulong b in sBought) if (!created.Contains(b)) created.Add(b);
             List<ulong> ids = new List<ulong>();
             if (a.Has("ids")) foreach (object o in a.List("ids")) ids.Add(Convert.ToUInt64(o, System.Globalization.CultureInfo.InvariantCulture));
             else ids.AddRange(created);
