@@ -273863,5 +273863,209 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "ageupouterwear-force",
+    "bug": "the list of clothes that are made anew for the next age has eight kinds and was not extended when Seasons added outerwear. The swap that follows removes every kind and puts back only what was made anew (docs/11300)",
+    "fix": "ts3fixes BirthdayCoats.cs: ageupouterwear (default on, EA bug fix), docs/11300",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every human birthday from toddler on, the fountain of youth, too: the coats planned in Create-a-Sim are gone. At the next cold day EA finds none and makes one random coat. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 100000 up). on: 'verdict: FIXED' (fixed 100001 up). errors 100002 = 0.",
+    "switches": [
+      "ageupouterwear"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ageupouterwear": false
+        },
+        "mustMatch": "\"ageupouterwear\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ageupouterwear_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a young adult with a coat, made for the test"
+      },
+      {
+        "cmd": "ageupouterwear_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 30,
+        "note": "off arm: lets EA build her clothes for the next age"
+      },
+      {
+        "cmd": "ageupouterwear_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AgeupouterwearCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ageupouterwear_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ageupouterwear": true
+        },
+        "mustMatch": "\"ageupouterwear\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ageupouterwear_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a young adult with a coat, made for the test"
+      },
+      {
+        "cmd": "ageupouterwear_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 30,
+        "note": "on arm: lets EA build her clothes for the next age"
+      },
+      {
+        "cmd": "ageupouterwear_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AgeupouterwearCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ageupouterwear_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ageupouterwear": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ageupouterwear": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ageupouterwear_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ageupouterwear force (switch off): coats before the birthday 1, after it 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ageupouterwear force (switch on): coats before the birthday 1, after it 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ageupouterwear force (switch off): coats before the birthday 1, after it 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ageupouterwear force (switch on): coats before the birthday 1, after it 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ageupouterwear force (switch off): coats before the birthday 1, after it 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ageupouterwear force (switch on): coats before the birthday 1, after it 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ageupouterwear\":false": {
+        "match": [
+          "{\"ageupouterwear\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ageupouterwear\":true}"
+        ]
+      },
+      "\"ageupouterwear\":true": {
+        "match": [
+          "{\"ageupouterwear\":true}"
+        ],
+        "noMatch": [
+          "{\"ageupouterwear\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ageupouterwear result (switch off): would 100000=1, fixed 100001=0, errors 100002=0"
+        ],
+        "noMatch": [
+          "ageupouterwear result (switch on): would 100000=1, fixed 100001=1, errors 100002=0",
+          "ageupouterwear result (switch off): would 100000=0, fixed 100001=0, errors 100002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ageupouterwear result (switch on): would 100000=1, fixed 100001=1, errors 100002=0"
+        ],
+        "noMatch": [
+          "ageupouterwear result (switch off): would 100000=1, fixed 100001=0, errors 100002=0",
+          "ageupouterwear result (switch on): would 100000=1, fixed 100001=1, errors 100002=2",
+          "ageupouterwear result (switch on): would 100000=1, fixed 100001=0, errors 100002=0"
+        ]
+      }
+    }
   }
 ]

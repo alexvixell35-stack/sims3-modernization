@@ -151,7 +151,7 @@ export function srcSlots(texts: string[]): Set<number> {
     for (const m of t.matchAll(/(?:(?<!\bnew\s+[\w.<>]+)\[|\bCount\()\s*(k[A-Z]\w*)(?:\s*([+-])\s*(\d+))?\s*[\])]/g)) {
       const b = get(m[1]); if (b != null) out.add(b + (m[2] === '-' ? -1 : 1) * +(m[3] ?? 0));
     }
-    for (const m of t.matchAll(/\bc\[(\d{2,5})\]/g)) out.add(+m[1]);
+    for (const m of t.matchAll(/\bc\[(\d{2,6})\]/g)) out.add(+m[1]);
   }
   return out;
 }

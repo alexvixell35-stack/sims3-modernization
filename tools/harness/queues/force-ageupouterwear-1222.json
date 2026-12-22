@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro ageupouterwear-force (2026-12-22): ageupouterwear off then on (runtime switch, default on): lets EA build her clothes for the next age; off = BROKEN (would 100000), on = FIXED (fixed 100001). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-ageupouterwear",
+      "note": "[est 8 min] ageupouterwear off then on (runtime switch, default on): lets EA build her clothes for the next age; off = BROKEN (would 100000), on = FIXED (fixed 100001).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ageupouterwear-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAgeupouterwear(, |$)": 1,
+        "^ts3fixes: ageupouterwear result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ageupouterwear result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ageupouterwear result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAgeupouterwear(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAgeupouterwear, kZzz",
+            "ts3fixes: settings on: kAgeupouterwear"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kAgeupouterwearX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ageupouterwear result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ageupouterwear result (switch off): would 100000=1, fixed 100001=0, errors 100002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ageupouterwear result (switch off): would 100000=0, fixed 100001=0, errors 100002=0",
+            "ts3fixes: ageupouterwear result (switch on): would 100000=1, fixed 100001=1, errors 100002=0",
+            "ageupouterwear result (switch off): would 100000=1, fixed 100001=0, errors 100002=0"
+          ]
+        },
+        "^ts3fixes: ageupouterwear result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ageupouterwear result (switch on): would 100000=1, fixed 100001=1, errors 100002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ageupouterwear result (switch on): would 100000=1, fixed 100001=0, errors 100002=0",
+            "ts3fixes: ageupouterwear result (switch off): would 100000=1, fixed 100001=0, errors 100002=0",
+            "ageupouterwear result (switch on): would 100000=1, fixed 100001=1, errors 100002=0"
+          ]
+        },
+        "^ts3fixes: ageupouterwear result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ageupouterwear result (switch on): would 100000=1, fixed 100001=1, errors 100002=2"
+          ],
+          "noMatch": [
+            "ts3fixes: ageupouterwear result (switch on): would 100000=1, fixed 100001=1, errors 100002=0",
+            "ts3fixes: ageupouterwear result (switch off): would 100000=1, fixed 100001=0, errors 100002=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
