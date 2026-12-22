@@ -694,6 +694,7 @@ namespace Ts3Fixes
                 case "putdownsurfaceuse": return EpLive(typeof(PduSurfaceHook), 1);
                 case "queueproximity": return EpLive(typeof(SqPlaceHook), 1);
                 case "rainsheltercheap": return EpLive(typeof(RfHook), 1, "sRfNextField", sRfNextField, null, "sRfSchedule", sRfSchedule, 1);
+                case "rakedeadpos": return EpLive(typeof(RdpHook), 1);
                 case "randposbasement": return EpJoin(EpLive(typeof(RandPosBasementHook), 1), EpLive(typeof(SprinklerSnowHook), 1));
                 case "reachmemodish": return EpLive(typeof(RmdHook), 0);
                 case "reachmemodishhh": return EpLive(typeof(RmdHook), 0);

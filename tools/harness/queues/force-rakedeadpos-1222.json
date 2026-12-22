@@ -1,0 +1,67 @@
+{
+  "note": "Forced repro of rakedeadpos (2026-12-22, docs/4706): EA's Rake.GetClosestLeafPuddle on a lot with leaf tiles; off makes one dead native call per tile, on none, same answer. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-rakedeadpos",
+      "note": "[est 14 min] rakedeadpos off then on: closest leaf tile search",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP",
+      "run": {
+        "repro": "rakedeadpos-force"
+      },
+      "timeoutMin": 30,
+      "logRequire": {
+        "^ts3fixes: rakedeadpos result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: rakedeadpos result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: rakedeadpos result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: rakedeadpos result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rakedeadpos result (switch off): would 41861=180, fixed 41860=0, mismatch 41863=0, errors 41862=0"
+          ],
+          "noMatch": [
+            "ts3fixes: rakedeadpos result (switch on): would 41861=180, fixed 41860=0, mismatch 41863=0, errors 41862=0",
+            "ts3fixes: rakedeadpos result (switch off): would 41861=0, fixed 41860=0, mismatch 41863=0, errors 41862=0"
+          ]
+        },
+        "^ts3fixes: rakedeadpos result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rakedeadpos result (switch on): would 41861=180, fixed 41860=180, mismatch 41863=0, errors 41862=0"
+          ],
+          "noMatch": [
+            "ts3fixes: rakedeadpos result (switch off): would 41861=180, fixed 41860=180, mismatch 41863=0, errors 41862=0",
+            "ts3fixes: rakedeadpos result (switch on): would 41861=0, fixed 41860=0, mismatch 41863=0, errors 41862=0"
+          ]
+        },
+        "^ts3fixes: rakedeadpos result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rakedeadpos result (switch on): would 41861=180, fixed 41860=180, mismatch 41863=0, errors 41862=2"
+          ],
+          "noMatch": [
+            "ts3fixes: rakedeadpos result (switch on): would 41861=180, fixed 41860=180, mismatch 41863=0, errors 41862=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

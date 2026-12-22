@@ -273863,5 +273863,165 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "rakedeadpos-force",
+    "bug": "LeafPile.Rake.GetClosestLeafPuddle asks World.GetWorldPosition (native) for every leaf tile in the start room and never reads the answer (once per rake cycle and in AutonomousRake.Run)",
+    "fix": "ts3fixes: rakedeadpos (default ON), docs/4706",
+    "save": "Baseline-BP",
+    "note": "The check finds a lot with leaf tiles (or drops leaves from trees with EA's World.DropLeavesFromTrees on up to 20 lots), then calls EA's GetClosestLeafPuddle from the first leaf tile and compares the answer with the reference loop (mismatch 41863 must stay 0). NOBUG when no lot gets leaf tiles (no trees, or no Seasons).",
+    "expect": "off: 'verdict: BROKEN' (would 41861 up: dead native calls). on: 'verdict: FIXED' (saved 41860 up, same answer). errors 41862 = 0, mismatch 41863 = 0.",
+    "switches": [
+      "rakedeadpos"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "popups answered (speed none: never touches the clock)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rakedeadpos": false
+        },
+        "mustMatch": "\"rakedeadpos\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RakeDeadPosCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: forced case"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RakeDeadPosCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rakedeadpos": true
+        },
+        "mustMatch": "\"rakedeadpos\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RakeDeadPosCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: forced case"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RakeDeadPosCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rakedeadpos": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\"rakedeadpos\":false": {
+        "match": [
+          "{\"rakedeadpos\":false,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"rakedeadpos\":true}",
+          "{\"rakedeadposx\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "rakedeadpos force (switch off): lot 47, 212 tiles, saved +0, would +180, errors +0, same answer; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "rakedeadpos force (switch on): lot 47, 212 tiles, saved +0, would +180, errors +0, same answer; verdict: BROKEN",
+          "rakedeadpos force (switch off): lot 47, 212 tiles, saved +0, would +180, errors +0, same answer; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rakedeadpos result (switch off): would 41861=180, fixed 41860=0, mismatch 41863=0, errors 41862=0"
+        ],
+        "noMatch": [
+          "rakedeadpos result (switch on): would 41861=180, fixed 41860=0, mismatch 41863=0, errors 41862=0",
+          "rakedeadpos result (switch off): would 41861=0, fixed 41860=0, mismatch 41863=0, errors 41862=0"
+        ]
+      },
+      "\"rakedeadpos\":true": {
+        "match": [
+          "{\"rakedeadpos\":true,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"rakedeadpos\":false}",
+          "{\"rakedeadposx\":true}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "rakedeadpos force (switch on): lot 47, 212 tiles, saved +180, would +0, errors +0, same answer; verdict: FIXED"
+        ],
+        "noMatch": [
+          "rakedeadpos force (switch off): lot 47, 212 tiles, saved +180, would +0, errors +0, same answer; verdict: FIXED",
+          "rakedeadpos force (switch on): lot 47, 212 tiles, saved +180, would +0, errors +0, same answer; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "rakedeadpos result (switch on): would 41861=180, fixed 41860=180, mismatch 41863=0, errors 41862=0"
+        ],
+        "noMatch": [
+          "rakedeadpos result (switch off): would 41861=180, fixed 41860=180, mismatch 41863=0, errors 41862=0",
+          "rakedeadpos result (switch on): would 41861=0, fixed 41860=0, mismatch 41863=0, errors 41862=0",
+          "rakedeadpos result (switch on): would 41861=180, fixed 41860=180, mismatch 41863=0, errors 41862=3"
+        ]
+      }
+    }
   }
 ]
