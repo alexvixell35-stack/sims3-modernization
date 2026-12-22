@@ -159,8 +159,9 @@ namespace Ts3Agent
             MethodInfo h = typeof(DeepFryerVegas).GetMethod("OnPlacedInWorldHandler", kSgAll, null, new Type[] { typeof(object), typeof(EventArgs) }, null);
             bool threw = false, shownAfter;
             sCnhB = SgCounters(46043);
-            try { h.Invoke(fryer, new object[] { null, new World.OnObjectPlacedInLotEventArgs(fryer.ObjectId.Value, sCnhLot.LotId) }); }
-            catch (TargetInvocationException) { threw = true; }
+            EventHandler placed = (EventHandler)Delegate.CreateDelegate(typeof(EventHandler), fryer, h);  // bind-ok: EA's concrete OnPlacedInWorldHandler (hooked by a fix: MethodInfo.Invoke throws TargetException)
+            try { placed(null, new World.OnObjectPlacedInLotEventArgs(fryer.ObjectId.Value, sCnhLot.LotId)); }
+            catch (Exception) { threw = true; }
             sCnhA = SgCounters(46043);
             shownAfter = (bool)shown.GetValue(null);
             shown.SetValue(null, savedShown);
