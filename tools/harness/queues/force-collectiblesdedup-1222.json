@@ -1,0 +1,77 @@
+{
+  "note": "Forced repro collectiblesdedup-force (2026-12-22): collectiblesdedup off then on (runtime switch, default on). collectible gather timed EA vs set, CollectiblesForOpp x20 per opportunity compared with EA's body Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-collectiblesdedup",
+      "note": "[est 6 min] collectiblesdedup off then on: off = would 37040 (BROKEN), on = fixed 37041 (FIXED), errors 37042 = 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "collectiblesdedup-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCollectiblesDedup(, |$)": 1,
+        "^ts3fixes: collectibles result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: collectibles result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": 1
+      },
+      "logForbid": {
+        "^ts3fixes: collectibles result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCollectiblesDedup(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCollectiblesDedup, kZzz",
+            "ts3fixes: settings on: kCollectiblesDedup"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCollectiblesDedupX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: collectibles result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: collectibles result (switch off): would 37040=120, fixed 37041=0, errors 37042=0, gathered 37043=600, mismatches 37044=0"
+          ],
+          "noMatch": [
+            "collectibles result (switch off): would 37040=120, fixed 37041=0, errors 37042=0, gathered 37043=600, mismatches 37044=0"
+          ]
+        },
+        "^ts3fixes: collectibles result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+          "match": [
+            "ts3fixes: collectibles result (switch on): would 37040=120, fixed 37041=120, errors 37042=0, gathered 37043=600, mismatches 37044=0"
+          ],
+          "noMatch": [
+            "ts3fixes: collectibles result (switch on): would 37040=120, fixed 37041=0, errors 37042=0, gathered 37043=600, mismatches 37044=0",
+            "ts3fixes: collectibles result (switch on): would 37040=120, fixed 37041=120, errors 37042=3, gathered 37043=600, mismatches 37044=0"
+          ]
+        },
+        "^ts3fixes: collectibles result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: collectibles result (switch on): would 37040=120, fixed 37041=120, errors 37042=3, gathered 37043=600, mismatches 37044=0"
+          ],
+          "noMatch": [
+            "ts3fixes: collectibles result (switch on): would 37040=120, fixed 37041=120, errors 37042=0, gathered 37043=600, mismatches 37044=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
