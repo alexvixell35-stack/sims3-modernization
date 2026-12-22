@@ -1,0 +1,92 @@
+{
+  "note": "Forced repro computerwhizchess-force (2026-12-22): ssbonusleak + chessbonustuned off then on (runtime switches, default on): a chess game on the computer unwound by a reset on an NPC; off = EA's +0.5 Logic left (would 30661), on = +0.1 during, nothing left (undone 30660, tuned 30664). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-computerwhizchess",
+      "note": "[est 8 min] chessbonusleak + chessbonustuned off then on (runtime switches, default on): a chess game on the computer unwound by a reset on an NPC; off = EA's +0.5 Logic left (would 30661), on = +0.1 during, nothing left (undone 30660, tuned 30664).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "computerwhizchess-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kChessBonusLeak(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kChessBonusTuned(, |$)": 1,
+        "^ts3fixes: computerwhizchess result \\(leak off, tuned off\\): .*would 30661=[1-9]": 1,
+        "^ts3fixes: computerwhizchess result \\(leak on, tuned on\\): undone 30660=[1-9].*tuned 30664=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: computerwhizchess result .*errors 30666=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kChessBonusLeak(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kChessBonusLeak, kZzz",
+            "ts3fixes: settings on: kChessBonusLeak"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kChessBonusLeakX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: settings on: (.*, )?kChessBonusTuned(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kChessBonusTuned, kZzz",
+            "ts3fixes: settings on: kChessBonusTuned"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kChessBonusTunedX",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: computerwhizchess result \\(leak off, tuned off\\): .*would 30661=[1-9]": {
+          "match": [
+            "ts3fixes: computerwhizchess result (leak off, tuned off): undone 30660=0, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=0, tuned would 30665=1, errors 30666=0"
+          ],
+          "noMatch": [
+            "ts3fixes: computerwhizchess result (leak off, tuned off): undone 30660=0, would 30661=0, sibling undone 30662=0, sibling would 30663=0, tuned 30664=0, tuned would 30665=1, errors 30666=0",
+            "ts3fixes: computerwhizchess result (leak on, tuned on): undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=1, tuned would 30665=1, errors 30666=0",
+            "computerwhizchess result (leak off, tuned off): undone 30660=0, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=0, tuned would 30665=1, errors 30666=0"
+          ]
+        },
+        "^ts3fixes: computerwhizchess result \\(leak on, tuned on\\): undone 30660=[1-9].*tuned 30664=[1-9]": {
+          "match": [
+            "ts3fixes: computerwhizchess result (leak on, tuned on): undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=1, tuned would 30665=1, errors 30666=0"
+          ],
+          "noMatch": [
+            "ts3fixes: computerwhizchess result (leak on, tuned on): undone 30660=0, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=1, tuned would 30665=1, errors 30666=0",
+            "ts3fixes: computerwhizchess result (leak off, tuned off): undone 30660=0, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=0, tuned would 30665=1, errors 30666=0",
+            "computerwhizchess result (leak on, tuned on): undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=1, tuned would 30665=1, errors 30666=0"
+          ]
+        },
+        "^ts3fixes: computerwhizchess result .*errors 30666=[1-9]": {
+          "match": [
+            "ts3fixes: computerwhizchess result (leak on, tuned on): undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=1, tuned would 30665=1, errors 30666=2"
+          ],
+          "noMatch": [
+            "ts3fixes: computerwhizchess result (leak on, tuned on): undone 30660=1, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=1, tuned would 30665=1, errors 30666=0",
+            "ts3fixes: computerwhizchess result (leak off, tuned off): undone 30660=0, would 30661=1, sibling undone 30662=0, sibling would 30663=0, tuned 30664=0, tuned would 30665=1, errors 30666=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
