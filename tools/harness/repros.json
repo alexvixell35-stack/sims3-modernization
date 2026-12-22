@@ -273863,5 +273863,216 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "grouprideleave-force",
+    "bug": "GoHereWithSituation+GoToPointState.PreCarRouteCallback (and the boat / hover train twins) keeps the leader, already in the vehicle, in `while ((mSimsRouting.Count > 1 || FollowersStarted < Followers.Count) && IsRunning) Sleep(0)`; a follower whose FollowerMeetUpAtPoint never gets to run keeps both tests true, and the only exit is the 60 sim-minute GoHereWith_TimeoutAlarm, which ends the whole trip (docs/2745)",
+    "fix": "ts3fixes GroupRideLeave.cs: grouprideleave (default ON, wait kGroupRideLeaveMinutes), docs/2745",
+    "save": "Baseline-BP",
+    "note": "Case trace: the loop reads only mSimsRouting, FollowersStarted, Followers and IsRunning. FollowersStarted rises in StartingCallback (the follower's interaction begins to run); mSimsRouting loses a follower in RouteCompleteCallback (its walk ended) or OnParticipantDeleted. A follower whose interaction is cancelled or fails Test is reported by EA's failure callback and leaves the group, so that path is no hold; an interaction that stays in the situation and never runs is. The step makes that state directly: a QueueChanged listener takes EA's FollowerMeetUpAtPoint out of the follower's queue list the moment EA adds it, with no callback, so FollowerInteractions still holds it with its route request untaken. The trip is EA's GoToLot with Followers as a player order to the farthest community lot (car leg). The repro sets our wait to 5 sim-minutes so the check comes well before EA's 60; one trip per arm because the check runs once per leader wait. Verdicts are counter deltas since setup, so they hold even after EA's own timeout. Built from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (held, would up, follower still in the group). on: 'verdict: FIXED' (follower taken out, the leader drives off). errors 0. Counters: off would 29951 up; on fixed 29950 up; errors 29952 = 0.",
+    "switches": [
+      "grouprideleave"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "reflect_set",
+        "args": {
+          "path": "Ts3Fixes.Instantiator.kGroupRideLeaveMinutes",
+          "value": 5
+        },
+        "waitS": 1,
+        "note": "our wait 5 sim-minutes for the repro (default 15)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "grouprideleave": false
+        },
+        "mustMatch": "\"grouprideleave\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "groupride_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 60,
+        "note": "off arm: leader + one NPC follower whose meet-up interaction never runs; EA's GoToLot with Followers"
+      },
+      {
+        "cmd": "groupride_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm verdict: the leader waits in the vehicle",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupRideLeaveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "groupride_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 8,
+        "note": "leader's order cancelled: EA ends the trip"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "grouprideleave": true
+        },
+        "mustMatch": "\"grouprideleave\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "groupride_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 60,
+        "note": "on arm: the same trip again"
+      },
+      {
+        "cmd": "groupride_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm verdict: the follower was taken out of the group",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupRideLeaveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "groupride_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "listener removed, leader's queue cleared"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "grouprideleave": true
+        },
+        "note": "switch back to the default (on)"
+      },
+      {
+        "cmd": "reflect_set",
+        "args": {
+          "path": "Ts3Fixes.Instantiator.kGroupRideLeaveMinutes",
+          "value": 15
+        },
+        "waitS": 1,
+        "note": "our wait back to the default"
+      },
+      {
+        "cmd": "groupride_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "listener removed"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"grouprideleave force (switch off): leader Ann Lee, NPC follower Bob Roe (12 m away), to Central Park (410 m); follower interaction held 1, trip running True, follower in the group True, leader in a vehicle True; armed 1, would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_29951\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"grouprideleave force (switch on): leader Ann Lee, NPC follower Bob Roe (12 m away), to Central Park (410 m); follower interaction held 1, trip running True, follower in the group False, leader in a vehicle True; armed 1, would 0, fixed 1, errors 0; verdict: FIXED\",\"would_29951\":1}",
+          "{\"line\":\"grouprideleave force (switch off): leader Ann Lee, NPC follower Bob Roe (12 m away), to Central Park (410 m); follower interaction held 0, trip running True, follower in the group True, leader in a vehicle False; armed 0, would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_29951\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"grouprideleave force (switch on): leader Ann Lee, NPC follower Bob Roe (12 m away), to Central Park (410 m); follower interaction held 1, trip running True, follower in the group False, leader in a vehicle True; armed 1, would 0, fixed 1, errors 0; verdict: FIXED\",\"would_29951\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"grouprideleave force (switch off): leader Ann Lee, NPC follower Bob Roe (12 m away), to Central Park (410 m); follower interaction held 1, trip running True, follower in the group True, leader in a vehicle True; armed 1, would 1, fixed 0, errors 0; verdict: BROKEN\",\"would_29951\":1}",
+          "{\"line\":\"grouprideleave force (switch on): leader Ann Lee, NPC follower Bob Roe (12 m away), to Central Park (410 m); follower interaction held 1, trip running True, follower in the group True, leader in a vehicle False; armed 0, would 0, fixed 0, errors 0; verdict: NOBUG\",\"would_29951\":1}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "grouprideleave result (switch off): would 29951=1, fixed 29950=0, armed 29953=1, household 29954=0, over 29955=0, errors 29952=0"
+        ],
+        "noMatch": [
+          "grouprideleave result (switch off): would 29951=0, fixed 29950=0, armed 29953=1, household 29954=0, over 29955=1, errors 29952=0",
+          "grouprideleave result (switch on): would 29951=1, fixed 29950=1, armed 29953=2, household 29954=0, over 29955=0, errors 29952=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "grouprideleave result (switch on): would 29951=1, fixed 29950=1, armed 29953=2, household 29954=0, over 29955=0, errors 29952=0"
+        ],
+        "noMatch": [
+          "grouprideleave result (switch on): would 29951=1, fixed 29950=0, armed 29953=2, household 29954=0, over 29955=1, errors 29952=0",
+          "grouprideleave result (switch on): would 29951=1, fixed 29950=1, armed 29953=2, household 29954=0, over 29955=0, errors 29952=2",
+          "grouprideleave result (switch off): would 29951=1, fixed 29950=0, armed 29953=1, household 29954=0, over 29955=0, errors 29952=0"
+        ]
+      },
+      "\"grouprideleave\":false": {
+        "match": [
+          "{\"grouprideleave\":false,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"grouprideleave\":true}",
+          "{\"grouprideleavex\":false}"
+        ]
+      },
+      "\"grouprideleave\":true": {
+        "match": [
+          "{\"grouprideleave\":true,\"other\":false}"
+        ],
+        "noMatch": [
+          "{\"grouprideleave\":false}",
+          "{\"grouprideleavex\":true}"
+        ]
+      }
+    }
   }
 ]
