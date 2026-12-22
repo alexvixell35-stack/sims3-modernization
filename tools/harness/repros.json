@@ -273863,5 +273863,617 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "foodtruckdrive-force",
+    "bug": "FoodTruckBase.MoveToNewLot is true on the world lot, also while the truck drives; RouteTruckToLot then destroys the running drive (docs/7700)",
+    "fix": "ts3fixes TruckFixes.cs: foodtruckdrive (default on, EA bug fix, EA has it for the ice cream truck), docs/7700",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: kTrafficCheckTime is 0.1-0.5 h, shorter than a drive across town. IceCreamTruck.MoveToNewLot tests IsRouting first. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 66000 up). on: 'verdict: FIXED' (fixed 66001 up). errors 66002 = 0.",
+    "switches": [
+      "foodtruckdrive"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foodtruckdrive": false
+        },
+        "mustMatch": "\"foodtruckdrive\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "foodtruckdrive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 4,
+        "note": "off arm: a food truck on its way to the farthest lot"
+      },
+      {
+        "cmd": "foodtruckdrive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: asks the driving truck, as every traffic check does, whether it wants a new lot, and sends it there if so"
+      },
+      {
+        "cmd": "foodtruckdrive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodTruckDriveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "foodtruckdrive_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foodtruckdrive": true
+        },
+        "mustMatch": "\"foodtruckdrive\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "foodtruckdrive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 4,
+        "note": "on arm: a food truck on its way to the farthest lot"
+      },
+      {
+        "cmd": "foodtruckdrive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: asks the driving truck, as every traffic check does, whether it wants a new lot, and sends it there if so"
+      },
+      {
+        "cmd": "foodtruckdrive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodTruckDriveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "foodtruckdrive_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foodtruckdrive": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "foodtruckdrive": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "foodtruckdrive_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"foodtruckdrive force (switch off): driving truck sent to another lot True, still driving True, on the lot it left for False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"foodtruckdrive force (switch on): driving truck sent to another lot True, still driving True, on the lot it left for False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"foodtruckdrive force (switch off): driving truck sent to another lot True, still driving True, on the lot it left for False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"foodtruckdrive force (switch on): driving truck sent to another lot True, still driving True, on the lot it left for False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"foodtruckdrive force (switch off): driving truck sent to another lot True, still driving True, on the lot it left for False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"foodtruckdrive force (switch on): driving truck sent to another lot True, still driving True, on the lot it left for False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"foodtruckdrive\":false": {
+        "match": [
+          "{\"foodtruckdrive\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"foodtruckdrive\":true}"
+        ]
+      },
+      "\"foodtruckdrive\":true": {
+        "match": [
+          "{\"foodtruckdrive\":true}"
+        ],
+        "noMatch": [
+          "{\"foodtruckdrive\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "foodtruckdrive result (switch off): would 66000=1, fixed 66001=0, errors 66002=0"
+        ],
+        "noMatch": [
+          "foodtruckdrive result (switch on): would 66000=1, fixed 66001=1, errors 66002=0",
+          "foodtruckdrive result (switch off): would 66000=0, fixed 66001=0, errors 66002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "foodtruckdrive result (switch on): would 66000=1, fixed 66001=1, errors 66002=0"
+        ],
+        "noMatch": [
+          "foodtruckdrive result (switch off): would 66000=1, fixed 66001=0, errors 66002=0",
+          "foodtruckdrive result (switch on): would 66000=1, fixed 66001=1, errors 66002=2",
+          "foodtruckdrive result (switch on): would 66000=1, fixed 66001=0, errors 66002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "foodtruckbusy-force",
+    "bug": "FoodTruckManager.Update and IceCreamTruckManager.Update call EndService without looking at the reference list (docs/7700)",
+    "fix": "ts3fixes TruckFixes.cs: foodtruckbusy (default on, EA bug fix), docs/7700",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: MoveToNewLot has the test ReferenceList.Count > 0; both EndService branches lack it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 66003 up). on: 'verdict: FIXED' (fixed 66004 up). errors 66005 = 0.",
+    "switches": [
+      "foodtruckbusy"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foodtruckbusy": false
+        },
+        "mustMatch": "\"foodtruckbusy\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "foodtruckbusy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a parked food truck and an NPC who has ordered"
+      },
+      {
+        "cmd": "foodtruckbusy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends the service of a truck that a Sim uses"
+      },
+      {
+        "cmd": "foodtruckbusy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodTruckBusyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "foodtruckbusy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foodtruckbusy": true
+        },
+        "mustMatch": "\"foodtruckbusy\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "foodtruckbusy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a parked food truck and an NPC who has ordered"
+      },
+      {
+        "cmd": "foodtruckbusy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends the service of a truck that a Sim uses"
+      },
+      {
+        "cmd": "foodtruckbusy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodTruckBusyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "foodtruckbusy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foodtruckbusy": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "foodtruckbusy": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "foodtruckbusy_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"foodtruckbusy force (switch off): a Sim has ordered, truck starts to leave True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"foodtruckbusy force (switch on): a Sim has ordered, truck starts to leave True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"foodtruckbusy force (switch off): a Sim has ordered, truck starts to leave True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"foodtruckbusy force (switch on): a Sim has ordered, truck starts to leave True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"foodtruckbusy force (switch off): a Sim has ordered, truck starts to leave True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"foodtruckbusy force (switch on): a Sim has ordered, truck starts to leave True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"foodtruckbusy\":false": {
+        "match": [
+          "{\"foodtruckbusy\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"foodtruckbusy\":true}"
+        ]
+      },
+      "\"foodtruckbusy\":true": {
+        "match": [
+          "{\"foodtruckbusy\":true}"
+        ],
+        "noMatch": [
+          "{\"foodtruckbusy\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "foodtruckbusy result (switch off): would 66003=1, fixed 66004=0, errors 66005=0"
+        ],
+        "noMatch": [
+          "foodtruckbusy result (switch on): would 66003=1, fixed 66004=1, errors 66005=0",
+          "foodtruckbusy result (switch off): would 66003=0, fixed 66004=0, errors 66005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "foodtruckbusy result (switch on): would 66003=1, fixed 66004=1, errors 66005=0"
+        ],
+        "noMatch": [
+          "foodtruckbusy result (switch off): would 66003=1, fixed 66004=0, errors 66005=0",
+          "foodtruckbusy result (switch on): would 66003=1, fixed 66004=1, errors 66005=2",
+          "foodtruckbusy result (switch on): would 66003=1, fixed 66004=0, errors 66005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "foodtruckplate-force",
+    "bug": "FoodTruckBase.OrderFood.EventHandlerSwipe reads mContainer, which nothing sets (docs/7700)",
+    "fix": "ts3fixes TruckFixes.cs: foodtruckplate (default on, EA bug fix), docs/7700",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: grep: one declaration, reads only in EventHandlerSwipe. The plate stays in ContainmentSlot_4 until CarrySystem.EnterWhileHolding. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 66006 up). on: 'verdict: FIXED' (fixed 66007 up). errors 66008 = 0.",
+    "switches": [
+      "foodtruckplate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foodtruckplate": false
+        },
+        "mustMatch": "\"foodtruckplate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "foodtruckplate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a food truck with a plate on the counter and an order"
+      },
+      {
+        "cmd": "foodtruckplate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's hand-over event of the serving animation"
+      },
+      {
+        "cmd": "foodtruckplate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodTruckPlateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "foodtruckplate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foodtruckplate": true
+        },
+        "mustMatch": "\"foodtruckplate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "foodtruckplate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a food truck with a plate on the counter and an order"
+      },
+      {
+        "cmd": "foodtruckplate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's hand-over event of the serving animation"
+      },
+      {
+        "cmd": "foodtruckplate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FoodTruckPlateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "foodtruckplate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foodtruckplate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "foodtruckplate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "foodtruckplate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"foodtruckplate force (switch off): plate still on the counter True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"foodtruckplate force (switch on): plate still on the counter True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"foodtruckplate force (switch off): plate still on the counter True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"foodtruckplate force (switch on): plate still on the counter True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"foodtruckplate force (switch off): plate still on the counter True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"foodtruckplate force (switch on): plate still on the counter True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"foodtruckplate\":false": {
+        "match": [
+          "{\"foodtruckplate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"foodtruckplate\":true}"
+        ]
+      },
+      "\"foodtruckplate\":true": {
+        "match": [
+          "{\"foodtruckplate\":true}"
+        ],
+        "noMatch": [
+          "{\"foodtruckplate\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "foodtruckplate result (switch off): would 66006=1, fixed 66007=0, errors 66008=0"
+        ],
+        "noMatch": [
+          "foodtruckplate result (switch on): would 66006=1, fixed 66007=1, errors 66008=0",
+          "foodtruckplate result (switch off): would 66006=0, fixed 66007=0, errors 66008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "foodtruckplate result (switch on): would 66006=1, fixed 66007=1, errors 66008=0"
+        ],
+        "noMatch": [
+          "foodtruckplate result (switch off): would 66006=1, fixed 66007=0, errors 66008=0",
+          "foodtruckplate result (switch on): would 66006=1, fixed 66007=1, errors 66008=2",
+          "foodtruckplate result (switch on): would 66006=1, fixed 66007=0, errors 66008=0"
+        ]
+      }
+    }
   }
 ]
