@@ -22,19 +22,19 @@ namespace Ts3Agent
     {
         static void RegisterForceHoopFatigued() { Dispatcher.Register("hoopfatigued_force", ForceHoopFatigued); }
 
-        static Sim sHffA, sHffB;
-        static bool sHffAdded, sHffListed;
-        static int[] sHffBase, sHffAfter;
-        const int kHffWould = 28604, kHffFixed = 28605, kHffErr = 28606;
+        static Sim sHftA, sHftB;
+        static bool sHftAdded, sHftListed;
+        static int[] sHftBase, sHftAfter;
+        const int kHftWould = 28604, kHftFixed = 28605, kHftErr = 28606;
 
-        static int[] HffCounters()
+        static int[] HftCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kHffErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kHftErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
-        static MethodInfo HffFind()
+        static MethodInfo HftFind()
         {
             Type hoop = Type.GetType("Sims3.Store.Objects.BBallHoop, Sims3StoreObjects");
             Type ch = hoop == null ? null : hoop.GetNestedType("ChallengePlayer", BindingFlags.NonPublic | BindingFlags.Public);
@@ -44,12 +44,12 @@ namespace Ts3Agent
             return m;
         }
 
-        static List<SimDescription> HffList(Sim a)
+        static List<SimDescription> HftList(Sim a)
         {
-            return (List<SimDescription>)HffFind().Invoke(null, new object[] { a, a.LotCurrent, false });
+            return (List<SimDescription>)HftFind().Invoke(null, new object[] { a, a.LotCurrent, false });
         }
 
-        static bool HffOk(Sim s)
+        static bool HftOk(Sim s)
         {
             return s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.SimDescription.IsHuman && s.SimDescription.ChildOrAbove
                 && s.BuffManager != null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot;
@@ -59,66 +59,66 @@ namespace Ts3Agent
         {
             RequireLive();
             string op = a.Str("op", "read");
-            if (op == "undo") { bool had = sHffAdded; HffUndo(); Dictionary<string, object> u = Util.Obj(); u["fatigued_removed"] = had; return u; }
+            if (op == "undo") { bool had = sHftAdded; HftUndo(); Dictionary<string, object> u = Util.Obj(); u["fatigued_removed"] = had; return u; }
             if (op == "setup")
             {
-                HffUndo();
-                sHffA = sHffB = null;
-                for (int pass = 0; pass < 2 && sHffB == null; pass++)  // pass 0: NPC pairs only
+                HftUndo();
+                sHftA = sHftB = null;
+                for (int pass = 0; pass < 2 && sHftB == null; pass++)  // pass 0: NPC pairs only
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                     {
-                        if (!HffOk(s) || (pass == 0 && (s.IsSelectable || s.Household == Household.ActiveHousehold))) continue;
-                        List<SimDescription> list = HffList(s);
+                        if (!HftOk(s) || (pass == 0 && (s.IsSelectable || s.Household == Household.ActiveHousehold))) continue;
+                        List<SimDescription> list = HftList(s);
                         if (list == null) continue;
                         foreach (SimDescription d in list)
                         {
                             Sim b = d == null ? null : d.CreatedSim;
-                            if (!HffOk(b) || b == s || b.BuffManager.HasElement(BuffNames.Fatigued)) continue;
+                            if (!HftOk(b) || b == s || b.BuffManager.HasElement(BuffNames.Fatigued)) continue;
                             if (pass == 0 && (b.IsSelectable || b.Household == Household.ActiveHousehold)) continue;
-                            sHffA = s; sHffB = b; break;
+                            sHftA = s; sHftB = b; break;
                         }
-                        if (sHffB != null) break;
+                        if (sHftB != null) break;
                     }
-                if (sHffB == null) throw new McpException("hoopfatigued_force: no lot with two human Sims where EA's partner list for one holds the other");
-                sHffB.BuffManager.AddElement(BuffNames.Fatigued, Origin.None);
-                if (!sHffB.BuffManager.HasElement(BuffNames.Fatigued)) throw new McpException("hoopfatigued_force: " + sHffB.FullName + " did not take the Fatigued moodlet");
-                sHffAdded = true;
-                sHffBase = (int[])HffCounters().Clone();
-                sHffAfter = null;
+                if (sHftB == null) throw new McpException("hoopfatigued_force: no lot with two human Sims where EA's partner list for one holds the other");
+                sHftB.BuffManager.AddElement(BuffNames.Fatigued, Origin.None);
+                if (!sHftB.BuffManager.HasElement(BuffNames.Fatigued)) throw new McpException("hoopfatigued_force: " + sHftB.FullName + " did not take the Fatigued moodlet");
+                sHftAdded = true;
+                sHftBase = (int[])HftCounters().Clone();
+                sHftAfter = null;
                 Dictionary<string, object> r = Util.Obj();
-                r["sim"] = sHffA.FullName; r["partner"] = sHffB.FullName; r["lot"] = sHffA.LotCurrent.Name;
+                r["sim"] = sHftA.FullName; r["partner"] = sHftB.FullName; r["lot"] = sHftA.LotCurrent.Name;
                 return r;
             }
-            if (sHffA == null || sHffB == null || sHffBase == null) throw new McpException("hoopfatigued_force: run op setup first");
+            if (sHftA == null || sHftB == null || sHftBase == null) throw new McpException("hoopfatigued_force: run op setup first");
             if (op == "trigger")
             {
-                if (!HffOk(sHffA) || !HffOk(sHffB) || sHffA.LotCurrent != sHffB.LotCurrent || !sHffB.BuffManager.HasElement(BuffNames.Fatigued))
+                if (!HftOk(sHftA) || !HftOk(sHftB) || sHftA.LotCurrent != sHftB.LotCurrent || !sHftB.BuffManager.HasElement(BuffNames.Fatigued))
                     throw new McpException("hoopfatigued_force: the setup no longer holds (run op setup again)");
-                sHffBase = (int[])HffCounters().Clone();  // deltas of this one synchronous call only
-                List<SimDescription> list = HffList(sHffA);
-                sHffAfter = (int[])HffCounters().Clone();
-                sHffListed = list != null && list.Contains(sHffB.SimDescription);
+                sHftBase = (int[])HftCounters().Clone();  // deltas of this one synchronous call only
+                List<SimDescription> list = HftList(sHftA);
+                sHftAfter = (int[])HftCounters().Clone();
+                sHftListed = list != null && list.Contains(sHftB.SimDescription);
                 Dictionary<string, object> t = Util.Obj();
-                t["listed"] = sHffListed; t["partners"] = list == null ? 0 : list.Count;
+                t["listed"] = sHftListed; t["partners"] = list == null ? 0 : list.Count;
                 return t;
             }
             if (op != "read") throw new McpException("hoopfatigued_force: op setup|trigger|read|undo");
-            if (sHffAfter == null) throw new McpException("hoopfatigued_force: run op trigger before read");
-            int would = sHffAfter[kHffWould] - sHffBase[kHffWould], fix = sHffAfter[kHffFixed] - sHffBase[kHffFixed], err = sHffAfter[kHffErr] - sHffBase[kHffErr];
+            if (sHftAfter == null) throw new McpException("hoopfatigued_force: run op trigger before read");
+            int would = sHftAfter[kHftWould] - sHftBase[kHftWould], fix = sHftAfter[kHftFixed] - sHftBase[kHftFixed], err = sHftAfter[kHftErr] - sHftBase[kHftErr];
             bool? on = ModOn("hoopfatigued");
-            string verdict = err > 0 ? "NOBUG" : would > 0 && fix == 0 && sHffListed ? "BROKEN" : fix > 0 && would == 0 && !sHffListed ? "FIXED" : "NOBUG";
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fix == 0 && sHftListed ? "BROKEN" : fix > 0 && would == 0 && !sHftListed ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "hoopfatigued force (switch " + (on == true ? "on" : "off") + "): EA's contest partner list for " + sHffA.FullName + " with "
-                + sHffB.FullName + " Fatigued: partner listed " + (sHffListed ? "yes" : "no") + ", fatigued partner kept " + would + ", taken out " + fix
+            res["line"] = "hoopfatigued force (switch " + (on == true ? "on" : "off") + "): EA's contest partner list for " + sHftA.FullName + " with "
+                + sHftB.FullName + " Fatigued: partner listed " + (sHftListed ? "yes" : "no") + ", fatigued partner kept " + would + ", taken out " + fix
                 + ", errors " + err + "; verdict: " + verdict;
-            res["would_28604"] = would; res["fixed_28605"] = fix; res["errors_28606"] = err; res["listed"] = sHffListed;
+            res["would_28604"] = would; res["fixed_28605"] = fix; res["errors_28606"] = err; res["listed"] = sHftListed;
             return res;
         }
 
-        static void HffUndo()
+        static void HftUndo()
         {
-            try { if (sHffAdded && sHffB != null && !sHffB.HasBeenDestroyed && sHffB.BuffManager != null) sHffB.BuffManager.RemoveElement(BuffNames.Fatigued); } catch (Exception) { }
-            sHffAdded = false;
+            try { if (sHftAdded && sHftB != null && !sHftB.HasBeenDestroyed && sHftB.BuffManager != null) sHftB.BuffManager.RemoveElement(BuffNames.Fatigued); } catch (Exception) { }
+            sHftAdded = false;
         }
     }
 }
