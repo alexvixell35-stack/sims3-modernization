@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro photoand-force (2026-12-22): photoand off then on (runtime switch, default on): rates A and B with one more B in the picture, in both orders; off = BROKEN (would 64061), on = FIXED (fixed 64062). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-photoand",
+      "note": "[est 8 min] photoand off then on (runtime switch, default on): rates A and B with one more B in the picture, in both orders; off = BROKEN (would 64061), on = FIXED (fixed 64062).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "photoand-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPhotoAnd(, |$)": 1,
+        "^ts3fixes: photoand result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: photoand result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: photoand result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPhotoAnd(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPhotoAnd, kZzz",
+            "ts3fixes: settings on: kPhotoAnd"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPhotoAndX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: photoand result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: photoand result (switch off): would 64061=1, fixed 64062=0, errors 64063=0"
+          ],
+          "noMatch": [
+            "ts3fixes: photoand result (switch off): would 64061=0, fixed 64062=0, errors 64063=0",
+            "ts3fixes: photoand result (switch on): would 64061=1, fixed 64062=1, errors 64063=0",
+            "photoand result (switch off): would 64061=1, fixed 64062=0, errors 64063=0"
+          ]
+        },
+        "^ts3fixes: photoand result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: photoand result (switch on): would 64061=1, fixed 64062=1, errors 64063=0"
+          ],
+          "noMatch": [
+            "ts3fixes: photoand result (switch on): would 64061=1, fixed 64062=0, errors 64063=0",
+            "ts3fixes: photoand result (switch off): would 64061=1, fixed 64062=0, errors 64063=0",
+            "photoand result (switch on): would 64061=1, fixed 64062=1, errors 64063=0"
+          ]
+        },
+        "^ts3fixes: photoand result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: photoand result (switch on): would 64061=1, fixed 64062=1, errors 64063=2"
+          ],
+          "noMatch": [
+            "ts3fixes: photoand result (switch on): would 64061=1, fixed 64062=1, errors 64063=0",
+            "ts3fixes: photoand result (switch off): would 64061=1, fixed 64062=0, errors 64063=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
