@@ -273863,5 +273863,626 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "vampsleepyskill-force",
+    "bug": "BuffSleepy.OnAddition adds the Slow share for a vampire that is young adult or older, OnRemoval takes it back from any vampire, so a cure leaves -3 in the saved skill modifiers and vampire children and teens get +3 each time (docs/6600)",
+    "fix": "ts3fixes VampSkill.cs: vampsleepyskill (default on, EA bug fix), docs/6600",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Sleepy is not in the shipped kBuffsToRemoveOnRemoval; RemoveOccultType clears the flag before the moodlet ends, so OnRemoval sees no vampire; SkillManager.mSkillModifiers is saved and nothing rebuilds it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 55000 up). on: 'verdict: FIXED' (fixed 55001 up). errors 55002 = 0.",
+    "switches": [
+      "vampsleepyskill"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampsleepyskill": false
+        },
+        "mustMatch": "\"vampsleepyskill\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "vampsleepyskill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC made a vampire for the test"
+      },
+      {
+        "cmd": "vampsleepyskill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives the vampire Sleepy (Slow), cures it and takes Sleepy off"
+      },
+      {
+        "cmd": "vampsleepyskill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VampSleepySkillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vampsleepyskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampsleepyskill": true
+        },
+        "mustMatch": "\"vampsleepyskill\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "vampsleepyskill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC made a vampire for the test"
+      },
+      {
+        "cmd": "vampsleepyskill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives the vampire Sleepy (Slow), cures it and takes Sleepy off"
+      },
+      {
+        "cmd": "vampsleepyskill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VampSleepySkillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vampsleepyskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampsleepyskill": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vampsleepyskill": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "vampsleepyskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"vampsleepyskill force (switch off): gain change while Slow -3, after the cure -3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vampsleepyskill force (switch on): gain change while Slow -3, after the cure -3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"vampsleepyskill force (switch off): gain change while Slow -3, after the cure -3; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"vampsleepyskill force (switch on): gain change while Slow -3, after the cure -3; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vampsleepyskill force (switch off): gain change while Slow -3, after the cure -3; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"vampsleepyskill force (switch on): gain change while Slow -3, after the cure -3; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"vampsleepyskill\":false": {
+        "match": [
+          "{\"vampsleepyskill\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vampsleepyskill\":true}"
+        ]
+      },
+      "\"vampsleepyskill\":true": {
+        "match": [
+          "{\"vampsleepyskill\":true}"
+        ],
+        "noMatch": [
+          "{\"vampsleepyskill\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vampsleepyskill result (switch off): would 55000=1, fixed 55001=0, errors 55002=0"
+        ],
+        "noMatch": [
+          "vampsleepyskill result (switch on): would 55000=1, fixed 55001=1, errors 55002=0",
+          "vampsleepyskill result (switch off): would 55000=0, fixed 55001=0, errors 55002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vampsleepyskill result (switch on): would 55000=1, fixed 55001=1, errors 55002=0"
+        ],
+        "noMatch": [
+          "vampsleepyskill result (switch off): would 55000=1, fixed 55001=0, errors 55002=0",
+          "vampsleepyskill result (switch on): would 55000=1, fixed 55001=1, errors 55002=2",
+          "vampsleepyskill result (switch on): would 55000=1, fixed 55001=0, errors 55002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "vampnightskill-force",
+    "bug": "SkillManager.ExportContent takes the night bonus from the live Sim by a guess (a moodlet or the hour) and leaves OccultVampire.mAppliedNightBenefits set, so sunrise takes it again (docs/6600)",
+    "fix": "ts3fixes VampSkill.cs: vampnightskill (default on, EA bug fix), docs/6600",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EditTownModel.ExportHouseholdFromWorld and Bin.ExportHousehold export the living household; ExportContent never puts the share back; SunriseCallback tests the flag only. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 55003 up). on: 'verdict: FIXED' (fixed 55004 up). errors 55005 = 0.",
+    "switches": [
+      "vampnightskill"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampnightskill": false
+        },
+        "mustMatch": "\"vampnightskill\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "vampnightskill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC made a vampire for the test, by day"
+      },
+      {
+        "cmd": "vampnightskill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's sunset step, a skill export as a library save does, and EA's sunrise step"
+      },
+      {
+        "cmd": "vampnightskill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VampNightSkillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vampnightskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampnightskill": true
+        },
+        "mustMatch": "\"vampnightskill\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "vampnightskill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC made a vampire for the test, by day"
+      },
+      {
+        "cmd": "vampnightskill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's sunset step, a skill export as a library save does, and EA's sunrise step"
+      },
+      {
+        "cmd": "vampnightskill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VampNightSkillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vampnightskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampnightskill": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vampnightskill": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "vampnightskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"vampnightskill force (switch off): gain change at night 1, after a library save 0, next day -1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vampnightskill force (switch on): gain change at night 1, after a library save 0, next day -1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"vampnightskill force (switch off): gain change at night 1, after a library save 0, next day -1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"vampnightskill force (switch on): gain change at night 1, after a library save 0, next day -1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vampnightskill force (switch off): gain change at night 1, after a library save 0, next day -1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"vampnightskill force (switch on): gain change at night 1, after a library save 0, next day -1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"vampnightskill\":false": {
+        "match": [
+          "{\"vampnightskill\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vampnightskill\":true}"
+        ]
+      },
+      "\"vampnightskill\":true": {
+        "match": [
+          "{\"vampnightskill\":true}"
+        ],
+        "noMatch": [
+          "{\"vampnightskill\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vampnightskill result (switch off): would 55003=1, fixed 55004=0, errors 55005=0"
+        ],
+        "noMatch": [
+          "vampnightskill result (switch on): would 55003=1, fixed 55004=1, errors 55005=0",
+          "vampnightskill result (switch off): would 55003=0, fixed 55004=0, errors 55005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vampnightskill result (switch on): would 55003=1, fixed 55004=1, errors 55005=0"
+        ],
+        "noMatch": [
+          "vampnightskill result (switch off): would 55003=1, fixed 55004=0, errors 55005=0",
+          "vampnightskill result (switch on): would 55003=1, fixed 55004=1, errors 55005=2",
+          "vampnightskill result (switch on): would 55003=1, fixed 55004=0, errors 55005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "vampnightlate-force",
+    "bug": "OccultVampire.SunsetCallback gives no night benefits while Too Much Sun is on and nothing looks again when the moodlet ends that night (docs/6600)",
+    "fix": "ts3fixes VampSkill.cs: vampnightlate (default on, EA bug fix), docs/6600",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: SunsetCallback runs from the daily sunset alarm and from SetupInstantiatedSim only; BuffTooMuchSun.OnRemoval only disposes the moodlet. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 55006 up). on: 'verdict: FIXED' (fixed 55007 up). errors 55008 = 0.",
+    "switches": [
+      "vampnightlate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 23
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "night"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampnightlate": false
+        },
+        "mustMatch": "\"vampnightlate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "vampnightlate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with Too Much Sun made a vampire for the test, at night, so EA gives no night benefits"
+      },
+      {
+        "cmd": "vampnightlate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "off arm: takes Too Much Sun off"
+      },
+      {
+        "cmd": "vampnightlate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VampNightLateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vampnightlate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampnightlate": true
+        },
+        "mustMatch": "\"vampnightlate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "vampnightlate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with Too Much Sun made a vampire for the test, at night, so EA gives no night benefits"
+      },
+      {
+        "cmd": "vampnightlate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 8,
+        "note": "on arm: takes Too Much Sun off"
+      },
+      {
+        "cmd": "vampnightlate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VampNightLateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vampnightlate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampnightlate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vampnightlate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "vampnightlate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"vampnightlate force (switch off): Too Much Sun over at night, night benefits False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vampnightlate force (switch on): Too Much Sun over at night, night benefits False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"vampnightlate force (switch off): Too Much Sun over at night, night benefits False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"vampnightlate force (switch on): Too Much Sun over at night, night benefits False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vampnightlate force (switch off): Too Much Sun over at night, night benefits False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"vampnightlate force (switch on): Too Much Sun over at night, night benefits False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"vampnightlate\":false": {
+        "match": [
+          "{\"vampnightlate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vampnightlate\":true}"
+        ]
+      },
+      "\"vampnightlate\":true": {
+        "match": [
+          "{\"vampnightlate\":true}"
+        ],
+        "noMatch": [
+          "{\"vampnightlate\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vampnightlate result (switch off): would 55006=1, fixed 55007=0, errors 55008=0"
+        ],
+        "noMatch": [
+          "vampnightlate result (switch on): would 55006=1, fixed 55007=1, errors 55008=0",
+          "vampnightlate result (switch off): would 55006=0, fixed 55007=0, errors 55008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vampnightlate result (switch on): would 55006=1, fixed 55007=1, errors 55008=0"
+        ],
+        "noMatch": [
+          "vampnightlate result (switch off): would 55006=1, fixed 55007=0, errors 55008=0",
+          "vampnightlate result (switch on): would 55006=1, fixed 55007=1, errors 55008=2",
+          "vampnightlate result (switch on): would 55006=1, fixed 55007=0, errors 55008=0"
+        ]
+      }
+    }
   }
 ]

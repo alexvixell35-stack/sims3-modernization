@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kVampSleepySkill = true;  // ON by default (EA bug fix); vampsleepyskill (docs/6600): the vampire's Slow moodlet takes back exactly the skill gain change it made, so a cured vampire can learn again and vampire children and teens gain nothing extra
+        [Tunable] public static bool kVampNightSkill = true;  // ON by default (EA bug fix); vampnightskill (docs/6600): the vampire's night skill bonus is taken back exactly once: a library save, a trip or leaving the world at night no longer changes the Sim's skill gain for good
+        [Tunable] public static bool kVampNightLate = true;  // ON by default (EA bug fix); vampnightlate (docs/6600): a vampire whose Too Much Sun ends during the night gets its night benefits then, not at the next sunset
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
