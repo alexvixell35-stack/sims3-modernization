@@ -274518,8 +274518,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 45,
-        "note": "off arm: sends an NPC to watch and takes the board breaker away while he walks"
+        "note": "off arm: sends an NPC to watch and takes the board breaker away while he walks",
+        "until": {
+          "cmd": "boardwatch_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "boardwatch_force",
@@ -274570,8 +274583,21 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 45,
-        "note": "on arm: sends an NPC to watch and takes the board breaker away while he walks"
+        "note": "on arm: sends an NPC to watch and takes the board breaker away while he walks",
+        "until": {
+          "cmd": "boardwatch_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "boardwatch_force",

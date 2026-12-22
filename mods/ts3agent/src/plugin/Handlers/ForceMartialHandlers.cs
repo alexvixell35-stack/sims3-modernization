@@ -32,6 +32,7 @@ namespace Ts3Agent
     //   giage_force:         EA's uniform list for an elder, asked for an adult; BROKEN = the adult's own list comes back.
     //   catacombsafe_force:  the bear in the catacombs for an NPC with martial arts level 6; BROKEN = horrified.
     //   toyplayrate_force:   an adult gives up before playing with a toddler; BROKEN = the learning rate drops.
+    // over (boardwatch only) answers {over: the watcher's interaction has left his queue}: the repro polls it before read.
     // undo removes the objects, the moodlets and the interactions; skills given to the NPC for the test stay (the save is not kept).
     public static partial class Handlers
     {
@@ -102,6 +103,8 @@ namespace Ts3Agent
         static bool sWmfBug;
         static string sWmfWhat;
         static readonly List<GameObject> sWmfGems = new List<GameObject>();
+        static List<RockGemMetalBase> sWmfGemsBefore;
+        static Sim sWmfHeld;
 
         static MartialArts WmfSkill(Sim s, int level)
         {
@@ -136,7 +139,8 @@ namespace Ts3Agent
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 64032) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sWmfBase = (int[])c.Clone(); WmfTrigger(part, r); return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (op == "over") { r["over"] = kWmfSwitch[part] != "boardwatch" || WmfWatchOver(); return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|over|read|undo");
             if (sWmfBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kWmfWould[part];
             int would = c[ws] - sWmfBase[ws], fixd = c[ws + 1] - sWmfBase[ws + 1], err = c[ws + 2] - sWmfBase[ws + 2];
@@ -179,15 +183,10 @@ namespace Ts3Agent
                 {
                     MartialArts m = WmfSkill(s, 1);
                     WmfSet(m, sWmfMa, "mBoardsBrokenToBeAdvancedBoardBreaker", 100000);
-                    List<RockGemMetalBase> before = new List<RockGemMetalBase>(Sims3.Gameplay.Queries.GetObjects<RockGemMetalBase>());
+                    sWmfGemsBefore = new List<RockGemMetalBase>(Sims3.Gameplay.Queries.GetObjects<RockGemMetalBase>());
                     WmfSpawnFn spawn = (WmfSpawnFn)WmfFn(typeof(WmfSpawnFn), sWmfObj, typeof(BoardBreaker), "SpawnGemAroundMe");
                     for (int i = 0; i < 12; i++) spawn(m.UpdateBoardBreakerStatisticsAndProvideRewards(MartialArts.BoardType.SpaceRockBlock, 1));
-                    int lost = 0, got = 0;
-                    foreach (RockGemMetalBase g in Sims3.Gameplay.Queries.GetObjects<RockGemMetalBase>())
-                        if (g != null && !before.Contains(g)) { sWmfGems.Add(g); if (g.InWorld) got++; else lost++; }
-                    if (got + lost == 0) throw new McpException("boardgems_force: twelve rocks gave no gem");
-                    sWmfBug = lost > 0;
-                    sWmfWhat = "12 space rocks: " + got + " gems on the ground, " + lost + " lost";
+                    // counted in op read: the game lists a new object only from its next tick on (12-22 load: "twelve rocks gave no gem")
                     break;
                 }
                 case "sparwinkeep":
@@ -218,6 +217,9 @@ namespace Ts3Agent
                 case "boardwatch":
                     sWmfObj.AddToUseList(sWmfB);
                     sWmfInst = WmfMake(typeof(BoardBreaker).GetNestedType("Watch", kWmfAll), sWmfObj, s);
+                    s.InteractionQueue.CancelAllInteractions();
+                    s.Autonomy.IncrementAutonomyDisabled();  // he stays for the test; undone in op undo
+                    sWmfHeld = s;
                     if (!s.InteractionQueue.Add(sWmfInst)) throw new McpException("boardwatch_force: the NPC's queue refused the watch");
                     Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
                     {
@@ -259,7 +261,8 @@ namespace Ts3Agent
                     if (jig == null) throw new McpException("zenfocuskeep_force: no meditation jig (World Adventures is not installed)");
                     WmfSet(i, med, "mSitOnFloorJig", jig);
                     WmfSet(i, med, "mTeleportationDestination", new Vector3(-5000f, 0f, -5000f));
-                    s.BuffManager.AddElement(BuffNames.MeditativeFocus, Origin.FromMeditation);
+                    // EA's data gives this moodlet a delay of 10 sim-minutes: AddElement only puts it on the waiting list (12-22 load)
+                    s.BuffManager.AddElementIgnoreDelay(BuffNames.MeditativeFocus, int.MaxValue, Origin.FromMeditation);
                     if (!s.BuffManager.HasElement(BuffNames.MeditativeFocus)) throw new McpException("zenfocuskeep_force: the NPC did not get Meditative Focus");
                     ((WmfPostFn)WmfFn(typeof(WmfPostFn), i, med, "PostTeleportCallback"))(null, null);
                     s.RemoveExitReason(ExitReason.Finished);
@@ -311,9 +314,24 @@ namespace Ts3Agent
 
         static string WmfRead(int part, out bool bug)
         {
+            if (kWmfSwitch[part] == "boardgems")
+            {
+                int lost = 0, got = 0;
+                foreach (RockGemMetalBase g in Sims3.Gameplay.Queries.GetObjects<RockGemMetalBase>())
+                {
+                    if (g == null || g.HasBeenDestroyed || g.InInventory || sWmfGemsBefore.Contains(g)) continue;
+                    if (g.InWorld && (g.Position - sWmfObj.Position).Length() > 15f) continue;  // a rock spawner elsewhere in town
+                    sWmfGems.Add(g);
+                    if (g.InWorld) got++; else lost++;
+                }
+                if (got + lost == 0) throw new McpException("boardgems_force: twelve rocks gave no gem");
+                sWmfBug = lost > 0;
+                sWmfWhat = "12 space rocks: " + got + " gems on the ground, " + lost + " lost";
+            }
             if (kWmfSwitch[part] == "boardwatch")
             {
-                if (WmfQueued(sWmfSim, sWmfInst)) throw new McpException("boardwatch_force: the watcher is still walking");
+                if (!WmfWatchOver()) throw new McpException("boardwatch_force: the watcher is still walking");
+                if (sWmfSim.HasBeenDestroyed) throw new McpException("boardwatch_force: the game took the watcher away during the walk; run the repro again");
                 int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
                 sWmfBug = c[kWmfWould[part]] > sWmfBase[kWmfWould[part]];  // counted only where EA's read has thrown
                 sWmfWhat = "watching a board breaker who has left ends with a script error " + sWmfBug;
@@ -322,8 +340,13 @@ namespace Ts3Agent
             return sWmfWhat;
         }
 
+        // The watch has left the queue. A townie can be taken away by the game while he walks: his queue is gone then (12-22 load).
+        static bool WmfWatchOver() { return sWmfSim.HasBeenDestroyed || sWmfSim.InteractionQueue == null || !WmfQueued(sWmfSim, sWmfInst); }
+
         static void WmfUndo()
         {
+            if (sWmfHeld != null && !sWmfHeld.HasBeenDestroyed && sWmfHeld.Autonomy != null) sWmfHeld.Autonomy.DecrementAutonomyDisabled();
+            sWmfHeld = null; sWmfGemsBefore = null;
             foreach (Sim s in new Sim[] { sWmfSim, sWmfB, sWmfC })
                 if (s != null && !s.HasBeenDestroyed) { s.InteractionQueue.CancelAllInteractions(); s.BuffManager.RemoveElement(BuffNames.Horrified); s.BuffManager.RemoveElement(BuffNames.MeditativeFocus); }
             foreach (GameObject g in sWmfGems) if (g != null && !g.HasBeenDestroyed) g.Destroy();

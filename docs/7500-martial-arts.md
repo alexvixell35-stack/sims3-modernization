@@ -107,3 +107,7 @@ boost is no longer taken back. The other switches change an answer only.
 `<switch>-force` for ten switches (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected:
 off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. `boardwatch-force` allows one script error: the one of its off arm. The object names
 the steps create (`BoardBreaker`, `TrainingDummy`, `Xylophone`) are guesses; without them the steps take an object that stands in town.
+
+Load of 2026-12-22: seven switches BROKEN off and FIXED on. No verdict for three, all because of their steps (corrected, not run since):
+`boardgems` looked for the new gems in the same script tick, in which the game does not list them yet; `zenfocuskeep` added a moodlet that has a
+delay of 10 sim-minutes in EA's data; `boardwatch` waited 45 s, and by then the game had taken the watcher away.
