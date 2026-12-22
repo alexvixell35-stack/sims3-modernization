@@ -878,6 +878,7 @@ namespace Ts3Fixes
                 case "sprinklerbasement": return EpLive(typeof(SprinklerBasementHook), 1);
                 case "sprinklersnowshelter": return EpJoin(EpLive(typeof(RandPosBasementHook), 1), EpLive(typeof(SprinklerSnowHook), 1));
                 case "sproommatejob": return EpLive(typeof(BSpRoommateHook), 1, "sRjSd", sRjSd, null);
+                case "stagechatcooldown": return EpLive(typeof(ScdHook), 1);
                 case "stairwaitend": return EpLive(typeof(SwePortalHook), 1);
                 case "starlightreset": return EpJoin(EpLive(typeof(BSlHook), 1), EpLive(typeof(BSlUseHook), 1));
                 case "stations": return EpLive(typeof(StationsHook), 1);

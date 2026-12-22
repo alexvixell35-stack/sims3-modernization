@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-2136",
+      "kind": "doc",
+      "from": 2136,
+      "to": 2136,
+      "by": "leaks-1222",
+      "what": "stagechatcooldown: ShowStage Chat With Audience cooldown lost with the performer",
+      "at": "2026-12-22T02:04:49.304Z",
+      "worktree": "/home/<user>/dev/s3m-stagechatcooldown"
+    },
+    {
+      "id": "fixes-28620",
+      "kind": "fixes",
+      "from": 28620,
+      "to": 28623,
+      "by": "leaks-1222",
+      "what": "stagechatcooldown (fix/stagechatcooldown, docs/2136): stale handle repaired / zero count repaired / would / errors; written by hand under the registry lock (reserve fixes --contributor has no free block, --at runs node out of memory)",
+      "at": "2026-12-22T02:05:25.000Z",
+      "worktree": "/home/<user>/dev/s3m-stagechatcooldown"
     }
   ]
 }
