@@ -72,4 +72,10 @@ Forced repro `heirfamilyinv-force`, queue `tools/harness/queues/force-heirfamily
 package: the switch is on at load, so the hook is in). The agent step `heirfamilyinv_force` makes a
 throwaway household of two young adults, puts one in the world with three toy boats and calls EA's method on it; no real
 Sim is touched and nobody dies. Off must show `would` 28816 and the items still with the Sim; on must show `fixed` 28817,
-three items in the family inventory and errors 0. Built from code, not yet run in game.
+every item EA would hand on in the family inventory (the Sim's items minus its `INotTransferableOnDeath` items, which
+EA's own order destroys first, heir or not), the Sim's inventory empty, at least the three toy boats, and errors 0.
+
+First run (2026-12-22, Bridgeport): off BROKEN; on arm Sim 8 -> 0, family 0 -> 7, fixed 1, items 7, errors 0. The read
+expected all 8 items to arrive. The eighth was the new Sim's cell phone (`PhoneCell` is `INotTransferableOnDeath`), which
+EA destroys in the same step of `MoveInventoryItemsToSim` for any heir. The fix was right; the read now counts those items
+before the call and leaves them out. Needs a rerun of the on arm.

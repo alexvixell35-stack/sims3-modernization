@@ -19,7 +19,10 @@ namespace Ts3Agent
     //                   taken right before this synchronous call, so "read" shows only its deltas.
     //   {op: "read"}    line "heirfamilyinv force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + the deltas.
     //                   BROKEN = would counter up, the items still with the Sim, the family inventory unchanged;
-    //                   FIXED = fixed counter up and the three items in the household's family inventory.
+    //                   FIXED = fixed counter up, the Sim's inventory empty and every item EA would hand on in the family
+    //                   inventory. EA's own order destroys INotTransferableOnDeath items first (the Sim's cell phone and the
+    //                   other IHiddenInInventory items a new Sim gets), so those are counted before the call and not expected
+    //                   to arrive (first run: 8 items, the phone destroyed, 7 arrived).
     //   {op: "undo"}    destroys the items, the Sim, both descriptions and the household.
     public static partial class Handlers
     {
@@ -29,7 +32,7 @@ namespace Ts3Agent
         static List<SimDescription> sHffDescs = new List<SimDescription>();
         static Sim sHffSim;
         static int[] sHffBase, sHffAfter;
-        static int sHffSimBefore, sHffSimAfter, sHffFamBefore, sHffFamAfter;
+        static int sHffSimBefore, sHffSimAfter, sHffFamBefore, sHffFamAfter, sHffNoTransfer;
         const int kHffWould = 28816, kHffFixed = 28817, kHffItems = 28818, kHffErr = 28819, kHffToys = 3;
 
         static int[] HffCounters()
@@ -92,26 +95,27 @@ namespace Ts3Agent
                     + sHffHouse.SimDescriptions.Count + " / " + sHffHouse.Sims.Count);
                 if (HffFam() < 0) throw new McpException("heirfamilyinv_force: the test household has no family inventory yet");
                 sHffSimBefore = sHffSim.Inventory.NumItemsStored; sHffFamBefore = HffFam();
+                sHffNoTransfer = sHffSim.Inventory.FindAll<INotTransferableOnDeath>(false).Count; // EA destroys these first, heir or not
                 sHffBase = (int[])HffCounters().Clone(); // deltas of this one synchronous call only
                 sHffSim.MoveInventoryItemsToAFamilyMember();
                 sHffAfter = (int[])HffCounters().Clone();
                 sHffSimAfter = sHffSim.Inventory.NumItemsStored; sHffFamAfter = HffFam();
                 Dictionary<string, object> t = Util.Obj();
-                t["sim_items"] = sHffSimAfter; t["family_items"] = sHffFamAfter;
+                t["sim_items"] = sHffSimAfter; t["family_items"] = sHffFamAfter; t["not_transferable"] = sHffNoTransfer;
                 return t;
             }
             if (op != "read") throw new McpException("heirfamilyinv_force: op setup|trigger|read|undo");
             if (sHffAfter == null) throw new McpException("heirfamilyinv_force: run op trigger before read");
             int would = sHffAfter[kHffWould] - sHffBase[kHffWould], fix = sHffAfter[kHffFixed] - sHffBase[kHffFixed],
                 items = sHffAfter[kHffItems] - sHffBase[kHffItems], err = sHffAfter[kHffErr] - sHffBase[kHffErr];
-            int arrived = sHffFamAfter - sHffFamBefore;
+            int arrived = sHffFamAfter - sHffFamBefore, handOn = sHffSimBefore - sHffNoTransfer;
             bool? on = ModOn("heirfamilyinv");
             string verdict = err > 0 ? "NOBUG"
                 : would > 0 && fix == 0 && arrived == 0 && sHffSimAfter == sHffSimBefore ? "BROKEN"
-                : fix > 0 && would == 0 && arrived == sHffSimBefore && sHffSimAfter == 0 && items == arrived ? "FIXED" : "NOBUG";
+                : fix > 0 && would == 0 && arrived == handOn && arrived >= kHffToys && sHffSimAfter == 0 && items == arrived ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
             res["line"] = "heirfamilyinv force (switch " + (on == true ? "on" : "off") + "): " + sHffSim.FullName + ", 2 members, 1 in the world; Sim items "
-                + sHffSimBefore + " -> " + sHffSimAfter + ", family inventory " + sHffFamBefore + " -> " + sHffFamAfter + "; would " + would + ", moved " + fix
+                 + sHffSimBefore + " -> " + sHffSimAfter + " (" + sHffNoTransfer + " not transferable on death, destroyed by EA's rule), family inventory " + sHffFamBefore + " -> " + sHffFamAfter + "; would " + would + ", moved " + fix
                 + ", items " + items + ", errors " + err + "; verdict: " + verdict;
             res["would_28816"] = would; res["fixed_28817"] = fix; res["items_28818"] = items; res["errors_28819"] = err;
             return res;
