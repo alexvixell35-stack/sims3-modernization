@@ -232,6 +232,13 @@ namespace Ts3Fixes
             return r.ToString() != r.Key && k != null && k.KnownRecipes.Contains(r.Key);
         }
 
+        // Is he here, awake and able to eat it? With botchefwho (docs/11400) the bot cooks only for such a Sim, so the dish is his too.
+        static bool SacEats(Sim cook, Sim s)
+        {
+            SimDescription d = s.SimDescription;
+            return s.InWorld && s.LotCurrent == cook.LotCurrent && s.IsHuman && d.ChildOrAbove && !s.IsSleeping && !d.IsVampire && !d.IsZombie && !d.IsEP11Bot;
+        }
+
         static InteractionInstance SacMeal(Sim cook, string key)
         {
             IFoodPrepObject at = GlobalFunctions.GetClosestObject(new List<IFoodPrepObject>(cook.LotCurrent.GetObjects<IFoodPrepObject>()), cook);
@@ -271,7 +278,7 @@ namespace Ts3Fixes
                 try
                 {
                     Sim cook = ((InteractionInstance)(object)this).InstanceActor, eater = null;
-                    foreach (Sim s in cook.SimDescription.Household.Sims) if (s != cook && s.Motives.IsHungry()) eater = s;  // the one EA takes
+                    foreach (Sim s in cook.SimDescription.Household.Sims) if (s != cook && s.Motives.IsHungry() && (eater == null || SacEats(cook, s) || !SacEats(cook, eater))) eater = s;  // the one EA takes: the last hungry one, here one who can eat now if there is one
                     if (eater != null && SacMisses(cook, eater) && SacTry("botfavfood", kSacFood))
                     {
                         if (cook.IsEP11Bot && cook.Motives.HasMotive(CommodityKind.ServoBotChef)) cook.Motives.SetMax(CommodityKind.ServoBotChef);

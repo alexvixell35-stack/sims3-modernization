@@ -33,7 +33,7 @@ otherwise.
 
 - Cause: EA hands the fridge the translated name of the recipe; the fridge looks for the key, finds nothing and takes a random recipe.
 - When: In English 42 of the 53 favourite foods never match, in other languages nearly none does. Without a favourite food the call stops with an error.
-- Fix: the fridge gets the key. It is used only when the cook knows the recipe; else EA's choice stays. A Sim without a favourite food gets EA's free choice instead of an error. This covers "Ask to Cook Meal" and the Plumbot that cooks by itself for a hungry member of the household, with the priority EA gives them.
+- Fix: the fridge gets the key. It is used only when the cook knows the recipe; else EA's choice stays. A Sim without a favourite food gets EA's free choice instead of an error. This covers "Ask to Cook Meal" and the Plumbot that cooks by itself for a hungry member of the household, with the priority EA gives them (`botownchoice`, docs/11400, gives the second one the rank of the bot's own choice, in any order of the hooks). When several are hungry, the dish is that of the last one who is here, awake and able to eat it; only without such a Sim that of the last one in the list, as EA has it.
 
 ## practiceskill
 
