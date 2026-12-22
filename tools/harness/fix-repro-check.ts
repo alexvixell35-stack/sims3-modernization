@@ -25,6 +25,8 @@ const MONO ='Mono offload, parked: no Mono game runs allowed now (memory mono-pa
 const DEADSIM = 'opt-in, Dalexlol leak stress (#40, al342-al358)';
 // Switches with no repro on purpose. Dead ends: "dead end: <evidence>"; diagnostics; parked work.
 export const EXEMPT: Record<string, string> = {
+  storeslowdance: 'docs/2206: store DanceFloorStore slow-dance partner pick (GetBestSlowDancePartner needs a placed store dance floor with dancers on it; store content not in the repro saves, no base type stands in); pure rule rows in Fixes.StoreSlowDanceCheck run; judged in normal play by counters 29656 (would, off) / 29657 (picks replaced, on) / 29659 errors',
+  storeslowdanceromance: 'docs/2206 §3: improvement on the storeslowdance hook (same store dance floor, same reason); judged by counters 29660 (on) / 29661 (would, off)',
   stalelevel: 'built from code (player log 1210c): the engine pins a Sim\'s level when a route sets it (TS3W FUN_00C8A0E0, flag 0x80) and only a changed position unpins it; no script call reproduces a route leaving the pin on a wrong level, so no forced repro; rule StaleLevelCore.WantsRefresh in tools/selftest/stalelevel, judged by stalelevellog lines in natural play',
   stalelevelhh: 'household scope of stalelevel (same reason; rule in tools/selftest/stalelevel)',
   stalelevellog: DIAG + ' (log only: which copy of a Sim\'s level / room is stale on a no-goal plan, and the last build edit near it)',
