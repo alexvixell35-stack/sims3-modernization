@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kKeystoneLock = true;  // ON by default (EA bug fix); keystonelock (docs/7603): a failed or cancelled keystone insert leaves the treasure chest locked
+        [Tunable] public static bool kCoinPileCredit = true;  // ON by default (EA bug fix); coinpilecredit (docs/7603): ancient coins that are found together with another treasure reach the household
+        [Tunable] public static bool kPedestalExtras = true;  // ON by default (EA bug fix); pedestalextras (docs/7603): a treasure pedestal gives every object of its treasure, not only the first
+        [Tunable] public static bool kDriedFoodTrait = true;  // ON by default (EA bug fix); driedfoodtrait (docs/7603): high-grade dried food is more likely only for Learned Relic Hunters
+        [Tunable] public static bool kHoarderNoRelic = true;  // ON by default (EA bug fix); hoardernorelic (docs/7603): a Historical Hoarder no longer gets a script error when no relic fits the find
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
