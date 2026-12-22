@@ -343,3 +343,4 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+invfindref_force,ForceInvFindRefHandlers,Live,"none: an apple and a tomato put into a household Sim's inventory, the tomato's entry moved into the apple stack, and EA's GetStackNumber called once (repro invfindref-force); a player gets there with Identify Seeds on mixed unknown seeds",cheat,"a household Sim",handler,live
