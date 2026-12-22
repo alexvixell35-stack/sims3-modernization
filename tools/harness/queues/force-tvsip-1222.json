@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro tvsip-force (2026-12-22): tvsip off then on (runtime switch, default on): lets the alarm of the glass ask for the next sip while the Sim watches TV; off = BROKEN (would 90006), on = FIXED (fixed 90007). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-tvsip",
+      "note": "[est 8 min] tvsip off then on (runtime switch, default on): lets the alarm of the glass ask for the next sip while the Sim watches TV; off = BROKEN (would 90006), on = FIXED (fixed 90007).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tvsip-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTvsip(, |$)": 1,
+        "^ts3fixes: tvsip result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: tvsip result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: tvsip result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTvsip(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTvsip, kZzz",
+            "ts3fixes: settings on: kTvsip"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTvsipX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: tvsip result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tvsip result (switch off): would 90006=1, fixed 90007=0, errors 90008=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tvsip result (switch off): would 90006=0, fixed 90007=0, errors 90008=0",
+            "ts3fixes: tvsip result (switch on): would 90006=1, fixed 90007=1, errors 90008=0",
+            "tvsip result (switch off): would 90006=1, fixed 90007=0, errors 90008=0"
+          ]
+        },
+        "^ts3fixes: tvsip result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tvsip result (switch on): would 90006=1, fixed 90007=1, errors 90008=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tvsip result (switch on): would 90006=1, fixed 90007=0, errors 90008=0",
+            "ts3fixes: tvsip result (switch off): would 90006=1, fixed 90007=0, errors 90008=0",
+            "tvsip result (switch on): would 90006=1, fixed 90007=1, errors 90008=0"
+          ]
+        },
+        "^ts3fixes: tvsip result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tvsip result (switch on): would 90006=1, fixed 90007=1, errors 90008=2"
+          ],
+          "noMatch": [
+            "ts3fixes: tvsip result (switch on): would 90006=1, fixed 90007=1, errors 90008=0",
+            "ts3fixes: tvsip result (switch off): would 90006=1, fixed 90007=0, errors 90008=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -273863,5 +273863,713 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "carryseat-force",
+    "bug": "the tuning of WatchTV has a row for a Sim who carries something (CarryingObject, value 0). Posture.GetTransition only asks whether one of the rows fits the Sim as he is, and that one always does: no seat is looked for, and WatchTV.Run lets him stand before the TV (docs/10300)",
+    "fix": "ts3fixes DrinkSeats.cs: carryseat (default on, restores EA's intent; the values come from the game's tuning), docs/10300",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim with a juice watches TV, by order or by himself: he stands, two metres from an empty sofa. With empty hands StandingPosture compares the rows (sitting 1, standing 0.5) and he sits. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 90000 up). on: 'verdict: FIXED' (fixed 90001 up). errors 90002 = 0.",
+    "switches": [
+      "carryseat"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carryseat": false
+        },
+        "mustMatch": "\"carryseat\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "carryseat_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 10,
+        "note": "off arm: a TV, a sofa, an armchair and a dining chair on free ground at home; a grown-up stands before the TV with a full glass"
+      },
+      {
+        "cmd": "carryseat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "off arm: orders the Sim with the glass to watch TV, then to go to a spot, then to watch without any seat"
+      },
+      {
+        "cmd": "carryseat_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "the seat is written down; Go Here to a spot away"
+      },
+      {
+        "cmd": "carryseat_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "the spot is written down; the seats are removed, Watch TV again"
+      },
+      {
+        "cmd": "carryseat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarryseatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "carryseat_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carryseat": true
+        },
+        "mustMatch": "\"carryseat\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "carryseat_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 10,
+        "note": "on arm: a TV, a sofa, an armchair and a dining chair on free ground at home; a grown-up stands before the TV with a full glass"
+      },
+      {
+        "cmd": "carryseat_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "on arm: orders the Sim with the glass to watch TV, then to go to a spot, then to watch without any seat"
+      },
+      {
+        "cmd": "carryseat_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "the seat is written down; Go Here to a spot away"
+      },
+      {
+        "cmd": "carryseat_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "the spot is written down; the seats are removed, Watch TV again"
+      },
+      {
+        "cmd": "carryseat_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CarryseatCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "carryseat_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "carryseat": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "carryseat": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "carryseat_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"carryseat force (switch off): sits (SofaDorm) and watches True, goes and stands where the player sends him True, without seats stands and watches True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carryseat force (switch on): sits (SofaDorm) and watches True, goes and stands where the player sends him True, without seats stands and watches True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"carryseat force (switch off): sits (SofaDorm) and watches True, goes and stands where the player sends him True, without seats stands and watches True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"carryseat force (switch on): sits (SofaDorm) and watches True, goes and stands where the player sends him True, without seats stands and watches True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"carryseat force (switch off): sits (SofaDorm) and watches True, goes and stands where the player sends him True, without seats stands and watches True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"carryseat force (switch on): sits (SofaDorm) and watches True, goes and stands where the player sends him True, without seats stands and watches True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"carryseat\":false": {
+        "match": [
+          "{\"carryseat\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"carryseat\":true}"
+        ]
+      },
+      "\"carryseat\":true": {
+        "match": [
+          "{\"carryseat\":true}"
+        ],
+        "noMatch": [
+          "{\"carryseat\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "carryseat result (switch off): would 90000=1, fixed 90001=0, errors 90002=0"
+        ],
+        "noMatch": [
+          "carryseat result (switch on): would 90000=1, fixed 90001=1, errors 90002=0",
+          "carryseat result (switch off): would 90000=0, fixed 90001=0, errors 90002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "carryseat result (switch on): would 90000=1, fixed 90001=1, errors 90002=0"
+        ],
+        "noMatch": [
+          "carryseat result (switch off): would 90000=1, fixed 90001=0, errors 90002=0",
+          "carryseat result (switch on): would 90000=1, fixed 90001=1, errors 90002=2",
+          "carryseat result (switch on): would 90000=1, fixed 90001=0, errors 90002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "drinksit-force",
+    "bug": "the rows of the drinks from Late Night on (Glass.DrinkAndReact, Glass.Drink) are all worth 0, so no seat is ever looked for. The juice of the base game's bar, coffee and food have sitting 1, standing 0.3 (docs/10300)",
+    "fix": "ts3fixes DrinkSeats.cs: drinksit (default on, EA's own rows for a juice), docs/10300",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With Late Night a Sim takes a juice from his own bar and stands with it until it is empty, next to a free sofa. Without that pack he sits down with the same juice. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 90003 up). on: 'verdict: FIXED' (fixed 90004 up). errors 90005 = 0.",
+    "switches": [
+      "drinksit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drinksit": false
+        },
+        "mustMatch": "\"drinksit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "drinksit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 10,
+        "note": "off arm: a TV, a sofa, an armchair and a dining chair on free ground at home; a grown-up stands before the TV with a full glass"
+      },
+      {
+        "cmd": "drinksit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "off arm: lets him taste the drink with the TV off, sends him away, lets him taste with the TV on, sends him away, lets him taste without any seat"
+      },
+      {
+        "cmd": "drinksit_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "the seat is written down; Go Here to a spot away"
+      },
+      {
+        "cmd": "drinksit_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "the spot is written down; TV on, the next taste"
+      },
+      {
+        "cmd": "drinksit_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "the seat is written down; Go Here again"
+      },
+      {
+        "cmd": "drinksit_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "the spot is written down; the seats are removed, the next taste"
+      },
+      {
+        "cmd": "drinksit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrinksitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "drinksit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drinksit": true
+        },
+        "mustMatch": "\"drinksit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "drinksit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 10,
+        "note": "on arm: a TV, a sofa, an armchair and a dining chair on free ground at home; a grown-up stands before the TV with a full glass"
+      },
+      {
+        "cmd": "drinksit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "on arm: lets him taste the drink with the TV off, sends him away, lets him taste with the TV on, sends him away, lets him taste without any seat"
+      },
+      {
+        "cmd": "drinksit_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "the seat is written down; Go Here to a spot away"
+      },
+      {
+        "cmd": "drinksit_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "the spot is written down; TV on, the next taste"
+      },
+      {
+        "cmd": "drinksit_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "the seat is written down; Go Here again"
+      },
+      {
+        "cmd": "drinksit_force",
+        "args": {
+          "op": "next"
+        },
+        "waitS": 25,
+        "note": "the spot is written down; the seats are removed, the next taste"
+      },
+      {
+        "cmd": "drinksit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrinksitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "drinksit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drinksit": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "drinksit": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "drinksit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"drinksit force (switch off): sits down with the drink (SofaDorm) True, goes and stands where the player sends him True, sits before the running TV (SofaDorm) True, again where the player sends him True, without seats stands True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"drinksit force (switch on): sits down with the drink (SofaDorm) True, goes and stands where the player sends him True, sits before the running TV (SofaDorm) True, again where the player sends him True, without seats stands True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"drinksit force (switch off): sits down with the drink (SofaDorm) True, goes and stands where the player sends him True, sits before the running TV (SofaDorm) True, again where the player sends him True, without seats stands True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"drinksit force (switch on): sits down with the drink (SofaDorm) True, goes and stands where the player sends him True, sits before the running TV (SofaDorm) True, again where the player sends him True, without seats stands True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"drinksit force (switch off): sits down with the drink (SofaDorm) True, goes and stands where the player sends him True, sits before the running TV (SofaDorm) True, again where the player sends him True, without seats stands True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"drinksit force (switch on): sits down with the drink (SofaDorm) True, goes and stands where the player sends him True, sits before the running TV (SofaDorm) True, again where the player sends him True, without seats stands True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"drinksit\":false": {
+        "match": [
+          "{\"drinksit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"drinksit\":true}"
+        ]
+      },
+      "\"drinksit\":true": {
+        "match": [
+          "{\"drinksit\":true}"
+        ],
+        "noMatch": [
+          "{\"drinksit\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "drinksit result (switch off): would 90003=1, fixed 90004=0, errors 90005=0"
+        ],
+        "noMatch": [
+          "drinksit result (switch on): would 90003=1, fixed 90004=1, errors 90005=0",
+          "drinksit result (switch off): would 90003=0, fixed 90004=0, errors 90005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "drinksit result (switch on): would 90003=1, fixed 90004=1, errors 90005=0"
+        ],
+        "noMatch": [
+          "drinksit result (switch off): would 90003=1, fixed 90004=0, errors 90005=0",
+          "drinksit result (switch on): would 90003=1, fixed 90004=1, errors 90005=2",
+          "drinksit result (switch on): would 90003=1, fixed 90004=0, errors 90005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tvsip-force",
+    "bug": "Glass.OnDrink puts the next sip into the queue with the rank of an order of the player. That ends a watch the Sim chose himself (HigherPriorityNext); after a watch the player ordered the sip waits until the end. The watchers of darts, arcade machines, the half pipe and the fire walk take their sips inside the loop, WatchTV does not (docs/10300)",
+    "fix": "ts3fixes DrinkSeats.cs: tvsip (default on, as EA does it for other watchers), docs/10300",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim on the sofa with a juice turns the TV off every 4 to 18 minutes, takes a sip and starts again; one who was told to watch holds a full glass all evening. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 90006 up). on: 'verdict: FIXED' (fixed 90007 up). errors 90008 = 0.",
+    "switches": [
+      "tvsip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tvsip": false
+        },
+        "mustMatch": "\"tvsip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tvsip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 30,
+        "note": "off arm: a TV, a sofa, an armchair and a dining chair on free ground at home; a grown-up sits down on the sofa with a full glass and watches TV"
+      },
+      {
+        "cmd": "tvsip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "off arm: lets the alarm of the glass ask for the next sip while the Sim watches TV"
+      },
+      {
+        "cmd": "tvsip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TvsipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tvsip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tvsip": true
+        },
+        "mustMatch": "\"tvsip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tvsip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 30,
+        "note": "on arm: a TV, a sofa, an armchair and a dining chair on free ground at home; a grown-up sits down on the sofa with a full glass and watches TV"
+      },
+      {
+        "cmd": "tvsip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "on arm: lets the alarm of the glass ask for the next sip while the Sim watches TV"
+      },
+      {
+        "cmd": "tvsip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TvsipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tvsip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tvsip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tvsip": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tvsip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tvsip force (switch off): drinks in the seat (SofaDorm, sips 50 > 49) True, the same watch goes on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tvsip force (switch on): drinks in the seat (SofaDorm, sips 50 > 49) True, the same watch goes on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tvsip force (switch off): drinks in the seat (SofaDorm, sips 50 > 49) True, the same watch goes on True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tvsip force (switch on): drinks in the seat (SofaDorm, sips 50 > 49) True, the same watch goes on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tvsip force (switch off): drinks in the seat (SofaDorm, sips 50 > 49) True, the same watch goes on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tvsip force (switch on): drinks in the seat (SofaDorm, sips 50 > 49) True, the same watch goes on True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tvsip\":false": {
+        "match": [
+          "{\"tvsip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tvsip\":true}"
+        ]
+      },
+      "\"tvsip\":true": {
+        "match": [
+          "{\"tvsip\":true}"
+        ],
+        "noMatch": [
+          "{\"tvsip\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tvsip result (switch off): would 90006=1, fixed 90007=0, errors 90008=0"
+        ],
+        "noMatch": [
+          "tvsip result (switch on): would 90006=1, fixed 90007=1, errors 90008=0",
+          "tvsip result (switch off): would 90006=0, fixed 90007=0, errors 90008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tvsip result (switch on): would 90006=1, fixed 90007=1, errors 90008=0"
+        ],
+        "noMatch": [
+          "tvsip result (switch off): would 90006=1, fixed 90007=0, errors 90008=0",
+          "tvsip result (switch on): would 90006=1, fixed 90007=1, errors 90008=2",
+          "tvsip result (switch on): would 90006=1, fixed 90007=0, errors 90008=0"
+        ]
+      }
+    }
   }
 ]
