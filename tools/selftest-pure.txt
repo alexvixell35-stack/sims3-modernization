@@ -235,6 +235,7 @@ tools/selftest/woohoosnap/run.ts
 tools/setup/content-health.ts
 tools/setup/publicize.ts
 tools/sigmap.ts
+tools/static/coremod-check.ts
 tools/static/check-live-map.ts
 tools/static/game-data-check.ts
 tools/static/household-sleep-hooks.ts
