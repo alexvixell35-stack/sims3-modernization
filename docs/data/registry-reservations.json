@@ -14163,19 +14163,19 @@
       "worktree": "bugfix-fireclip-stuck-1220"
     },
     {
-      "id": "fixes-4044",
+      "id": "fixes-108004",
       "kind": "fixes",
-      "from": 4044,
-      "to": 4045,
+      "from": 108004,
+      "to": 108005,
       "by": "Dalexlol",
       "what": "chessstage (ChessStage.cs), contributor range, reserved by hand: free in source, registry and open PRs",
       "at": "2026-12-03T20:00:00.000Z"
     },
     {
-      "id": "fixes-4049",
+      "id": "fixes-108006",
       "kind": "fixes",
-      "from": 4049,
-      "to": 4051,
+      "from": 108006,
+      "to": 108008,
       "by": "Dalexlol",
       "what": "chessstage stage end (ChessStage.cs), contributor range, reserved by hand: free in source, registry and open PRs",
       "at": "2026-12-04T09:00:00.000Z"

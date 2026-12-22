@@ -25,7 +25,7 @@ namespace Ts3Fixes
     // exits), of every Sim: this is EA's own exit path, so household Sims playing on their own get it too. A game the
     // player directed, and the opponent a directed challenge pulled in, stay as shipped: EA's shipped game never ends
     // those after 3 hours, so this fix does not either. PlayChessWithDeath has its own stages and is never autonomous.
-    // Counters [4044] timed stages started, [4045] unstarted stage seen with the switch off.
+    // Counters [108004] timed stages started, [108005] unstarted stage seen with the switch off.
     // Stage end (local 2026-12-04): with the timer started, npcstallend still ended games at 3.0-3.2 sim-hours (natural run
     // 1204a: IP 31), and ChessStageCheck("live") found every running game autonomous with its timer running.
     // [verified, decompiled] UpdateLoop adds StageComplete only between two calls of PracticeChessDelegate, and the delegate
@@ -36,8 +36,8 @@ namespace Ts3Fixes
     // stage's end (+1 sim-minute): a game still on that stage then gets EA's own exit reason, StageComplete, which ends the
     // wait (HasExitReason) and the loop (ExitReason.Default), and EA's Run finishes as for EA's own stage end. Which wait
     // held the game goes to the log (capped).
-    // Counters [4049] games ended at their stage end, [4050] games already over by then (EA's stage end or any other exit),
-    // [4051] of [4049]: the Sim was waiting on the other player (winner flag set, or the opponent's turn).
+    // Counters [108006] games ended at their stage end, [108007] games already over by then (EA's stage end or any other exit),
+    // [108008] of [108006]: the Sim was waiting on the other player (winner flag set, or the opponent's turn).
     public static partial class Fixes
     {
         static readonly Type sChsType = typeof(ChessTable).GetNestedType("PracticeChess", BindingFlags.Public | BindingFlags.NonPublic);
@@ -69,8 +69,8 @@ namespace Ts3Fixes
                     bool auto = ii.Autonomous || ii.GetPriority().Level <= InteractionPriorityLevel.Autonomous;
                     if (ChsStart(auto, st != null, st != null && (bool)sChsTimer.GetValue(st)))
                     {
-                        if (ShortcutOn("chessstage")) { st.Start(); PatchCounters()[4044]++; ChsArm(ii, st, ChsStageMinutes() + 1f); }
-                        else PatchCounters()[4045]++;
+                        if (ShortcutOn("chessstage")) { st.Start(); PatchCounters()[108004]++; ChsArm(ii, st, ChsStageMinutes() + 1f); }
+                        else PatchCounters()[108005]++;
                     }
                 }
                 catch (Exception) { }  // EA's Run runs as before
@@ -105,13 +105,13 @@ namespace Ts3Fixes
         {
             bool playing = !a.HasBeenDestroyed && object.ReferenceEquals(a.CurrentInteraction, ii);
             int v = ChsDueDecide(playing, object.ReferenceEquals(ii.ActiveStage, st), playing && st.IsComplete(ii));
-            if (v == 0) { PatchCounters()[4050]++; return; }
+            if (v == 0) { PatchCounters()[108007]++; return; }
             if (v == 1) { ChsArm(ii, st, 15f); return; }  // no chess code pauses the stage; look again
             if (!ShortcutOn("chessstage") || a.HasExitReason()) return;
             string wait = ChsWait(ii.Target as ChessTable, a);
             a.AddExitReason(ExitReason.StageComplete);
-            PatchCounters()[4049]++;
-            if (wait.StartsWith("winner") || wait.StartsWith("opponent")) PatchCounters()[4051]++;
+            PatchCounters()[108006]++;
+            if (wait.StartsWith("winner") || wait.StartsWith("opponent")) PatchCounters()[108008]++;
             if (sChsLines++ < 60)
                 DiagLine("chessstage: game at its stage end (" + SimClock.ElapsedTime(TimeUnit.Hours, ii.InteractionStartedAt).ToString("0.0")
                     + " h), " + (HouseholdExempt(a) ? "household" : "NPC") + ", " + wait + ": StageComplete");
@@ -147,7 +147,7 @@ namespace Ts3Fixes
                     && ChsDueDecide(false, true, true) == 0 && ChsDueDecide(true, false, true) == 0 && ChsDueDecide(true, true, false) == 1;
             }
             catch (Exception) { }
-            return B12Check(what, "chessstage", 4044, new string[] { "timed stages started", "unstarted stage seen (switch off)" },
+            return B12Check(what, "chessstage", 108004, new string[] { "timed stages started", "unstarted stage seen (switch off)" },
                 CkLive("chessstage"), "autonomous game, timed stage not started: started", f, "player-directed, no timed stage, or timer running: EA's Run", c);
         }
 
@@ -177,7 +177,7 @@ namespace Ts3Fixes
             }
             int[] k = PatchCounters();
             return "chessstage live: " + n + " games, " + auto + " autonomous by EA's test, " + running + " timers running, " + late + " running past 3.1 h"
-                + "; stage ends so far: ended 4049=" + k[4049] + ", already over 4050=" + k[4050] + ", waiting on the other player 4051=" + k[4051]
+                + "; stage ends so far: ended 108006=" + k[108006] + ", already over 108007=" + k[108007] + ", waiting on the other player 108008=" + k[108008]
                 + (rows.Count > 0 ? "; " + string.Join("; ", rows.ToArray()) : "");
         }
     }
