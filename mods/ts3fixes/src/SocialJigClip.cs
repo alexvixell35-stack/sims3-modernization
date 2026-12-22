@@ -137,21 +137,23 @@ namespace Ts3Fixes
         // A failed plan: the case? Then the grace, then the plan with only the blocking jigs ignored. Plans only (and the
         // grace sleeps); the caller walks. False = not this rule's case (the next rule runs). j is the caller's, so an
         // error can still take the ignored jigs off the route (SjcUnignore).
-        static bool SjcBegin(Sim sim, Route r, SjcCase j)
+        static int SjcBegin1(Sim sim, Route r, long jt, out RoutePlanResult saved)
         {
-            if (sim == null || sim.HasBeenDestroyed || sim.SimDescription == null || r == null) return false;
-            RoutePlanResult saved = r.PlanResult;
+            saved = default(RoutePlanResult);
+            SjcCase j = SaveHold.Get<SjcCase>(jt);
+            if (j == null || sim == null || sim.HasBeenDestroyed || sim.SimDescription == null || r == null) return 0;
+            saved = r.PlanResult;
             j.Saved = saved;
             SocialJig jig = SjcJig(saved.mBlockerObjectId);
-            if (jig == null || !BuSimOk(sim)) return false;
-            if (!SocialJigClipCore.IsCase((int)saved.mType, true, SjcInSocial(sim, jig))) return false;
+            if (jig == null || !BuSimOk(sim)) return 0;
+            if (!SocialJigClipCore.IsCase((int)saved.mType, true, SjcInSocial(sim, jig))) return 0;
             int[] c = PatchCounters();
             c[kSjcCases]++;
             int d = SocialJigClipCore.Scope(sim.IsHuman, false, ShortcutOn("socialjigclip"), ShortcutOn("socialjigcliphh"));
-            if (d == HhSharedCore.kWould) { c[kSjcWould]++; return false; }
-            if (d != HhSharedCore.kGo) { c[kSjcExempt]++; return false; }
+            if (d == HhSharedCore.kWould) { c[kSjcWould]++; return 0; }
+            if (d != HhSharedCore.kGo) { c[kSjcExempt]++; return 0; }
             ulong jigId = jig.ObjectId.Value;
-            if (sSjcCool.ContainsKey(SjcCoolKey(sim, jigId))) { c[kSjcCooling]++; return false; }
+            if (sSjcCool.ContainsKey(SjcCoolKey(sim, jigId))) { c[kSjcCooling]++; return 0; }
             InteractionInstance ia = sim.CurrentInteraction;
             j.Head = BuWho(sim) + " " + sim.FullName + ", " + (ia != null ? ia.GetType().Name : "?") + ", blocked by " + jig.GetType().Name + " 0x" + jigId.ToString("X")
                 + " at " + BuAt(jig.Position) + " (" + saved.mType + ")";
@@ -162,16 +164,49 @@ namespace Ts3Fixes
                 SjcCoolSet(sim, jigId);
                 j.Step = SocialJigClipCore.kKeep; j.InJig = true;
                 SjcLine(j.Head + ": kept, the goal " + BuAt(goal) + " lies inside the jig");
-                return true;
+                return 1;
             }
-            // 1. the grace
-            if (RaGraceWait(sim, r, saved))
-            {
-                j.Step = SocialJigClipCore.kGrace;
-                c[kSjcGrace]++;
-                SjcLine(j.Head + ": walked after the grace");
-                return true;
-            }
+            return 2;
+        }
+
+        // The sleeping frame keeps game types, a struct and the token: the grace, then part 2 reads the case again.
+        // A load during the grace (no case) leaves the game's failed plan and the next rule.
+        static bool SjcBegin(Sim sim, Route r, long jt)
+        {
+            RoutePlanResult saved;
+            int s = SjcBegin1(sim, r, jt, out saved);
+            if (s != 2) return s == 1;
+            if (RaGraceWait(sim, r, saved)) return SjcGraceDone(r, jt, saved);
+            return SjcBegin2(sim, r, jt, saved);
+        }
+
+        // Frozen callers (RouteJig_v035) pass the case itself; live code passes the token (docs/873).
+        static bool SjcBegin(Sim sim, Route r, SjcCase j)
+        {
+            long jt = SaveHold.Put(j);
+            try { return SjcBegin(sim, r, jt); }
+            finally { SaveHold.Drop(jt); }
+        }
+
+        static bool SjcGraceDone(Route r, long jt, RoutePlanResult saved)
+        {
+            SjcCase j = SaveHold.Get<SjcCase>(jt);
+            if (j == null) { r.PlanResult = saved; return false; }
+            j.Step = SocialJigClipCore.kGrace;
+            PatchCounters()[kSjcGrace]++;
+            SjcLine(j.Head + ": walked after the grace");
+            return true;
+        }
+
+        // Part 2 after a grace that did not walk: the steps after it (no sleep).
+        static bool SjcBegin2(Sim sim, Route r, long jt, RoutePlanResult saved)
+        {
+            SjcCase j = SaveHold.Get<SjcCase>(jt);
+            if (j == null) return false;
+            SocialJig jig = SjcJig(saved.mBlockerObjectId);
+            if (jig == null) return false;
+            int[] c = PatchCounters();
+            ulong jigId = jig.ObjectId.Value;
             if (sim.HasBeenDestroyed || sim.HasExitReason()) return false;
             // 2. the jig walk: only social jigs the Sim is not in are ignored, one more per replan, kMaxJigs at most
             List<SocialJig> jigs = new List<SocialJig>();
