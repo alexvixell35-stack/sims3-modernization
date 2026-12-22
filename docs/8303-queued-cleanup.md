@@ -40,6 +40,7 @@ otherwise.
 ## Overlap
 
 - simler90's core mod changes `Lifeguard+GiveCPR.Cleanup` (branches or constants, calls unchanged; docs/data/mod-method-diff.csv). `cprqueued` leaves that body out only for an order that never ran, and calls it in every other case. The table lists none of the other methods swapped here.
+- `horsecompfreeze` (open) also swaps the Cleanup of the horse competition to give the motives back. The swaps stack: `competitionqueued` leaves the body out only for an entry that never began, and nothing was frozen then.
 - `violinsoundstop` (open) also swaps `Violin+Play.Cleanup`; it stops the sound of a player who was cut off, this one acts only for orders that never got to play. `plumbotfixes` reads the Bot Arena mark, it does not swap this method.
 
 ## Looked at and left alone
