@@ -31,6 +31,9 @@ namespace Ts3Fixes
     //     teen-or-older household Sim to the caregiver list; the lot branch skips an EP11 bot without the nanny chip
     //     (TraitChipManager.HasElement(10)). Fix: when the distance branch applies and the household has an unchipped teen-or-older
     //     bot, EA's distance branch runs without those bots (same code otherwise); every other case is EA's method.
+    //     A widely used gameplay core mod (simler90's) also counts a carer anywhere on the kid's lot; its own test for that is
+    //     asked here when its body is installed. On a body that is neither EA's nor that mod's this half is not installed
+    //     (BodyOwner.cs, docs/11900).
     //   Not fixed: installing the nanny chip later has no motive re-add path (TraitChip), report only (docs/4105 section 4).
     // Not a save change, not a teleport, no player order overridden (the carrier push is EA's own), applies to every Sim (docs/1024).
     //
@@ -56,8 +59,11 @@ namespace Ts3Fixes
             {
                 if (sTcrDistance == null || sTcrExcluded == null) { AppliedLog().Add("botcaregiver: CaregiverRoutingMonitor helpers not found, not patched"); return; }
                 Type i = typeof(int).MakeByRefType();
-                Patch(typeof(CaregiverRoutingMonitor), "CountBabiesToddlersAndCaregivers",
-                    new Type[] { typeof(Household), typeof(Lot), typeof(Dictionary<Sim, Vector3>), i, i, i, typeof(Sim).MakeByRefType(), typeof(bool) },
+                Type[] args = new Type[] { typeof(Household), typeof(Lot), typeof(Dictionary<Sim, Vector3>), i, i, i, typeof(Sim).MakeByRefType(), typeof(bool) };
+                sTcrBody = BodyOwner(typeof(CaregiverRoutingMonitor), "CountBabiesToddlersAndCaregivers", args);
+                if (sTcrBody == BodyOf.CoreMod) sTcrModNear = TcModNear();
+                if (sTcrBody == BodyOf.Other || (sTcrBody == BodyOf.CoreMod && sTcrModNear == null)) { AppliedLog().Add("botcaregiver: stood down, not a body it knows"); return; }
+                Patch(typeof(CaregiverRoutingMonitor), "CountBabiesToddlersAndCaregivers", args,
                     typeof(TcCountHook), "CountHook", "CountOrig");
             }
         }
@@ -193,6 +199,21 @@ namespace Ts3Fixes
         }
 
         // ---- botcaregiver ----
+        delegate bool TcNearFn(Sim kid, Sim carer);
+        static BodyOf sTcrBody = BodyOf.Other;
+        static TcNearFn sTcrModNear;  // the core mod's own "is this carer near enough" test, called, not copied; null on EA's body
+
+        static TcNearFn TcModNear()
+        {
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = a.GetType("simler90Extras.Other");
+                MethodInfo m = t == null ? null : t.GetMethod("CaregiverMonitorLotCheck", kTcrAll, null, new Type[] { typeof(Sim), typeof(Sim) }, null);
+                if (m != null) return Bind(typeof(TcNearFn), null, m) as TcNearFn;
+            }
+            return null;
+        }
+
         internal static bool TcHasUnchippedBot(Household hh)
         {
             foreach (Sim s in hh.Sims) if (s != null && s.SimDescription != null && s.SimDescription.TeenOrAbove && TcUnchippedBot(s)) return true;
@@ -235,7 +256,7 @@ namespace Ts3Fixes
                     Sim holder = kid.Posture.Container as Sim;
                     Vector3 v = carer.Position;
                     if (cur != null) v = cur.GetTargetPosition();
-                    if (holder == carer || (kid.Position - v).LengthSqr() < CaregiverRoutingMonitor.kMaxRadius * CaregiverRoutingMonitor.kMaxRadius)
+                    if (holder == carer || (sTcrModNear != null && sTcrModNear(kid, carer)) || (kid.Position - v).LengthSqr() < CaregiverRoutingMonitor.kMaxRadius * CaregiverRoutingMonitor.kMaxRadius)
                     {
                         near = true;
                         if (lastOnLotPositions != null) lastOnLotPositions[carer] = v;

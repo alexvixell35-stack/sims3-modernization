@@ -270679,6 +270679,191 @@
     ]
   },
   {
+    "id": "toddlercarer-force",
+    "bug": "CaregiverRoutingMonitor's distance branch counts an EP11 bot without the nanny chip as a toddler's caregiver (the lot branch excludes it), and GetSelfPickedUp scores carriers into a SortedList that drops tied candidates and applies EA's bot rule only with carrier parameters (docs/4105)",
+    "fix": "ts3fixes ToddlerCarer.cs: botcaregiver (EA's distance branch without unchipped bots) and selfpickupcarrier (stable carrier list, ties kept, EA's bot rule always, idle -> not carrying -> first), both default on, docs/4105",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: CountBabiesToddlersAndCaregivers: ApplyDistanceRules true (NPC household, or away from home) -> every TeenOrAbove household Sim into the caregiver list, no IsEP11Bot / TraitChipManager.HasElement(10) test (the lot branch has it). The force step calls EA's static count on a household with a baby or toddler and an unchipped teen-or-older EP11 bot (the save needs Into the Future content; without one the verdict is NOBUG and the job fails as 'no bot household'), and reports a read-only census of EA's and the fixed self-pickup carrier. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would bot 38253 up). on: 'verdict: FIXED' (fixed bot 38252 up). errors 38254 = 0. Needs an unchipped EP11 bot in a household with a baby or toddler.",
+    "switches": [
+      "selfpickupcarrier",
+      "botcaregiver"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfpickupcarrier": false,
+          "botcaregiver": false
+        },
+        "mustMatch": "\"selfpickupcarrier\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "toddlercarer_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "toddlercarer_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "toddlercarer_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(carrier off, bot off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToddlerCarerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(carrier off, bot off\\): would carrier \\d+=\\d+, would bot \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfpickupcarrier": true,
+          "botcaregiver": true
+        },
+        "mustMatch": "\"selfpickupcarrier\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "toddlercarer_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "toddlercarer_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "toddlercarer_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(carrier on, bot on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToddlerCarerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(carrier on, bot on\\): .*fixed bot \\d+=[1-9], errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "selfpickupcarrier": true,
+          "botcaregiver": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "selfpickupcarrier": true,
+          "botcaregiver": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\\(carrier off, bot off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"toddlercarer force (carrier off, bot off): Lee; count: kids 1, caregivers 2, unattended none; carrier census: ea=Al Day, fixed=Al Day; would bot 1, fixed bot 0, would carrier 0, fixed carrier 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"toddlercarer force (carrier on, bot on): Lee; count: kids 1, caregivers 0, unattended Bo Lee; carrier census: ea=Al Day, fixed=Al Day; would bot 0, fixed bot 1, would carrier 0, fixed carrier 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"toddlercarer force (carrier off, bot off): no bot household; count: no bot household; carrier census: none; would bot 0, fixed bot 0, would carrier 0, fixed carrier 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(carrier on, bot on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"toddlercarer force (carrier on, bot on): Lee; count: kids 1, caregivers 0, unattended Bo Lee; carrier census: ea=Al Day, fixed=Al Day; would bot 0, fixed bot 1, would carrier 0, fixed carrier 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"toddlercarer force (carrier off, bot off): Lee; count: kids 1, caregivers 2, unattended none; carrier census: ea=Al Day, fixed=Al Day; would bot 1, fixed bot 0, would carrier 0, fixed carrier 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"toddlercarer force (carrier on, bot on): no bot household; count: no bot household; carrier census: none; would bot 0, fixed bot 0, would carrier 0, fixed carrier 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"selfpickupcarrier\":false": {
+        "match": [
+          "{\"selfpickupcarrier\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"selfpickupcarrier\":true}"
+        ]
+      },
+      "\"selfpickupcarrier\":true": {
+        "match": [
+          "{\"selfpickupcarrier\":true}"
+        ],
+        "noMatch": [
+          "{\"selfpickupcarrier\":false}"
+        ]
+      },
+      "\\(carrier off, bot off\\): would carrier \\d+=\\d+, would bot \\d+=[1-9]": {
+        "match": [
+          "toddlercarer result (carrier off, bot off): would carrier 38251=0, would bot 38253=1, fixed carrier 38250=0, fixed bot 38252=0, errors 38254=0"
+        ],
+        "noMatch": [
+          "toddlercarer result (carrier off, bot off): would carrier 38251=0, would bot 38253=0, fixed carrier 38250=0, fixed bot 38252=0, errors 38254=0",
+          "toddlercarer result (carrier on, bot on): would carrier 38251=0, would bot 38253=1, fixed carrier 38250=0, fixed bot 38252=1, errors 38254=0"
+        ]
+      },
+      "\\(carrier on, bot on\\): .*fixed bot \\d+=[1-9], errors \\d+=0\\b": {
+        "match": [
+          "toddlercarer result (carrier on, bot on): would carrier 38251=0, would bot 38253=1, fixed carrier 38250=0, fixed bot 38252=1, errors 38254=0"
+        ],
+        "noMatch": [
+          "toddlercarer result (carrier off, bot off): would carrier 38251=0, would bot 38253=1, fixed carrier 38250=0, fixed bot 38252=1, errors 38254=0",
+          "toddlercarer result (carrier on, bot on): would carrier 38251=0, would bot 38253=1, fixed carrier 38250=0, fixed bot 38252=0, errors 38254=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,190 +274048,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "toddlercarer-force",
-    "bug": "CaregiverRoutingMonitor's distance branch counts an EP11 bot without the nanny chip as a toddler's caregiver (the lot branch excludes it), and GetSelfPickedUp scores carriers into a SortedList that drops tied candidates and applies EA's bot rule only with carrier parameters (docs/4105)",
-    "fix": "ts3fixes ToddlerCarer.cs: botcaregiver (EA's distance branch without unchipped bots) and selfpickupcarrier (stable carrier list, ties kept, EA's bot rule always, idle -> not carrying -> first), both default on, docs/4105",
-    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
-    "note": "Case trace: CountBabiesToddlersAndCaregivers: ApplyDistanceRules true (NPC household, or away from home) -> every TeenOrAbove household Sim into the caregiver list, no IsEP11Bot / TraitChipManager.HasElement(10) test (the lot branch has it). The force step calls EA's static count on a household with a baby or toddler and an unchipped teen-or-older EP11 bot (the save needs Into the Future content; without one the verdict is NOBUG and the job fails as 'no bot household'), and reports a read-only census of EA's and the fixed self-pickup carrier. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would bot 38253 up). on: 'verdict: FIXED' (fixed bot 38252 up). errors 38254 = 0. Needs an unchipped EP11 bot in a household with a baby or toddler.",
-    "switches": [
-      "selfpickupcarrier",
-      "botcaregiver"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "selfpickupcarrier": false,
-          "botcaregiver": false
-        },
-        "mustMatch": "\"selfpickupcarrier\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "toddlercarer_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: setup"
-      },
-      {
-        "cmd": "toddlercarer_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: trigger"
-      },
-      {
-        "cmd": "toddlercarer_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(carrier off, bot off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ToddlerCarerCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(carrier off, bot off\\): would carrier \\d+=\\d+, would bot \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "selfpickupcarrier": true,
-          "botcaregiver": true
-        },
-        "mustMatch": "\"selfpickupcarrier\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "toddlercarer_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: setup"
-      },
-      {
-        "cmd": "toddlercarer_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: trigger"
-      },
-      {
-        "cmd": "toddlercarer_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(carrier on, bot on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ToddlerCarerCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(carrier on, bot on\\): .*fixed bot \\d+=[1-9], errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "selfpickupcarrier": true,
-          "botcaregiver": true
-        },
-        "note": "switches back to the default (on)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "selfpickupcarrier": true,
-          "botcaregiver": true
-        },
-        "note": "switches back to the default (on)"
-      }
-    ],
-    "regexCases": {
-      "\\(carrier off, bot off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"toddlercarer force (carrier off, bot off): Lee; count: kids 1, caregivers 2, unattended none; carrier census: ea=Al Day, fixed=Al Day; would bot 1, fixed bot 0, would carrier 0, fixed carrier 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"toddlercarer force (carrier on, bot on): Lee; count: kids 1, caregivers 0, unattended Bo Lee; carrier census: ea=Al Day, fixed=Al Day; would bot 0, fixed bot 1, would carrier 0, fixed carrier 0, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"toddlercarer force (carrier off, bot off): no bot household; count: no bot household; carrier census: none; would bot 0, fixed bot 0, would carrier 0, fixed carrier 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(carrier on, bot on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"toddlercarer force (carrier on, bot on): Lee; count: kids 1, caregivers 0, unattended Bo Lee; carrier census: ea=Al Day, fixed=Al Day; would bot 0, fixed bot 1, would carrier 0, fixed carrier 0, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"toddlercarer force (carrier off, bot off): Lee; count: kids 1, caregivers 2, unattended none; carrier census: ea=Al Day, fixed=Al Day; would bot 1, fixed bot 0, would carrier 0, fixed carrier 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"toddlercarer force (carrier on, bot on): no bot household; count: no bot household; carrier census: none; would bot 0, fixed bot 0, would carrier 0, fixed carrier 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"selfpickupcarrier\":false": {
-        "match": [
-          "{\"selfpickupcarrier\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"selfpickupcarrier\":true}"
-        ]
-      },
-      "\"selfpickupcarrier\":true": {
-        "match": [
-          "{\"selfpickupcarrier\":true}"
-        ],
-        "noMatch": [
-          "{\"selfpickupcarrier\":false}"
-        ]
-      },
-      "\\(carrier off, bot off\\): would carrier \\d+=\\d+, would bot \\d+=[1-9]": {
-        "match": [
-          "toddlercarer result (carrier off, bot off): would carrier 38251=0, would bot 38253=1, fixed carrier 38250=0, fixed bot 38252=0, errors 38254=0"
-        ],
-        "noMatch": [
-          "toddlercarer result (carrier off, bot off): would carrier 38251=0, would bot 38253=0, fixed carrier 38250=0, fixed bot 38252=0, errors 38254=0",
-          "toddlercarer result (carrier on, bot on): would carrier 38251=0, would bot 38253=1, fixed carrier 38250=0, fixed bot 38252=1, errors 38254=0"
-        ]
-      },
-      "\\(carrier on, bot on\\): .*fixed bot \\d+=[1-9], errors \\d+=0\\b": {
-        "match": [
-          "toddlercarer result (carrier on, bot on): would carrier 38251=0, would bot 38253=1, fixed carrier 38250=0, fixed bot 38252=1, errors 38254=0"
-        ],
-        "noMatch": [
-          "toddlercarer result (carrier off, bot off): would carrier 38251=0, would bot 38253=1, fixed carrier 38250=0, fixed bot 38252=1, errors 38254=0",
-          "toddlercarer result (carrier on, bot on): would carrier 38251=0, would bot 38253=1, fixed carrier 38250=0, fixed bot 38252=0, errors 38254=0"
-        ]
-      }
-    }
   }
 ]

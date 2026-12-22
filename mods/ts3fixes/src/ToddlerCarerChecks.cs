@@ -29,7 +29,7 @@ namespace Ts3Fixes
             int[] s3 = { 1, 2 }; bool[] carry = { true, false };
             bool tier = TcPick(s3, all, none, carry, true) == 0 && TcPick(s3, all, none, carry, false) == 1;
             bool rows = tie && botRow && tier;
-            return "toddlercarer check " + sw + ": rows=" + rows + " (tie " + tie + ", bot " + botRow + ", carrying " + tier + "); verdict: "
+            return "toddlercarer check " + sw + ": body " + BodyWord(sTcrBody) + ", rows=" + rows + " (tie " + tie + ", bot " + botRow + ", carrying " + tier + "); verdict: "
                 + (!rows ? "UNEXPECTED" : onC && onB ? "FIXED" : "BROKEN") + "; " + counters;
         }
     }

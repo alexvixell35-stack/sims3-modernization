@@ -56,3 +56,7 @@ The self-pickup carrier is reported as a read-only census (EA's pick vs the fixe
 
 - Installing the nanny chip later (`TraitChip`) has no path that re-adds the bot's motives. Report only.
 - B5 `ToddlerWander` is report-only, as briefed.
+
+## 5. Beside a gameplay core mod
+
+A widely used gameplay core mod (simler90's Gameplay Core Mod) replaces `CountBabiesToddlersAndCaregivers`: in the distance branch a carer anywhere on the toddler's lot counts as near. The first version of `botcaregiver` measured EA's distance only, so in a household with an unchipped Plumbot a toddler at the other end of a park counted as alone again. Since 2026-12-22 the fix asks the mod's own test when the mod's body is installed (`BodyOwner.cs`, docs/11900). It calls that test, nothing is copied. When the test is not there, or the body is neither EA's nor the mod's, this half is not installed and the log says so. `GetSelfPickedUp.Run` is not changed by the mod.
