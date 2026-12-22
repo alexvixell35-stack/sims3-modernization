@@ -270679,6 +270679,251 @@
     ]
   },
   {
+    "id": "careertransfergate-force",
+    "bug": "A career transfer card rolls a level, shows a Yes/No offer if any branch of the target career has it, and on Yes calls DoTransfer, which then refuses in silence when the level is not in the Base branch (Law Enforcement 6-10) or is above the level reached before quitting that career (docs/3501)",
+    "fix": "ts3fixes CareerTransferGate.cs: careertransfergate (default on), docs/3501",
+    "save": "Baseline-BP-Spring (any save with an active Sim)",
+    "note": "Case trace: Science.TransferToMedicalCareer.RunEvent rolls GetNewCareerLevel (Science level 5: 4..6), finds the level in Medical (Base 1-10), shows the ChoiceDialog, and on Yes calls DoTransfer, which refuses when QuitCareers[Medical].HighestLevelAchieved < level. The step uses a detached Science career object owned by the active Sim (its real job is not touched) and a bare QuitCareers[Medical] entry with HighestLevelAchieved 1, so every roll is refused. RunEvent runs as a script task; the off arm answers the offer with auto_dialog accept (Yes); the on arm shows no dialog. undo restores QuitCareers.",
+    "expect": "off: 'verdict: BROKEN' (offer shown and accepted, no transfer set up, would 34608 up). on: 'verdict: FIXED' (no offer, skipped 34609 up). errors 34611 = 0.",
+    "switches": [
+      "careertransfergate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careertransfergate": false
+        },
+        "mustMatch": "\"careertransfergate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "careertransfergate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a detached Science level-5 career of the active Sim and a bare QuitCareers[Medical] entry at level 1"
+      },
+      {
+        "cmd": "careertransfergate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA's Science TransferToMedicalCareer RunEvent started as a script task"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {
+          "accept": true
+        },
+        "waitS": 2,
+        "note": "off arm: answers the transfer offer with Yes if one is shown (the off arm shows it, the on arm does not)"
+      },
+      {
+        "cmd": "careertransfergate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerTransferGateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "careertransfergate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: QuitCareers restored, the detached career dropped"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careertransfergate": true
+        },
+        "mustMatch": "\"careertransfergate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "careertransfergate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a detached Science level-5 career of the active Sim and a bare QuitCareers[Medical] entry at level 1"
+      },
+      {
+        "cmd": "careertransfergate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA's Science TransferToMedicalCareer RunEvent started as a script task"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {
+          "accept": true
+        },
+        "waitS": 2,
+        "note": "on arm: answers the transfer offer with Yes if one is shown (the off arm shows it, the on arm does not)"
+      },
+      {
+        "cmd": "careertransfergate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerTransferGateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*skipped \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "careertransfergate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: QuitCareers restored, the detached career dropped"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CareerTransferGateCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "pure rows: DoTransfer's branch and quit-career tests"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "careertransfergate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "careertransfergate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "careertransfergate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "QuitCareers restored, the detached career dropped"
+      },
+      {
+        "cmd": "auto_dialog",
+        "args": {},
+        "note": "clear a leftover offer dialog"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"careertransfergate force (switch off): done True, transfer set up False; would 1, skipped 0, branch 0, errors 0; verdict: BROKEN\",\"would_34608\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"careertransfergate force (switch on): done True, transfer set up False; would 0, skipped 1, branch 0, errors 0; verdict: FIXED\",\"would_34608\":0}",
+          "{\"line\":\"careertransfergate force (switch off): done True, transfer set up False; would 1, skipped 0, branch 0, errors 0; verdict: NOBUG\",\"would_34608\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"careertransfergate force (switch on): done True, transfer set up False; would 0, skipped 1, branch 0, errors 0; verdict: FIXED\",\"would_34608\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"careertransfergate force (switch off): done True, transfer set up False; would 1, skipped 0, branch 0, errors 0; verdict: BROKEN\",\"would_34608\":1}",
+          "{\"line\":\"careertransfergate force (switch on): done True, transfer set up False; would 0, skipped 1, branch 0, errors 0; verdict: NOBUG\",\"would_34608\":0}"
+        ]
+      },
+      "\"careertransfergate\":false": {
+        "match": [
+          "{\"careertransfergate\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"careertransfergate\":true,\"counters\":{}}",
+          "{\"careertransfergatehh\":false}"
+        ]
+      },
+      "\"careertransfergate\":true": {
+        "match": [
+          "{\"careertransfergate\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"careertransfergate\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "careertransfergate result (switch off): would 34608=1, skipped 34609=0, branch 34610=0, errors 34611=0"
+        ],
+        "noMatch": [
+          "careertransfergate result (switch on): would 34608=1, skipped 34609=1, branch 34610=0, errors 34611=0",
+          "careertransfergate result (switch off): would 34608=0, skipped 34609=0, branch 34610=0, errors 34611=0"
+        ]
+      },
+      "\\(switch on\\): .*skipped \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "careertransfergate result (switch on): would 34608=1, skipped 34609=1, branch 34610=0, errors 34611=0"
+        ],
+        "noMatch": [
+          "careertransfergate result (switch off): would 34608=1, skipped 34609=0, branch 34610=0, errors 34611=0",
+          "careertransfergate result (switch on): would 34608=1, skipped 34609=1, branch 34610=0, errors 34611=1",
+          "careertransfergate result (switch on): would 34608=1, skipped 34609=0, branch 34610=0, errors 34611=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "careertransfergate check (switch on): rows=True; would 34608=1, skipped 34609=1, branch 34610=0, errors 34611=0"
+        ],
+        "noMatch": [
+          "careertransfergate check (switch on): rows=False; would 34608=1, skipped 34609=1, branch 34610=0, errors 34611=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
