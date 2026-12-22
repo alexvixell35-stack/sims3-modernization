@@ -9,11 +9,11 @@ namespace Ts3Fixes
     // pregleaverefill (tuning kPregLeaveRefill, ON by default, restores EA intent; docs/2621).
     //
     // [verified, decompiled Pregnancy] EA grants pregnancy leave once, when the bump shows: ShowPregnancy's interaction calls
-    // Pregnancy.TryToGiveLeave(), which tops the occupation's paid days off up to kPregnantDaysOff (5):
-    // TakePaidTimeOff(Max(0, 5 - PaidDaysOff)), and TakePaidTimeOff also sets mUnpaidDaysOff = 0 and shows a TNS.
+    // Pregnancy.TryToGiveLeave(), which tops the occupation's paid days off up to kPregnantDaysOff (shipped 4):
+    // TakePaidTimeOff(Max(0, 4 - PaidDaysOff)), and TakePaidTimeOff also sets mUnpaidDaysOff = 0 and shows a TNS.
     // Pregnancy.Continue (run from Sim.OnCreation on every fresh Sim object of the mother: an NPC re-spawn, the return from a
     // trip, a household switch or move, and from the world-builder import) calls TryToGiveLeave again whenever
-    // IsVisuallyPregnant. So every re-instantiation refills the leave to 5 days (and wipes unpaid days off).
+    // IsVisuallyPregnant. So every re-instantiation refills the leave to 4 days (and wipes unpaid days off).
     // Fix: inside Continue only, EA's TryToGiveLeave is skipped when the mother still has paid days off (the leave given at
     // ShowPregnancy is still running). With 0 days left (no job at ShowPregnancy, a new job since), EA's grant runs as before.
     // The ShowPregnancy grant is never touched. No save data, no player order involved.
@@ -84,7 +84,7 @@ namespace Ts3Fixes
         }
 
         // PregLeaveRefillCheck run|result (read-only). Rows: inside Continue with leave left -> skipped; with 0 days -> EA's
-        // grant; outside Continue (ShowPregnancy) -> EA's grant always; EA's arithmetic refills 1 day to 5 (the mutant).
+        // grant; outside Continue (ShowPregnancy) -> EA's grant always; EA's arithmetic refills 1 day to 4 (the mutant).
         // live: visibly pregnant Sims with a job, and how many of them have paid days off running.
         public static object PregLeaveRefillCheck(string what)
         {

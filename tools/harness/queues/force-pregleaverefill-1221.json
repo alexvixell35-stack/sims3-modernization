@@ -5,7 +5,7 @@
   "jobs": [
     {
       "id": "force-pregleaverefill",
-      "note": "[est 8 min] pregleaverefill forced repro on Baseline-SV-Spring: off arm Continue refills 1 -> 5 days (would 14450), on arm leaves 1 (fixed 13810), errors 0",
+      "note": "[est 8 min] pregleaverefill forced repro on Baseline-SV-Spring: off arm Continue refills 1 -> 4 days (would 14450), on arm leaves 1 (fixed 13810), errors 0",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
