@@ -20,6 +20,9 @@ namespace Ts3Agent
     {
         static void RegisterForceCoworkerFill() { Dispatcher.Register("coworkerfill_force", ForceCoworkerFill); }
 
+        delegate bool CffChooseFn(Dictionary<SimDescription, bool> candidateCoworkers);
+        delegate bool CffProbeFn(Occupation occ, ICollection<SimDescription> set);
+
         static SimDescription sCffA, sCffB;
         static int[] sCffBase;
         static bool sCffRan, sCffSpin, sCffReturned;
@@ -75,7 +78,8 @@ namespace Ts3Agent
                     {
                         MethodInfo choose = typeof(Occupation).GetMethod("ChooseCoworkerFromSet", kCffAll, null, new Type[] { typeof(Dictionary<SimDescription, bool>) }, null);
                         if (choose == null) throw new McpException("coworkerfill_force trigger: ChooseCoworkerFromSet not found");
-                        choose.Invoke(occ, new object[] { set });
+                        // bind-ok: EA's concrete Occupation.ChooseCoworkerFromSet (hooked: Invoke threw TargetException in the 12-22 load)
+                        ((CffChooseFn)Delegate.CreateDelegate(typeof(CffChooseFn), occ, choose))(set);
                         sCffReturned = true;
                         sCffSpin = false;
                     }
@@ -85,7 +89,8 @@ namespace Ts3Agent
                         foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies()) { fx = asm.GetType("Ts3Fixes.Fixes"); if (fx != null) break; }
                         MethodInfo probe = fx == null ? null : fx.GetMethod("CwfProbe", kCffAll);
                         if (probe == null) throw new McpException("coworkerfill_force trigger: Ts3Fixes.Fixes.CwfProbe not found");
-                        sCffSpin = (bool)probe.Invoke(null, new object[] { occ, set.Keys });
+                        // bind-ok: our own static probe, bound like the EA call above
+                        sCffSpin = ((CffProbeFn)Delegate.CreateDelegate(typeof(CffProbeFn), probe))(occ, set.Keys);
                         sCffReturned = false;
                     }
                 }
