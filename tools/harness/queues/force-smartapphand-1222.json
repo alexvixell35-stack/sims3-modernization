@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro smartapphand-force (2026-12-22): smartapphand off then on (runtime switch, default on): a Sim reset mid Browse the Web; off = the phone stays busy (would 35200), on = EA's RemoveHandObject frees it at the call check (fixed 35201). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-smartapphand",
+      "note": "[est 8 min] smartapphand off then on: a Sim reset mid Browse the Web; off = the phone stays busy (would 35200), on = EA's RemoveHandObject frees it at the call check (fixed 35201).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "smartapphand-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSmartAppHand(, |$)": 1,
+        "^ts3fixes: smartapphand result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: smartapphand result \\(switch on\\): .*fixed[a-z ]* \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: smartapphand result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSmartAppHand(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSmartAppHand, kZzz",
+            "ts3fixes: settings on: kSmartAppHand"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSmartAppHandX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: smartapphand result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: smartapphand result (switch off): would 35200=1, fixed 35201=0, fixed at load 35202=0, errors 35203=0"
+          ],
+          "noMatch": [
+            "ts3fixes: smartapphand result (switch off): would 35200=0, fixed 35201=0, fixed at load 35202=0, errors 35203=0",
+            "ts3fixes: smartapphand result (switch on): would 35200=1, fixed 35201=1, fixed at load 35202=0, errors 35203=0",
+            "smartapphand result (switch off): would 35200=1, fixed 35201=0, fixed at load 35202=0, errors 35203=0"
+          ]
+        },
+        "^ts3fixes: smartapphand result \\(switch on\\): .*fixed[a-z ]* \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: smartapphand result (switch on): would 35200=1, fixed 35201=1, fixed at load 35202=0, errors 35203=0"
+          ],
+          "noMatch": [
+            "ts3fixes: smartapphand result (switch on): would 35200=1, fixed 35201=0, fixed at load 35202=0, errors 35203=0",
+            "ts3fixes: smartapphand result (switch off): would 35200=1, fixed 35201=0, fixed at load 35202=0, errors 35203=0",
+            "smartapphand result (switch on): would 35200=1, fixed 35201=1, fixed at load 35202=0, errors 35203=0"
+          ]
+        },
+        "^ts3fixes: smartapphand result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: smartapphand result (switch on): would 35200=1, fixed 35201=1, fixed at load 35202=0, errors 35203=2"
+          ],
+          "noMatch": [
+            "ts3fixes: smartapphand result (switch on): would 35200=1, fixed 35201=1, fixed at load 35202=0, errors 35203=0",
+            "ts3fixes: smartapphand result (switch off): would 35200=1, fixed 35201=0, fixed at load 35202=0, errors 35203=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

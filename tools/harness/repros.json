@@ -273863,5 +273863,200 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "smartapphand-force",
+    "bug": "A smartphone app reset mid-use runs only its Cleanup, which never calls PhoneSmart.RemoveHandObject: HandsetPickedUp stays set, every incoming call is LineBusy and every outgoing call fails (docs/3600)",
+    "fix": "ts3fixes SmartAppHand.cs: smartapphand (default on, EA bug fix), docs/3600",
+    "save": "Baseline-BP-Spring (any world with instantiated Sims)",
+    "note": "Case trace: Browse the Web (one of the 19 apps) calls StartUsingSmartPhone -> CreateHandObject (HandsetPickedUp = true) and puts it away only at the end of Run; its Cleanup destroys only the jig. The force step queues EA's own BrowseTheWeb on a Sim's smartphone, waits until the hand object is out, resets the Sim (SetObjectToReset: EA's reset runs Cleanup only) and then asks the phone what PlaceCall asks first (PhoneCell.RouteToPhone). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 35200 up and the phone still busy; on put away 35201 up and the phone free; errors 35203 = 0.",
+    "switches": [
+      "smartapphand"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "smartapphand": false
+        },
+        "mustMatch": "\"smartapphand\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "smartapphand_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: a teen or older Sim with a smartphone (one given if nobody has one), queue cancelled"
+      },
+      {
+        "cmd": "smartapphand_force",
+        "args": {
+          "op": "push"
+        },
+        "waitS": 20,
+        "note": "off arm: EA's Browse the Web app queued on that phone; wait until it runs"
+      },
+      {
+        "cmd": "smartapphand_force",
+        "args": {
+          "op": "reset"
+        },
+        "waitS": 5,
+        "note": "off arm: reset the Sim mid-app (EA's reset runs the app's Cleanup only)"
+      },
+      {
+        "cmd": "smartapphand_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmartAppHandCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "smartapphand": true
+        },
+        "mustMatch": "\"smartapphand\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "smartapphand_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: a teen or older Sim with a smartphone (one given if nobody has one), queue cancelled"
+      },
+      {
+        "cmd": "smartapphand_force",
+        "args": {
+          "op": "push"
+        },
+        "waitS": 20,
+        "note": "on arm: EA's Browse the Web app queued on that phone; wait until it runs"
+      },
+      {
+        "cmd": "smartapphand_force",
+        "args": {
+          "op": "reset"
+        },
+        "waitS": 5,
+        "note": "on arm: reset the Sim mid-app (EA's reset runs the app's Cleanup only)"
+      },
+      {
+        "cmd": "smartapphand_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SmartAppHandCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed[a-z ]* \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "smartapphand": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "smartapphand": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "smartapphand_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "take back a smartphone setup gave"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"smartapphand force (switch off): Ann Lee, after the reset: hand object held, busy True; after the call check: hand object gone, busy False; would 0, put away 1, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"smartapphand force (switch on): Ann Lee, after the reset: hand object held, busy True; after the call check: hand object gone, busy False; would 0, put away 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"smartapphand force (switch off): Ann Lee, after the reset: hand object held, busy True; after the call check: hand object gone, busy False; would 0, put away 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"smartapphand force (switch on): Ann Lee, after the reset: hand object held, busy True; after the call check: hand object gone, busy False; would 0, put away 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"smartapphand force (switch off): Ann Lee, after the reset: hand object held, busy True; after the call check: hand object gone, busy False; would 0, put away 1, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"smartapphand force (switch on): Ann Lee, after the reset: hand object held, busy True; after the call check: hand object gone, busy False; would 0, put away 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"smartapphand\":false": {
+        "match": [
+          "{\"smartapphand\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"smartapphand\":true}"
+        ]
+      },
+      "\"smartapphand\":true": {
+        "match": [
+          "{\"smartapphand\":true}"
+        ],
+        "noMatch": [
+          "{\"smartapphand\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "smartapphand result (switch off): would 35200=1, fixed 35201=0, fixed at load 35202=0, errors 35203=0"
+        ],
+        "noMatch": [
+          "smartapphand result (switch on): would 35200=1, fixed 35201=1, fixed at load 35202=0, errors 35203=0",
+          "smartapphand result (switch off): would 35200=0, fixed 35201=0, fixed at load 35202=0, errors 35203=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed[a-z ]* \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "smartapphand result (switch on): would 35200=1, fixed 35201=1, fixed at load 35202=0, errors 35203=0"
+        ],
+        "noMatch": [
+          "smartapphand result (switch off): would 35200=1, fixed 35201=0, fixed at load 35202=0, errors 35203=0",
+          "smartapphand result (switch on): would 35200=1, fixed 35201=1, fixed at load 35202=0, errors 35203=2",
+          "smartapphand result (switch on): would 35200=1, fixed 35201=0, fixed at load 35202=0, errors 35203=0"
+        ]
+      }
+    }
   }
 ]
