@@ -270679,6 +270679,410 @@
     ]
   },
   {
+    "id": "deathcarkeep-force",
+    "bug": "GrimReaperSituation moves a dying household Sim's inventory (its reserved car included) to a family member and then removes the Sim from the household; at Sim.Dispose the Sim has no home and is not selectable, so CarOwnable.OnReservingSimDisposed takes its homeless-NPC branch and destroys the household's car, in the heir's inventory or in a community space, with no notice and no money (docs/2660)",
+    "fix": "ts3fixes DeathCarKeep.cs (switch deathcarkeep, tuning kDeathCarKeep, default on): a vehicle in another living Sim's inventory is left alone; a real owned vehicle of a Sim with no home parks at its owner lot through EA's own code, else EA's notice and sale; counters 29502 would, 29500 fixed (kept), 29501 parked or sold through the owner lot, 29505 errors",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: the handler calls EA's OnReservingSimDisposed (the call Sim.Dispose makes) with a Sim that has LotHome null and IsSelectable false, the two values EA's first test reads; the car is owned by the active home and sits in a household Sim's inventory, as after MoveInventoryItemsToAFamilyMember. Off: EA's FadeOut(destroyObject) or Destroy. On: the hook returns before EA's body.",
+    "expect": "off: 'verdict: BROKEN', deathcarkeep would (29502) +1. on: 'verdict: FIXED', the car still in the inventory, fixed (29500) +1. errors 0.",
+    "switches": [
+      "deathcarkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": false
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deathcarkeep": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off (the hook stays installed)",
+        "mustMatch": "\"deathcarkeep\":false"
+      },
+      {
+        "cmd": "deathcar_force",
+        "args": {
+          "op": "setup",
+          "case": "death"
+        },
+        "waitS": 1,
+        "note": "off arm: the case is set up"
+      },
+      {
+        "cmd": "deathcar_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: EA's own call"
+      },
+      {
+        "cmd": "deathcar_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's bug shows",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathCarKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deathcarkeep": true
+        },
+        "waitS": 1,
+        "note": "on arm: runtime switch on (the hook stays installed)",
+        "mustMatch": "\"deathcarkeep\":true"
+      },
+      {
+        "cmd": "deathcar_force",
+        "args": {
+          "op": "setup",
+          "case": "death"
+        },
+        "waitS": 1,
+        "note": "on arm: the case is set up"
+      },
+      {
+        "cmd": "deathcar_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: EA's own call"
+      },
+      {
+        "cmd": "deathcar_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm: the fix acted",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathCarKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "deathcarkeep": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "deathcarkeep": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": true,
+          "teleport": false,
+          "motives": false,
+          "moodlets": false
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"deathcarkeep\":false": {
+        "match": [
+          "{\"deathcarkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"deathcarkeep\":true,\"x\":false}"
+        ]
+      },
+      "\"deathcarkeep\":true": {
+        "match": [
+          "{\"deathcarkeep\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"deathcarkeep\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"deathcarkeep force (switch off): the car held by Ann Lee after its reserving Sim was disposed: handed to EA's destroy, would +1, fixed +0, sale would +0, sale fixed +0, errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"deathcarkeep force (switch on): the car held by Ann Lee after its reserving Sim was disposed: in the heir's inventory, would +0, fixed +1, sale would +0, sale fixed +0, errors +0; verdict: FIXED\"}",
+          "{\"line\": \"deathcarkeep force (switch off): the car held by Ann Lee after its reserving Sim was disposed: handed to EA's destroy, would +1, fixed +0, sale would +0, sale fixed +0, errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"deathcarkeep force (switch on): the car held by Ann Lee after its reserving Sim was disposed: in the heir's inventory, would +0, fixed +1, sale would +0, sale fixed +0, errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"deathcarkeep force (switch off): the car held by Ann Lee after its reserving Sim was disposed: handed to EA's destroy, would +1, fixed +0, sale would +0, sale fixed +0, errors +0; verdict: BROKEN\"}",
+          "{\"line\": \"deathcarkeep force (switch on): the car held by Ann Lee after its reserving Sim was disposed: in the heir's inventory, would +0, fixed +1, sale would +0, sale fixed +0, errors +0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "deathcarkeep result (switch off): would 29502=1, fixed 29500=0, errors 29505=0, home 29501=0",
+          "\"deathcarkeep result (switch off): would 29502=1, fixed 29500=0, errors 29505=0, home 29501=0\""
+        ],
+        "noMatch": [
+          "deathcarkeep result (switch off): would 29502=0, fixed 29500=0, errors 29505=0, home 29501=0",
+          "deathcarkeep result (switch on): would 29502=1, fixed 29500=1, errors 29505=0, home 29501=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "deathcarkeep result (switch on): would 29502=1, fixed 29500=1, errors 29505=0, home 29501=0",
+          "\"deathcarkeep result (switch on): would 29502=1, fixed 29500=1, errors 29505=0, home 29501=0\""
+        ],
+        "noMatch": [
+          "deathcarkeep result (switch on): would 29502=1, fixed 29500=0, errors 29505=0, home 29501=0",
+          "deathcarkeep result (switch on): would 29502=1, fixed 29500=1, errors 29505=1, home 29501=0",
+          "deathcarkeep result (switch off): would 29502=1, fixed 29500=0, errors 29505=0, home 29501=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "npccarsale-force",
+    "bug": "CarOwnable.OnReservingSimDisposed for a resident NPC parks the car at the NPC's home and, with no free space, calls SellBase, which always pays the active household: the player is paid the value of an NPC's car with no notice (docs/2660)",
+    "fix": "ts3fixes DeathCarKeep.cs (switch npccarsale, tuning kNpcCarSale, default on): for a Sim outside the active household whose home has no free space a generated vehicle is destroyed unpaid and a real one pays its owner lot's household; counters 29504 would (funds rose in EA's call), 29503 fixed, 29505 errors",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: every free ParkingSpace on the NPC's home lot is filled through EA's ParkVehicle, so TryParkCarInSpace returns false and EA's else-branch reaches SellBase; Sim.ActiveActor's household gets ModifyFamilyFunds(Value). The handler takes the funds change back at read.",
+    "expect": "off: 'verdict: BROKEN', active household funds up by the car's value, npccarsale would (29504) +1. on: 'verdict: FIXED', funds unchanged, fixed (29503) +1. errors 0.",
+    "switches": [
+      "npccarsale"
+    ],
+    "steps": [
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": false
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npccarsale": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off (the hook stays installed)",
+        "mustMatch": "\"npccarsale\":false"
+      },
+      {
+        "cmd": "deathcar_force",
+        "args": {
+          "op": "setup",
+          "case": "sale"
+        },
+        "waitS": 1,
+        "note": "off arm: the case is set up"
+      },
+      {
+        "cmd": "deathcar_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: EA's own call"
+      },
+      {
+        "cmd": "deathcar_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's bug shows",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathCarKeepCheck",
+          "args": [
+            "saleresult"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npccarsale": true
+        },
+        "waitS": 1,
+        "note": "on arm: runtime switch on (the hook stays installed)",
+        "mustMatch": "\"npccarsale\":true"
+      },
+      {
+        "cmd": "deathcar_force",
+        "args": {
+          "op": "setup",
+          "case": "sale"
+        },
+        "waitS": 1,
+        "note": "on arm: the case is set up"
+      },
+      {
+        "cmd": "deathcar_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: EA's own call"
+      },
+      {
+        "cmd": "deathcar_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm: the fix acted",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DeathCarKeepCheck",
+          "args": [
+            "saleresult"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npccarsale": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npccarsale": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": true,
+          "teleport": false,
+          "motives": false,
+          "moodlets": false
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"npccarsale\":false": {
+        "match": [
+          "{\"npccarsale\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"npccarsale\":true,\"x\":false}"
+        ]
+      },
+      "\"npccarsale\":true": {
+        "match": [
+          "{\"npccarsale\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"npccarsale\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"npccarsale force (switch off): the NPC's car with no free space at home: elsewhere, active household funds +950, would +0, fixed +0, sale would +1, sale fixed +0, errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npccarsale force (switch on): the NPC's car with no free space at home: elsewhere, active household funds +0, would +0, fixed +0, sale would +0, sale fixed +1, errors +0; verdict: FIXED\"}",
+          "{\"line\": \"npccarsale force (switch off): the NPC's car with no free space at home: elsewhere, active household funds +950, would +0, fixed +0, sale would +1, sale fixed +0, errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"npccarsale force (switch on): the NPC's car with no free space at home: elsewhere, active household funds +0, would +0, fixed +0, sale would +0, sale fixed +1, errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npccarsale force (switch off): the NPC's car with no free space at home: elsewhere, active household funds +950, would +0, fixed +0, sale would +1, sale fixed +0, errors +0; verdict: BROKEN\"}",
+          "{\"line\": \"npccarsale force (switch on): the NPC's car with no free space at home: elsewhere, active household funds +0, would +0, fixed +0, sale would +0, sale fixed +1, errors +0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "npccarsale result (switch off): would 29504=1, fixed 29503=0, errors 29505=0",
+          "\"npccarsale result (switch off): would 29504=1, fixed 29503=0, errors 29505=0\""
+        ],
+        "noMatch": [
+          "npccarsale result (switch off): would 29504=0, fixed 29503=0, errors 29505=0",
+          "npccarsale result (switch on): would 29504=1, fixed 29503=1, errors 29505=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "npccarsale result (switch on): would 29504=1, fixed 29503=1, errors 29505=0",
+          "\"npccarsale result (switch on): would 29504=1, fixed 29503=1, errors 29505=0\""
+        ],
+        "noMatch": [
+          "npccarsale result (switch on): would 29504=1, fixed 29503=0, errors 29505=0",
+          "npccarsale result (switch on): would 29504=1, fixed 29503=1, errors 29505=1",
+          "npccarsale result (switch off): would 29504=1, fixed 29503=0, errors 29505=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

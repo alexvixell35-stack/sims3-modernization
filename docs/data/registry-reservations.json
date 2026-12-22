@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-2660",
+      "kind": "doc",
+      "from": 2660,
+      "to": 2660,
+      "by": "veh2-1222",
+      "what": "deathcarkeep / npccarsale: a dead household Sim's car is kept, an NPC's car is never sold to the player",
+      "at": "2026-12-22T12:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-29500",
+      "kind": "fixes",
+      "from": 29500,
+      "to": 29509,
+      "by": "veh2-1222",
+      "what": "deathcarkeep / npccarsale 29500-29509 (29500 kept with holder, 29501 parked or sold through owner lot, 29502 deathcarkeep would, 29503 npccarsale fixed, 29504 npccarsale would, 29505 errors, 29506-29509 spare)",
+      "at": "2026-12-22T12:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
