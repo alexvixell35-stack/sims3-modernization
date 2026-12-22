@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro roundcount-force (2026-12-22): roundcount off then on (runtime switch, default on): asks for the price with and without a bartender; off = BROKEN (would 67077), on = FIXED (fixed 67078). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-roundcount",
+      "note": "[est 8 min] roundcount off then on (runtime switch, default on): asks for the price with and without a bartender; off = BROKEN (would 67077), on = FIXED (fixed 67078).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "roundcount-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRoundcount(, |$)": 1,
+        "^ts3fixes: roundcount result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: roundcount result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: roundcount result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRoundcount(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRoundcount, kZzz",
+            "ts3fixes: settings on: kRoundcount"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRoundcountX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: roundcount result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: roundcount result (switch off): would 67077=1, fixed 67078=0, errors 67079=0"
+          ],
+          "noMatch": [
+            "ts3fixes: roundcount result (switch off): would 67077=0, fixed 67078=0, errors 67079=0",
+            "ts3fixes: roundcount result (switch on): would 67077=1, fixed 67078=1, errors 67079=0",
+            "roundcount result (switch off): would 67077=1, fixed 67078=0, errors 67079=0"
+          ]
+        },
+        "^ts3fixes: roundcount result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: roundcount result (switch on): would 67077=1, fixed 67078=1, errors 67079=0"
+          ],
+          "noMatch": [
+            "ts3fixes: roundcount result (switch on): would 67077=1, fixed 67078=0, errors 67079=0",
+            "ts3fixes: roundcount result (switch off): would 67077=1, fixed 67078=0, errors 67079=0",
+            "roundcount result (switch on): would 67077=1, fixed 67078=1, errors 67079=0"
+          ]
+        },
+        "^ts3fixes: roundcount result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: roundcount result (switch on): would 67077=1, fixed 67078=1, errors 67079=2"
+          ],
+          "noMatch": [
+            "ts3fixes: roundcount result (switch on): would 67077=1, fixed 67078=1, errors 67079=0",
+            "ts3fixes: roundcount result (switch off): would 67077=1, fixed 67078=0, errors 67079=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

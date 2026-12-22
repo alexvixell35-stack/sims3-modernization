@@ -10,6 +10,18 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kSnackbowlslot = true;  // ON by default (EA bug fix); snackbowlslot (docs/7901): a snack bowl on a professional bar is not destroyed by the next order, and is only sold when its place is free
+        [Tunable] public static bool kUniquedrinkcooldown = true;  // ON by default (EA bug fix); uniquedrinkcooldown (docs/7901): the cooldown of a custom drink works for old drinks too
+        [Tunable] public static bool kDrinkpractice = true;  // ON by default (EA bug fix); drinkpractice (docs/7901): mixing a known or a custom drink counts as practice for its quality
+        [Tunable] public static bool kCustomdrinklook = true;  // ON by default (EA bug fix); customdrinklook (docs/7901): custom drinks keep their glass, colour and garnish on a trip or a move
+        [Tunable] public static bool kBartakeover = true;  // ON by default (EA bug fix); bartakeover (docs/7901): taking over a bar and talking to a bartender who leaves no longer end in a script error
+        [Tunable] public static bool kBarrefund = true;  // ON by default (EA bug fix); barrefund (docs/7901): a pizza, cake or round that is never made is paid back
+        [Tunable] public static bool kBribepaid = true;  // ON by default (EA bug fix); bribepaid (docs/7901): a bribe that was not paid does not count as a bribe that worked
+        [Tunable] public static bool kBarstaffstay = true;  // ON by default (EA bug fix); barstaffstay (docs/7901): the staff of a Late Night venue is not sent out with the guests in the last hour
+        [Tunable] public static bool kRopesstaff = true;  // ON by default (better logic: the rule EA has for doors); ropesstaff (docs/7901): a hired bartender, firefighter or police officer at work may pass velvet ropes
+        [Tunable] public static bool kRoundcount = true;  // ON by default (better logic); roundcount (docs/7901): a round is not paid for pets, toddlers and the bartender
+        [Tunable] public static bool kRopeoppfast = true;  // ON by default (performance, same answers); ropeoppfast (docs/7901): the rope check for opportunities no longer builds the list of types each time
+        [Tunable] public static bool kBartableftover = true;  // ON by default (EA bug fix); bartableftover (docs/7901): a party can open a tab on a lot where an old tab was never closed
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

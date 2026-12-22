@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-7901",
+      "kind": "doc",
+      "from": 7901,
+      "to": 7901,
+      "by": "ln2-build-1222",
+      "what": "snackbowlslot, uniquedrinkcooldown, drinkpractice, customdrinklook, bartakeover, barrefund, bribepaid, barstaffstay, ropesstaff, roundcount, ropeoppfast, bartableftover",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-67050",
+      "kind": "fixes",
+      "from": 67050,
+      "to": 67099,
+      "by": "ln2-build-1222",
+      "what": "snackbowlslot 67050-67052, uniquedrinkcooldown 67053-67055, drinkpractice 67056-67058, customdrinklook 67059-67061, bartakeover 67062-67064, barrefund 67065-67067, bribepaid 67068-67070, barstaffstay 67071-67073, ropesstaff 67074-67076, roundcount 67077-67079, ropeoppfast 67080-67082, bartableftover 67083-67085, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

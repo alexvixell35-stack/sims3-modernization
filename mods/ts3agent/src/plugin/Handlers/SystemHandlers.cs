@@ -26,6 +26,7 @@ namespace Ts3Agent
             RegisterAlarmAudit(); // AlarmAuditHandlers.cs, docs/546 row 5
             RegisterDoors(); // DoorHandlers.cs, docs/546 §8
             RegisterHoldSims(); // HoldSimsHandlers.cs
+            RegisterForceBar(); // ForceBarHandlers.cs, repros snackbowlslot-force, uniquedrinkcooldown-force, drinkpractice-force, customdrinklook-force, bartakeover-force, barrefund-force, bribepaid-force, barstaffstay-force, ropesstaff-force, roundcount-force, ropeoppfast-force, bartableftover-force (docs/7901)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro

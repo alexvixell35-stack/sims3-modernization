@@ -27,6 +27,18 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kSnackbowlslot value="True" />
+    <kUniquedrinkcooldown value="True" />
+    <kDrinkpractice value="True" />
+    <kCustomdrinklook value="True" />
+    <kBartakeover value="True" />
+    <kBarrefund value="True" />
+    <kBribepaid value="True" />
+    <kBarstaffstay value="True" />
+    <kRopesstaff value="True" />
+    <kRoundcount value="True" />
+    <kRopeoppfast value="True" />
+    <kBartableftover value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

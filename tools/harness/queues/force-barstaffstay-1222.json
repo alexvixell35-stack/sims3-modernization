@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro barstaffstay-force (2026-12-22): barstaffstay off then on (runtime switch, default on): asks EA to send out a pianist at work, as the hourly check does; off = BROKEN (would 67071), on = FIXED (fixed 67072). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-barstaffstay",
+      "note": "[est 8 min] barstaffstay off then on (runtime switch, default on): asks EA to send out a pianist at work, as the hourly check does; off = BROKEN (would 67071), on = FIXED (fixed 67072).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "barstaffstay-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBarstaffstay(, |$)": 1,
+        "^ts3fixes: barstaffstay result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: barstaffstay result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: barstaffstay result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBarstaffstay(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBarstaffstay, kZzz",
+            "ts3fixes: settings on: kBarstaffstay"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBarstaffstayX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: barstaffstay result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: barstaffstay result (switch off): would 67071=1, fixed 67072=0, errors 67073=0"
+          ],
+          "noMatch": [
+            "ts3fixes: barstaffstay result (switch off): would 67071=0, fixed 67072=0, errors 67073=0",
+            "ts3fixes: barstaffstay result (switch on): would 67071=1, fixed 67072=1, errors 67073=0",
+            "barstaffstay result (switch off): would 67071=1, fixed 67072=0, errors 67073=0"
+          ]
+        },
+        "^ts3fixes: barstaffstay result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: barstaffstay result (switch on): would 67071=1, fixed 67072=1, errors 67073=0"
+          ],
+          "noMatch": [
+            "ts3fixes: barstaffstay result (switch on): would 67071=1, fixed 67072=0, errors 67073=0",
+            "ts3fixes: barstaffstay result (switch off): would 67071=1, fixed 67072=0, errors 67073=0",
+            "barstaffstay result (switch on): would 67071=1, fixed 67072=1, errors 67073=0"
+          ]
+        },
+        "^ts3fixes: barstaffstay result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: barstaffstay result (switch on): would 67071=1, fixed 67072=1, errors 67073=2"
+          ],
+          "noMatch": [
+            "ts3fixes: barstaffstay result (switch on): would 67071=1, fixed 67072=1, errors 67073=0",
+            "ts3fixes: barstaffstay result (switch off): would 67071=1, fixed 67072=0, errors 67073=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

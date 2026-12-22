@@ -273863,5 +273863,2453 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "snackbowlslot-force",
+    "bug": "BarAdvanced.SlotSnackBowl is also the plate slot of the first stool, and RouteToCustomer fades out whatever stands there (docs/7901)",
+    "fix": "ts3fixes BarFixes.cs: snackbowlslot (default on, EA bug fix), docs/7901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A snack bowl cannot be carried, so the bartender destroys it. The other way round, PlaceSnackBowl asks only for a bowl: with a glass there the money is gone and the bowl is lost. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67050 up). on: 'verdict: FIXED' (fixed 67051 up). errors 67052 = 0.",
+    "switches": [
+      "snackbowlslot"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snackbowlslot": false
+        },
+        "mustMatch": "\"snackbowlslot\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "snackbowlslot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing"
+      },
+      {
+        "cmd": "snackbowlslot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts a snack bowl on a bar and asks where the drinks of the first stool go"
+      },
+      {
+        "cmd": "snackbowlslot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnackbowlslotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "snackbowlslot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snackbowlslot": true
+        },
+        "mustMatch": "\"snackbowlslot\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "snackbowlslot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing"
+      },
+      {
+        "cmd": "snackbowlslot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts a snack bowl on a bar and asks where the drinks of the first stool go"
+      },
+      {
+        "cmd": "snackbowlslot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnackbowlslotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "snackbowlslot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snackbowlslot": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "snackbowlslot": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "snackbowlslot_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"snackbowlslot force (switch off): the first stool's drinks go where the snack bowl stands True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"snackbowlslot force (switch on): the first stool's drinks go where the snack bowl stands True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"snackbowlslot force (switch off): the first stool's drinks go where the snack bowl stands True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"snackbowlslot force (switch on): the first stool's drinks go where the snack bowl stands True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"snackbowlslot force (switch off): the first stool's drinks go where the snack bowl stands True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"snackbowlslot force (switch on): the first stool's drinks go where the snack bowl stands True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"snackbowlslot\":false": {
+        "match": [
+          "{\"snackbowlslot\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"snackbowlslot\":true}"
+        ]
+      },
+      "\"snackbowlslot\":true": {
+        "match": [
+          "{\"snackbowlslot\":true}"
+        ],
+        "noMatch": [
+          "{\"snackbowlslot\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "snackbowlslot result (switch off): would 67050=1, fixed 67051=0, errors 67052=0"
+        ],
+        "noMatch": [
+          "snackbowlslot result (switch on): would 67050=1, fixed 67051=1, errors 67052=0",
+          "snackbowlslot result (switch off): would 67050=0, fixed 67051=0, errors 67052=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "snackbowlslot result (switch on): would 67050=1, fixed 67051=1, errors 67052=0"
+        ],
+        "noMatch": [
+          "snackbowlslot result (switch off): would 67050=1, fixed 67051=0, errors 67052=0",
+          "snackbowlslot result (switch on): would 67050=1, fixed 67051=1, errors 67052=2",
+          "snackbowlslot result (switch on): would 67050=1, fixed 67051=0, errors 67052=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "uniquedrinkcooldown-force",
+    "bug": "CustomDrinkData.Use adds the cooldown to the last time the drink was available, not to now (docs/7901)",
+    "fix": "ts3fixes BarFixes.cs: uniquedrinkcooldown (default on, EA bug fix), docs/7901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The tuning comment says the cooldown is the time after which a unique drink can be served again. A drink of ten days can be served about twelve times in a row. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67053 up). on: 'verdict: FIXED' (fixed 67054 up). errors 67055 = 0.",
+    "switches": [
+      "uniquedrinkcooldown"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "uniquedrinkcooldown": false
+        },
+        "mustMatch": "\"uniquedrinkcooldown\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "uniquedrinkcooldown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing"
+      },
+      {
+        "cmd": "uniquedrinkcooldown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: serves a custom drink that has been ready for ten days"
+      },
+      {
+        "cmd": "uniquedrinkcooldown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UniquedrinkcooldownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "uniquedrinkcooldown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "uniquedrinkcooldown": true
+        },
+        "mustMatch": "\"uniquedrinkcooldown\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "uniquedrinkcooldown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing"
+      },
+      {
+        "cmd": "uniquedrinkcooldown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: serves a custom drink that has been ready for ten days"
+      },
+      {
+        "cmd": "uniquedrinkcooldown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UniquedrinkcooldownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "uniquedrinkcooldown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "uniquedrinkcooldown": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "uniquedrinkcooldown": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "uniquedrinkcooldown_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"uniquedrinkcooldown force (switch off): a ten day old drink is ready again right after use True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"uniquedrinkcooldown force (switch on): a ten day old drink is ready again right after use True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"uniquedrinkcooldown force (switch off): a ten day old drink is ready again right after use True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"uniquedrinkcooldown force (switch on): a ten day old drink is ready again right after use True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"uniquedrinkcooldown force (switch off): a ten day old drink is ready again right after use True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"uniquedrinkcooldown force (switch on): a ten day old drink is ready again right after use True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"uniquedrinkcooldown\":false": {
+        "match": [
+          "{\"uniquedrinkcooldown\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"uniquedrinkcooldown\":true}"
+        ]
+      },
+      "\"uniquedrinkcooldown\":true": {
+        "match": [
+          "{\"uniquedrinkcooldown\":true}"
+        ],
+        "noMatch": [
+          "{\"uniquedrinkcooldown\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "uniquedrinkcooldown result (switch off): would 67053=1, fixed 67054=0, errors 67055=0"
+        ],
+        "noMatch": [
+          "uniquedrinkcooldown result (switch on): would 67053=1, fixed 67054=1, errors 67055=0",
+          "uniquedrinkcooldown result (switch off): would 67053=0, fixed 67054=0, errors 67055=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "uniquedrinkcooldown result (switch on): would 67053=1, fixed 67054=1, errors 67055=0"
+        ],
+        "noMatch": [
+          "uniquedrinkcooldown result (switch off): would 67053=1, fixed 67054=0, errors 67055=0",
+          "uniquedrinkcooldown result (switch on): would 67053=1, fixed 67054=1, errors 67055=2",
+          "uniquedrinkcooldown result (switch on): would 67053=1, fixed 67054=0, errors 67055=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "drinkpractice-force",
+    "bug": "OnMixedDrink returns at once for a learned drink, and mNumberOfTimesMixed is raised only when a bartender picks the drink for a guest (docs/7901)",
+    "fix": "ts3fixes BarFixes.cs: drinkpractice (default on, EA bug fix), docs/7901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The quality formula reads both counts and is tuned for up to 20 drinks. A learned drink stays at 1. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67056 up). on: 'verdict: FIXED' (fixed 67057 up). errors 67058 = 0.",
+    "switches": [
+      "drinkpractice"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drinkpractice": false
+        },
+        "mustMatch": "\"drinkpractice\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "drinkpractice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with the Mixology skill"
+      },
+      {
+        "cmd": "drinkpractice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the NPC mix a custom drink of its own"
+      },
+      {
+        "cmd": "drinkpractice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrinkpracticeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "drinkpractice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drinkpractice": true
+        },
+        "mustMatch": "\"drinkpractice\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "drinkpractice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with the Mixology skill"
+      },
+      {
+        "cmd": "drinkpractice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the NPC mix a custom drink of its own"
+      },
+      {
+        "cmd": "drinkpractice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DrinkpracticeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "drinkpractice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "drinkpractice": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "drinkpractice": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "drinkpractice_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"drinkpractice force (switch off): mixing your own drink does not count True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"drinkpractice force (switch on): mixing your own drink does not count True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"drinkpractice force (switch off): mixing your own drink does not count True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"drinkpractice force (switch on): mixing your own drink does not count True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"drinkpractice force (switch off): mixing your own drink does not count True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"drinkpractice force (switch on): mixing your own drink does not count True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"drinkpractice\":false": {
+        "match": [
+          "{\"drinkpractice\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"drinkpractice\":true}"
+        ]
+      },
+      "\"drinkpractice\":true": {
+        "match": [
+          "{\"drinkpractice\":true}"
+        ],
+        "noMatch": [
+          "{\"drinkpractice\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "drinkpractice result (switch off): would 67056=1, fixed 67057=0, errors 67058=0"
+        ],
+        "noMatch": [
+          "drinkpractice result (switch on): would 67056=1, fixed 67057=1, errors 67058=0",
+          "drinkpractice result (switch off): would 67056=0, fixed 67057=0, errors 67058=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "drinkpractice result (switch on): would 67056=1, fixed 67057=1, errors 67058=0"
+        ],
+        "noMatch": [
+          "drinkpractice result (switch off): would 67056=1, fixed 67057=0, errors 67058=0",
+          "drinkpractice result (switch on): would 67056=1, fixed 67057=1, errors 67058=2",
+          "drinkpractice result (switch on): would 67056=1, fixed 67057=0, errors 67058=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "customdrinklook-force",
+    "bug": "CustomDrinkData.ExportContent leaves out mGlass, mColor and mPick (docs/7901)",
+    "fix": "ts3fixes BarFixes.cs: customdrinklook (default on, EA bug fix), docs/7901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Travel and moving use this pair for the skill. The three fields come back as the enum defaults. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67059 up). on: 'verdict: FIXED' (fixed 67060 up). errors 67061 = 0.",
+    "switches": [
+      "customdrinklook"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "customdrinklook": false
+        },
+        "mustMatch": "\"customdrinklook\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "customdrinklook_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing"
+      },
+      {
+        "cmd": "customdrinklook_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: exports a custom drink and imports it again"
+      },
+      {
+        "cmd": "customdrinklook_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CustomdrinklookCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "customdrinklook_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "customdrinklook": true
+        },
+        "mustMatch": "\"customdrinklook\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "customdrinklook_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing"
+      },
+      {
+        "cmd": "customdrinklook_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: exports a custom drink and imports it again"
+      },
+      {
+        "cmd": "customdrinklook_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CustomdrinklookCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "customdrinklook_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "customdrinklook": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "customdrinklook": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "customdrinklook_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"customdrinklook force (switch off): the drink comes back in another glass True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"customdrinklook force (switch on): the drink comes back in another glass True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"customdrinklook force (switch off): the drink comes back in another glass True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"customdrinklook force (switch on): the drink comes back in another glass True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"customdrinklook force (switch off): the drink comes back in another glass True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"customdrinklook force (switch on): the drink comes back in another glass True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"customdrinklook\":false": {
+        "match": [
+          "{\"customdrinklook\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"customdrinklook\":true}"
+        ]
+      },
+      "\"customdrinklook\":true": {
+        "match": [
+          "{\"customdrinklook\":true}"
+        ],
+        "noMatch": [
+          "{\"customdrinklook\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "customdrinklook result (switch off): would 67059=1, fixed 67060=0, errors 67061=0"
+        ],
+        "noMatch": [
+          "customdrinklook result (switch on): would 67059=1, fixed 67060=1, errors 67061=0",
+          "customdrinklook result (switch off): would 67059=0, fixed 67060=0, errors 67061=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "customdrinklook result (switch on): would 67059=1, fixed 67060=1, errors 67061=0"
+        ],
+        "noMatch": [
+          "customdrinklook result (switch off): would 67059=1, fixed 67060=0, errors 67061=0",
+          "customdrinklook result (switch on): would 67059=1, fixed 67060=1, errors 67061=2",
+          "customdrinklook result (switch on): would 67059=1, fixed 67060=0, errors 67061=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bartakeover-force",
+    "bug": "BarProfessional.RunWaitingLogic and OrderConversation.RunBehavior read the bartender of the bar after the bartender may have left (docs/7901)",
+    "fix": "ts3fixes BarFixes.cs: bartakeover (default on, EA bug fix), docs/7901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Tend tells the bartender to leave and then waits for him; leaving the posture clears the field while the loop sleeps. In the talk EA itself has the Sim in the interaction. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67062 up). on: 'verdict: FIXED' (fixed 67063 up). errors 67064 = 0.",
+    "switches": [
+      "bartakeover"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bartakeover": false
+        },
+        "mustMatch": "\"bartakeover\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bartakeover_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs and a bar"
+      },
+      {
+        "cmd": "bartakeover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends a talk with a bartender who has left the bar"
+      },
+      {
+        "cmd": "bartakeover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BartakeoverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bartakeover_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bartakeover": true
+        },
+        "mustMatch": "\"bartakeover\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bartakeover_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs and a bar"
+      },
+      {
+        "cmd": "bartakeover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends a talk with a bartender who has left the bar"
+      },
+      {
+        "cmd": "bartakeover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BartakeoverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bartakeover_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bartakeover": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bartakeover": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bartakeover_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bartakeover force (switch off): a talk with a bartender who left ends in a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bartakeover force (switch on): a talk with a bartender who left ends in a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bartakeover force (switch off): a talk with a bartender who left ends in a script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bartakeover force (switch on): a talk with a bartender who left ends in a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bartakeover force (switch off): a talk with a bartender who left ends in a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bartakeover force (switch on): a talk with a bartender who left ends in a script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bartakeover\":false": {
+        "match": [
+          "{\"bartakeover\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bartakeover\":true}"
+        ]
+      },
+      "\"bartakeover\":true": {
+        "match": [
+          "{\"bartakeover\":true}"
+        ],
+        "noMatch": [
+          "{\"bartakeover\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bartakeover result (switch off): would 67062=1, fixed 67063=0, errors 67064=0"
+        ],
+        "noMatch": [
+          "bartakeover result (switch on): would 67062=1, fixed 67063=1, errors 67064=0",
+          "bartakeover result (switch off): would 67062=0, fixed 67063=0, errors 67064=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bartakeover result (switch on): would 67062=1, fixed 67063=1, errors 67064=0"
+        ],
+        "noMatch": [
+          "bartakeover result (switch off): would 67062=1, fixed 67063=0, errors 67064=0",
+          "bartakeover result (switch on): would 67062=1, fixed 67063=1, errors 67064=2",
+          "bartakeover result (switch on): would 67062=1, fixed 67063=0, errors 67064=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "barrefund-force",
+    "bug": "OrderPizza, OrderBirthdayCake, OrderRound and ServeDrinksOnTheHouse take the money before the bartender starts (docs/7901)",
+    "fix": "ts3fixes BarFixes.cs: barrefund (default on, EA bug fix), docs/7901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Drinks and food are paid on delivery. These four are not, and none has a way back when the bartender is cancelled, leaves or cannot reach the guest. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67065 up). on: 'verdict: FIXED' (fixed 67066 up). errors 67067 = 0.",
+    "switches": [
+      "barrefund"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "barrefund": false
+        },
+        "mustMatch": "\"barrefund\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "barrefund_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a bar"
+      },
+      {
+        "cmd": "barrefund_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: pays for a pizza and lets the order fail"
+      },
+      {
+        "cmd": "barrefund_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BarrefundCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "barrefund_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "barrefund": true
+        },
+        "mustMatch": "\"barrefund\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "barrefund_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a bar"
+      },
+      {
+        "cmd": "barrefund_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: pays for a pizza and lets the order fail"
+      },
+      {
+        "cmd": "barrefund_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BarrefundCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "barrefund_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "barrefund": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "barrefund": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "barrefund_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"barrefund force (switch off): a pizza that is never made is paid for True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"barrefund force (switch on): a pizza that is never made is paid for True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"barrefund force (switch off): a pizza that is never made is paid for True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"barrefund force (switch on): a pizza that is never made is paid for True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"barrefund force (switch off): a pizza that is never made is paid for True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"barrefund force (switch on): a pizza that is never made is paid for True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"barrefund\":false": {
+        "match": [
+          "{\"barrefund\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"barrefund\":true}"
+        ]
+      },
+      "\"barrefund\":true": {
+        "match": [
+          "{\"barrefund\":true}"
+        ],
+        "noMatch": [
+          "{\"barrefund\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "barrefund result (switch off): would 67065=1, fixed 67066=0, errors 67067=0"
+        ],
+        "noMatch": [
+          "barrefund result (switch on): would 67065=1, fixed 67066=1, errors 67067=0",
+          "barrefund result (switch off): would 67065=0, fixed 67066=0, errors 67067=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "barrefund result (switch on): would 67065=1, fixed 67066=1, errors 67067=0"
+        ],
+        "noMatch": [
+          "barrefund result (switch off): would 67065=1, fixed 67066=0, errors 67067=0",
+          "barrefund result (switch on): would 67065=1, fixed 67066=1, errors 67067=2",
+          "barrefund result (switch on): would 67065=1, fixed 67066=0, errors 67067=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bribepaid-force",
+    "bug": "SocialCallback.BouncerBribeSuccess sends kBribeBouncerSuccess after both branches (docs/7901)",
+    "fix": "ts3fixes BarFixes.cs: bribepaid (default on, EA bug fix), docs/7901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: ChargeSimForBribe answers no when the Sim has too little money; the message says so and the event goes out all the same. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67068 up). on: 'verdict: FIXED' (fixed 67069 up). errors 67070 = 0.",
+    "switches": [
+      "bribepaid"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bribepaid": false
+        },
+        "mustMatch": "\"bribepaid\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bribepaid_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC, a second one as the bouncer, velvet ropes"
+      },
+      {
+        "cmd": "bribepaid_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's code after a bribe with no money offered"
+      },
+      {
+        "cmd": "bribepaid_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BribepaidCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bribepaid_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bribepaid": true
+        },
+        "mustMatch": "\"bribepaid\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bribepaid_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC, a second one as the bouncer, velvet ropes"
+      },
+      {
+        "cmd": "bribepaid_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's code after a bribe with no money offered"
+      },
+      {
+        "cmd": "bribepaid_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BribepaidCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bribepaid_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bribepaid": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bribepaid": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bribepaid_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bribepaid force (switch off): a bribe that was not paid counts True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bribepaid force (switch on): a bribe that was not paid counts True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bribepaid force (switch off): a bribe that was not paid counts True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bribepaid force (switch on): a bribe that was not paid counts True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bribepaid force (switch off): a bribe that was not paid counts True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bribepaid force (switch on): a bribe that was not paid counts True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bribepaid\":false": {
+        "match": [
+          "{\"bribepaid\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bribepaid\":true}"
+        ]
+      },
+      "\"bribepaid\":true": {
+        "match": [
+          "{\"bribepaid\":true}"
+        ],
+        "noMatch": [
+          "{\"bribepaid\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bribepaid result (switch off): would 67068=1, fixed 67069=0, errors 67070=0"
+        ],
+        "noMatch": [
+          "bribepaid result (switch on): would 67068=1, fixed 67069=1, errors 67070=0",
+          "bribepaid result (switch off): would 67068=0, fixed 67069=0, errors 67070=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bribepaid result (switch on): would 67068=1, fixed 67069=1, errors 67070=0"
+        ],
+        "noMatch": [
+          "bribepaid result (switch off): would 67068=1, fixed 67069=0, errors 67070=0",
+          "bribepaid result (switch on): would 67068=1, fixed 67069=1, errors 67070=2",
+          "bribepaid result (switch on): would 67068=1, fixed 67069=0, errors 67070=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "barstaffstay-force",
+    "bug": "BartendingVenueHelper spares only bartenders and bouncers (docs/7901)",
+    "fix": "ts3fixes BarFixes.cs: barstaffstay (default on, EA bug fix), docs/7901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: VenueFlowUtility, the later helper for the other venues, skips every Sim with an active role in the hourly part. At closing time everybody goes, as before. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67071 up). on: 'verdict: FIXED' (fixed 67072 up). errors 67073 = 0.",
+    "switches": [
+      "barstaffstay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "barstaffstay": false
+        },
+        "mustMatch": "\"barstaffstay\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "barstaffstay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC"
+      },
+      {
+        "cmd": "barstaffstay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA to send out a pianist at work, as the hourly check does"
+      },
+      {
+        "cmd": "barstaffstay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BarstaffstayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "barstaffstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "barstaffstay": true
+        },
+        "mustMatch": "\"barstaffstay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "barstaffstay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC"
+      },
+      {
+        "cmd": "barstaffstay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA to send out a pianist at work, as the hourly check does"
+      },
+      {
+        "cmd": "barstaffstay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BarstaffstayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "barstaffstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "barstaffstay": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "barstaffstay": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "barstaffstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"barstaffstay force (switch off): staff on duty is sent out early True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"barstaffstay force (switch on): staff on duty is sent out early True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"barstaffstay force (switch off): staff on duty is sent out early True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"barstaffstay force (switch on): staff on duty is sent out early True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"barstaffstay force (switch off): staff on duty is sent out early True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"barstaffstay force (switch on): staff on duty is sent out early True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"barstaffstay\":false": {
+        "match": [
+          "{\"barstaffstay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"barstaffstay\":true}"
+        ]
+      },
+      "\"barstaffstay\":true": {
+        "match": [
+          "{\"barstaffstay\":true}"
+        ],
+        "noMatch": [
+          "{\"barstaffstay\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "barstaffstay result (switch off): would 67071=1, fixed 67072=0, errors 67073=0"
+        ],
+        "noMatch": [
+          "barstaffstay result (switch on): would 67071=1, fixed 67072=1, errors 67073=0",
+          "barstaffstay result (switch off): would 67071=0, fixed 67072=0, errors 67073=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "barstaffstay result (switch on): would 67071=1, fixed 67072=1, errors 67073=0"
+        ],
+        "noMatch": [
+          "barstaffstay result (switch off): would 67071=1, fixed 67072=0, errors 67073=0",
+          "barstaffstay result (switch on): would 67071=1, fixed 67072=1, errors 67073=2",
+          "barstaffstay result (switch on): would 67071=1, fixed 67072=0, errors 67073=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ropesstaff-force",
+    "bug": "VelvetRopes.CanSimEnter knows three roles and one service, the dancer (docs/7901)",
+    "fix": "ts3fixes BarFixes.cs: ropesstaff (default on, better logic: the rule EA has for doors), docs/7901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: CommonDoor.CanServiceIgnoreLock lets these services through every locked door. A bartender of the role type passes the ropes, a hired one does not. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67074 up). on: 'verdict: FIXED' (fixed 67075 up). errors 67076 = 0.",
+    "switches": [
+      "ropesstaff"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ropesstaff": false
+        },
+        "mustMatch": "\"ropesstaff\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ropesstaff_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and velvet ropes"
+      },
+      {
+        "cmd": "ropesstaff_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: closes the ropes and lets a hired bartender ask for the way"
+      },
+      {
+        "cmd": "ropesstaff_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RopesstaffCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ropesstaff_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ropesstaff": true
+        },
+        "mustMatch": "\"ropesstaff\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ropesstaff_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and velvet ropes"
+      },
+      {
+        "cmd": "ropesstaff_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: closes the ropes and lets a hired bartender ask for the way"
+      },
+      {
+        "cmd": "ropesstaff_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RopesstaffCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ropesstaff_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ropesstaff": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ropesstaff": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ropesstaff_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ropesstaff force (switch off): the hired bartender is stopped at the ropes True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ropesstaff force (switch on): the hired bartender is stopped at the ropes True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ropesstaff force (switch off): the hired bartender is stopped at the ropes True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ropesstaff force (switch on): the hired bartender is stopped at the ropes True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ropesstaff force (switch off): the hired bartender is stopped at the ropes True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ropesstaff force (switch on): the hired bartender is stopped at the ropes True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ropesstaff\":false": {
+        "match": [
+          "{\"ropesstaff\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ropesstaff\":true}"
+        ]
+      },
+      "\"ropesstaff\":true": {
+        "match": [
+          "{\"ropesstaff\":true}"
+        ],
+        "noMatch": [
+          "{\"ropesstaff\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ropesstaff result (switch off): would 67074=1, fixed 67075=0, errors 67076=0"
+        ],
+        "noMatch": [
+          "ropesstaff result (switch on): would 67074=1, fixed 67075=1, errors 67076=0",
+          "ropesstaff result (switch off): would 67074=0, fixed 67075=0, errors 67076=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ropesstaff result (switch on): would 67074=1, fixed 67075=1, errors 67076=0"
+        ],
+        "noMatch": [
+          "ropesstaff result (switch off): would 67074=1, fixed 67075=0, errors 67076=0",
+          "ropesstaff result (switch on): would 67074=1, fixed 67075=1, errors 67076=2",
+          "ropesstaff result (switch on): would 67074=1, fixed 67075=0, errors 67076=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "roundcount-force",
+    "bug": "Bartending.GetCostForRoundOfDrinks counts every Sim in the room (docs/7901)",
+    "fix": "ts3fixes BarFixes.cs: roundcount (default on, better logic), docs/7901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The number is also the number of glasses. None of these Sims takes one. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67077 up). on: 'verdict: FIXED' (fixed 67078 up). errors 67079 = 0.",
+    "switches": [
+      "roundcount"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roundcount": false
+        },
+        "mustMatch": "\"roundcount\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "roundcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC, a bar and a second Sim in the room"
+      },
+      {
+        "cmd": "roundcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the price with and without a bartender"
+      },
+      {
+        "cmd": "roundcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoundcountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "roundcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roundcount": true
+        },
+        "mustMatch": "\"roundcount\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "roundcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC, a bar and a second Sim in the room"
+      },
+      {
+        "cmd": "roundcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the price with and without a bartender"
+      },
+      {
+        "cmd": "roundcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RoundcountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "roundcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roundcount": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "roundcount": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "roundcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"roundcount force (switch off): the bartender is paid a drink too True (3 of 3); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"roundcount force (switch on): the bartender is paid a drink too True (3 of 3); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"roundcount force (switch off): the bartender is paid a drink too True (3 of 3); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"roundcount force (switch on): the bartender is paid a drink too True (3 of 3); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"roundcount force (switch off): the bartender is paid a drink too True (3 of 3); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"roundcount force (switch on): the bartender is paid a drink too True (3 of 3); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"roundcount\":false": {
+        "match": [
+          "{\"roundcount\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"roundcount\":true}"
+        ]
+      },
+      "\"roundcount\":true": {
+        "match": [
+          "{\"roundcount\":true}"
+        ],
+        "noMatch": [
+          "{\"roundcount\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "roundcount result (switch off): would 67077=1, fixed 67078=0, errors 67079=0"
+        ],
+        "noMatch": [
+          "roundcount result (switch on): would 67077=1, fixed 67078=1, errors 67079=0",
+          "roundcount result (switch off): would 67077=0, fixed 67078=0, errors 67079=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "roundcount result (switch on): would 67077=1, fixed 67078=1, errors 67079=0"
+        ],
+        "noMatch": [
+          "roundcount result (switch off): would 67077=1, fixed 67078=0, errors 67079=0",
+          "roundcount result (switch on): would 67077=1, fixed 67078=1, errors 67079=2",
+          "roundcount result (switch on): would 67077=1, fixed 67078=0, errors 67079=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ropeoppfast-force",
+    "bug": "VelvetRopes.IsOpportunityActivatedOnLot calls Enum.GetValues per check (docs/7901)",
+    "fix": "ts3fixes BarFixes.cs: ropeoppfast (default on, performance, same answers), docs/7901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: That is reflection, an array and a boxed value per type, each time a Sim comes to the ropes, and for every club in Computer.GetAllUnaccessableClubsInWorld. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67080 up). on: 'verdict: FIXED' (fixed 67081 up). errors 67082 = 0.",
+    "switches": [
+      "ropeoppfast"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ropeoppfast": false
+        },
+        "mustMatch": "\"ropeoppfast\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ropeoppfast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and velvet ropes"
+      },
+      {
+        "cmd": "ropeoppfast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks once"
+      },
+      {
+        "cmd": "ropeoppfast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RopeoppfastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ropeoppfast_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ropeoppfast": true
+        },
+        "mustMatch": "\"ropeoppfast\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ropeoppfast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and velvet ropes"
+      },
+      {
+        "cmd": "ropeoppfast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks once"
+      },
+      {
+        "cmd": "ropeoppfast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RopeoppfastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ropeoppfast_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ropeoppfast": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ropeoppfast": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ropeoppfast_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ropeoppfast force (switch off): the rope check builds EA's list each time True (answer False); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ropeoppfast force (switch on): the rope check builds EA's list each time True (answer False); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ropeoppfast force (switch off): the rope check builds EA's list each time True (answer False); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ropeoppfast force (switch on): the rope check builds EA's list each time True (answer False); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ropeoppfast force (switch off): the rope check builds EA's list each time True (answer False); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ropeoppfast force (switch on): the rope check builds EA's list each time True (answer False); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ropeoppfast\":false": {
+        "match": [
+          "{\"ropeoppfast\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ropeoppfast\":true}"
+        ]
+      },
+      "\"ropeoppfast\":true": {
+        "match": [
+          "{\"ropeoppfast\":true}"
+        ],
+        "noMatch": [
+          "{\"ropeoppfast\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ropeoppfast result (switch off): would 67080=1, fixed 67081=0, errors 67082=0"
+        ],
+        "noMatch": [
+          "ropeoppfast result (switch on): would 67080=1, fixed 67081=1, errors 67082=0",
+          "ropeoppfast result (switch off): would 67080=0, fixed 67081=0, errors 67082=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ropeoppfast result (switch on): would 67080=1, fixed 67081=1, errors 67082=0"
+        ],
+        "noMatch": [
+          "ropeoppfast result (switch off): would 67080=1, fixed 67081=0, errors 67082=0",
+          "ropeoppfast result (switch on): would 67080=1, fixed 67081=1, errors 67082=2",
+          "ropeoppfast result (switch on): would 67080=1, fixed 67081=0, errors 67082=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bartableftover-force",
+    "bug": "Bartending.OpenTab adds to a table that takes each lot once (docs/7901)",
+    "fix": "ts3fixes BarFixes.cs: bartableftover (default on, EA bug fix), docs/7901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Only the closing time of a venue and the host close a tab. A party that ends earlier leaves it. On a lot without closing hours it stays for the session. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 67083 up). on: 'verdict: FIXED' (fixed 67084 up). errors 67085 = 0.",
+    "switches": [
+      "bartableftover"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bartableftover": false
+        },
+        "mustMatch": "\"bartableftover\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bartableftover_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC as the host of a test party"
+      },
+      {
+        "cmd": "bartableftover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: opens a second tab on the lot"
+      },
+      {
+        "cmd": "bartableftover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BartableftoverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bartableftover_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bartableftover": true
+        },
+        "mustMatch": "\"bartableftover\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bartableftover_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC as the host of a test party"
+      },
+      {
+        "cmd": "bartableftover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: opens a second tab on the lot"
+      },
+      {
+        "cmd": "bartableftover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BartableftoverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bartableftover_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bartableftover": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bartableftover": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bartableftover_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bartableftover force (switch off): a new tab on a lot with an old one throws True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bartableftover force (switch on): a new tab on a lot with an old one throws True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bartableftover force (switch off): a new tab on a lot with an old one throws True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bartableftover force (switch on): a new tab on a lot with an old one throws True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bartableftover force (switch off): a new tab on a lot with an old one throws True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bartableftover force (switch on): a new tab on a lot with an old one throws True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bartableftover\":false": {
+        "match": [
+          "{\"bartableftover\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bartableftover\":true}"
+        ]
+      },
+      "\"bartableftover\":true": {
+        "match": [
+          "{\"bartableftover\":true}"
+        ],
+        "noMatch": [
+          "{\"bartableftover\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bartableftover result (switch off): would 67083=1, fixed 67084=0, errors 67085=0"
+        ],
+        "noMatch": [
+          "bartableftover result (switch on): would 67083=1, fixed 67084=1, errors 67085=0",
+          "bartableftover result (switch off): would 67083=0, fixed 67084=0, errors 67085=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bartableftover result (switch on): would 67083=1, fixed 67084=1, errors 67085=0"
+        ],
+        "noMatch": [
+          "bartableftover result (switch off): would 67083=1, fixed 67084=0, errors 67085=0",
+          "bartableftover result (switch on): would 67083=1, fixed 67084=1, errors 67085=2",
+          "bartableftover result (switch on): would 67083=1, fixed 67084=0, errors 67085=0"
+        ]
+      }
+    }
   }
 ]
