@@ -23,6 +23,8 @@ After EA's pass, an **autonomous** test of those four is refused for a Sim with 
 
 A player order is never touched. All Sims, household included, as EA's own `GetInPool` test: the fix only removes an autonomous choice.
 
+A grown mermaid is left out while `mermaidnodrown` (docs/7003, own branch) is on: EA lets swimming not tire her, and with that switch a tired one does not drown (corrected 2026-12-22). Without it she is refused like everybody, because then she does drown.
+
 Counters:
 
 - 28720 Dive refused;

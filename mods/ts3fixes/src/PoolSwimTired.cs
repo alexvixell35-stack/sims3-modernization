@@ -26,6 +26,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         const int kFgpDive = 28720, kFgpSlide = 28721, kFgpSnorkel = 28722, kFgpLadder = 28723, kFgpWould = 28724, kFgpErrors = 28725;
+        const string kFgpNoDrown = "mermaidnodrown";  // a switch of another branch (docs/7003); off while that branch is not in
         static readonly Type sFgpSnorkelDef = FgpSnorkelDef();
 
         static Type FgpSnorkelDef()
@@ -46,8 +47,13 @@ namespace Ts3Fixes
             return on && eaPass && autonomous && tired;
         }
 
+        // Pure (also used by the check): is this Sim outside the rule? Only a grown mermaid who cannot drown: EA's swimming never tires
+        // her, and while mermaidnodrown (docs/7003, own branch) is on she does not drown either.
+        internal static bool FgpMermaid(bool grownMermaid, bool noDrown) { return grownMermaid && noDrown; }
+
         static bool FgpTired(Sim a)
         {
+            if (FgpMermaid(a.SimDescription != null && a.SimDescription.IsMatureMermaid, ShortcutOn(kFgpNoDrown))) return false;
             return a.BuffManager != null && a.BuffManager.HasAnyElement(BuffNames.Fatigued, BuffNames.Exhausted, BuffNames.ExhaustedPet);
         }
 

@@ -21,7 +21,8 @@ namespace Ts3Fixes
             }
             if (what != "run") return "poolswimtired <run|result>";
             bool rows = FgpRule(true, true, true, true) && !FgpRule(true, false, true, true) && !FgpRule(true, true, false, true)
-                && !FgpRule(false, true, true, true) && !FgpRule(true, true, true, false);
+                && !FgpRule(false, true, true, true) && !FgpRule(true, true, true, false)
+                && FgpMermaid(true, true) && !FgpMermaid(true, false) && !FgpMermaid(false, true);
             int sims = 0, tired = 0;
             foreach (Sims3.Gameplay.Actors.Sim s in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Actors.Sim>())
             {
