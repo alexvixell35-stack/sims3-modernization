@@ -121,11 +121,33 @@ namespace Ts3Fixes
 
             public void CleanHook()
             {
+                long h = FdkPre((object)this as FireFightingJob);  // the door record sits in SaveHold: a sleeping frame keeps only the token (docs/1016 §20)
+                try { CleanOrig(); }
+                catch (Exception) { SaveHold.Drop(h); throw; }  // as before: a throwing cleanup keeps no door decision
+                FdkPost((object)this as FireFightingJob, h);
+            }
+
+            public void CleanHook_v035()
+            {
                 FireFightingJob job = (object)this as FireFightingJob;
                 Dictionary<Door, FdkState> pre = null;
                 try { pre = FdkRead(job); }
                 catch (Exception) { PatchCounters()[2190]++; }
                 CleanOrig();
+                if (pre == null) return;
+                try { FdkCleanUp(job, pre); }
+                catch (Exception) { PatchCounters()[2190]++; }
+            }
+            static long FdkPre(FireFightingJob job)
+            {
+                try { return SaveHold.Put(FdkRead(job)); }
+                catch (Exception) { PatchCounters()[2190]++; return 0; }
+            }
+            // A missed token (load in between, or the read failed) means no keep decision: the game's own cleanup already ran.
+            static void FdkPost(FireFightingJob job, long h)
+            {
+                Dictionary<Door, FdkState> pre = SaveHold.Get<Dictionary<Door, FdkState>>(h);
+                SaveHold.Drop(h);
                 if (pre == null) return;
                 try { FdkCleanUp(job, pre); }
                 catch (Exception) { PatchCounters()[2190]++; }
