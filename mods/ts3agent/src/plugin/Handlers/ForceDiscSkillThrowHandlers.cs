@@ -49,6 +49,7 @@ namespace Ts3Agent
                 disc.CurThrower = sim;
                 FlyingDisc.PlayCatchWithFlyingDiscInteraction ii = new FlyingDisc.PlayCatchWithFlyingDiscInteraction();
                 ii.InstanceActor = sim;
+                ii.Actor = sim;  // EA reads the typed Actor field, which InstanceActor does not set
                 ii.InteractionObjectPair = new InteractionObjectPair(FlyingDisc.PlayCatchWithFlyingDiscInteraction.Singleton, disc);
                 try { smc = StateMachineClient.Acquire(sim.ObjectId, "FlyingDisc", AnimationPriority.kAPDefault, false); } catch (Exception) { smc = null; }
                 ii.mCurrentStateMachine = smc;
