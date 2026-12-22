@@ -273863,5 +273863,165 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "fridgemultnohome-force",
+    "bug": "SharedFridgeInventory with no home lot (moved-out or never-housed household): InventoryEventCallback and FoodSpoiledCallback dereference OwnerHousehold.LotHome (NullReferenceException in spoil alarms), and UpdateFridgeSpoilageMultiplier returns early, leaving the multiplier at 0 (plates spoil at once on entry, divide by 0 on exit)",
+    "fix": "ts3fixes: fridgemultnohome (default ON), docs/5101",
+    "save": "Baseline-BP",
+    "note": "The check takes a household with no home lot whose fridge inventory has no spoiled food (townie or service household) and (1) calls FoodSpoiledCallback as a spoil alarm does, (2) calls UpdateFridgeSpoilageMultiplier with a fridge in the world set as the opened fridge and the multiplier set to 0. The multiplier and the opened-fridge fields are put back. Off: EA throws and leaves 0; on: guarded, multiplier derived with EA's rule from that fridge's lot.",
+    "expect": "off: 'verdict: BROKEN' (would 44211 up, callback threw). on: 'verdict: FIXED' (fixed 44210 up). errors 44212 = 0.",
+    "switches": [
+      "fridgemultnohome"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "popups answered (speed none: never touches the clock)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fridgemultnohome": false
+        },
+        "mustMatch": "\"fridgemultnohome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FridgeNoHomeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: forced case"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FridgeNoHomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fridgemultnohome": true
+        },
+        "mustMatch": "\"fridgemultnohome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FridgeNoHomeCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: forced case"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FridgeNoHomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fridgemultnohome": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\"fridgemultnohome\":false": {
+        "match": [
+          "{\"fridgemultnohome\":false,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"fridgemultnohome\":true}",
+          "{\"fridgemultnohomex\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "fridgemultnohome force (switch off): household Goth (no home lot): spoil callback threw NullReferenceException; multiplier 0 -> 0; would +2, fixed +0, errors +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "fridgemultnohome force (switch on): household Goth (no home lot): spoil callback threw NullReferenceException; multiplier 0 -> 0; would +2, fixed +0, errors +0; verdict: BROKEN",
+          "fridgemultnohome force (switch off): household Goth (no home lot): spoil callback threw NullReferenceException; multiplier 0 -> 0; would +2, fixed +0, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fridgemultnohome result (switch off): would 44211=2, fixed 44210=0, derived 44213=0, errors 44212=0"
+        ],
+        "noMatch": [
+          "fridgemultnohome result (switch on): would 44211=2, fixed 44210=0, derived 44213=0, errors 44212=0",
+          "fridgemultnohome result (switch off): would 44211=0, fixed 44210=0, derived 44213=0, errors 44212=0"
+        ]
+      },
+      "\"fridgemultnohome\":true": {
+        "match": [
+          "{\"fridgemultnohome\":true,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"fridgemultnohome\":false}",
+          "{\"fridgemultnohomex\":true}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "fridgemultnohome force (switch on): household Goth (no home lot): spoil callback no throw; multiplier 0 -> 12; would +0, fixed +2, errors +0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "fridgemultnohome force (switch off): household Goth (no home lot): spoil callback no throw; multiplier 0 -> 12; would +0, fixed +2, errors +0; verdict: FIXED",
+          "fridgemultnohome force (switch on): household Goth (no home lot): spoil callback no throw; multiplier 0 -> 12; would +0, fixed +2, errors +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fridgemultnohome result (switch on): would 44211=2, fixed 44210=2, derived 44213=1, errors 44212=0"
+        ],
+        "noMatch": [
+          "fridgemultnohome result (switch off): would 44211=2, fixed 44210=2, derived 44213=1, errors 44212=0",
+          "fridgemultnohome result (switch on): would 44211=0, fixed 44210=0, derived 44213=1, errors 44212=0",
+          "fridgemultnohome result (switch on): would 44211=2, fixed 44210=2, derived 44213=1, errors 44212=3"
+        ]
+      }
+    }
   }
 ]
