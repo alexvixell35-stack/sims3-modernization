@@ -119,9 +119,9 @@ namespace Ts3Fixes
                         any = true;
                         if (ReferenceEquals(sRodInstRen.GetValue(q), ren)) same = true;
                     }
-                    bool eaQueues = RodQueue(any, same, false), queue = RodQueue(any, same, on);
-                    if (queue != eaQueues) c[on ? kRodFixed : kRodWould]++;
-                    if (queue) sim.InteractionQueue.Add(inst);
+                    bool eaQueues = RodQueue(any, same, false), fixQueues = RodQueue(any, same, true);
+                    if (fixQueues != eaQueues) c[on ? kRodFixed : kRodWould]++;  // both answers, whatever the switch: off counts what EA got wrong
+                    if (on ? fixQueues : eaQueues) sim.InteractionQueue.Add(inst);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { c[kRodErrors]++; if (inst == null) PushOrig(); }

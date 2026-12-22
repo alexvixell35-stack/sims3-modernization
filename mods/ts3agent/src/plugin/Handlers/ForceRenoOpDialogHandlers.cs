@@ -98,10 +98,8 @@ namespace Ts3Agent
                 if (push == null || instRen == null || defRen == null) throw new McpException("renoopdialog_force trigger: EA members not found");
                 try
                 {
-                    // bind-ok: EA's concrete Renovation.PushPerformJob (hooked: Invoke threw TargetException in the 12-22 load)
-                    ((RofPushFn)Delegate.CreateDelegate(typeof(RofPushFn), sRofA, push))();
-                    // bind-ok: EA's concrete Renovation.PushPerformJob (hooked: Invoke threw TargetException in the 12-22 load)
-                    ((RofPushFn)Delegate.CreateDelegate(typeof(RofPushFn), sRofB, push))();
+                    ((RofPushFn)Delegate.CreateDelegate(typeof(RofPushFn), sRofA, push))();  // bind-ok: EA's concrete PushPerformJob (hooked: Invoke throws TargetException)
+                    ((RofPushFn)Delegate.CreateDelegate(typeof(RofPushFn), sRofB, push))();  // bind-ok: EA's concrete PushPerformJob (hooked: Invoke throws TargetException)
                     object stat = defRen.GetValue(single.GetValue(null));
                     sRofQueued = 0;
                     sRofAShowsA = sRofBShown = false;
