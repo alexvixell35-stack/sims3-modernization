@@ -11,7 +11,7 @@ namespace Ts3Fixes
     //   if (newOwner != null && newOwner.IsPet && !newOwner.IsWildAnimal && newOwner != mOwner)
     //   { RelinquishOwnershipOfBowls(newOwner); mOwner = newOwner; mOwner.Household.HouseholdSimsChanged += HouseholdSimsChanged; }
     // So a stray (a cat or dog in Household.PetHousehold, not a "wild animal") or a visiting pet that eats from a family's
-    // bowl becomes its owner: the pie menu reads "Feed <stray>", the autonomous Feed Pet calls the stray over, and the
+    // bowl becomes its owner: the pie menu reads "Feed <stray>", that order (and Bonehilda) calls the stray over, and the
     // family pet loses its owned-bowl score. The previous owner's household handler is never removed, so every owner change
     // adds one more copy to that household's HouseholdSimsChanged, and a pet with no household throws. EA's intent: the
     // bowl's own HouseholdSimsChanged handler drops an owner whose household does not live on LotCurrent, and the sibling

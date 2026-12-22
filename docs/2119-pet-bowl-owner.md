@@ -15,7 +15,8 @@ So:
 
 - **A stray takes the family's bowl.** Strays are cats and dogs in `Household.PetHousehold`. A stray that eats from the family's bowl, or a friend's dog on a visit, becomes its owner. Then:
   - The pie menu's Feed Pet reads "Feed <stray>" (`FeedOwnerDefinition.GetInteractionName` names `target.Owner`).
-  - The autonomous Feed Pet calls the stray over, not the family pet (`FeedPet.Run` takes `Target.Owner` first).
+  - Whoever clicks "Feed <stray>", expecting the family pet, calls the stray over (`FeedPet.Run` takes the owner). The family does not
+    do that by itself: in the shipped tuning "Feed..." has a pull for Bonehilda only and "Feed <owner>" none (corrected 2026-12-22).
   - The family pet loses the 1.5x score for its own bowl (`PetBowlEatScoringFunction`).
 - **Handlers pile up.** The old owner's household handler is never removed. Every owner change adds one more copy of the bowl's handler to a household's `HouseholdSimsChanged`. Two family pets that take turns at one bowl add one copy per turn.
 - **A pet with no household throws** at the subscribe.
