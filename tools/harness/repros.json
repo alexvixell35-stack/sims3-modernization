@@ -273863,5 +273863,164 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "petlittermove-force",
+    "bug": "Household.Add marks any two pets added within 2 Sim minutes as litter mates: pets that already live together and move, merge or return from a trip together show as siblings in the relationship panel (docs/1060)",
+    "fix": "ts3fixes PetLitterMove.cs: petlittermove (default on), docs/1060",
+    "save": "Baseline-BP-Spring (needs the Pets pack)",
+    "note": "Case trace: Household.Add stamps every non-human (mPetAddedToHousehold) and, in its member loop, adds LongTermRelationship.InteractionBits.AreLitterMates when the other pet's stamp is at most kMinutesToBeConsideredLitterMates (2) Sim minutes old; nothing removes the bit later (its only other writer is the world importer's siblingof rule), so there is no fallback. The force step makes three adult dogs with EA's GeneticsPet.MakeRandomPet (descriptions only, never instantiated), gives two of them a relationship with EA's Relationship.Get (no bit), and adds all three to a temporary household (Household.Create(false): not in the household list) with EA's own Household.Add in the same Sim minute. The acquainted pair is the case; the stranger is the control that EA's litter rule still applies. Afterwards the dogs are removed with RemoveSimKeepHousehold and disposed without a MiniSim, and the household is destroyed. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. Counters: off would 28760 up; on fixed 28761 up; errors 28762 = 0.",
+    "switches": [
+      "petlittermove"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petlittermove": false
+        },
+        "mustMatch": "\"petlittermove\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLitterMoveCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 1,
+        "note": "off arm: two acquainted throw-away dogs added together to a temporary household with EA's Household.Add, plus a stranger as control"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLitterMoveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "waitS": 1,
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petlittermove": true
+        },
+        "mustMatch": "\"petlittermove\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLitterMoveCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 1,
+        "note": "on arm: two acquainted throw-away dogs added together to a temporary household with EA's Household.Add, plus a stranger as control"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLitterMoveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "waitS": 1,
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petlittermove": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petlittermove": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"result\": \"petlittermove force (switch off): rows=True, a stranger added with them marked=True (EA's litter rule, kept), acquainted dogs moved together marked=True, would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"petlittermove force (switch on): rows=True, a stranger added with them marked=True (EA's litter rule, kept), acquainted dogs moved together marked=False, would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"result\": \"petlittermove force (switch off): rows=True, a stranger added with them marked=True (EA's litter rule, kept), acquainted dogs moved together marked=True, would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"result\": \"petlittermove force (switch on): rows=True, a stranger added with them marked=True (EA's litter rule, kept), acquainted dogs moved together marked=False, would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"petlittermove force (switch off): rows=True, a stranger added with them marked=True (EA's litter rule, kept), acquainted dogs moved together marked=True, would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"result\": \"petlittermove force (switch on): rows=True, a stranger added with them marked=True (EA's litter rule, kept), acquainted dogs moved together marked=False, would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"petlittermove\":false": {
+        "match": [
+          "{\"petlittermove\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petlittermove\":true}"
+        ]
+      },
+      "\"petlittermove\":true": {
+        "match": [
+          "{\"petlittermove\":true}"
+        ],
+        "noMatch": [
+          "{\"petlittermove\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petlittermove result (switch off): would 28760=1, fixed 28761=0, errors 28762=0"
+        ],
+        "noMatch": [
+          "petlittermove result (switch on): would 28760=1, fixed 28761=1, errors 28762=0",
+          "petlittermove result (switch off): would 28760=0, fixed 28761=0, errors 28762=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petlittermove result (switch on): would 28760=1, fixed 28761=1, errors 28762=0"
+        ],
+        "noMatch": [
+          "petlittermove result (switch off): would 28760=1, fixed 28761=0, errors 28762=0",
+          "petlittermove result (switch on): would 28760=1, fixed 28761=1, errors 28762=2",
+          "petlittermove result (switch on): would 28760=1, fixed 28761=0, errors 28762=0"
+        ]
+      }
+    }
   }
 ]
