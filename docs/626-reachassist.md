@@ -123,3 +123,25 @@ goal and sets `failed.PlanResult` to arrived.
 Built from code, not yet run in game. Offline: `tools/selftest/reachassist` 52/52, `reachuse` and `blockeduse` self-checks
 unchanged and passing; ts3fixes builds. Game: spool job `s2710-reachuse2-force` (fridge with an object on its routing slot,
 off/on/on/off in one firing).
+
+## 8. Household scope and snap (2026-12-19, `bugfix/reach-snap-household-1219`)
+
+Fault [verified, code]: the 12-17 narrowing (6dd5dd46f5) made `RaScope` pass `player=false`, so the household twins
+(`reachuse2hh`, `fireclip`hh) no longer controlled household / selected Sims and the 1.5 m / 2 m `HhSnap` ran for them with the
+twin off. Rodney 2026-12-19: short jumps are fine when they fix an EA route failure. Decision per site [verified, code]:
+- `RaScope` reports the real scope again (`IsPlayerSim`): a twin OFF stops the snap (and the feature) for household, selected
+  and unknown-scope Sims.
+- reachuse2 point route (ReachAssist step 5) and slot route (BlockedUse, `k.Assist`), blockeduse (`BuBegin`), reachuse slot
+  chores (they use blockeduse's steps): entered only for a failed EA plan (`pr.mType`, `Kind`); `ReachAssistCore.SnapRun(failed,
+  scope)` pins "failed route and in scope" at the point-route snap. reachuse itself has no position write.
+- fireclip (FireReach.cs:162, `FrSnap`): runs after `FireClipCore.IsCase` (EA's put-out found no plan, or its walk stalled);
+  scope `FireClipCore.Decide(IsPlayerSim)`. Household snap no longer unseen-only (`SnapUnseenOnly=false`); seen snaps fade.
+- Twins now ON (C# default and `build-fixes.ts` tuning): `blockedusehh`, `reachusehh`, `reachuse2hh`, `firecliphh`. Other
+  teleports (seatsnaphh, movefinishhh OFF, ...) unchanged.
+Selftest `tools/selftest/reachassist`: household twin on + failed route snaps, twin off no, no failed route no, mutants killed.
+Pre-mortem: a failed EA plan that a later grace would have healed still snaps after the grace/repair/clip/near steps (the
+snap is step 5, last); a household Sim now fades and snaps up to 2 m in view (accepted by Rodney).
+Static review: three call sites + one pure function + four defaults.
+
+reachuse (ReachUse.cs) lines 197 (`RuOnFor`), 217 and 270 (the two plan hooks) passed a literal `false` as the player flag to
+`BlockedUseCore.Decide`; they now pass `IsPlayerSim(sim)` (household, selected, unknown scope), so `reachusehh` (ON) controls them.

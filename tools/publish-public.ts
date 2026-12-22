@@ -23,14 +23,14 @@
 //   repo names, session links, folders...) live only in the private strip list; a hit means no push (reports "file: kind", never the value).
 //   Prints the count of files stripped; 0, or under 50% of the last real publish (probe-out/publish-strip-last.json), refuses: --accept-low-strip.
 //   --ref <private ref> (master) --branch <name> --message <m> | --message-file <f> (first line = commit summary + PR title,
-//   rest = PR body) --author-name/--author-email (default: git config) --ini <tested ts3native.ini>
+//   rest = PR body) --author-name/--author-email (default: the GitHub noreply address, never git config) --ini <tested ts3native.ini>
 //   (native/ts3native/out/ts3native.ini) --package <ts3fixes.package> (build/ts3fixes.package)
 // Default is a dry run: every step is printed, local steps run in the temp clone, and the script stops before the first
 // network write (push, PR, merge, tag, upload, publish). --yes performs them. gh reads GH_TOKEN from the environment
 // (personal account: GH_TOKEN="$PERSONAL_GITHUB_TOKEN"); the script never prints it.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, copyFileSync, realpathSync } from 'node:fs';
-import { basename, join, resolve, relative } from 'node:path';
+import { basename, join, resolve, relative, win32 } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
@@ -57,6 +57,7 @@ const ROOT = resolve(import.meta.dirname, '..');
 // mutant: ["strip count warning dropped", "count < last.count * 0.8", "count < 0"]
 // mutant: ["guard path rule ignored", "for (const [kind, re] of guard.paths", "for (const [kind, re] of []"]
 // mutant: ["guard counts already public paths", "if (!pub.has(e.path)) for", "if (true) for"]
+// mutant: ["WSL bash.exe taken on Windows","    if (wsl(c)) continue;","    if (false) continue;"]
 // mutant: ["guard text rule ignored", "for (const [kind, re] of guard.text", "for (const [kind, re] of []"]
 // mutant: ["guard skips the secret scan", "for (const [kind, re] of SECRETS) if (re.test(t))", "for (const [kind, re] of []) if (re.test(t))"]
 // mutant: ["guard skips personal names", "for (const p of leftovers(t))", "for (const p of [])"]
@@ -186,6 +187,10 @@ export function publicStrip(clone: string, extra?: Strip, publicPaths: string[] 
   return [...edited];
 }
 
+// Public commits carry only a GitHub noreply address (2026-12-17: the default was the private git config e-mail).
+export const PUBLIC_AUTHOR = { name: 'rodneypantonial', email: '45840128+rodneypantonial@users.noreply.github.com' };
+export function badCommitEmails(lines: string): string[] { return [...new Set(lines.split(/\r?\n/).map(l => l.trim()).filter(l => l && !/@users\.noreply\.github\.com$/i.test(l)))]; }
+
 // --- last check on the exact pushed tree (2026-12-13: a --branch-only push without --strip-extra made 181 private files public) ---
 // guard patterns live only in the private strip list (tools/public-strip.json, removed from the public tree): { guard: { paths: [[kind, regex on
 // paths]], text: [[kind, regex on file text (i)]] } }, both lists merged. Report = "file: kind", never the matched text.
@@ -258,13 +263,29 @@ export function ciJobScripts(yml: string, job: string): string[] {
 // no built ts3native.asi here), ts3native/ts3native.ini is the ini build.cmd puts in the `ts3native` artifact. The native jobs are not run.
 // shortcut: steps with `shell: bash` run with -o pipefail on GitHub, not here; add it when the release job gets such a step.
 export const RELEASE_STUBS = 'gh() { echo "[stub] gh $*"; }\nzip() { :; }\nsha256sum() { echo "stub  $1"; }\n';
+// The bash that runs those scripts. On Windows a bare `bash` can resolve to System32\bash.exe (or the WindowsApps alias), the WSL
+// launcher: it hands its command line to a Linux shell once more, so $(...) and $vars of a -c script expand before the script runs and
+// the release job's `on=$(grep ... | sort -u)` runs its second switch name as a command (pre-gate --self-check P7 on Windows:
+// "kGoHomeShortcut: command not found"; WSL also drops TAG from the env). Git Bash takes the script as one argument, as on CI.
+export function bashExe(platform: string = process.platform, env: NodeJS.ProcessEnv = process.env, exists: (p: string) => boolean = existsSync): string {
+  if (platform !== 'win32') return 'bash';
+  const wsl = (p: string) => /\\(system32|sysnative|syswow64|windowsapps)\\/i.test(p);
+  const dirs = [win32.join(env.ProgramFiles ?? 'C:\\Program Files', 'Git', 'bin'), ...(env.PATH ?? env.Path ?? '').split(';').filter(Boolean)];
+  for (const d of dirs) {
+    const c = win32.join(d, 'bash.exe');
+    if (wsl(c)) continue;
+    if (exists(c)) return c;
+  }
+  throw new Error('no Git Bash: install Git for Windows or put its bin folder on PATH (System32\\bash.exe is the WSL launcher and re-parses -c scripts)');
+}
 export function releaseJobDry(clone: string, tag: string): number {
   const scripts = ciJobScripts(readFileSync(join(clone, '.github/workflows/build.yml'), 'utf8'), 'release');
   mkdirSync(join(clone, 'ts3native'), { recursive: true });
   copyFileSync(join(clone, 'native/ts3native/ts3native.ini'), join(clone, 'ts3native/ts3native.ini'));
+  const bash = bashExe();
   for (const s of scripts) {
     try {
-      execFileSync('bash', ['--noprofile', '--norc', '-e', '-c', RELEASE_STUBS + s], { cwd: clone, windowsHide: true, timeout: 600_000, // ~850 grep spawns: ~100 s on Windows
+      execFileSync(bash, ['--noprofile', '--norc', '-e', '-c', RELEASE_STUBS + s], { cwd: clone, windowsHide: true, timeout: 600_000, // ~850 grep spawns: ~100 s on Windows
         env: { ...process.env, TAG: tag, GH_TOKEN: '' }, stdio: ['ignore', 'pipe', 'pipe'] });
     } catch (e: any) {
       const out = [e?.stdout, e?.stderr].map(x => String(x ?? '').trim()).filter(Boolean).join('\n').split('\n').slice(-10).join('\n');
@@ -384,7 +405,7 @@ function run(cmd: string, args: string[], cwd?: string, input?: Buffer | string,
       const what = `${cmd === 'git' ? 'git ' + (args.find(x => /^[a-z]+$/.test(x) && !['core', 'credential'].includes(x)) ?? '') : cmd}`.trim();
       throw new Error(`${what} timed out after ${timeout / 1000} s; public sync skipped, run it by hand: node tools/publish-public.ts sync --yes --message-file <file> (check gh auth status / GH_TOKEN)`);
     }
-    if (cmd === process.execPath && e?.stdout) e.message += `\n${String(e.stdout).split(/\r?\n/).filter(l => /FAIL|Error/.test(l)).slice(-15).join('\n')}`; // names the failed check
+    if (cmd === process.execPath && e?.stdout) e.message += `\n${String(e.stdout).split(/\r?\n/).filter(l => /FAIL|Error|UNLISTED|VIOLATION|NOT RUN/.test(l)).slice(-15).join('\n')}`; // names the failed check
     throw e;
   }
 }
@@ -503,6 +524,8 @@ function publishIn(o: Opts, tmp: string): { clone: string; commit: string } {
   step(`commit as ${o.authorName} <${o.authorEmail}>`);
   writeFileSync(join(tmp, 'msg.txt'), o.message);
   git(clone, '-c', `user.name=${o.authorName}`, '-c', `user.email=${o.authorEmail}`, 'commit', '-q', '-F', join(tmp, 'msg.txt'));
+  const bad = badCommitEmails(git(clone, 'log', '--format=%ae%n%ce', `${git(clone, 'rev-parse', 'origin/HEAD')}..HEAD`));
+  if (bad.length) throw new Error(`outgoing commit author/committer must be a GitHub noreply address, got: ${bad.join(', ')} (--author-email, or unset GIT_COMMITTER_EMAIL)`);
   const commit = git(clone, 'rev-parse', 'HEAD');
   log(`   ${commit} ${o.message.split('\n')[0]}`);
 
@@ -585,6 +608,11 @@ export function assetAs(file: string, name: string, dir: string): string {
 // --- self-check (offline) ---
 
 function selfCheck(): void {
+  { // noreply-only authors
+    assert.deepEqual(badCommitEmails(`${PUBLIC_AUTHOR.email}\n${PUBLIC_AUTHOR.email}\n`), []);
+    assert.deepEqual(badCommitEmails('1+a@users.noreply.github.com\nme@example.com\r\nme@example.com'), ['me@example.com']);
+    assert.ok(/^\d+\+[\w-]+@users\.noreply\.github\.com$/.test(PUBLIC_AUTHOR.email));
+  }
   { // asset upload name
     const d = mkdtempSync(join(tmpdir(), 'ts3-asset-check-')), f = join(d, 'ts3fixes.package.m1203d');
     writeFileSync(f, 'x');
@@ -678,6 +706,9 @@ function selfCheck(): void {
         const rx = ((JSON.parse(readFileSync(real, 'utf8')) as Strip).removeMatch ?? []).map(r => new RegExp(r)), off = (f: string) => rx.some(r => r.test(f));
         assert.ok(off('native/ts3native/out-e1122/ts3native.map') && off('native/ts3native/out-new/ts3native.map'), 'old build folders with .map files stay private');
         assert.ok(!off('native/ts3native/ts3native.cpp') && !off('native/ts3native/ts3native.ini') && !off('native/ts3native/output.h'), 'sources and the release ini stay public');
+        // Rodney's R7 Q5 answer (docs/1022 §7): the build-laptop CI tools and the dev-only workflow stay private
+        assert.ok(off('tools/ci/mod-poller.ts') && off('tools/ci/rea-requests/x.json') && !off('tools/ci-ok.ts') && !off('tools/citations.ts'), 'tools/ci/ stays private');
+        assert.ok(((JSON.parse(readFileSync(real, 'utf8')) as Strip).remove ?? []).includes('.github/workflows/dev-native.yml'), 'dev-native.yml stays private');
       }
       put(self);
       assert.throws(() => publicStrip(d, { banned: 'hook' }), /banned text left in:\s+a\.ts/, 'extra banned counts');
@@ -698,6 +729,7 @@ function selfCheck(): void {
     assert.equal((blk + 'let reproSeq = 0; // n\nconst reproStep = 1;\n').replace(pw, ''), 'let reproSeq = 0; // n\nconst reproStep = 1;\n', 'gif block before reproSeq removed');
     assert.equal((blk + 'const reproStep = 1;\n').replace(pw, ''), 'const reproStep = 1;\n', 'gif block before reproStep removed');
     assert.equal((blk + 'const other = 1;\n').replace(pw, ''), blk + 'const other = 1;\n', 'gif block before other code not matched');
+    assert.equal((blk + 'const kept = {};\nlet reproSeq = 0;\n').replace(pw, ''), blk + 'const kept = {};\nlet reproSeq = 0;\n', 'a declaration between the gif block and reproSeq is not swallowed (declare it above the block)');
     for (const e of cfg.edits.filter(x => x.file)) { // `match` rules (path regex) have no single file // every rule still matches its real file, so a stale rule fails here, not in a chain's publish step
       const f = join(ROOT, e.file);
       if (!existsSync(f)) continue;
@@ -727,6 +759,13 @@ function selfCheck(): void {
     assert.equal(s[1], 'echo one >> one.txt', 'one-line step'); assert.ok(!s.join('').includes('after'), 'next job not taken');
     assert.throws(() => ciJobScripts(y, 'lint'), /not found/, 'missing job refused');
     assert.throws(() => ciJobScripts('jobs:\n  release:\n    steps: []\n', 'release'), /no run: step/, 'job without a step refused');
+    // Windows: never the WSL launcher (System32 or the WindowsApps alias), even first on PATH; Git Bash from Program Files or PATH
+    const has = (...ok: string[]) => (p: string) => ok.includes(p);
+    const wslFirst = 'C:\\WINDOWS\\system32;C:\\Users\\<user>\\AppData\\Local\\Microsoft\\WindowsApps;D:\\Git\\usr\\bin';
+    assert.equal(bashExe('win32', { PATH: wslFirst }, has('C:\\WINDOWS\\system32\\bash.exe', 'C:\\Users\\<user>\\AppData\\Local\\Microsoft\\WindowsApps\\bash.exe', 'D:\\Git\\usr\\bin\\bash.exe')), 'D:\\Git\\usr\\bin\\bash.exe', 'WSL bash.exe skipped');
+    assert.equal(bashExe('win32', { ProgramFiles: 'C:\\Program Files', PATH: wslFirst }, has('C:\\Program Files\\Git\\bin\\bash.exe', 'C:\\WINDOWS\\system32\\bash.exe')), 'C:\\Program Files\\Git\\bin\\bash.exe', 'Git Bash in Program Files first');
+    assert.throws(() => bashExe('win32', { PATH: 'C:\\Windows\\System32' }, has('C:\\Windows\\System32\\bash.exe')), /no Git Bash/, 'only WSL bash: refused, not run');
+    assert.equal(bashExe('linux', {}, () => false), 'bash', 'bash on PATH elsewhere');
     const d = mkdtempSync(join(tmpdir(), 'ts3-release-job-'));
     try {
       mkdirSync(join(d, '.github/workflows'), { recursive: true }); mkdirSync(join(d, 'native/ts3native'), { recursive: true });
@@ -819,14 +858,15 @@ function selfCheck(): void {
     const head = () => run('git', ['--git-dir', bare, 'rev-parse', 'main']);
     const before = head();
     const o: Opts = { yes: false, repo: 'example/public', remote: bare, src, ref: 'master', branch: 'sync/test', message: 'Sync\n\nbody',
-      authorName: 't', authorEmail: 't@example.com', ini: '', pkg: '', quiet: true, stripExtra: { remove: ['docs/extra'] }, stripMarker: join(tmp, 'strip-last.json') };
+      authorName: 't', authorEmail: '1+t@users.noreply.github.com', ini: '', pkg: '', quiet: true, stripExtra: { remove: ['docs/extra'] }, stripMarker: join(tmp, 'strip-last.json') };
     const tmpRoot = join(tmp, 'tmproot'); mkdirSync(tmpRoot); o.tmpRoot = tmpRoot;
     const r = publish(o);
     assert.equal(readdirSync(tmpRoot).length, 1, 'dry run keeps exactly its clone dir for review');
     assert.equal(readFileSync(join(r.clone, 'docs/a.md'), 'utf8'), 'log in C:\\Users\\<user>\\Documents on <pc>\n', 'clone scrubbed');
     assert.ok(!existsSync(join(r.clone, 'OLD.md')), 'old tree removed');
-    assert.equal(run('git', ['show', '-s', '--format=%an <%ae>|%s'], r.clone), 't <t@example.com>|Sync', 'commit author + summary');
+    assert.equal(run('git', ['show', '-s', '--format=%an <%ae>|%s'], r.clone), 't <1+t@users.noreply.github.com>|Sync', 'commit author + summary');
     assert.equal(head(), before, 'dry run pushed nothing');
+    assert.throws(() => publish({ ...o, authorEmail: 'me@example.com', tmpRoot: undefined }), /must be a GitHub noreply address/, 'a private author e-mail is refused');
     assert.equal(readFileSync(join(r.clone, 'ci-ran.txt'), 'utf8'), 'true', 'public CI node job ran in the clone with CI=true like GitHub Actions');
     assert.equal(run('git', ['--git-dir', bare, 'branch', '--list', 'sync/test']), '', 'no branch on the remote');
     const nm = publish({ ...o, branch: 'sync/test-nm', noMerge: true }); // dry run: stops after the PR step, nothing pushed
@@ -934,7 +974,7 @@ if (import.meta.filename === resolve(process.argv[1] ?? '')) {
       const message = a['message-file'] ? readFileSync(a['message-file'], 'utf8').trim() : a.message;
       if (!message) throw new Error('--message or --message-file is required (first line = commit summary and PR title)');
       const cfg = (k: string) => { try { return run('git', ['config', k], ROOT); } catch { return ''; } };
-      const authorName = a['author-name'] ?? cfg('user.name'), authorEmail = a['author-email'] ?? cfg('user.email');
+      const authorName = a['author-name'] ?? PUBLIC_AUTHOR.name, authorEmail = a['author-email'] ?? PUBLIC_AUTHOR.email;
       if (!authorName || !authorEmail) throw new Error('no author: pass --author-name/--author-email or set git config');
       const tag = p[0] === 'release' ? p[1] : undefined;
       // the extra strip list: --strip-extra, else the usual one of this checkout; an unreadable path stops here, a missing one stops a real push
