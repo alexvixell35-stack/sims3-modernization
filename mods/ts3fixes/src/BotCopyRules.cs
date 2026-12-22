@@ -64,7 +64,11 @@ namespace Ts3Fixes
             return true;
         }
 
-        // EA's protected PopulateSimPicker(ref parameters, out tabs, out headers, List<Sim>, includeActor) on the definition's generic base
+        // EA's protected PopulateSimPicker(ref parameters, out tabs, out headers, List<Sim>, includeActor) on the definition's generic base.
+        // Called through a bound delegate, never MethodInfo.Invoke: the game's old Mono passes a byref to a generic-instance class
+        // (out List<...>) as its value (null), so EA's `headers = new List<...>()` stores through address 0 and the game dies in
+        // the interpreter's stind.ref handler (0x00E559A7..BD; docs/537 TryGetValue note). That was the crash of the first run.
+        delegate void BcrPopulateFn(ref InteractionInstanceParameters parameters, out List<ObjectPicker.TabInfo> listObjs, out List<ObjectPicker.HeaderInfo> headers, List<Sim> sims, bool includeActor);
         static readonly MethodInfo sBcrPopulateSimPicker = typeof(InteractionDefinition<Sim, Computer, Computer.LeaveUniversity>).GetMethod("PopulateSimPicker", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null,
             new Type[] { typeof(InteractionInstanceParameters).MakeByRefType(), typeof(List<ObjectPicker.TabInfo>).MakeByRefType(), typeof(List<ObjectPicker.HeaderInfo>).MakeByRefType(), typeof(List<Sim>), typeof(bool) }, null);
 
@@ -87,11 +91,10 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             if (!ShortcutOn("botcopyrules")) { c[kBcrPickWould] += added; return; } // switch flipped off after load: EA's list kept
             if (list.Count <= 1 || sBcrPopulateSimPicker == null) return; // EA shows no picker for one Sim (the actor goes alone)
-            object[] args = new object[] { parameters, null, null, list, true };
-            sBcrPopulateSimPicker.Invoke(def, args);
-            parameters = (InteractionInstanceParameters)args[0];
-            listObjs = args[1] as List<ObjectPicker.TabInfo>;
-            headers = args[2] as List<ObjectPicker.HeaderInfo>;
+            List<ObjectPicker.TabInfo> tabs; List<ObjectPicker.HeaderInfo> heads;
+            ((BcrPopulateFn)Bind(typeof(BcrPopulateFn), def, sBcrPopulateSimPicker))(ref parameters, out tabs, out heads, list, true);
+            listObjs = tabs;
+            headers = heads;
             c[kBcrPickFixed]++;
             c[kBcrPickAdded] += added;
         }

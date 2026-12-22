@@ -28,8 +28,11 @@ Two method-body swaps with original stubs, installed only when the switch is on 
   Capacity To Love chip answers false, EA's own clause. EA's original returns before it can set a tooltip, so a tooltip
   EA's copy set in that call is put back.
 - `Computer.LeaveUniversity.Definition.PopulatePieMenuPicker`: after EA's picker, when the phone's rule lists a Plumbot
-  the computer's left out, the picker is rebuilt from the phone's list with EA's own `PopulateSimPicker` (reflection, it
-  is protected), only when that list has two or more Sims, as EA does. Nobody else is added.
+  the computer's left out, the picker is rebuilt from the phone's list with EA's own `PopulateSimPicker` (it is protected,
+  so it is called through a bound delegate), only when that list has two or more Sims, as EA does. Nobody else is added.
+  Not `MethodInfo.Invoke`: the game's old Mono passes an `out List<...>` argument as its value (null) instead of its
+  address, so EA's `headers = new List<...>()` writes to address 0. That is what crashed the first in-game run (twice at
+  `0x00E559B6`, the interpreter's `stind.ref` handler, docs/data/satb-handlers.csv; same limit as the docs/537 `TryGetValue` note).
 
 - No EA tuning value changes. No player order is blocked: the sauna cuddle of a chipless Plumbot is greyed out as the
   sofa one is; the computer picker only gains a row.
