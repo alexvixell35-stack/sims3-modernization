@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro scoutrobotform-force (2026-12-22): scoutrobotform off then on (runtime switch, default on): works out the tribute for a Sim without trait chips; off = BROKEN (would 101021), on = FIXED (fixed 101022). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-scoutrobotform",
+      "note": "[est 8 min] scoutrobotform off then on (runtime switch, default on): works out the tribute for a Sim without trait chips; off = BROKEN (would 101021), on = FIXED (fixed 101022).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "scoutrobotform-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kScoutrobotform(, |$)": 1,
+        "^ts3fixes: scoutrobotform result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: scoutrobotform result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: scoutrobotform result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kScoutrobotform(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kScoutrobotform, kZzz",
+            "ts3fixes: settings on: kScoutrobotform"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kScoutrobotformX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: scoutrobotform result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: scoutrobotform result (switch off): would 101021=1, fixed 101022=0, errors 101023=0"
+          ],
+          "noMatch": [
+            "ts3fixes: scoutrobotform result (switch off): would 101021=0, fixed 101022=0, errors 101023=0",
+            "ts3fixes: scoutrobotform result (switch on): would 101021=1, fixed 101022=1, errors 101023=0",
+            "scoutrobotform result (switch off): would 101021=1, fixed 101022=0, errors 101023=0"
+          ]
+        },
+        "^ts3fixes: scoutrobotform result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: scoutrobotform result (switch on): would 101021=1, fixed 101022=1, errors 101023=0"
+          ],
+          "noMatch": [
+            "ts3fixes: scoutrobotform result (switch on): would 101021=1, fixed 101022=0, errors 101023=0",
+            "ts3fixes: scoutrobotform result (switch off): would 101021=1, fixed 101022=0, errors 101023=0",
+            "scoutrobotform result (switch on): would 101021=1, fixed 101022=1, errors 101023=0"
+          ]
+        },
+        "^ts3fixes: scoutrobotform result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: scoutrobotform result (switch on): would 101021=1, fixed 101022=1, errors 101023=2"
+          ],
+          "noMatch": [
+            "ts3fixes: scoutrobotform result (switch on): would 101021=1, fixed 101022=1, errors 101023=0",
+            "ts3fixes: scoutrobotform result (switch off): would 101021=1, fixed 101022=0, errors 101023=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

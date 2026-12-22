@@ -273863,5 +273863,1874 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "botstationfirst-force",
+    "bug": "Both the charger and a drain fill the battery completely in the eyes of autonomy (shipped: 100 and 50 offered, felt from about -60), so the distance decides; the test of the charger does not see that it is in use, and the roll for breaking also comes after a drain that was cancelled at once (docs/11400)",
+    "fix": "ts3fixes FutureBots.cs: botstationfirst (default on, user decision: the charger comes first), docs/11400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The TV stands nearer than the charger: the bot drains it for 20 minutes, loses upkeep and breaks one appliance in five (shipped kChanceOfBreaking 0.2, \"Chance of the item breaking\"). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 101000 up). on: 'verdict: FIXED' (fixed 101001 up). errors 101002 = 0.",
+    "switches": [
+      "botstationfirst"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BotChargingStation",
+          "free": true,
+          "on_lot": true
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "a charging station on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botstationfirst": false
+        },
+        "mustMatch": "\"botstationfirst\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "botstationfirst_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Plumbot of the family at home, a free charging station"
+      },
+      {
+        "cmd": "botstationfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lowers its battery to -65 and asks EA whether it may drain an appliance by itself"
+      },
+      {
+        "cmd": "botstationfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotstationfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botstationfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botstationfirst": true
+        },
+        "mustMatch": "\"botstationfirst\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "botstationfirst_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Plumbot of the family at home, a free charging station"
+      },
+      {
+        "cmd": "botstationfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lowers its battery to -65 and asks EA whether it may drain an appliance by itself"
+      },
+      {
+        "cmd": "botstationfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotstationfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botstationfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botstationfirst": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "botstationfirst": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "botstationfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"botstationfirst force (switch off): battery -65, a free charging station at home: by itself the bot may drain Television True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botstationfirst force (switch on): battery -65, a free charging station at home: by itself the bot may drain Television True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"botstationfirst force (switch off): battery -65, a free charging station at home: by itself the bot may drain Television True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"botstationfirst force (switch on): battery -65, a free charging station at home: by itself the bot may drain Television True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botstationfirst force (switch off): battery -65, a free charging station at home: by itself the bot may drain Television True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"botstationfirst force (switch on): battery -65, a free charging station at home: by itself the bot may drain Television True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"botstationfirst\":false": {
+        "match": [
+          "{\"botstationfirst\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"botstationfirst\":true}"
+        ]
+      },
+      "\"botstationfirst\":true": {
+        "match": [
+          "{\"botstationfirst\":true}"
+        ],
+        "noMatch": [
+          "{\"botstationfirst\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "botstationfirst result (switch off): would 101000=1, fixed 101001=0, errors 101002=0"
+        ],
+        "noMatch": [
+          "botstationfirst result (switch on): would 101000=1, fixed 101001=1, errors 101002=0",
+          "botstationfirst result (switch off): would 101000=0, fixed 101001=0, errors 101002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "botstationfirst result (switch on): would 101000=1, fixed 101001=1, errors 101002=0"
+        ],
+        "noMatch": [
+          "botstationfirst result (switch off): would 101000=1, fixed 101001=0, errors 101002=0",
+          "botstationfirst result (switch on): would 101000=1, fixed 101001=1, errors 101002=2",
+          "botstationfirst result (switch on): would 101000=1, fixed 101001=0, errors 101002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "botchefwho-force",
+    "bug": "PrepareFavoriteMeal takes every hungry member of the household, also at work, asleep, a baby or a toddler, and does not look for food that is there (docs/11400)",
+    "fix": "ts3fixes FutureBots.cs: botchefwho (default on, user decision: only for those who can eat it), docs/11400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The family is at work and hungry: the bot cooks a group meal for an empty house. It spoils, and the bot does not cook again for about 12 hours (shipped: the need falls 8 an hour). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 101003 up). on: 'verdict: FIXED' (fixed 101004 up). errors 101005 = 0.",
+    "switches": [
+      "botchefwho"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botchefwho": false
+        },
+        "mustMatch": "\"botchefwho\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "botchefwho_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a household whose hungry member is away from home, and a Plumbot in it"
+      },
+      {
+        "cmd": "botchefwho_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA whether the bot wants to cook"
+      },
+      {
+        "cmd": "botchefwho_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotchefwhoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botchefwho_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botchefwho": true
+        },
+        "mustMatch": "\"botchefwho\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "botchefwho_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a household whose hungry member is away from home, and a Plumbot in it"
+      },
+      {
+        "cmd": "botchefwho_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA whether the bot wants to cook"
+      },
+      {
+        "cmd": "botchefwho_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotchefwhoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botchefwho_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botchefwho": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "botchefwho": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "botchefwho_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"botchefwho force (switch off): the only hungry Sim is away from home: the bot wants to cook True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botchefwho force (switch on): the only hungry Sim is away from home: the bot wants to cook True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"botchefwho force (switch off): the only hungry Sim is away from home: the bot wants to cook True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"botchefwho force (switch on): the only hungry Sim is away from home: the bot wants to cook True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botchefwho force (switch off): the only hungry Sim is away from home: the bot wants to cook True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"botchefwho force (switch on): the only hungry Sim is away from home: the bot wants to cook True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"botchefwho\":false": {
+        "match": [
+          "{\"botchefwho\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"botchefwho\":true}"
+        ]
+      },
+      "\"botchefwho\":true": {
+        "match": [
+          "{\"botchefwho\":true}"
+        ],
+        "noMatch": [
+          "{\"botchefwho\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "botchefwho result (switch off): would 101003=1, fixed 101004=0, errors 101005=0"
+        ],
+        "noMatch": [
+          "botchefwho result (switch on): would 101003=1, fixed 101004=1, errors 101005=0",
+          "botchefwho result (switch off): would 101003=0, fixed 101004=0, errors 101005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "botchefwho result (switch on): would 101003=1, fixed 101004=1, errors 101005=0"
+        ],
+        "noMatch": [
+          "botchefwho result (switch off): would 101003=1, fixed 101004=0, errors 101005=0",
+          "botchefwho result (switch on): would 101003=1, fixed 101004=1, errors 101005=2",
+          "botchefwho result (switch on): would 101003=1, fixed 101004=0, errors 101005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "botstationcancel-force",
+    "bug": "CustomizeSelf clears the changes, and with them the mark \"cancelled\", one line before it asks for that mark. CreateNanites, CreateTraitChip and CustomizeServobot leave the station lit when they end early (docs/11400)",
+    "fix": "ts3fixes FutureBots.cs: botstationcancel (default on, EA bug fix), docs/11400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Plumbot opens \"Customize Self\" and cancels: 100 Simoleons are gone (shipped kCostToCustomizeServoBot 100). \"Customize Plumbot\" asks first and also asks for a real change. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 101006 up). on: 'verdict: FIXED' (fixed 101007 up). errors 101008 = 0.",
+    "switches": [
+      "botstationcancel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botstationcancel": false
+        },
+        "mustMatch": "\"botstationcancel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "botstationcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to prepare"
+      },
+      {
+        "cmd": "botstationcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the calls that EA makes around Create-a-Sim, with the changes cancelled"
+      },
+      {
+        "cmd": "botstationcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotstationcancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botstationcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botstationcancel": true
+        },
+        "mustMatch": "\"botstationcancel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "botstationcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "botstationcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the calls that EA makes around Create-a-Sim, with the changes cancelled"
+      },
+      {
+        "cmd": "botstationcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotstationcancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botstationcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botstationcancel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "botstationcancel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "botstationcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"botstationcancel force (switch off): changes cancelled in Create-a-Sim: EA would take the money True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botstationcancel force (switch on): changes cancelled in Create-a-Sim: EA would take the money True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"botstationcancel force (switch off): changes cancelled in Create-a-Sim: EA would take the money True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"botstationcancel force (switch on): changes cancelled in Create-a-Sim: EA would take the money True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botstationcancel force (switch off): changes cancelled in Create-a-Sim: EA would take the money True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"botstationcancel force (switch on): changes cancelled in Create-a-Sim: EA would take the money True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"botstationcancel\":false": {
+        "match": [
+          "{\"botstationcancel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"botstationcancel\":true}"
+        ]
+      },
+      "\"botstationcancel\":true": {
+        "match": [
+          "{\"botstationcancel\":true}"
+        ],
+        "noMatch": [
+          "{\"botstationcancel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "botstationcancel result (switch off): would 101006=1, fixed 101007=0, errors 101008=0"
+        ],
+        "noMatch": [
+          "botstationcancel result (switch on): would 101006=1, fixed 101007=1, errors 101008=0",
+          "botstationcancel result (switch off): would 101006=0, fixed 101007=0, errors 101008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "botstationcancel result (switch on): would 101006=1, fixed 101007=1, errors 101008=0"
+        ],
+        "noMatch": [
+          "botstationcancel result (switch off): would 101006=1, fixed 101007=0, errors 101008=0",
+          "botstationcancel result (switch on): would 101006=1, fixed 101007=1, errors 101008=2",
+          "botstationcancel result (switch on): would 101006=1, fixed 101007=0, errors 101008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "botbuildon-force",
+    "bug": "Every try lasts 30 minutes, fails now and then (shipped: 15 % of the designs), and needs a new order; nothing at the station is open to autonomy (docs/11400)",
+    "fix": "ts3fixes FutureBots.cs: botbuildon (default on, user decision: the session goes on), docs/11400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The 21 chip designs alone take about 25 orders, and \"Chipping In\" needs all of them. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 101009 up). on: 'verdict: FIXED' (fixed 101010 up). errors 101011 = 0.",
+    "switches": [
+      "botbuildon"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BotMakingStation",
+          "free": true,
+          "on_lot": true
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "a bot station on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botbuildon": false
+        },
+        "mustMatch": "\"botbuildon\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "botbuildon_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a bot station, and a rested NPC next to it"
+      },
+      {
+        "cmd": "botbuildon_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 150,
+        "note": "off arm: orders him to design nanites and waits for the end of the first try"
+      },
+      {
+        "cmd": "botbuildon_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotbuildonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botbuildon_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botbuildon": true
+        },
+        "mustMatch": "\"botbuildon\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "botbuildon_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a bot station, and a rested NPC next to it"
+      },
+      {
+        "cmd": "botbuildon_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 150,
+        "note": "on arm: orders him to design nanites and waits for the end of the first try"
+      },
+      {
+        "cmd": "botbuildon_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotbuildonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botbuildon_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botbuildon": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "botbuildon": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "botbuildon_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"botbuildon force (switch off): one order to design nanites, after the first try: the next one is on its way False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botbuildon force (switch on): one order to design nanites, after the first try: the next one is on its way False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"botbuildon force (switch off): one order to design nanites, after the first try: the next one is on its way False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"botbuildon force (switch on): one order to design nanites, after the first try: the next one is on its way False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botbuildon force (switch off): one order to design nanites, after the first try: the next one is on its way False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"botbuildon force (switch on): one order to design nanites, after the first try: the next one is on its way False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"botbuildon\":false": {
+        "match": [
+          "{\"botbuildon\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"botbuildon\":true}"
+        ]
+      },
+      "\"botbuildon\":true": {
+        "match": [
+          "{\"botbuildon\":true}"
+        ],
+        "noMatch": [
+          "{\"botbuildon\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "botbuildon result (switch off): would 101009=1, fixed 101010=0, errors 101011=0"
+        ],
+        "noMatch": [
+          "botbuildon result (switch on): would 101009=1, fixed 101010=1, errors 101011=0",
+          "botbuildon result (switch off): would 101009=0, fixed 101010=0, errors 101011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "botbuildon result (switch on): would 101009=1, fixed 101010=1, errors 101011=0"
+        ],
+        "noMatch": [
+          "botbuildon result (switch off): would 101009=1, fixed 101010=0, errors 101011=0",
+          "botbuildon result (switch on): would 101009=1, fixed 101010=1, errors 101011=2",
+          "botbuildon result (switch on): would 101009=1, fixed 101010=0, errors 101011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "botownchoice-force",
+    "bug": "ServoTendGarden and PrepareFavoriteMeal, which only a bot's own choice can start, hand the real work on with the priority of an order (UserDirected) (docs/11400)",
+    "fix": "ts3fixes FutureBots.cs: botownchoice (default on, user decision: the rank of free will), docs/11400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player clicks something for the bot: it waits behind the garden work or the cooking. A self-chosen action otherwise makes way at once. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 101012 up). on: 'verdict: FIXED' (fixed 101013 up). errors 101014 = 0.",
+    "switches": [
+      "botownchoice"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botownchoice": false
+        },
+        "mustMatch": "\"botownchoice\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "botownchoice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Plumbot of the family, the active Sim hungry at home"
+      },
+      {
+        "cmd": "botownchoice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 30,
+        "note": "off arm: lets the bot cook by its own choice and reads the rank of the cooking"
+      },
+      {
+        "cmd": "botownchoice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotownchoiceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botownchoice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botownchoice": true
+        },
+        "mustMatch": "\"botownchoice\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "botownchoice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Plumbot of the family, the active Sim hungry at home"
+      },
+      {
+        "cmd": "botownchoice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 30,
+        "note": "on arm: lets the bot cook by its own choice and reads the rank of the cooking"
+      },
+      {
+        "cmd": "botownchoice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotownchoiceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botownchoice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botownchoice": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "botownchoice": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "botownchoice_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"botownchoice force (switch off): the bot cooks by its own choice with the rank UserDirected; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botownchoice force (switch on): the bot cooks by its own choice with the rank UserDirected; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"botownchoice force (switch off): the bot cooks by its own choice with the rank UserDirected; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"botownchoice force (switch on): the bot cooks by its own choice with the rank UserDirected; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botownchoice force (switch off): the bot cooks by its own choice with the rank UserDirected; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"botownchoice force (switch on): the bot cooks by its own choice with the rank UserDirected; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"botownchoice\":false": {
+        "match": [
+          "{\"botownchoice\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"botownchoice\":true}"
+        ]
+      },
+      "\"botownchoice\":true": {
+        "match": [
+          "{\"botownchoice\":true}"
+        ],
+        "noMatch": [
+          "{\"botownchoice\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "botownchoice result (switch off): would 101012=1, fixed 101013=0, errors 101014=0"
+        ],
+        "noMatch": [
+          "botownchoice result (switch on): would 101012=1, fixed 101013=1, errors 101014=0",
+          "botownchoice result (switch off): would 101012=0, fixed 101013=0, errors 101014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "botownchoice result (switch on): would 101012=1, fixed 101013=1, errors 101014=0"
+        ],
+        "noMatch": [
+          "botownchoice result (switch off): would 101012=1, fixed 101013=0, errors 101014=0",
+          "botownchoice result (switch on): would 101012=1, fixed 101013=1, errors 101014=2",
+          "botownchoice result (switch on): would 101012=1, fixed 101013=0, errors 101014=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "botrepairnext-force",
+    "bug": "ServoBotRepair returns before it looks for the next broken object when the walk fails, and Lot.FindBrokenObject always gives the first one (docs/11400)",
+    "fix": "ts3fixes FutureBots.cs: botrepairnext (default on, EA bug fix), docs/11400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A broken TV behind a sofa keeps the bot from the broken shower, and a new order meets the same TV. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 101015 up). on: 'verdict: FIXED' (fixed 101016 up). errors 101017 = 0.",
+    "switches": [
+      "botrepairnext"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botrepairnext": false
+        },
+        "mustMatch": "\"botrepairnext\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "botrepairnext_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Plumbot of the family and two broken objects, the first in use"
+      },
+      {
+        "cmd": "botrepairnext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "off arm: tells the bot to repair, first the one in use"
+      },
+      {
+        "cmd": "botrepairnext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotrepairnextCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botrepairnext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botrepairnext": true
+        },
+        "mustMatch": "\"botrepairnext\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "botrepairnext_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Plumbot of the family and two broken objects, the first in use"
+      },
+      {
+        "cmd": "botrepairnext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "on arm: tells the bot to repair, first the one in use"
+      },
+      {
+        "cmd": "botrepairnext_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BotrepairnextCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "botrepairnext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botrepairnext": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "botrepairnext": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "botrepairnext_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"botrepairnext force (switch off): the first broken object cannot be used, another one waits: the bot goes on to it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botrepairnext force (switch on): the first broken object cannot be used, another one waits: the bot goes on to it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"botrepairnext force (switch off): the first broken object cannot be used, another one waits: the bot goes on to it False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"botrepairnext force (switch on): the first broken object cannot be used, another one waits: the bot goes on to it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"botrepairnext force (switch off): the first broken object cannot be used, another one waits: the bot goes on to it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"botrepairnext force (switch on): the first broken object cannot be used, another one waits: the bot goes on to it False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"botrepairnext\":false": {
+        "match": [
+          "{\"botrepairnext\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"botrepairnext\":true}"
+        ]
+      },
+      "\"botrepairnext\":true": {
+        "match": [
+          "{\"botrepairnext\":true}"
+        ],
+        "noMatch": [
+          "{\"botrepairnext\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "botrepairnext result (switch off): would 101015=1, fixed 101016=0, errors 101017=0"
+        ],
+        "noMatch": [
+          "botrepairnext result (switch on): would 101015=1, fixed 101016=1, errors 101017=0",
+          "botrepairnext result (switch off): would 101015=0, fixed 101016=0, errors 101017=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "botrepairnext result (switch on): would 101015=1, fixed 101016=1, errors 101017=0"
+        ],
+        "noMatch": [
+          "botrepairnext result (switch off): would 101015=1, fixed 101016=0, errors 101017=0",
+          "botrepairnext result (switch on): would 101015=1, fixed 101016=1, errors 101017=2",
+          "botrepairnext result (switch on): would 101015=1, fixed 101016=0, errors 101017=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bottuneupown-force",
+    "bug": "The tip is paid only for a bot of another household, but the full sum goes into the skill journal and the challenge \"Domo Arigato\" in any case (docs/11400)",
+    "fix": "ts3fixes FutureBots.cs: bottuneupown (default on, user decision: no income without pay), docs/11400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The 5,000 Simoleons of the challenge can be earned at home without a Simoleon coming in. The challenge takes longer with the fix. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 101018 up). on: 'verdict: FIXED' (fixed 101019 up). errors 101020 = 0.",
+    "switches": [
+      "bottuneupown"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bottuneupown": false
+        },
+        "mustMatch": "\"bottuneupown\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bottuneupown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Plumbot in the household of an NPC"
+      },
+      {
+        "cmd": "bottuneupown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the NPC finish a tune-up of the bot"
+      },
+      {
+        "cmd": "bottuneupown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BottuneupownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bottuneupown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bottuneupown": true
+        },
+        "mustMatch": "\"bottuneupown\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bottuneupown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Plumbot in the household of an NPC"
+      },
+      {
+        "cmd": "bottuneupown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the NPC finish a tune-up of the bot"
+      },
+      {
+        "cmd": "bottuneupown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BottuneupownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bottuneupown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bottuneupown": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bottuneupown": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bottuneupown_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bottuneupown force (switch off): tuned up a bot of the own household: money received 0, counts as earned True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bottuneupown force (switch on): tuned up a bot of the own household: money received 0, counts as earned True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bottuneupown force (switch off): tuned up a bot of the own household: money received 0, counts as earned True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bottuneupown force (switch on): tuned up a bot of the own household: money received 0, counts as earned True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bottuneupown force (switch off): tuned up a bot of the own household: money received 0, counts as earned True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bottuneupown force (switch on): tuned up a bot of the own household: money received 0, counts as earned True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bottuneupown\":false": {
+        "match": [
+          "{\"bottuneupown\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bottuneupown\":true}"
+        ]
+      },
+      "\"bottuneupown\":true": {
+        "match": [
+          "{\"bottuneupown\":true}"
+        ],
+        "noMatch": [
+          "{\"bottuneupown\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bottuneupown result (switch off): would 101018=1, fixed 101019=0, errors 101020=0"
+        ],
+        "noMatch": [
+          "bottuneupown result (switch on): would 101018=1, fixed 101019=1, errors 101020=0",
+          "bottuneupown result (switch off): would 101018=0, fixed 101019=0, errors 101020=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bottuneupown result (switch on): would 101018=1, fixed 101019=1, errors 101020=0"
+        ],
+        "noMatch": [
+          "bottuneupown result (switch off): would 101018=1, fixed 101019=0, errors 101020=0",
+          "bottuneupown result (switch on): would 101018=1, fixed 101019=1, errors 101020=2",
+          "bottuneupown result (switch on): would 101018=1, fixed 101019=0, errors 101020=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "scoutrobotform-force",
+    "bug": "The test of \"Scout Tribute\" lets a human with the Robot Form moodlet pass, the sum then reads the trait chips that only Plumbots have (docs/11400)",
+    "fix": "ts3fixes FutureBots.cs: scoutrobotform (default on, EA bug fix), docs/11400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A level 10 game warden scouts such a Sim: the social goes well, the money does not come, and the script stops with an error. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 101021 up). on: 'verdict: FIXED' (fixed 101022 up). errors 101023 = 0.",
+    "switches": [
+      "scoutrobotform"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scoutrobotform": false
+        },
+        "mustMatch": "\"scoutrobotform\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "scoutrobotform_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to prepare"
+      },
+      {
+        "cmd": "scoutrobotform_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: works out the tribute for a Sim without trait chips"
+      },
+      {
+        "cmd": "scoutrobotform_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScoutrobotformCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "scoutrobotform_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scoutrobotform": true
+        },
+        "mustMatch": "\"scoutrobotform\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "scoutrobotform_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "scoutrobotform_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: works out the tribute for a Sim without trait chips"
+      },
+      {
+        "cmd": "scoutrobotform_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ScoutrobotformCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "scoutrobotform_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "scoutrobotform": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "scoutrobotform": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "scoutrobotform_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"scoutrobotform force (switch off): tribute for a human in robot form: EA's method failed True, sum above 0 False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"scoutrobotform force (switch on): tribute for a human in robot form: EA's method failed True, sum above 0 False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"scoutrobotform force (switch off): tribute for a human in robot form: EA's method failed True, sum above 0 False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"scoutrobotform force (switch on): tribute for a human in robot form: EA's method failed True, sum above 0 False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"scoutrobotform force (switch off): tribute for a human in robot form: EA's method failed True, sum above 0 False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"scoutrobotform force (switch on): tribute for a human in robot form: EA's method failed True, sum above 0 False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"scoutrobotform\":false": {
+        "match": [
+          "{\"scoutrobotform\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"scoutrobotform\":true}"
+        ]
+      },
+      "\"scoutrobotform\":true": {
+        "match": [
+          "{\"scoutrobotform\":true}"
+        ],
+        "noMatch": [
+          "{\"scoutrobotform\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "scoutrobotform result (switch off): would 101021=1, fixed 101022=0, errors 101023=0"
+        ],
+        "noMatch": [
+          "scoutrobotform result (switch on): would 101021=1, fixed 101022=1, errors 101023=0",
+          "scoutrobotform result (switch off): would 101021=0, fixed 101022=0, errors 101023=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "scoutrobotform result (switch on): would 101021=1, fixed 101022=1, errors 101023=0"
+        ],
+        "noMatch": [
+          "scoutrobotform result (switch off): would 101021=1, fixed 101022=0, errors 101023=0",
+          "scoutrobotform result (switch on): would 101021=1, fixed 101022=1, errors 101023=2",
+          "scoutrobotform result (switch on): would 101021=1, fixed 101022=0, errors 101023=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "nanitemany-force",
+    "bug": "One order makes one nanite, although the inventor's bench has \"Make Many...\" (docs/11400)",
+    "fix": "ts3fixes FutureBots.cs: nanitemany (default on, user decision: the player picks the number), docs/11400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The challenge \"Micro Master\" needs 200 nanites (shipped): about 400 clicks. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 101024 up). on: 'verdict: FIXED' (fixed 101025 up). errors 101026 = 0.",
+    "switches": [
+      "nanitemany"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BotMakingStation",
+          "free": true,
+          "on_lot": true
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "a bot station on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nanitemany": false
+        },
+        "mustMatch": "\"nanitemany\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "nanitemany_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a bot station, and an NPC who knows a nanite"
+      },
+      {
+        "cmd": "nanitemany_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: builds the menu of the station for him"
+      },
+      {
+        "cmd": "nanitemany_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NanitemanyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nanitemany_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nanitemany": true
+        },
+        "mustMatch": "\"nanitemany\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "nanitemany_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a bot station, and an NPC who knows a nanite"
+      },
+      {
+        "cmd": "nanitemany_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: builds the menu of the station for him"
+      },
+      {
+        "cmd": "nanitemany_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NanitemanyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nanitemany_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nanitemany": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nanitemany": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "nanitemany_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"nanitemany force (switch off): the menu offers to make many False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nanitemany force (switch on): the menu offers to make many False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"nanitemany force (switch off): the menu offers to make many False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"nanitemany force (switch on): the menu offers to make many False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nanitemany force (switch off): the menu offers to make many False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"nanitemany force (switch on): the menu offers to make many False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"nanitemany\":false": {
+        "match": [
+          "{\"nanitemany\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"nanitemany\":true}"
+        ]
+      },
+      "\"nanitemany\":true": {
+        "match": [
+          "{\"nanitemany\":true}"
+        ],
+        "noMatch": [
+          "{\"nanitemany\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "nanitemany result (switch off): would 101024=1, fixed 101025=0, errors 101026=0"
+        ],
+        "noMatch": [
+          "nanitemany result (switch on): would 101024=1, fixed 101025=1, errors 101026=0",
+          "nanitemany result (switch off): would 101024=0, fixed 101025=0, errors 101026=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "nanitemany result (switch on): would 101024=1, fixed 101025=1, errors 101026=0"
+        ],
+        "noMatch": [
+          "nanitemany result (switch off): would 101024=1, fixed 101025=0, errors 101026=0",
+          "nanitemany result (switch on): would 101024=1, fixed 101025=1, errors 101026=2",
+          "nanitemany result (switch on): would 101024=1, fixed 101025=0, errors 101026=0"
+        ]
+      }
+    }
   }
 ]

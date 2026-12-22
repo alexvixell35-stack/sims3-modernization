@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro botownchoice-force (2026-12-22): botownchoice off then on (runtime switch, default on): lets the bot cook by its own choice and reads the rank of the cooking; off = BROKEN (would 101012), on = FIXED (fixed 101013). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-botownchoice",
+      "note": "[est 8 min] botownchoice off then on (runtime switch, default on): lets the bot cook by its own choice and reads the rank of the cooking; off = BROKEN (would 101012), on = FIXED (fixed 101013).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "botownchoice-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBotownchoice(, |$)": 1,
+        "^ts3fixes: botownchoice result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: botownchoice result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: botownchoice result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBotownchoice(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBotownchoice, kZzz",
+            "ts3fixes: settings on: kBotownchoice"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBotownchoiceX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: botownchoice result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: botownchoice result (switch off): would 101012=1, fixed 101013=0, errors 101014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: botownchoice result (switch off): would 101012=0, fixed 101013=0, errors 101014=0",
+            "ts3fixes: botownchoice result (switch on): would 101012=1, fixed 101013=1, errors 101014=0",
+            "botownchoice result (switch off): would 101012=1, fixed 101013=0, errors 101014=0"
+          ]
+        },
+        "^ts3fixes: botownchoice result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: botownchoice result (switch on): would 101012=1, fixed 101013=1, errors 101014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: botownchoice result (switch on): would 101012=1, fixed 101013=0, errors 101014=0",
+            "ts3fixes: botownchoice result (switch off): would 101012=1, fixed 101013=0, errors 101014=0",
+            "botownchoice result (switch on): would 101012=1, fixed 101013=1, errors 101014=0"
+          ]
+        },
+        "^ts3fixes: botownchoice result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: botownchoice result (switch on): would 101012=1, fixed 101013=1, errors 101014=2"
+          ],
+          "noMatch": [
+            "ts3fixes: botownchoice result (switch on): would 101012=1, fixed 101013=1, errors 101014=0",
+            "ts3fixes: botownchoice result (switch off): would 101012=1, fixed 101013=0, errors 101014=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

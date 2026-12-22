@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro botchefwho-force (2026-12-22): botchefwho off then on (runtime switch, default on): asks EA whether the bot wants to cook; off = BROKEN (would 101003), on = FIXED (fixed 101004). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-botchefwho",
+      "note": "[est 8 min] botchefwho off then on (runtime switch, default on): asks EA whether the bot wants to cook; off = BROKEN (would 101003), on = FIXED (fixed 101004).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "botchefwho-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBotchefwho(, |$)": 1,
+        "^ts3fixes: botchefwho result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: botchefwho result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: botchefwho result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBotchefwho(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBotchefwho, kZzz",
+            "ts3fixes: settings on: kBotchefwho"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBotchefwhoX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: botchefwho result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: botchefwho result (switch off): would 101003=1, fixed 101004=0, errors 101005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: botchefwho result (switch off): would 101003=0, fixed 101004=0, errors 101005=0",
+            "ts3fixes: botchefwho result (switch on): would 101003=1, fixed 101004=1, errors 101005=0",
+            "botchefwho result (switch off): would 101003=1, fixed 101004=0, errors 101005=0"
+          ]
+        },
+        "^ts3fixes: botchefwho result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: botchefwho result (switch on): would 101003=1, fixed 101004=1, errors 101005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: botchefwho result (switch on): would 101003=1, fixed 101004=0, errors 101005=0",
+            "ts3fixes: botchefwho result (switch off): would 101003=1, fixed 101004=0, errors 101005=0",
+            "botchefwho result (switch on): would 101003=1, fixed 101004=1, errors 101005=0"
+          ]
+        },
+        "^ts3fixes: botchefwho result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: botchefwho result (switch on): would 101003=1, fixed 101004=1, errors 101005=2"
+          ],
+          "noMatch": [
+            "ts3fixes: botchefwho result (switch on): would 101003=1, fixed 101004=1, errors 101005=0",
+            "ts3fixes: botchefwho result (switch off): would 101003=1, fixed 101004=0, errors 101005=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

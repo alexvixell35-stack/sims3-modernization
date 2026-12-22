@@ -10,6 +10,15 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kBotstationfirst = true;  // ON by default (user decision: the charger comes first); botstationfirst (docs/11400): a Plumbot charges at a free charging station; it drains an appliance by itself only when there is none and its battery is really low
+        [Tunable] public static bool kBotchefwho = true;  // ON by default (user decision: only for those who can eat it); botchefwho (docs/11400): a chef bot cooks for hungry Sims who are at home, awake and able to eat, and only when no good food is ready
+        [Tunable] public static bool kBotstationcancel = true;  // ON by default (EA bug fix); botstationcancel (docs/11400): a cancelled "Customize Self" at the bot station costs nothing, and a cancelled order switches the station off
+        [Tunable] public static bool kBotbuildon = true;  // ON by default (user decision: the session goes on); botbuildon (docs/11400): work at the bot station that the player ordered goes on by itself: designs until nothing is left to learn, a nanite or a chip until it is made
+        [Tunable] public static bool kBotownchoice = true;  // ON by default (user decision: the rank of free will); botownchoice (docs/11400): a Plumbot that gardens or cooks by its own choice comes at once when it is called
+        [Tunable] public static bool kBotrepairnext = true;  // ON by default (EA bug fix); botrepairnext (docs/11400): a Plumbot told to repair goes on to the next broken object when it cannot get at one
+        [Tunable] public static bool kBottuneupown = true;  // ON by default (user decision: no income without pay); bottuneupown (docs/11400): tuning up a Plumbot of the own household is no income
+        [Tunable] public static bool kScoutrobotform = true;  // ON by default (EA bug fix); scoutrobotform (docs/11400): a human in robot form can be scouted for the bot arena
+        [Tunable] public static bool kNanitemany = true;  // ON by default (user decision: the player picks the number); nanitemany (docs/11400): the menu of the bot station has "Make Many..." for nanites, and the player says how many
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

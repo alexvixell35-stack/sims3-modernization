@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro nanitemany-force (2026-12-22): nanitemany off then on (runtime switch, default on): builds the menu of the station for him; off = BROKEN (would 101024), on = FIXED (fixed 101025). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-nanitemany",
+      "note": "[est 8 min] nanitemany off then on (runtime switch, default on): builds the menu of the station for him; off = BROKEN (would 101024), on = FIXED (fixed 101025).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "nanitemany-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNanitemany(, |$)": 1,
+        "^ts3fixes: nanitemany result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: nanitemany result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: nanitemany result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNanitemany(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNanitemany, kZzz",
+            "ts3fixes: settings on: kNanitemany"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kNanitemanyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: nanitemany result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nanitemany result (switch off): would 101024=1, fixed 101025=0, errors 101026=0"
+          ],
+          "noMatch": [
+            "ts3fixes: nanitemany result (switch off): would 101024=0, fixed 101025=0, errors 101026=0",
+            "ts3fixes: nanitemany result (switch on): would 101024=1, fixed 101025=1, errors 101026=0",
+            "nanitemany result (switch off): would 101024=1, fixed 101025=0, errors 101026=0"
+          ]
+        },
+        "^ts3fixes: nanitemany result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nanitemany result (switch on): would 101024=1, fixed 101025=1, errors 101026=0"
+          ],
+          "noMatch": [
+            "ts3fixes: nanitemany result (switch on): would 101024=1, fixed 101025=0, errors 101026=0",
+            "ts3fixes: nanitemany result (switch off): would 101024=1, fixed 101025=0, errors 101026=0",
+            "nanitemany result (switch on): would 101024=1, fixed 101025=1, errors 101026=0"
+          ]
+        },
+        "^ts3fixes: nanitemany result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: nanitemany result (switch on): would 101024=1, fixed 101025=1, errors 101026=2"
+          ],
+          "noMatch": [
+            "ts3fixes: nanitemany result (switch on): would 101024=1, fixed 101025=1, errors 101026=0",
+            "ts3fixes: nanitemany result (switch off): would 101024=1, fixed 101025=0, errors 101026=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
