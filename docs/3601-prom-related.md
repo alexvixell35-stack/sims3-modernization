@@ -32,3 +32,6 @@ No verdict from the game yet (2026-12-22 load: the household had no teen, so no 
 - `phonecallrearm` (docs/573 §3) hooks `ConsiderGeneratingPhoneCall`, this fix hooks `FindCallParticipants`; they chain cleanly and both stay on.
 - `datecallhours` (#1456) touches the date-call alarm only.
 - No NRaas, zoezoe or simler90 code read.
+
+Load of 2026-12-22: no verdict, the step threw `ArgumentException: parameters`. While the hook is in, reflection shows its signature, with an int in
+place of EA's private enum. The step now passes the type that is asked for.

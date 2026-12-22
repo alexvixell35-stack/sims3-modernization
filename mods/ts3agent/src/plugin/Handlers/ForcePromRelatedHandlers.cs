@@ -92,7 +92,10 @@ namespace Ts3Agent
                 MethodInfo find = typeof(Phone).GetMethod("FindCallParticipants", kPrfAll);
                 Type rct = typeof(Phone).GetNestedType("RandomCallType", kPrfAll);
                 if (find == null || rct == null) throw new McpException("promrelated_force: Phone.FindCallParticipants / RandomCallType not found");
-                object[] args = new object[] { -25f, null, null, Enum.ToObject(rct, 4) };
+                // While the fix's hook sits on the method, reflection sees the hook's signature: an int for EA's private enum. This Mono does not
+                // turn an enum into an int for Invoke (ArgumentException "parameters", 12-22 load), so the value takes the type that is asked for.
+                Type kind = find.GetParameters()[3].ParameterType;
+                object[] args = new object[] { -25f, null, null, kind.IsEnum ? Enum.ToObject(kind, 4) : (object)4 };
                 sPrfBase = (int[])PrfCounters().Clone();
                 sPrfThrew = false; sPrfFound = false; sPrfPick = "";
                 try
