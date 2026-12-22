@@ -237,7 +237,7 @@ mods/ts3fixes/src/SibFixCheck.cs:53	NA	check picks Sims	-	Checks code +8 sites (
 mods/ts3fixes/src/SibHits.cs:115	REMOVE	fryer target object scope	fryertarget ON, fryertargethh ON	helper for :157 +1l (116)	see :157
 mods/ts3fixes/src/SibHits.cs:157	REMOVE	fryer listener skip	fryertargethh ON	EA bug fix	hh=false at :157
 mods/ts3fixes/src/SibHits.cs:198	REMOVE	weatherstone stuck release	weatherstonestuckhh ON	EA bug fix	hh=false at :198
-mods/ts3fixes/src/SibHits.cs:258	REMOVE	fertility trait per Sim	fertilitybuffhh ON	EA's own steps per Sim, not fake [verified doc :57]	pass false for IsPlayerSim at :258
+mods/ts3fixes/src/SibHits.cs:270	KEEP-save	fertility trait per Sim	fertilitybuff ON (fertilitybuffhh not read)	the granted trait is save data and the record is not saved; 12-20 (docs/967 §6.1): household, selected, unknown scope run EA's OnAddition (IsPlayerSim, HouseholdToo never lifts)	was REMOVE (pass false at :258)
 mods/ts3fixes/src/SimFrozen.cs:89	NA	household probe	-	probe	
 mods/ts3fixes/src/SimRefsDeadSim.cs:29	NA	comment	-	comment for :60/:66	
 mods/ts3fixes/src/SimRefsDeadSim.cs:60	REMOVE	dead-Sim refs clear	simrefsdeadsim OFF	EA bug fix; no-household bail +1l (62 sel for occult pass)	drop `if (act == null) return;` at :61 and the act/played/sel skip at :74-75
