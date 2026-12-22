@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kWorkwake = true;  // ON by default (EA bug fix); workwake (docs/9701): a Sim who dozed off without an order gets up when it is time to leave for work or school
+        [Tunable] public static bool kAlarmclockjob = true;  // ON by default (EA bug fix); alarmclockjob (docs/9701): the alarm clock of a teen with a job rings for school, also after a promotion, a new job, a lost job or a load
+        [Tunable] public static bool kAlarmclockdayoff = true;  // ON by default (improvement: the ring already follows the job); alarmclockdayoff (docs/9701): the alarm clock is quiet when the job or school it rings for has a day off
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
