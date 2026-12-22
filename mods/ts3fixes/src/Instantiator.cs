@@ -10,6 +10,12 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kPlantWooHooNull = true;  // ON by default (EA bug fix); plantwoohoonull (docs/7102): Try for Baby with a PlantSim gives the forbidden fruit without a script error in showers, hot tubs, tree houses, leaf piles and saunas
+        [Tunable] public static bool kPoisonKissTurn = true;  // ON by default (EA bug fix); poisonkissturn (docs/7102): a poison kiss starts the change into a PlantSim only for a Sim that can turn
+        [Tunable] public static bool kOccultCanBecome = true;  // ON by default (EA bug fix); occultcanbecome (docs/7102): EA's four can-become tests say no for PlantSims, mermaids and every other Sim that EA then refuses to turn
+        [Tunable] public static bool kPlantHairColor = true;  // ON by default (EA bug fix); planthaircolor (docs/7102): a PlantSim keeps its green hair colour after a trip instead of getting a new one each time
+        [Tunable] public static bool kPlantOutfitWait = true;  // ON by default (EA bug fix); plantoutfitwait (docs/7102): turning into a PlantSim and the cure no longer wait for hours when another outfit change is still open
+        [Tunable] public static bool kPlantSprinkler = true;  // ON by default (improvement); plantsprinkler (docs/7102): playing in the sprinkler waters a PlantSim at the rate EA gives mermaids
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
