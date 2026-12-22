@@ -36,6 +36,7 @@ namespace Ts3Agent
         static readonly List<ulong> sLtfUsedA = new List<ulong>();
         static SimDescription sLtfA;
         static Sim sLtfB, sLtfHa, sLtfHb, sLtfHc;
+        delegate void LtfHauntFn(Sim a, Sim b);
         static Relationship sLtfRel, sLtfHrel;
         static bool sLtfHrelMade;
         static int[] sLtfBase, sLtfAfter;
@@ -177,7 +178,7 @@ namespace Ts3Agent
                 MethodInfo m = typeof(LongTermRelationship).GetMethod("UpdateHauntedSimGhostRelationship", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
                 if (m == null) throw new McpException("ltrupdates_force hbs: LongTermRelationship.UpdateHauntedSimGhostRelationship not found");
                 sLtfBase = (int[])LtfCounters().Clone();
-                m.Invoke(sLtfHrel.LTR, new object[] { sLtfHa, sLtfHb });
+                ((LtfHauntFn)Delegate.CreateDelegate(typeof(LtfHauntFn), sLtfHrel.LTR, m))(sLtfHa, sLtfHb);  // bind-ok: concrete; hooked, so Invoke would throw
                 sLtfAfter = (int[])LtfCounters().Clone();
                 sLtfHa.InteractionQueue.CancelAllInteractions();  // EA's removal sends "the ghost" (here a live Sim) back to its grave
                 sLtfHaunted = sLtfHb.BuffManager.HasElement(BuffNames.Haunted);
