@@ -33,7 +33,7 @@ occults.
 
 ## innerbeautyrepair
 
-The user's condition: repair a save only if the leak can be told apart from a real boost with certainty.
+Rule: a save is repaired only where the leak can be told apart from a real boost with certainty.
 
 The modifier alone is no proof. It is one sum of trait, moodlet, aura and playpen boosts, and other mods can add to it. The leaked
 broadcaster is proof:
