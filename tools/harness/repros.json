@@ -274082,11 +274082,11 @@
       {
         "cmd": "clock_hour",
         "args": {
-          "hour": 10
+          "hour": 17
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims instantiated"
+        "note": "after school, students are around"
       },
       {
         "cmd": "patches",
@@ -274278,7 +274278,7 @@
     "fix": "ts3fixes CarpoolRides.cs: schoolbusskip (default on, EA bug fix, crash guard), docs/9301",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: A teen sits on a horse at home when the school bus comes, or the street parking of the lot is on another piece of land: the ride of the driver ends in a script error and nobody of the family gets to school. With a part-time job he is sent to work in place of school. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 80036 up). on: 'verdict: FIXED' (fixed 80037 up). errors 80038 = 0.",
+    "expect": "off: one script error of EA (NullReferenceException in DoCarpoolPickupAndDropoff.Run) and 'verdict: BROKEN' (would 80036 up). on: 'verdict: FIXED' (fixed 80037 up). errors 80038 = 0.",
     "switches": [
       "schoolbusskip"
     ],
@@ -274286,11 +274286,11 @@
       {
         "cmd": "clock_hour",
         "args": {
-          "hour": 10
+          "hour": 17
         },
         "setup": true,
         "waitS": 1,
-        "note": "daytime, Sims instantiated"
+        "note": "after school, students are around"
       },
       {
         "cmd": "patches",
@@ -274307,15 +274307,15 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a resident without a job"
+        "note": "off arm: a resident student without a job"
       },
       {
         "cmd": "schoolbusskip_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 4,
-        "note": "off arm: lets the driver of a school bus ask whether a student should skip it"
+        "waitS": 12,
+        "note": "off arm: sends EA's school bus for him, and takes the parking of the lot away while the driver asks for his riders"
       },
       {
         "cmd": "schoolbusskip_force",
@@ -274359,15 +274359,15 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: a resident without a job"
+        "note": "on arm: a resident student without a job"
       },
       {
         "cmd": "schoolbusskip_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 4,
-        "note": "on arm: lets the driver of a school bus ask whether a student should skip it"
+        "waitS": 12,
+        "note": "on arm: sends EA's school bus for him, and takes the parking of the lot away while the driver asks for his riders"
       },
       {
         "cmd": "schoolbusskip_force",
@@ -274423,20 +274423,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"schoolbusskip force (switch off): a student without a job is to skip the school bus and find his own way to work True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"schoolbusskip force (switch off): the school bus ride ends in an error before the student is asked in True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"schoolbusskip force (switch on): a student without a job is to skip the school bus and find his own way to work True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"schoolbusskip force (switch off): a student without a job is to skip the school bus and find his own way to work True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"schoolbusskip force (switch on): the school bus ride ends in an error before the student is asked in True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"schoolbusskip force (switch off): the school bus ride ends in an error before the student is asked in True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"schoolbusskip force (switch on): a student without a job is to skip the school bus and find his own way to work True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"schoolbusskip force (switch on): the school bus ride ends in an error before the student is asked in True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"schoolbusskip force (switch off): a student without a job is to skip the school bus and find his own way to work True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"schoolbusskip force (switch on): a student without a job is to skip the school bus and find his own way to work True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"schoolbusskip force (switch off): the school bus ride ends in an error before the student is asked in True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"schoolbusskip force (switch on): the school bus ride ends in an error before the student is asked in True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"schoolbusskip\":false": {

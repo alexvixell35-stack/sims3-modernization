@@ -46,3 +46,10 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+## Runs
+
+r22-w6 (2026-12-22, Bridgeport): `ridehomeveh` BROKEN, then FIXED. `teenjobcarpool` did not start: the test asked for the job without a place of work. It now takes a
+part-time job that the town has. `schoolbusskip`: the driver never took the order of the test. The step now sends EA's own school bus (a one-shot carpool of
+`CarpoolManager`) for one student, and takes the street parking of the lot away while the driver asks for his riders. The off arm therefore shows EA's script
+error itself. Both steps run at 17:00 and make a teen in a family of the town when no student is around.

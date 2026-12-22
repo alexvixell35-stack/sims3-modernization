@@ -5,13 +5,13 @@
   "jobs": [
     {
       "id": "force-schoolbusskip",
-      "note": "[est 8 min] schoolbusskip off then on (runtime switch, default on): lets the driver of a school bus ask whether a student should skip it; off = BROKEN (would 80036), on = FIXED (fixed 80037).",
+      "note": "[est 8 min] schoolbusskip off then on (runtime switch, default on): lets the driver of a school bus ask whether a student should skip it; off = BROKEN (would 80036), on = FIXED (fixed 80037). The off arm shows the fault as EA has it: one script error of the bus driver.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
         "-disablestoryprogression"
       ],
-      "scriptErrorsMax": 0,
+      "scriptErrorsMax": 2,
       "save": "Baseline-BP-Spring",
       "run": {
         "repro": "schoolbusskip-force"

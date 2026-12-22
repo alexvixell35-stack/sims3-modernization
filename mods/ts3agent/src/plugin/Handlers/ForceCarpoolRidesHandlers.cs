@@ -133,8 +133,33 @@ namespace Ts3Agent
             sFcpMade.Clear();
         }
         delegate List<Sim> FcpListFn(Lot start, Lot dest, bool here, CASAgeGenderFlags age);
-        delegate bool FcpSkipFn(Sim sim, Lot start, Lot dest);
         static Sim sFcpSim;
+        static CarpoolManager.CarpoolData sFcpRide;
+        static Lot sFcpLot;
+        static StreetParking sFcpCurb;
+        static int sFcpAsked;
+
+        // A resident student without a job who stands around on a lot; else one is made in a family of the town.
+        static Sim FcpStudent(bool teen)
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && (s.SimDescription.Teen || (!teen && s.SimDescription.Child)) && s.School != null && s.School.CareerLoc != null && s.School.CareerLoc.Owner != null && s.Occupation == null
+                    && s.Parent == null && !s.IsSleeping && !s.SimInRabbitHolePosture && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && s.LotCurrent.HasValidStreetParking() && s.Posture == s.Standing) return s;
+            foreach (Lot l in LotManager.AllLots)
+            {
+                Household h = l.Household;
+                Vector3 spot;
+                bool grown = false, made = false;
+                if (h == null || h == Household.ActiveHousehold || h.IsSpecialHousehold || !l.IsResidentialLot || !l.HasValidStreetParking() || h.SimDescriptions.Count > 6) continue;
+                foreach (SimDescription d in h.SimDescriptions) { grown |= d.YoungAdultOrAbove; made |= d.Teen; }
+                if (!grown || (made && sFcpMadeOne) || !RrSpot(l, null, false, out spot)) continue;
+                sFcpMadeOne = true;
+                Sim.MakeRandomSim(spot, CASAgeGenderFlags.Teen, CASAgeGenderFlags.Male);
+                break;
+            }
+            throw new McpException("no resident student with a school and no job stands around yet");
+        }
+        static bool sFcpMadeOne;
         static CarOwnable sFcpCar;
         static Vector3 sFcpHome;
         static bool sFcpHired, sFcpBug;
@@ -184,19 +209,23 @@ namespace Ts3Agent
                 }
                 case "teenjobcarpool":
                 {
-                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                        if (sFcpSim == null && s != null && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.Teen && s.School != null && s.Occupation == null && s.Parent == null && !s.IsSleeping && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && s.Posture == s.Standing) sFcpSim = s;
-                    if (sFcpSim == null) throw new McpException("teenjobcarpool_force: no resident teen with a school and no job stands around");
+                    sFcpSim = FcpStudent(true);
                     sFcpSim.InteractionQueue.CancelAllInteractions();
-                    if (!sFcpSim.AcquireOccupation(new AcquireOccupationParameters(OccupationNames.PTGroceryStoreClerk, false, true)) || sFcpSim.Occupation == null) throw new McpException("teenjobcarpool_force: the teen gets no part-time job");
+                    CareerLocation job = null;
+                    foreach (OccupationNames n in new OccupationNames[] { OccupationNames.PTGroceryStoreClerk, OccupationNames.PTBookstoreClerk, OccupationNames.PTDaySpaReceptionist })
+                    {
+                        Career c = CareerManager.GetStaticCareer(n);
+                        if (job == null && c != null && c.Locations != null && c.Locations.Count > 0) job = c.Locations[0];
+                    }
+                    if (job == null) throw new McpException("teenjobcarpool_force: the town has no part-time job (grocery, book store, day spa)");
+                    if (!sFcpSim.AcquireOccupation(new AcquireOccupationParameters(job, false, false)) || sFcpSim.Occupation == null) throw new McpException("teenjobcarpool_force: the teen gets no part-time job");
                     sFcpHired = true;
                     break;
                 }
                 case "schoolbusskip":
                 {
-                    sFcpSim = FcpPick();
-                    if (sFcpSim.Occupation != null) foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (s != null && s.InWorld && s.IsHuman && !s.IsSelectable && s.Occupation == null && s.SimDescription.TeenOrAbove && s.LotCurrent != null && !s.LotCurrent.IsWorldLot) { sFcpSim = s; break; }
-                    if (sFcpSim.Occupation != null) throw new McpException("schoolbusskip_force: everybody has a job");
+                    sFcpSim = FcpStudent(false);
+                    if (!sFcpSim.LotCurrent.HasValidStreetParking()) throw new McpException("schoolbusskip_force: no parking at the lot of the student");
                     break;
                 }
             }
@@ -231,34 +260,20 @@ namespace Ts3Agent
                 }
                 case "schoolbusskip":
                 {
-                    CarBusSchool bus = GlobalFunctions.CreateObjectOutOfWorld("CarBusSchool") as CarBusSchool;
-                    if (bus == null) throw new McpException("schoolbusskip_force: no school bus");
-                    sFcpMade.Add(bus);
-                    Lot lot = sFcpSim.LotCurrent;
-                    Vector3 dir, at = FcpRoad(lot, out dir);
-                    Sim driver = bus.CreateDriver();
-                    bus.PlaceAt(at, dir, null);
-                    bus.PutInDriver(driver);
-                    Type ride = typeof(CarpoolManager.CarpoolData).GetNestedType("DoCarpoolPickupAndDropoff", kFcpAll);
-                    FcpSkipFn ask = (FcpSkipFn)FcpFn(typeof(FcpSkipFn), System.Runtime.Serialization.FormatterServices.GetUninitializedObject(ride), ride, "CheckIfSimShouldSkipCarpool");
+                    // EA's own ride with a driver and a bus, to one student. The street parking of the lot is gone from the moment the driver asks for his
+                    // riders until he has gone through them: the case of a lot whose parking lies on another piece of land.
                     Sim pupil = sFcpSim;
-                    sFcpWhat = "the driver has not asked yet";
-                    FcpAs(driver, delegate
+                    Lot start = pupil.LotCurrent, dest = pupil.School.CareerLoc.Owner.RabbitHoleProxy.LotCurrent;
+                    CarpoolManager.CarpoolTuning when = new CarpoolManager.CarpoolTuning();
+                    when.TimeOfPickUp = SimClock.Hours24;
+                    when.TimeOfDropOff = (SimClock.Hours24 + 1) % 24;
+                    when.TravelTimeInMinutes = 3f;
+                    sFcpLot = start; sFcpCurb = start.StreetParking; sFcpAsked = 0;
+                    sFcpRide = CarpoolManager.CarpoolData.CreateOneShotCarpool(CarNpcManager.NpcCars.CarBusSchool, delegate(Lot a, Lot b, bool here)
                     {
-                        // no yield in here: the made-up school and the missing street parking are gone before anybody else looks
-                        CareerManager cm = pupil.SimDescription.CareerManager;
-                        School had = cm.School;
-                        StreetParking curb = lot.StreetParking;
-                        try
-                        {
-                            if (had == null) cm.School = FcpBlank<SchoolHigh>();
-                            lot.StreetParking = null;
-                            bool skip = ask(pupil, lot, lot);
-                            sFcpBug = skip && pupil.Occupation == null;  // EA's next line reads Occupation
-                            sFcpWhat = "a student without a job is to skip the school bus and find his own way to work " + skip;
-                        }
-                        finally { cm.School = had; lot.StreetParking = curb; }
-                    });
+                        if (++sFcpAsked == 2) start.StreetParking = null;  // 1: before the bus sets off, 2: it has arrived
+                        return new List<Sim>(new Sim[] { pupil });
+                    }, when, start, dest, delegate(Sim s, Lot l, bool entered) { return false; }, "Gameplay/Objects/Vehicles/CarpoolManager:GoToSchool");
                     break;
                 }
             }
@@ -272,12 +287,27 @@ namespace Ts3Agent
                 sFcpBug = c != OutfitCategories.Career;
                 sFcpWhat = "the teen rides to the job in the outfit " + c;
             }
+            if (kFcpSwitch[part] == "schoolbusskip")
+            {
+                bool rides = sFcpSim.Posture is SittingInVehicle || sFcpSim.InteractionQueue.HasInteractionOfType(typeof(CarpoolManager.GetInCarpool));
+                sFcpBug = sFcpAsked > 1 && !rides;
+                sFcpWhat = sFcpAsked < 2 ? "the driver has not asked yet" : "the school bus ride ends in an error before the student is asked in " + sFcpBug;
+            }
             bug = sFcpBug;
             return sFcpWhat;
         }
 
         static void FcpUndo()
         {
+            if (sFcpLot != null) sFcpLot.StreetParking = sFcpCurb;
+            if (sFcpRide != null)
+            {
+                Vehicle bus = sFcpRide.Car;
+                if (bus != null && !bus.HasBeenDestroyed) foreach (Sim o in bus.Occupants) if (o == sFcpSim) bus.GetOut(o, true);
+                if (sFcpSim != null && !sFcpSim.HasBeenDestroyed) sFcpSim.InteractionQueue.CancelAllInteractions();
+                sFcpRide.Dispose();
+            }
+            sFcpRide = null; sFcpLot = null; sFcpCurb = null; sFcpAsked = 0;
             FcpClear();
             if (sFcpSim != null && !sFcpSim.HasBeenDestroyed)
             {
