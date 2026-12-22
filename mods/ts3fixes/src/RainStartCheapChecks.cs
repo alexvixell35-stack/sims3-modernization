@@ -6,7 +6,7 @@ using Sims3.Gameplay.Seasons;
 
 namespace Ts3Fixes
 {
-    // rainstartcheap harness check (docs/2905).
+    // rainstartcheap harness check (docs/2955).
     public static partial class Fixes
     {
         // RainStartCheapCheck

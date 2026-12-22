@@ -14163,10 +14163,10 @@
       "worktree": "bugfix-fireclip-stuck-1220"
     },
     {
-      "id": "doc-2905",
+      "id": "doc-2955",
       "kind": "doc",
-      "from": 2905,
-      "to": 2905,
+      "from": 2955,
+      "to": 2955,
       "by": "life-1222",
       "what": "rainstartcheap: precipitation-start pass, interaction test before the shelter test (fix/rainstartcheap); by hand, contributor range full",
       "at": "2026-12-22T07:00:00.000Z",

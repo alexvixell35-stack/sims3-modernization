@@ -11,7 +11,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // rainstartcheap (tuning kRainStartCheap, ON by default; docs/2905). Exact reorder, same Sims cancelled.
+    // rainstartcheap (tuning kRainStartCheap, ON by default; docs/2955). Exact reorder, same Sims cancelled.
     //
     // [verified, decompiled SeasonsManager.WeatherManager.ConsiderCancellingSimInteractions] When rain or another
     // precipitation event starts, EA walks every Sim on every lot and asks, in this order: in world, no role, not on a

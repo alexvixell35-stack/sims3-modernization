@@ -1,4 +1,4 @@
-# 2905. rainstartcheap: the precipitation-start pass tests the interaction before the shelter
+# 2955. rainstartcheap: the precipitation-start pass tests the interaction before the shelter
 
 Status 2026-12-22: decompiled (1.67), built, forced repro committed, NOT RUN in game. Switch `rainstartcheap`
 (tuning `kRainStartCheap`), default ON: an exact reorder with the same result. Counters 31050-31059.

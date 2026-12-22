@@ -675,7 +675,7 @@ namespace Ts3Fixes
             ApplyBlockedUse();         // docs/686 §10 (BlockedUse.cs): blockeduse ON, blockedusehh off by default (counts either way)
             ApplyMakeBedBoth();        // docs/686 §13 (MakeBedBoth.cs): makebedboth ON, makebedbothhh off by default (counts either way)
             ApplyBunkMakeBed();        // docs/723 (BunkMakeBed.cs): bunkmakebed / bunkmakebedhh, off by default; swaps BedMakeBed.Route only when one of them is on at load
-            ApplyRainStartCheap();  // RainStartCheap.cs (docs/2905): rainstartcheap, ON; swaps SeasonsManager+WeatherManager.ConsiderCancellingSimInteractions only when on at load
+            ApplyRainStartCheap();  // RainStartCheap.cs (docs/2955): rainstartcheap, ON; swaps SeasonsManager+WeatherManager.ConsiderCancellingSimInteractions only when on at load
             ApplyBarCloseOrphan();     // docs/661 §3.1 (BarCloseOrphan.cs), off by default
             ApplySprinklerBasement();  // docs/745 (SprinklerBasement.cs): sprinklerbasement, off by default (counts either way); swaps Sprinkler.PlacePuddleIfSprayable
             ApplyVenueIntensity();     // docs/661 §3.2 (VenueIntensity.cs), off by default
@@ -2053,7 +2053,7 @@ namespace Ts3Fixes
         // [8612-8618] posturecastguard (PostureCastGuard.cs, docs/719): eat / newspaper / brain power / hot tub seat change refused / hot tub fun exit by EA's base / exempt / errors; 8619 wedding guests not seated at WatchAndReactFromSeat.Run (watched standing).
         // [8200-8204] basementgreet(hh) (BasementSweep.cs, docs/748; 8205-8209 spare): basement visitors greeted (on) / would (off) /
         //   swimmers left to EA / errors / household Sims greeted (of 8200).
-        // [31050-31059] rainstartcheap (RainStartCheap.cs, docs/2905): 31050 shelter tests skipped, 31051 shelter tests run, 31052 would (runtime switch off), 31053 errors, 31054 passes, 31055 Sims cancelled by our pass; 31056-31059 spare
+        // [31050-31059] rainstartcheap (RainStartCheap.cs, docs/2955): 31050 shelter tests skipped, 31051 shelter tests run, 31052 would (runtime switch off), 31053 errors, 31054 passes, 31055 Sims cancelled by our pass; 31056-31059 spare
         const int kCounterSlots = 31060;  // 31050-31059 rainstartcheap (RainStartCheap.cs, fixes-31050); 9549-9551 stairwaitendhh (StairDup82.cs, fixes-9549); 9286-9289 buffgridreuse (BuffGridReuse.cs); 9283-9285 buffgridtick (BuffGridTick.cs, contributor block 9200-9999); 9520-9529 bunkmakebed (BunkMakeBed.cs, docs/723, 2026-12-11; 9528-9529 spare); 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2994,7 +2994,7 @@ namespace Ts3Fixes
                 case "initstacktrace": return Instantiator.kInitStackTrace;
                 case "weatherstonelistener": return Instantiator.kWeatherStoneListener;
                 case "weathermanagerthrow": return Instantiator.kWeatherManagerThrow;
-                case "rainstartcheap": return Instantiator.kRainStartCheap;  // RainStartCheap.cs (docs/2905): the precipitation-start pass tests the interaction before the shelter (same result), ON (exact reorder)
+                case "rainstartcheap": return Instantiator.kRainStartCheap;  // RainStartCheap.cs (docs/2955): the precipitation-start pass tests the interaction before the shelter (same result), ON (exact reorder)
                 case "rainsheltercheap": return Instantiator.kRainShelterCheap;
                 case "pondclearscan": return Instantiator.kPondClearScan;
                 case "soakedstat": return Instantiator.kSoakedStat;
