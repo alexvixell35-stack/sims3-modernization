@@ -52,6 +52,7 @@ tools/harness/reach-check.ts
 tools/harness/realism.ts
 tools/harness/scratch-files.ts
 tools/harness/session-reuse.ts
+tools/harness/setup-retry.ts
 tools/harness/snap-report.ts
 tools/harness/snapshot-worlds.ts
 tools/harness/stove-repeat-core.ts

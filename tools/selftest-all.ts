@@ -76,6 +76,7 @@ const ARGS: Record<string, string[]> = {
   'tools/harness/fire-watch.ts': [],           // no args = offline self-check
   'tools/harness/hitch-tasks.ts': [],
   'tools/harness/machine-load.ts': [],         // samples the machine for 15 s (5 s gives no sample)
+  'tools/harness/setup-retry.ts': [],          // repro.ts: forced steps made ready and asked again, clock in one-hour steps
   'tools/harness/repro-loop.ts': [],           // also validates every loop in repros.json
   'tools/harness/tiers.ts': ['--self-check'],   // repro step key tiers: run-time pick, hard-coded fallback, else HOLLOW
   'tools/harness/session-reuse.ts': [],
