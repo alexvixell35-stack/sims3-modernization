@@ -14,7 +14,7 @@ repro `lifeguardrelist-force`, queue `tools/harness/queues/force-lifeguardrelist
   `OnSuccessfullInteractionPush` adds the Sim's id to `mSimsPushed`; `IsValidSim` refuses every id in that list.
 - [verified] the only removal is `OnFailedToNeedRescue`, the failure callback given to `CreateInstanceWithCallbacks`. The
   queue calls it only when the interaction ends with a false result (or is cancelled).
-- [verified] `PanicAttack.Run` swims 30-60 minutes and then panics with `kChanceToPanic` (0.2); on the no-panic path, and
+- [verified] `PanicAttack.Run` swims 15-45 minutes and then panics with `kChanceToPanic` (0.4) (shipped values); on the no-panic path, and
   after a rescue or a timeout, it returns true. `FakeInjury.Run` returns true when a teen's coin flip skips the injury and
   when its loop ends. So almost every Sim the job ever pushed stays in `mSimsPushed` until the shift ends.
 - Effect: on a beach with few NPCs `GetLifeguardEventCandidates` soon returns null and `CheckLifeguardEvents` stops making

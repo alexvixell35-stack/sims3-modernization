@@ -14,7 +14,7 @@ namespace Ts3Fixes
     // candidate from GetLifeguardEventCandidates (Sims on the job lot that pass IsValidSim) and pushes a PanicAttack or a
     // FakeInjury on it; OnSuccessfullInteractionPush then puts the Sim's id into mSimsPushed, and IsValidSim refuses every id
     // in that list. The only removal is OnFailedToNeedRescue, the failure callback of the pushed interaction. But PanicAttack.Run
-    // returns true on its no-panic path (the Sim swims 30-60 minutes and panics with kChanceToPanic 0.2, so 80% of the time
+    // returns true on its no-panic path (the Sim swims 15-45 minutes and panics with kChanceToPanic 0.4, so 60% of the time
     // it never needs a rescue) and after a rescue; FakeInjury.Run returns true when a teen's coin flip skips the injury and
     // when the loop ends. So nearly every Sim the job ever pushed stays "used" until the shift ends, and on a beach with few
     // NPCs GetLifeguardEventCandidates soon returns null: no more events, the active career stalls. The callback's name
