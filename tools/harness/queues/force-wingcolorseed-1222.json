@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro wingcolorseed-force (2026-12-22): wingcolorseed off then on (runtime switch, default on): rolls 40 wing colours, each with a Random of the same seed; off = BROKEN (would 54076), on = FIXED (fixed 54077). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-wingcolorseed",
+      "note": "[est 8 min] wingcolorseed off then on (runtime switch, default on): rolls 40 wing colours, each with a Random of the same seed; off = BROKEN (would 54076), on = FIXED (fixed 54077).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "wingcolorseed-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWingColorSeed(, |$)": 1,
+        "^ts3fixes: wingcolorseed result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: wingcolorseed result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: wingcolorseed result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWingColorSeed(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWingColorSeed, kZzz",
+            "ts3fixes: settings on: kWingColorSeed"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWingColorSeedX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: wingcolorseed result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wingcolorseed result (switch off): would 54076=1, fixed 54077=0, errors 54078=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wingcolorseed result (switch off): would 54076=0, fixed 54077=0, errors 54078=0",
+            "ts3fixes: wingcolorseed result (switch on): would 54076=1, fixed 54077=1, errors 54078=0",
+            "wingcolorseed result (switch off): would 54076=1, fixed 54077=0, errors 54078=0"
+          ]
+        },
+        "^ts3fixes: wingcolorseed result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wingcolorseed result (switch on): would 54076=1, fixed 54077=1, errors 54078=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wingcolorseed result (switch on): would 54076=1, fixed 54077=0, errors 54078=0",
+            "ts3fixes: wingcolorseed result (switch off): would 54076=1, fixed 54077=0, errors 54078=0",
+            "wingcolorseed result (switch on): would 54076=1, fixed 54077=1, errors 54078=0"
+          ]
+        },
+        "^ts3fixes: wingcolorseed result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: wingcolorseed result (switch on): would 54076=1, fixed 54077=1, errors 54078=2"
+          ],
+          "noMatch": [
+            "ts3fixes: wingcolorseed result (switch on): would 54076=1, fixed 54077=1, errors 54078=0",
+            "ts3fixes: wingcolorseed result (switch off): would 54076=1, fixed 54077=0, errors 54078=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

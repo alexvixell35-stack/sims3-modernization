@@ -32,6 +32,7 @@ namespace Ts3Fixes
                 case "asyncroute": return EpLive(typeof(RouteBackoffHook), 4);
                 case "attractionalarm": return EpLive(typeof(RagHook), 0, "sRagParent", sRagParent, null);
                 case "attractioncallgate": return EpLive(typeof(DfCallHook), 1, "sDfCallChance", sDfCallChance, typeof(float), "sDfCallChance", sDfCallChance, "static", "sDfCallChance", sDfCallChance, null);
+                case "aurafreewill": return EpJoin(EpJoin(EpJoin(EpLive(typeof(AfwHook), 0, "sAfwBroadcaster", sAfwBroadcaster, null), EpLive(typeof(FmtAuraHook), 0)), EpLive(typeof(FmtWingHook), 0)), EpLive(typeof(WcsFixupHook), 0));
                 case "autlastsearch": return EpLive(typeof(AutPushHook), 0);
                 case "autographfan": return EpJoin(EpLive(typeof(CfAskLoopHook), 1), EpLive(typeof(CfAskTestHook), 1));
                 case "autographfanhh": return EpJoin(EpLive(typeof(CfAskLoopHook), 1), EpLive(typeof(CfAskTestHook), 1));
@@ -274,6 +275,7 @@ namespace Ts3Fixes
                 case "failreplan": return EpLive(typeof(RouteOptionsHook), 2);
                 case "failreplanboat": return EpLive(typeof(RouteBackoffHook), 4);
                 case "fairyauratimer": return EpLive(typeof(FairyAuraHook), 1);
+                case "fairymenutest": return EpJoin(EpJoin(EpLive(typeof(FmtAuraHook), 0), EpLive(typeof(FmtWingHook), 0)), EpLive(typeof(WcsFixupHook), 0));
                 case "fakemetabackoff": return EpLive(typeof(FakeMetaFindHook), 1);
                 case "fakemetaseen": return EpLive(typeof(FakeMetaFindHook), 1);
                 case "famcursorleak": return EpLive(typeof(CplHook), 0, "sCplDashRemove", sCplDashRemove, 1, "sBilDict", sBilDict, null, "sBilDict", sBilDict, "static", "sBilHandle", sBilHandle, "get", "sBilDeregister", sBilDeregister, 1);
@@ -846,6 +848,7 @@ namespace Ts3Fixes
                 case "socialruletieshh": return EpJoin(EpJoin(EpLive(typeof(SrDesireCalcHook), 0, "sSrScSim", sSrScSim, null), EpLive(typeof(SrDesireHook), 0)), EpLive(typeof(SrPickHook), 1));
                 case "socialworkeronlot": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwAbuseHook), 1), EpLive(typeof(SwAbuseWaitHook), 1)), EpLive(typeof(SwAdoptHook), 1)), EpLive(typeof(SwAdoptWaitHook), 1)), EpLive(typeof(SwPetAdoptHook), 1)), EpLive(typeof(SwPetAdoptWaitHook), 1)), EpLive(typeof(SwPutUpHook), 1)), EpLive(typeof(SwPutUpWaitHook), 1));
                 case "socialworkerpromise": return EpLive(typeof(W86MgrHook), 3);
+                case "soothelevel": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FmtAuraHook), 0), EpLive(typeof(FmtWingHook), 0)), EpLive(typeof(SthHook), 0, "sSthActor", sSthActor, null, "sAfwBroadcaster", sAfwBroadcaster, null, "sSthHeld", sSthHeld, null)), EpLive(typeof(WcsFixupHook), 0));
                 case "spacesimpartner": return EpJoin(EpLive(typeof(SsHook), 1), EpLive(typeof(SsSimHook), 1));
                 case "spatialcache": return EpLive(typeof(SpatialCacheHook), 0);
                 case "spawncapcount": return EpLive(typeof(SpawnCapHook), 2);
@@ -1058,6 +1061,7 @@ namespace Ts3Fixes
                 case "wildhorsegender": return EpLive(typeof(WildHorseGenderHook), 0);
                 case "wildlotskip": return EpJoin(EpLive(typeof(WlsAnimalHook), 2), EpLive(typeof(WlsHerdHook), 1));
                 case "windowreachmemo": return EpLive(typeof(WrmHook), 0);
+                case "wingcolorseed": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FmtAuraHook), 0), EpLive(typeof(FmtWingHook), 0)), EpLive(typeof(WcsColorHook), 0)), EpLive(typeof(WcsFixupHook), 0)), EpLive(typeof(WcsInheritHook), 0));
                 case "wishcaninelittle": return EpLive(typeof(WcCanineHook), 1);
                 case "wishdateroothh": return EpLive(typeof(WcDateRootHook), 1);
                 case "wishfashionadvice": return EpLive(typeof(WcFashionHook), 1);

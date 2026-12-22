@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kAuraFreeWill = true;  // ON by default (logic improvement); aurafreewill (docs/6504): a fairy's aura also works on the player's Sims when their Free Will is off
+        [Tunable] public static bool kSootheLevel = true;  // ON by default (logic improvement); soothelevel (docs/6504): the Soothe aura's mood value follows the fairy's level while it runs
+        [Tunable] public static bool kWingColorSeed = true;  // ON by default (logic improvement); wingcolorseed (docs/6504): fairies made in the same clock tick no longer get the same wing roll
+        [Tunable] public static bool kFairyMenuTest = true;  // ON by default (performance, same menu); fairymenutest (docs/6504): wing colour and aura menu entries are built only for Sims that can use them
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

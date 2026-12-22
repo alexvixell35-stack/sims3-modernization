@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "aurafreewill-force",
+    "bug": "the aura broadcaster's AutonomyLevelToReact is One, which Sim.CanReact refuses for selectable Sims with Free Will off (docs/6504)",
+    "fix": "ts3fixes FairyAura.cs: aurafreewill (default on, logic improvement), docs/6504",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: ReactionBroadcaster.GetInRadiusSims keeps only Sims with CanReact(AutonomyLevelToReact); for a selectable Sim that is AutonomyRestrictions.GetLevel(IsHuman) >= level, and Free Will off is OffForSelectableSims. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 54070 up). on: 'verdict: FIXED' (fixed 54071 up). errors 54072 = 0.",
+    "switches": [
+      "aurafreewill"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "aurafreewill": false
+        },
+        "mustMatch": "\"aurafreewill\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "aurafreewill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC made a fairy for the test"
+      },
+      {
+        "cmd": "aurafreewill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts her Creative aura"
+      },
+      {
+        "cmd": "aurafreewill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AuraFreeWillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "aurafreewill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "aurafreewill": true
+        },
+        "mustMatch": "\"aurafreewill\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "aurafreewill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC made a fairy for the test"
+      },
+      {
+        "cmd": "aurafreewill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts her Creative aura"
+      },
+      {
+        "cmd": "aurafreewill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AuraFreeWillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "aurafreewill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "aurafreewill": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "aurafreewill": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "aurafreewill_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"aurafreewill force (switch off): aura asks for autonomy One, reaches the household with Free Will off false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"aurafreewill force (switch on): aura asks for autonomy One, reaches the household with Free Will off false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"aurafreewill force (switch off): aura asks for autonomy One, reaches the household with Free Will off false; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"aurafreewill force (switch on): aura asks for autonomy One, reaches the household with Free Will off false; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"aurafreewill force (switch off): aura asks for autonomy One, reaches the household with Free Will off false; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"aurafreewill force (switch on): aura asks for autonomy One, reaches the household with Free Will off false; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"aurafreewill\":false": {
+        "match": [
+          "{\"aurafreewill\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"aurafreewill\":true}"
+        ]
+      },
+      "\"aurafreewill\":true": {
+        "match": [
+          "{\"aurafreewill\":true}"
+        ],
+        "noMatch": [
+          "{\"aurafreewill\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "aurafreewill result (switch off): would 54070=1, fixed 54071=0, errors 54072=0"
+        ],
+        "noMatch": [
+          "aurafreewill result (switch on): would 54070=1, fixed 54071=1, errors 54072=0",
+          "aurafreewill result (switch off): would 54070=0, fixed 54071=0, errors 54072=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "aurafreewill result (switch on): would 54070=1, fixed 54071=1, errors 54072=0"
+        ],
+        "noMatch": [
+          "aurafreewill result (switch off): would 54070=1, fixed 54071=0, errors 54072=0",
+          "aurafreewill result (switch on): would 54070=1, fixed 54071=1, errors 54072=2",
+          "aurafreewill result (switch on): would 54070=1, fixed 54071=0, errors 54072=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "soothelevel-force",
+    "bug": "BuffInstanceSootheAura.OnAddition reads MoodGain once, and OnEnterBroadcastCallback skips Sims that already have the moodlet (docs/6504)",
+    "fix": "ts3fixes FairyAura.cs: soothelevel (default on, logic improvement), docs/6504",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: no code changes mEffectValue after the start; projecting trains Fairy Magic, so levels are gained while it runs. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 54073 up). on: 'verdict: FIXED' (fixed 54074 up). errors 54075 = 0.",
+    "switches": [
+      "soothelevel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "soothelevel": false
+        },
+        "mustMatch": "\"soothelevel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "soothelevel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC made a fairy for the test"
+      },
+      {
+        "cmd": "soothelevel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts her Soothe aura, maxes Fairy Magic and runs EA's UpdateColor"
+      },
+      {
+        "cmd": "soothelevel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SootheLevelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "soothelevel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "soothelevel": true
+        },
+        "mustMatch": "\"soothelevel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "soothelevel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC made a fairy for the test"
+      },
+      {
+        "cmd": "soothelevel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts her Soothe aura, maxes Fairy Magic and runs EA's UpdateColor"
+      },
+      {
+        "cmd": "soothelevel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SootheLevelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "soothelevel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "soothelevel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "soothelevel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "soothelevel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"soothelevel force (switch off): Soothe mood 20 at the start, 20 after the level-up, her level gives 40; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"soothelevel force (switch on): Soothe mood 20 at the start, 20 after the level-up, her level gives 40; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"soothelevel force (switch off): Soothe mood 20 at the start, 20 after the level-up, her level gives 40; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"soothelevel force (switch on): Soothe mood 20 at the start, 20 after the level-up, her level gives 40; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"soothelevel force (switch off): Soothe mood 20 at the start, 20 after the level-up, her level gives 40; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"soothelevel force (switch on): Soothe mood 20 at the start, 20 after the level-up, her level gives 40; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"soothelevel\":false": {
+        "match": [
+          "{\"soothelevel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"soothelevel\":true}"
+        ]
+      },
+      "\"soothelevel\":true": {
+        "match": [
+          "{\"soothelevel\":true}"
+        ],
+        "noMatch": [
+          "{\"soothelevel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "soothelevel result (switch off): would 54073=1, fixed 54074=0, errors 54075=0"
+        ],
+        "noMatch": [
+          "soothelevel result (switch on): would 54073=1, fixed 54074=1, errors 54075=0",
+          "soothelevel result (switch off): would 54073=0, fixed 54074=0, errors 54075=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "soothelevel result (switch on): would 54073=1, fixed 54074=1, errors 54075=0"
+        ],
+        "noMatch": [
+          "soothelevel result (switch off): would 54073=1, fixed 54074=0, errors 54075=0",
+          "soothelevel result (switch on): would 54073=1, fixed 54074=1, errors 54075=2",
+          "soothelevel result (switch on): would 54073=1, fixed 54074=0, errors 54075=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "wingcolorseed-force",
+    "bug": "CASFairyData() and FutureDescendantService.FixupOccults roll wings with new Random(), seeded from the clock (docs/6504)",
+    "fix": "ts3fixes FairyAura.cs: wingcolorseed (default on, logic improvement), docs/6504",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: FixupOccults rolls the members of a descendant household one after the other in one loop with little work between; Random() seeds from Environment.TickCount, so members can share the seed. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 54076 up). on: 'verdict: FIXED' (fixed 54077 up). errors 54078 = 0.",
+    "switches": [
+      "wingcolorseed"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wingcolorseed": false
+        },
+        "mustMatch": "\"wingcolorseed\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "wingcolorseed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: any NPC"
+      },
+      {
+        "cmd": "wingcolorseed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: rolls 40 wing colours, each with a Random of the same seed"
+      },
+      {
+        "cmd": "wingcolorseed_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WingColorSeedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wingcolorseed_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wingcolorseed": true
+        },
+        "mustMatch": "\"wingcolorseed\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "wingcolorseed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: any NPC"
+      },
+      {
+        "cmd": "wingcolorseed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: rolls 40 wing colours, each with a Random of the same seed"
+      },
+      {
+        "cmd": "wingcolorseed_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WingColorSeedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wingcolorseed_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wingcolorseed": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wingcolorseed": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "wingcolorseed_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"wingcolorseed force (switch off): 40 rolls in one clock tick, different colours 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wingcolorseed force (switch on): 40 rolls in one clock tick, different colours 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"wingcolorseed force (switch off): 40 rolls in one clock tick, different colours 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"wingcolorseed force (switch on): 40 rolls in one clock tick, different colours 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wingcolorseed force (switch off): 40 rolls in one clock tick, different colours 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"wingcolorseed force (switch on): 40 rolls in one clock tick, different colours 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"wingcolorseed\":false": {
+        "match": [
+          "{\"wingcolorseed\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wingcolorseed\":true}"
+        ]
+      },
+      "\"wingcolorseed\":true": {
+        "match": [
+          "{\"wingcolorseed\":true}"
+        ],
+        "noMatch": [
+          "{\"wingcolorseed\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "wingcolorseed result (switch off): would 54076=1, fixed 54077=0, errors 54078=0"
+        ],
+        "noMatch": [
+          "wingcolorseed result (switch on): would 54076=1, fixed 54077=1, errors 54078=0",
+          "wingcolorseed result (switch off): would 54076=0, fixed 54077=0, errors 54078=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "wingcolorseed result (switch on): would 54076=1, fixed 54077=1, errors 54078=0"
+        ],
+        "noMatch": [
+          "wingcolorseed result (switch off): would 54076=1, fixed 54077=0, errors 54078=0",
+          "wingcolorseed result (switch on): would 54076=1, fixed 54077=1, errors 54078=2",
+          "wingcolorseed result (switch on): would 54076=1, fixed 54077=0, errors 54078=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fairymenutest-force",
+    "bug": "SetWingColor and ProjectAura AddInteractions build every entry before any test (docs/6504)",
+    "fix": "ts3fixes FairyAura.cs: fairymenutest (default on, performance, same menu), docs/6504",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: AddInteractions has no test; each entry's Test then needs IsFairy and FairyQueen (wings) or Fairy Magic at the entry's level (auras). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 54079 up). on: 'verdict: FIXED' (fixed 54080 up). errors 54081 = 0.",
+    "switches": [
+      "fairymenutest"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fairymenutest": false
+        },
+        "mustMatch": "\"fairymenutest\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fairymenutest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC that is no fairy"
+      },
+      {
+        "cmd": "fairymenutest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's SetWingColor menu for its entries"
+      },
+      {
+        "cmd": "fairymenutest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FairyMenuTestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fairymenutest_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fairymenutest": true
+        },
+        "mustMatch": "\"fairymenutest\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fairymenutest_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC that is no fairy"
+      },
+      {
+        "cmd": "fairymenutest_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's SetWingColor menu for its entries"
+      },
+      {
+        "cmd": "fairymenutest_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FairyMenuTestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fairymenutest_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fairymenutest": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fairymenutest": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fairymenutest_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fairymenutest force (switch off): wing colour entries built for a Sim that is no fairy 11; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fairymenutest force (switch on): wing colour entries built for a Sim that is no fairy 11; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fairymenutest force (switch off): wing colour entries built for a Sim that is no fairy 11; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fairymenutest force (switch on): wing colour entries built for a Sim that is no fairy 11; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fairymenutest force (switch off): wing colour entries built for a Sim that is no fairy 11; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fairymenutest force (switch on): wing colour entries built for a Sim that is no fairy 11; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fairymenutest\":false": {
+        "match": [
+          "{\"fairymenutest\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fairymenutest\":true}"
+        ]
+      },
+      "\"fairymenutest\":true": {
+        "match": [
+          "{\"fairymenutest\":true}"
+        ],
+        "noMatch": [
+          "{\"fairymenutest\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fairymenutest result (switch off): would 54079=1, fixed 54080=0, errors 54081=0"
+        ],
+        "noMatch": [
+          "fairymenutest result (switch on): would 54079=1, fixed 54080=1, errors 54081=0",
+          "fairymenutest result (switch off): would 54079=0, fixed 54080=0, errors 54081=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fairymenutest result (switch on): would 54079=1, fixed 54080=1, errors 54081=0"
+        ],
+        "noMatch": [
+          "fairymenutest result (switch off): would 54079=1, fixed 54080=0, errors 54081=0",
+          "fairymenutest result (switch on): would 54079=1, fixed 54080=1, errors 54081=2",
+          "fairymenutest result (switch on): would 54079=1, fixed 54080=0, errors 54081=0"
+        ]
+      }
+    }
   }
 ]

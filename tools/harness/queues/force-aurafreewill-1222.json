@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro aurafreewill-force (2026-12-22): aurafreewill off then on (runtime switch, default on): starts her Creative aura; off = BROKEN (would 54070), on = FIXED (fixed 54071). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-aurafreewill",
+      "note": "[est 8 min] aurafreewill off then on (runtime switch, default on): starts her Creative aura; off = BROKEN (would 54070), on = FIXED (fixed 54071).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "aurafreewill-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAuraFreeWill(, |$)": 1,
+        "^ts3fixes: aurafreewill result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: aurafreewill result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: aurafreewill result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAuraFreeWill(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAuraFreeWill, kZzz",
+            "ts3fixes: settings on: kAuraFreeWill"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kAuraFreeWillX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: aurafreewill result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: aurafreewill result (switch off): would 54070=1, fixed 54071=0, errors 54072=0"
+          ],
+          "noMatch": [
+            "ts3fixes: aurafreewill result (switch off): would 54070=0, fixed 54071=0, errors 54072=0",
+            "ts3fixes: aurafreewill result (switch on): would 54070=1, fixed 54071=1, errors 54072=0",
+            "aurafreewill result (switch off): would 54070=1, fixed 54071=0, errors 54072=0"
+          ]
+        },
+        "^ts3fixes: aurafreewill result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: aurafreewill result (switch on): would 54070=1, fixed 54071=1, errors 54072=0"
+          ],
+          "noMatch": [
+            "ts3fixes: aurafreewill result (switch on): would 54070=1, fixed 54071=0, errors 54072=0",
+            "ts3fixes: aurafreewill result (switch off): would 54070=1, fixed 54071=0, errors 54072=0",
+            "aurafreewill result (switch on): would 54070=1, fixed 54071=1, errors 54072=0"
+          ]
+        },
+        "^ts3fixes: aurafreewill result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: aurafreewill result (switch on): would 54070=1, fixed 54071=1, errors 54072=2"
+          ],
+          "noMatch": [
+            "ts3fixes: aurafreewill result (switch on): would 54070=1, fixed 54071=1, errors 54072=0",
+            "ts3fixes: aurafreewill result (switch off): would 54070=1, fixed 54071=0, errors 54072=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
