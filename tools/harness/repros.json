@@ -270680,11 +270680,11 @@
   },
   {
     "id": "spbedfit-force",
-    "bug": "MoveToLargerHouse.IsInLittleHouse counts babies and toddlers against bed spots (cribs are not IBed), so a birth alone makes a family move; MoveToSmallerHouse.IsInBigHouse calls one spare spot a big house, so the two actions can trade a household back and forth (docs/4003)",
+    "bug": "MoveToLargerHouse.IsInLittleHouse counts only bed spots against all members (a crib is not an IBed), so babies and toddlers in cribs make a household 'in a little house': a birth alone makes a family move (docs/4003)",
     "fix": "ts3fixes SpBedFit.cs: spbedfit (default on, logic fix), docs/4003",
     "save": "Baseline-BP-Spring (any world with NPC households)",
-    "note": "Case trace: Lot.GetLotMetrics sums IBed.NumberOfSpots (a crib is not an IBed); IsInLittleHouse tests BedCount < SimDescriptions.Count (babies and toddlers included), IsInBigHouse BedCount > Count. The force step sets the home lot's cached metrics (mLotMetrics, Dirty false) to the exact bed counts that separate EA's rule from the fixed one and calls EA's own predicates by reflection, then marks the cache dirty so EA recounts. The little-house case needs an NPC household with a baby or toddler (most towns have one); with simler90's core mod loaded the big-house method is the mod's, so only the little case is judged. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (EA's answers true). on: 'verdict: FIXED' (fixed answers false). errors 0. Counters: off would 37630 up; on fixed 37631 / 37632 up; errors 37633 = 0.",
+    "note": "Case trace: Lot.GetLotMetrics sums IBed.NumberOfSpots (a crib is not an IBed); IsInLittleHouse tests BedCount < SimDescriptions.Count (babies and toddlers included). The fix compares bed spots + cribs (Lot.CountObjects<ICrib>) with members, EA's operator, no margin. The force step picks an NPC household with a crib on its home lot, sets the lot's cached metrics (mLotMetrics, Dirty false) to members - cribs bed spots and calls EA's own predicate by reflection, then marks the cache dirty so EA recounts. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (EA's answer true). on: 'verdict: FIXED' (fixed answer false). errors 0. Counters: off would 37630 up; on fixed 37631 up; errors 37633 = 0.",
     "switches": [
       "spbedfit"
     ],
@@ -270713,7 +270713,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: an NPC household on a house lot, one with a baby or toddler when there is one"
+        "note": "off arm: an NPC household on a house lot with a crib, one with a baby or toddler when there is one"
       },
       {
         "cmd": "spbedfit_force",
@@ -270721,7 +270721,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: the home lot's cached bed count set to the bed sleepers, then to members + 1, and EA's IsInLittleHouse / IsInBigHouse called (lot metrics marked dirty after)"
+        "note": "off arm: the home lot's cached bed count set to members - cribs, and EA's IsInLittleHouse called (lot metrics marked dirty after)"
       },
       {
         "cmd": "spbedfit_force",
@@ -270765,7 +270765,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: an NPC household on a house lot, one with a baby or toddler when there is one"
+        "note": "on arm: an NPC household on a house lot with a crib, one with a baby or toddler when there is one"
       },
       {
         "cmd": "spbedfit_force",
@@ -270773,7 +270773,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: the home lot's cached bed count set to the bed sleepers, then to members + 1, and EA's IsInLittleHouse / IsInBigHouse called (lot metrics marked dirty after)"
+        "note": "on arm: the home lot's cached bed count set to members - cribs, and EA's IsInLittleHouse called (lot metrics marked dirty after)"
       },
       {
         "cmd": "spbedfit_force",
@@ -270840,47 +270840,47 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\":\"spbedfit force (switch off): Lee (4 members, 3 sleep in beds), little house at 3 spots = True, big house at 5 spots = True; would 2, fixed little 0, fixed big 0, errors 0; verdict: BROKEN\",\"would_37630\":2}"
+          "{\"line\":\"spbedfit force (switch off): Lee (4 members, 1 cribs), little house at 3 bed spots = True; would 1, fixed little 0, errors 0; verdict: BROKEN\",\"would_37630\":1}"
         ],
         "noMatch": [
-          "{\"line\":\"spbedfit force (switch on): Lee (4 members, 3 sleep in beds), little house at 3 spots = False, big house at 5 spots = False; would 0, fixed little 1, fixed big 1, errors 0; verdict: FIXED\",\"would_37630\":0}",
-          "{\"line\":\"spbedfit force (switch off): Lee (4 members, 3 sleep in beds), little house at 3 spots = True, big house at 5 spots = True; would 0, fixed little 0, fixed big 0, errors 0; verdict: NOBUG\",\"would_37630\":0}"
+          "{\"line\":\"spbedfit force (switch on): Lee (4 members, 1 cribs), little house at 3 bed spots = False; would 0, fixed little 1, errors 0; verdict: FIXED\",\"would_37630\":0}",
+          "{\"line\":\"spbedfit force (switch off): Lee (4 members, 1 cribs), little house at 3 bed spots = True; would 0, fixed little 0, errors 0; verdict: NOBUG\",\"would_37630\":0}"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "spbedfit result (switch off): would 37630=2, fixed 37631=0, fixed 37632=0, errors 37633=0; big-house rule fixed"
+          "spbedfit result (switch off): would 37630=1, fixed 37631=0, errors 37633=0"
         ],
         "noMatch": [
-          "spbedfit result (switch on): would 37630=2, fixed 37631=1, fixed 37632=1, errors 37633=0; big-house rule fixed",
-          "spbedfit result (switch off): would 37630=0, fixed 37631=0, fixed 37632=0, errors 37633=0; big-house rule fixed"
+          "spbedfit result (switch on): would 37630=1, fixed 37631=1, errors 37633=0",
+          "spbedfit result (switch off): would 37630=0, fixed 37631=0, errors 37633=0"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\":\"spbedfit force (switch on): Lee (4 members, 3 sleep in beds), little house at 3 spots = False, big house at 5 spots = False; would 0, fixed little 1, fixed big 1, errors 0; verdict: FIXED\",\"would_37630\":0}"
+          "{\"line\":\"spbedfit force (switch on): Lee (4 members, 1 cribs), little house at 3 bed spots = False; would 0, fixed little 1, errors 0; verdict: FIXED\",\"would_37630\":0}"
         ],
         "noMatch": [
-          "{\"line\":\"spbedfit force (switch off): Lee (4 members, 3 sleep in beds), little house at 3 spots = True, big house at 5 spots = True; would 2, fixed little 0, fixed big 0, errors 0; verdict: BROKEN\",\"would_37630\":2}",
-          "{\"line\":\"spbedfit force (switch on): Lee (4 members, 3 sleep in beds), little house at 3 spots = True, big house at 5 spots = True; would 0, fixed little 0, fixed big 0, errors 0; verdict: NOBUG\",\"would_37630\":0}"
+          "{\"line\":\"spbedfit force (switch off): Lee (4 members, 1 cribs), little house at 3 bed spots = True; would 1, fixed little 0, errors 0; verdict: BROKEN\",\"would_37630\":1}",
+          "{\"line\":\"spbedfit force (switch on): Lee (4 members, 1 cribs), little house at 3 bed spots = True; would 0, fixed little 0, errors 0; verdict: NOBUG\",\"would_37630\":0}"
         ]
       },
       "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "spbedfit result (switch on): would 37630=2, fixed 37631=1, fixed 37632=1, errors 37633=0; big-house rule fixed"
+          "spbedfit result (switch on): would 37630=1, fixed 37631=1, errors 37633=0"
         ],
         "noMatch": [
-          "spbedfit result (switch off): would 37630=2, fixed 37631=0, fixed 37632=0, errors 37633=0; big-house rule fixed",
-          "spbedfit result (switch on): would 37630=2, fixed 37631=1, fixed 37632=1, errors 37633=2; big-house rule fixed",
-          "spbedfit result (switch on): would 37630=2, fixed 37631=0, fixed 37632=0, errors 37633=0; big-house rule fixed"
+          "spbedfit result (switch off): would 37630=1, fixed 37631=0, errors 37633=0",
+          "spbedfit result (switch on): would 37630=1, fixed 37631=1, errors 37633=2",
+          "spbedfit result (switch on): would 37630=1, fixed 37631=0, errors 37633=0"
         ]
       },
       "rows=True": {
         "match": [
-          "spbedfit check (switch on): rows=True, big-house rule fixed; live: 40 NPC households on house lots, 3 with a different little-house answer, 5 with a different big-house answer; verdict: FIXED; would 37630=2, fixed 37631=1, fixed 37632=1, errors 37633=0"
+          "spbedfit check (switch on): rows=True; live: 40 NPC households on house lots, 3 with a different little-house answer; verdict: FIXED; would 37630=1, fixed 37631=1, errors 37633=0"
         ],
         "noMatch": [
-          "spbedfit check (switch on): rows=False, big-house rule fixed; live: 40 NPC households on house lots, 3 with a different little-house answer, 5 with a different big-house answer; verdict: UNEXPECTED; would 37630=2, fixed 37631=1, fixed 37632=1, errors 37633=0"
+          "spbedfit check (switch on): rows=False; live: 40 NPC households on house lots, 3 with a different little-house answer; verdict: UNEXPECTED; would 37630=1, fixed 37631=1, errors 37633=0"
         ]
       },
       "\"spbedfit\":false": {

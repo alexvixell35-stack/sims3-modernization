@@ -1,11 +1,11 @@
 {
-  "note": "Forced repro spbedfit-force (2026-12-22): spbedfit off then on (runtime switch, default on): EA's IsInLittleHouse / IsInBigHouse at the bed counts that separate the rules; off = EA's answers (would 37630), on = fixed answers (fixed 37631 / 37632). Built from code, not yet run in game.",
+  "note": "Forced repro spbedfit-force (2026-12-22): spbedfit off then on (runtime switch, default on): EA's IsInLittleHouse at bed spots = members - cribs (beds + cribs = members); off = EA's answer (would 37630), on = fixed answer (fixed 37631). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-spbedfit",
-      "note": "[est 8 min] spbedfit off then on (runtime switch, default on): EA's IsInLittleHouse / IsInBigHouse at the bed counts that separate the rules; off = EA's answers (would 37630), on = fixed answers (fixed 37631 / 37632).",
+      "note": "[est 8 min] spbedfit off then on (runtime switch, default on): EA's IsInLittleHouse at bed spots = members - cribs (beds + cribs = members); off = EA's answer (would 37630), on = fixed answer (fixed 37631).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -39,31 +39,31 @@
         },
         "^ts3fixes: spbedfit result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: spbedfit result (switch off): would 37630=2, fixed 37631=0, fixed 37632=0, errors 37633=0; big-house rule fixed"
+            "ts3fixes: spbedfit result (switch off): would 37630=1, fixed 37631=0, errors 37633=0"
           ],
           "noMatch": [
-            "ts3fixes: spbedfit result (switch off): would 37630=0, fixed 37631=0, fixed 37632=0, errors 37633=0; big-house rule fixed",
-            "ts3fixes: spbedfit result (switch on): would 37630=2, fixed 37631=1, fixed 37632=1, errors 37633=0; big-house rule fixed",
-            "spbedfit result (switch off): would 37630=2, fixed 37631=0, fixed 37632=0, errors 37633=0; big-house rule fixed"
+            "ts3fixes: spbedfit result (switch off): would 37630=0, fixed 37631=0, errors 37633=0",
+            "ts3fixes: spbedfit result (switch on): would 37630=1, fixed 37631=1, errors 37633=0",
+            "spbedfit result (switch off): would 37630=1, fixed 37631=0, errors 37633=0"
           ]
         },
         "^ts3fixes: spbedfit result \\(switch on\\): .*fixed \\d+=[1-9]": {
           "match": [
-            "ts3fixes: spbedfit result (switch on): would 37630=2, fixed 37631=1, fixed 37632=1, errors 37633=0; big-house rule fixed"
+            "ts3fixes: spbedfit result (switch on): would 37630=1, fixed 37631=1, errors 37633=0"
           ],
           "noMatch": [
-            "ts3fixes: spbedfit result (switch on): would 37630=2, fixed 37631=0, fixed 37632=0, errors 37633=0; big-house rule fixed",
-            "ts3fixes: spbedfit result (switch off): would 37630=2, fixed 37631=0, fixed 37632=0, errors 37633=0; big-house rule fixed",
-            "spbedfit result (switch on): would 37630=2, fixed 37631=1, fixed 37632=1, errors 37633=0; big-house rule fixed"
+            "ts3fixes: spbedfit result (switch on): would 37630=1, fixed 37631=0, errors 37633=0",
+            "ts3fixes: spbedfit result (switch off): would 37630=1, fixed 37631=0, errors 37633=0",
+            "spbedfit result (switch on): would 37630=1, fixed 37631=1, errors 37633=0"
           ]
         },
         "^ts3fixes: spbedfit result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: spbedfit result (switch on): would 37630=2, fixed 37631=1, fixed 37632=1, errors 37633=2; big-house rule fixed"
+            "ts3fixes: spbedfit result (switch on): would 37630=1, fixed 37631=1, errors 37633=2"
           ],
           "noMatch": [
-            "ts3fixes: spbedfit result (switch on): would 37630=2, fixed 37631=1, fixed 37632=1, errors 37633=0; big-house rule fixed",
-            "ts3fixes: spbedfit result (switch off): would 37630=2, fixed 37631=0, fixed 37632=0, errors 37633=0; big-house rule fixed"
+            "ts3fixes: spbedfit result (switch on): would 37630=1, fixed 37631=1, errors 37633=0",
+            "ts3fixes: spbedfit result (switch off): would 37630=1, fixed 37631=0, errors 37633=0"
           ]
         },
         "^FAIL\\b": {
