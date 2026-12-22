@@ -273866,10 +273866,10 @@
   },
   {
     "id": "ltrtraitmult-forced",
-    "bug": "LongTermRelationship.UpdateLiking applies Office Hero / Bot Fan for Sim A only and the gain-only Nurturing / Super Nanny / Bot Fan multipliers to losses too, so a Nurturing parent's relationship with a child drops 1.25x faster (docs/2184)",
+    "bug": "LongTermRelationship.UpdateLiking applies Office Hero / Bot Fan for Sim A only and the gain-only Bot Fan multiplier to losses too, so an Office Hero who is Sim B of the relationship gets no bonus with a coworker (docs/2184)",
     "fix": "ts3fixes LtrTraitMult.cs: ltrtraitmult (+hh), docs/2184",
-    "save": "Baseline-BP (base game Nurturing trait; any world)",
-    "note": "Case trace (ilspycmd): LongTermRelationship.UpdateLiking(float) -> CheckForTraitSpecificMultiplers(A, B) and (B, A): simB.TeenOrBelow and simA.HasTrait(15630868647917566385 Nurturing) -> change *= kNurturingTraitLtrGainMultiplier for gains and losses alike. The step's change is a loss (-10) between a fresh Nurturing adult NPC and a fresh child NPC, so the hook's LtmKid(nurture) is true, Needed(gain false, nurture) is true and Factor = 1/multiplier != 1. Neither Sim is in the active household, so Want uses ltrtraitmult (both switches are flipped together anyway). Off: would 16241 +1, EA's change kept. On: corrected 11500 +1. The hook is swapped at load (kLtrTraitMult defaults true), so the OFF arm still reaches it. Built 2026-12-21 from code, not yet run in game.",
+    "save": "Baseline-BP (any world with employed townies)",
+    "note": "Case trace (ilspycmd): LongTermRelationship.UpdateLiking(float) reads Occupation and Office Hero of SimDescriptionA only. The step makes a new relationship with the hero as Sim B, so EA's factor is 1 and the tuning says kOfficeHeroRelationshipMultiplier: Needed(gain, bHero) is true and the factor is not 1. Two NPC descriptions of other households, so Want uses ltrtraitmult. Off: would 16241 +1, both gains equal. On: corrected 11500 +1, the second gain larger. The liking is measured, not only the counter. simler90's core leaves the method as it is: same result with and without it. Independent of ltrgainloss (docs/2026), which owns Nurturing and Super Nanny. Rebuilt 2026-12-22 from code, not yet run in game.",
     "expect": "OFF arm: ltrtraitmult_would >= 1, EA's behaviour kept; ON arm: ltrtraitmult_corrected >= 1; ltrtraitmult_errors 0. Built from code (repro-1221), not yet run in game.",
     "fixesRequire": "ltrtraitmult_would>=1,ltrtraitmult_corrected>=1,ltrtraitmult_errors<1",
     "regexCases": {
@@ -273879,14 +273879,6 @@
         ],
         "noMatch": [
           "{\"applied\":\"x\",\"ltrtraitmult\":true,\"ltrtraitmult_errors\":0}"
-        ]
-      },
-      "\"nurturing\":true,\"kid\":true": {
-        "match": [
-          "{\"nurturing\":true,\"kid\":true,\"before\":0,\"after\":-12.5,\"called\":true}"
-        ],
-        "noMatch": [
-          "{\"nurturing\":false,\"kid\":true,\"before\":0,\"after\":-10,\"called\":true}"
         ]
       },
       "\"ltrtraitmult_would\":[1-9]": {
@@ -273924,6 +273916,24 @@
           "{\"ltrtraitmult_corrected\":1,\"ltrtraitmult_errors\":3}",
           "{\"ltrtraitmult_errors\":10}"
         ]
+      },
+      "\"hero_is_b\":true,\"trait\":true.*\"boosted\":false": {
+        "match": [
+          "{\"hero_is_b\":true,\"trait\":true,\"plain\":10,\"with\":10,\"boosted\":false}"
+        ],
+        "noMatch": [
+          "{\"hero_is_b\":true,\"trait\":true,\"plain\":10,\"with\":20,\"boosted\":true}",
+          "{\"hero_is_b\":true,\"trait\":false,\"plain\":10,\"with\":10,\"boosted\":false}"
+        ]
+      },
+      "\"hero_is_b\":true,\"trait\":true.*\"boosted\":true": {
+        "match": [
+          "{\"hero_is_b\":true,\"trait\":true,\"plain\":10,\"with\":20,\"boosted\":true}"
+        ],
+        "noMatch": [
+          "{\"hero_is_b\":true,\"trait\":true,\"plain\":10,\"with\":10,\"boosted\":false}",
+          "{\"hero_is_b\":false,\"trait\":true,\"plain\":10,\"with\":20,\"boosted\":true}"
+        ]
       }
     },
     "steps": [
@@ -273941,10 +273951,10 @@
       {
         "cmd": "repro_ltrtraitmult",
         "args": {
-          "change": -10
+          "change": 10
         },
-        "note": "OFF arm: fresh Nurturing adult and child NPCs, one EA UpdateLiking loss between them",
-        "mustMatch": "\"nurturing\":true,\"kid\":true",
+        "note": "OFF arm: an Office Hero as Sim B gains liking with a coworker, without and with the trait",
+        "mustMatch": "\"hero_is_b\":true,\"trait\":true.*\"boosted\":false",
         "waitS": 1,
         "max": 300
       },
@@ -273970,10 +273980,10 @@
       {
         "cmd": "repro_ltrtraitmult",
         "args": {
-          "change": -10
+          "change": 10
         },
-        "note": "ON arm: fresh Nurturing adult and child NPCs, one EA UpdateLiking loss between them (fresh state)",
-        "mustMatch": "\"nurturing\":true,\"kid\":true",
+        "note": "ON arm: an Office Hero as Sim B gains liking with a coworker, without and with the trait",
+        "mustMatch": "\"hero_is_b\":true,\"trait\":true.*\"boosted\":true",
         "waitS": 1,
         "max": 300
       },

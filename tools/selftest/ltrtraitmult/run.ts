@@ -39,6 +39,8 @@ const fac = glue.slice(glue.indexOf('static float LtmFactor('), glue.indexOf('pu
 if (!fac.includes('ShortcutOn("ltrtraitmult")') || !fac.includes('ShortcutOn("ltrtraitmulthh")') || !fac.includes('LtrTraitMultCore.Want(')) fail('both runtime switches must gate the rule');
 const bf = readFileSync(join(ROOT, 'tools', 'setup', 'build-fixes.ts'), 'utf8');
 if (!bf.includes('<kLtrTraitMult value="True" />') || !bf.includes('<kLtrTraitMultHh value="True" />')) fail('build-fixes.ts: both must ship True');
+// Nurturing and Super Nanny belong to ltrgainloss (docs/2026), which hooks the same method: corrected here too, a loss is divided twice
+if (/kNurturing|SuperNanny\w*(Mult|Lik)|15630868647917566385|13069727838963642403/.test(glue)) fail('Nurturing / Super Nanny belong to ltrgainloss');
 console.log('wiring checks OK');
 
 // hand mutants: each must turn the selftest red
@@ -46,8 +48,6 @@ const text = readFileSync(join(SRC, core), 'utf8');
 const mutants: [string, string, string][] = [
   ['EA result', 'return fix / ea;', 'return 1f;'],
   ['inverted', 'return fix / ea;', 'return ea / fix;'],
-  ['nurture on losses', 'if (gain) fix *= nurtureMult;', 'fix *= nurtureMult;'],
-  ['nanny on losses', 'if (gain) fix *= nannyMult;', 'fix *= nannyMult;'],
   ['bot on losses', 'if (gain) fix *= botMult;', 'fix *= botMult;'],
   ['hero A only', 'if (aHero) ea *= heroMult;\n                fix *= heroMult;', 'if (aHero) ea *= heroMult;\n                if (aHero) fix *= heroMult;'],
   ['scope swapped', 'return player ? hhOn : on;', 'return player ? on : hhOn;'],

@@ -744,7 +744,7 @@ namespace Ts3Fixes
             ApplySib1205();       // docs/982 (Sib1205.cs): portalbeamgone (swaps AncientPortal.CatchABeam.Cleanup), waterjumpgone (WaterJump.Drink / MountedDrink.Cleanup), watchfirefail (FireSource.WatchFire.Run), household gate sibstalehh, all off by default
             ApplyVhomeFadeWalk();      // docs/783 (VhomeFadeWalk.cs): vhomefadewalk, off by default; swaps RoutingComponent.RouteToLot, ShellWithDoor.RouteInsideShell and GameObject.FadeOut(bool, bool) only when on at load
             ApplyServiceFadeWalk();    // docs/783 §3 (VhomeFadeWalk.cs): servicefadewalk, off by default; swaps ServiceSituation.CleanUp (over serviceshowalarm's swap) only when on at load
-            ApplyLtrTraitMult();       // docs/2184 (LtrTraitMult.cs): ltrtraitmult / ltrtraitmulthh, off by default; swaps LongTermRelationship.UpdateLiking(float) only when kLtrTraitMult or kLtrTraitMultHh is True at load
+            ApplyLtrTraitMult();       // docs/2184 (LtrTraitMult.cs): ltrtraitmult / ltrtraitmulthh, on by default; swaps LongTermRelationship.UpdateLiking(float) only when kLtrTraitMult or kLtrTraitMultHh is True at load
             // Last, so its hooks are the outermost of every stacked swap: a hook patched later that answers without calling its
             // original (initstacktrace's OnAddedToQueue) would cut the probe off (docs/684 §7; tools/probe-swap-order.ts checks)
             ApplyEmptyPick2();    // docs/957 (EmptyPick2.cs): emptypick2 / emptypick2hh, empty picks EA null-checks end on its null path (swaps Violin.Serenade.PerformSetup, PingPongTable.PlayPingPong.Run, UnderwaterCave.WoohooInCave.Run, PetBed.SnugglePetPicker.Run, DrillHole.TriggerConvictEscape), off by default
@@ -3869,8 +3869,8 @@ namespace Ts3Fixes
                 case "basementgreethh": return Instantiator.kBasementGreetHh;  // BasementSweep.cs (docs/748): the same for household Sims, off
                 case "compactionfail": return false;  // test only (Compaction.cs, docs/204 §6): the reload throws after the screen is up
                 case "spotspread": return true;
-                case "ltrtraitmult": return Instantiator.kLtrTraitMult;  // off (LtrTraitMult.cs, docs/2184): Office Hero / Bot Fan bonus on both sides, gain-only trait multipliers off losses
-                case "ltrtraitmulthh": return Instantiator.kLtrTraitMultHh;  // off (LtrTraitMult.cs, docs/2184): the same for relationships with an active-household Sim
+                case "ltrtraitmult": return Instantiator.kLtrTraitMult;  // ON (LtrTraitMult.cs, docs/2184): Office Hero / Bot Fan bonus on both sides, Bot Fan off losses
+                case "ltrtraitmulthh": return Instantiator.kLtrTraitMultHh;  // ON (LtrTraitMult.cs, docs/2184): the same for relationships with an active-household Sim
                 case "routefaillog": return true;  // ON in release (Rodney 2026-11-08): helps triage player reports in early releases
                 case "asyncroute": case "asyncreplan": case "asyncreplanforeign": case "overwatchstuck": case "savedstacks": case "swapdelegates": case "gm6trace": case "savecleanup": return true;  // were on through the old default: true
                 default: return false;  // new switches default off (AGENTS.md); a typo stays off

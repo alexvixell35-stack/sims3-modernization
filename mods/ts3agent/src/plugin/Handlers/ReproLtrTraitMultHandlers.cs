@@ -1,59 +1,71 @@
 using System;
 using System.Collections.Generic;
-using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Careers;
+using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Socializing;
-using Sims3.SimIFace;
-using Sims3.SimIFace.CAS;
 
 namespace Ts3Agent
 {
-    // repro_ltrtraitmult {change?: -10} (repro-1221; forced repro ltrtraitmult-forced).
-    //   Builds "a Nurturing adult loses liking with a child" with EA's own methods, on fresh NPCs (not in the active household,
-    //   so the ltrtraitmult scope, not ltrtraitmulthh, decides):
-    //   1. Sim.MakeRandomSim adult + child 5-6 m from the active Sim; the adult gets EA's TraitManager.AddElement(Nurturing).
-    //   2. Relationship.Get(adult, child, create) and one EA LongTermRelationship.UpdateLiking(change) (a loss by default):
-    //      EA's CheckForTraitSpecificMultiplers applies the Nurturing gain multiplier to the loss as well; ts3fixes' hook
-    //      judges that change there (off: would-fix, on: corrected).
-    //   3. Both Sims are destroyed (their descriptions stay, as for any NPC).
-    //   Answer {"nurturing":<adult has the trait>,"kid":<child is TeenOrBelow>,"before":..,"after":..,"called":true}.
+    // repro_ltrtraitmult {change?: 10} (forced repro ltrtraitmult-forced).
+    //   "An Office Hero who is Sim B of the relationship gets no bonus with a coworker", with EA's own methods, on NPC
+    //   descriptions (not in the active household, so ltrtraitmult decides):
+    //   1. an NPC with a job and an NPC he has never met, who is put on his coworker list; a new relationship, coworker first,
+    //      so that the hero is Sim B.
+    //   2. EA's LongTermRelationship.UpdateLiking(change) without the trait, then again with Office Hero (EA's AddElement; a
+    //      reward trait, so no free trait slot is needed). ts3fixes' hook judges the second one.
+    //   3. the trait, the coworker entry and the relationship are taken away again.
+    //   Answer {"hero_is_b":true,"trait":true,"plain":..,"with":..,"boosted":<the second gain is larger>}.
     //   The switches are flipped by the repro's `patches` steps, never here.
     public static partial class Handlers
     {
         static void RegisterReproLtrTraitMult() { Dispatcher.Register("repro_ltrtraitmult", ReproLtrTraitMult); }
 
-        const ulong kRltNurturing = 15630868647917566385uL;  // EA's CheckForTraitSpecificMultiplers constant (Nurturing)
+        static bool RltNpc(SimDescription d)
+        {
+            return d != null && d.IsHuman && d.YoungAdultOrAbove && d.IsValidDescription && !d.IsDead && !d.IsEP11Bot && d.TraitManager != null
+                && !d.TraitManager.HasElement(TraitNames.OfficeHero) && !d.TraitManager.HasElement(TraitNames.Shy);  // Shy asks whether they are friends
+        }
 
         static object ReproLtrTraitMult(Args a)
         {
             RequireLive();
-            float change = (float)a.Double("change", -10.0);
-            Sim me = Util.ActiveSim();
-            if (me == null) throw new McpException("repro_ltrtraitmult: no active Sim");
+            float change = (float)a.Double("change", 10.0);
+            SimDescription hero = null, other = null;
+            List<SimDescription> all = new List<SimDescription>();
+            foreach (Household h in Household.sHouseholdList)
+                if (h != null && !h.IsActive && !h.IsSpecialHousehold) foreach (SimDescription d in h.AllSimDescriptions) if (RltNpc(d)) all.Add(d);
+            foreach (SimDescription d in all) if (d.Occupation != null && d.Occupation.Coworkers != null) { hero = d; break; }
+            if (hero == null) throw new McpException("repro_ltrtraitmult: no NPC with a job");
+            foreach (SimDescription d in all)
+                if (d != hero && d.Household != hero.Household && !hero.Occupation.Coworkers.Contains(d) && Relationship.Get(d, hero, false) == null) { other = d; break; }
+            if (other == null) throw new McpException("repro_ltrtraitmult: that NPC knows everybody");
             Dictionary<string, object> r = Util.Obj();
-            Sim adult = null, kid = null;
+            Relationship rel = null;
             try
             {
-                adult = Sim.MakeRandomSim(me.Position + new Vector3(5f, 0f, 5f), CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female);
-                kid = Sim.MakeRandomSim(me.Position + new Vector3(6f, 0f, 5f), CASAgeGenderFlags.Child, CASAgeGenderFlags.Male);
-                if (adult == null || kid == null) throw new McpException("repro_ltrtraitmult: the game made no Sim");
-                SimDescription ad = adult.SimDescription, kd = kid.SimDescription;
-                if (!ad.HasTrait(kRltNurturing)) ad.TraitManager.AddElement((TraitNames)kRltNurturing);
-                r["nurturing"] = ad.HasTrait(kRltNurturing);
-                r["kid"] = kd.TeenOrBelow;
-                Relationship rel = Relationship.Get(ad, kd, true);
+                hero.Occupation.Coworkers.Add(other);
+                rel = Relationship.Get(other, hero, true);
                 if (rel == null || rel.LTR == null) throw new McpException("repro_ltrtraitmult: no relationship");
-                r["before"] = Math.Round(rel.LTR.Liking, 3);
+                r["hero_is_b"] = rel.SimDescriptionB == hero;
+                float x = rel.LTR.Liking;
                 rel.LTR.UpdateLiking(change);
-                r["after"] = Math.Round(rel.LTR.Liking, 3);
-                r["called"] = true;
+                float y = rel.LTR.Liking;
+                hero.TraitManager.AddElement(TraitNames.OfficeHero);
+                r["trait"] = hero.TraitManager.HasElement(TraitNames.OfficeHero);
+                rel.LTR.UpdateLiking(change);
+                float z = rel.LTR.Liking;
+                r["plain"] = Math.Round(y - x, 3);
+                r["with"] = Math.Round(z - y, 3);
+                r["boosted"] = z - y > (y - x) * 1.1f;
                 return r;
             }
             finally
             {
-                if (adult != null && !adult.HasBeenDestroyed) adult.Destroy();
-                if (kid != null && !kid.HasBeenDestroyed) kid.Destroy();
+                hero.TraitManager.RemoveElement(TraitNames.OfficeHero);
+                hero.Occupation.Coworkers.Remove(other);
+                if (rel != null) Relationship.RemoveRelationship(rel);
             }
         }
     }

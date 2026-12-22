@@ -1579,7 +1579,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kWorldPondSkateTest = true;    // worldpondskatetest (docs/587 EP3 §8.6): Skate on a frozen world pond honours the shared skate test (robot form, already skating, full area)
         [Tunable] public static bool kPingPongOpponent = true;    // pingpongopponent (docs/587 EP3 §8.7): ping pong opponents and picker exclude pets, babies and toddlers
         [Tunable] public static bool kMermaidDehydrateLook = true;    // mermaiddehydratelook (docs/587 EP3 §8.8): a mermaid's look-ats come back after Dehydrate
-        [Tunable] public static bool kLtrTraitMult = true;    // ON (EA intent, 2026-12-21); ltrtraitmult (docs/2184): LongTermRelationship.UpdateLiking applies Office Hero / Bot Fan for Sim A only and the Nurturing / Super Nanny / Bot Fan gain multipliers to losses too
+        [Tunable] public static bool kLtrTraitMult = true;    // ON (EA intent, 2026-12-21); ltrtraitmult (docs/2184): LongTermRelationship.UpdateLiking applies Office Hero / Bot Fan for Sim A only and the Bot Fan gain multiplier to losses too
         [Tunable] public static bool kLtrTraitMultHh = true;    // ON (EA intent, 2026-12-21); ltrtraitmulthh (docs/2184): the same for relationships with an active-household Sim
         [Tunable] public static bool kMeteorMagnetOrphan = true;    // meteormagnetorphan (docs/587 EP3 §8.9): a cancelled meteor-magnet attract destroys its out-of-world fragment
         [Tunable] public static bool kDaycareLateAlarm = true;    // daycarelatealarm (docs/587 EP3 §8.10): a late-parent daycare alarm for a child who already left is skipped instead of throwing

@@ -1,6 +1,5 @@
 using System;
 using System.Reflection;
-using Sims3.Gameplay.ActiveCareer.ActiveCareers;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Careers;
@@ -13,13 +12,14 @@ namespace Ts3Fixes
     // ltrtraitmult / ltrtraitmulthh (tunings kLtrTraitMult / kLtrTraitMultHh, off by default; docs/2184). EA bug fix.
     //
     // LongTermRelationship.UpdateLiking(float) [verified, decompiled + ilspycmd] multiplies every liking change by trait
-    // multipliers. Two kinds of them contradict EA's own tuning text:
+    // multipliers. Two of them contradict EA's own tuning text:
     //  - Office Hero and Bot Fan are tested on Sim A only (A has the trait, B is the coworker / the Plumbot). A and B are
     //    whichever Sim came first when the relationship was made, so about half of an Office Hero's coworkers and of a Bot
     //    Fan's Plumbots never get the bonus ("for Office Hero sims ... whenever relationship is changed with a coworker").
-    //  - Nurturing (kNurturingTraitLtrGainMultiplier, "LTR value increase"), Super Nanny (kSuperNannyLikingMultipler,
-    //    "Gains LTR faster") and Bot Fan ("relationship gain") are applied to losses too, so mean socials and the nightly
-    //    decay (Relationship.DecayAll goes through UpdateLiking) hit those relationships 1.2-1.5x harder.
+    //  - Bot Fan ("relationship gain") is applied to losses too, so mean socials and the nightly decay (Relationship.DecayAll
+    //    goes through UpdateLiking) hit those relationships 1.5x harder.
+    // Nurturing and Super Nanny have the same slip on losses. That is ltrgainloss (SocialRel.cs, docs/2026), which hooks the
+    // same method: each trait belongs to one of the two fixes, so no loss is corrected twice, whatever the order of the hooks.
     // Fix: the hook works out what EA will multiply by and what its tuning says (LtrTraitMultCore.Factor) and scales the
     // change before EA's body runs; EA's sign test, clamps, events and state changes are untouched. Any surprise (missing
     // Sim, error, odd tuning): EA's change. Swapped only when kLtrTraitMult or kLtrTraitMultHh is True at load.
@@ -28,16 +28,13 @@ namespace Ts3Fixes
     // Check: tools/selftest/ltrtraitmult (LtrTraitMultCore).
     public static partial class Fixes
     {
-        const ulong kLtmNurturing = 15630868647917566385uL;   // EA's CheckForTraitSpecificMultiplers constants
-        const ulong kLtmSuperNanny = 13069727838963642403uL;
-        static FieldInfo sLtmParent, sLtmNanny;
+        static FieldInfo sLtmParent;
 
         static void ApplyLtrTraitMult()
         {
             if (!Instantiator.kLtrTraitMult && !Instantiator.kLtrTraitMultHh) return;
             const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
             sLtmParent = typeof(LongTermRelationship).GetField("mParent", all);
-            sLtmNanny = typeof(Daycare).GetField("kSuperNannyLikingMultipler", all);
             if (sLtmParent == null) return;  // EA's code changed: leave it alone
             Patch(typeof(LongTermRelationship), "UpdateLiking", new Type[] { typeof(float) }, typeof(LtmHook), "LikeHook", "LikeOrig");
         }
@@ -46,11 +43,6 @@ namespace Ts3Fixes
         {
             Occupation o = d.Occupation;
             return o != null && d.TraitManager.HasElement(TraitNames.OfficeHero) && o.Coworkers != null && o.Coworkers.Contains(other);
-        }
-
-        static bool LtmKid(SimDescription d, SimDescription kid, ulong trait)
-        {
-            return kid.TeenOrBelow && d.HasTrait(trait);
         }
 
         // 1 = EA's change. player: a Sim of the active household is in the relationship. apply: the switch for that scope is
@@ -70,19 +62,11 @@ namespace Ts3Fixes
             apply = LtrTraitMultCore.Want(player, on, hh);
             bool gain = change > 0f;
             bool aHero = LtmCoworker(a, b), bHero = LtmCoworker(b, a);
-            bool nurture = LtmKid(a, b, kLtmNurturing) || LtmKid(b, a, kLtmNurturing);
-            bool nanny = LtmKid(a, b, kLtmSuperNanny) || LtmKid(b, a, kLtmSuperNanny);
             bool aBot = a.TraitManager.HasElement(TraitNames.BotFan) && b.IsEP11Bot;
             bool bBot = b.TraitManager.HasElement(TraitNames.BotFan) && a.IsEP11Bot;
-            if (!LtrTraitMultCore.Needed(gain, aHero, bHero, nurture, nanny, aBot, bBot)) return 1f;
-            float nannyMult = 1f;
-            if (nanny)
-            {
-                if (sLtmNanny == null) return 1f;
-                nannyMult = (float)sLtmNanny.GetValue(null);
-            }
+            if (!LtrTraitMultCore.Needed(gain, aHero, bHero, aBot, bBot)) return 1f;
             float heroMult = gain ? TraitTuning.OfficeHeroRelationshipMultiplier : TraitTuning.OfficeHeroRelationshipMultiplierLoss;
-            return LtrTraitMultCore.Factor(gain, aHero, bHero, heroMult, nurture, TraitTuning.kNurturingTraitLtrGainMultiplier, nanny, nannyMult, aBot, bBot, TraitTuning.BotFanRelationshipMultiplier);
+            return LtrTraitMultCore.Factor(gain, aHero, bHero, heroMult, aBot, bBot, TraitTuning.BotFanRelationshipMultiplier);
         }
 
         public class LtmHook

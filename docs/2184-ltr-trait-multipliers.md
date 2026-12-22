@@ -1,6 +1,6 @@
 # 2184: trait multipliers on liking changes (ltrtraitmult / ltrtraitmulthh)
 
-Status: built 2026-12-19 from code (decompiled + ilspycmd), default off, not run in game. Branch `fix/ltrtraitmult`.
+Status: built 2026-12-19 from code (decompiled + ilspycmd), default on, no in-game proof yet. Branch `fix/ltrtraitmult`.
 
 ## Bug [verified, decompiled + ilspycmd]
 
@@ -13,16 +13,19 @@ so a test made on one side only hits about half the pairs.
 |---|---|---|
 | `TraitTuning.kOfficeHeroRelationshipMultiplier` (2) / `...Loss` (0.5) | "for Office Hero sims ... whenever relationship is changed with a coworker" | only when Sim A is the Office Hero and B is on A's coworker list |
 | `TraitTuning.kBotFanRelationshipMultiplier` (1.5, code default) | "relationship gain for bot fan sims ... with a robot" | only when A is the Bot Fan and B the Plumbot, and on losses too |
-| `TraitTuning.kNurturingTraitLtrGainMultiplier` (1.25) | "Percent increase of LTR value increase" | on losses too |
-| `Daycare.kSuperNannyLikingMultipler` (1.2) | "Gains LTR faster with all nonAdult Age Groups" | on losses too |
 
 Shy, Diva, Loyal Pet and the pet-trait multipliers in the same method test both Sims; Office Hero has its own loss
 multiplier, so EA tells gains from losses where it means to. Values are the shipped `GameplayData.package` tuning
 (read-only check); none is changed.
 
-Player-visible: an Office Hero's coworker relationships grow at the normal rate for about half the coworkers; a Nurturing
-or Super Nanny parent's relationship with their children falls 1.2-1.5x faster in the nightly decay and on mean socials;
-a Bot Fan's Plumbot friendships fall 1.5x faster, and a Bot Fan who is Sim B gets no bonus at all.
+Player-visible: an Office Hero's coworker relationships grow at the normal rate for about half the coworkers; a Bot Fan's Plumbot friendships fall 1.5x faster, and a Bot Fan who is Sim B gets no bonus at all.
+
+## Nurturing and Super Nanny are not corrected here
+
+They are applied to losses too, and `ltrgainloss` (docs/2026, `SocialRel.cs`, on by default) corrects that in a hook on the same
+method. The first version of this fix did it as well. With both fixes on, a loss was then divided twice: 0.80 of the change EA
+means instead of 1.00, at the nightly fade too. Now each trait belongs to one fix, so the result is right in any order of the
+hooks and with either switch off. The self-check fails when one of the two traits comes back into this file.
 
 ## Fix
 
@@ -36,12 +39,13 @@ or a non-positive tuning: EA's change.
 Counters: [11500] liking changes corrected, [11501] of them with an active-household Sim, [11502] errors (EA's change
 kept); block 11500-11549 (`fixes-11500`), `kCounterSlots` 11550.
 
-Check: `node tools/selftest/ltrtraitmult/run.ts` (rule, wiring, 8 mutants).
+Check: `node tools/selftest/ltrtraitmult/run.ts` (rule, wiring, 6 mutants). Forced repro: `ltrtraitmult-forced`, an Office Hero who is Sim B gains liking with a
+coworker, once without and once with the trait.
 
 ## Overlap
 
-- simler90's core mod ships its own `Sims3GameplaySystems.dll`; whatever its `UpdateLiking` is, this hook swaps that
-  body. Not checked against it; with both installed, test that the trait bonuses are not applied twice.
+- simler90's core mod leaves `UpdateLiking` as it is (not in docs/data/mod-method-diff.csv), so the result is the same with it.
+- `ltrgainloss` (docs/2026) hooks the same method for Nurturing, Super Nanny and the Store room set. No trait is in both.
 - No overlap with romancestate, affairaccuse, relglowstale, moveinrejectonce, ltrhistorybits or romancecooldown (other
   methods).
 
