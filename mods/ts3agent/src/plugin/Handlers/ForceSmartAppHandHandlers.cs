@@ -57,27 +57,11 @@ namespace Ts3Agent
             {
                 try { if (sSafPhone != null && !sSafPhone.HasBeenDestroyed && sSafPhone.HandSet != null) sSafPhone.RemoveHandObject(); } catch (Exception) { }  // the earlier arm's left-over
                 SafUndo();
-                Sim pick = null, spare = null;
-                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                {
-                    if (s == null || s.HasBeenDestroyed || !s.InWorld || s == Sim.ActiveActor || s.SimDescription == null || !s.SimDescription.IsHuman
-                        || !s.SimDescription.TeenOrAbove || s.Inventory == null || s.InteractionQueue == null || !s.IsStandingIdle) continue;
-                    PhoneSmart p = s.Inventory.Find<PhoneSmart>();
-                    if (p != null && p.HandSet == null) { pick = s; sSafPhone = p; break; }
-                    if (spare == null && p == null) spare = s;
-                }
-                if (pick == null && spare != null)
-                {
-                    PhoneSmart p = GlobalFunctions.CreateObjectOutOfWorld("PhoneSmart", ProductVersion.EP9) as PhoneSmart;
-                    if (p != null && spare.Inventory.TryToAdd(p)) { pick = spare; sSafPhone = p; sSafGiven = true; }
-                    else if (p != null) p.Destroy();
-                }
-                if (pick == null) throw new McpException("smartapphand_force: no teen or older human Sim has (or could take) a smartphone");
-                sSafSim = pick;
-                pick.InteractionQueue.CancelAllInteractions();
+                sSafTried.Clear();
+                SafPick();
                 sSafBase = null;
                 Dictionary<string, object> r = Util.Obj();
-                r["sim"] = pick.FullName; r["phone_given"] = sSafGiven;
+                r["sim"] = sSafSim.FullName; r["phone_given"] = sSafGiven;
                 return r;
             }
             if (op == "undo") { bool had = sSafGiven; SafUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
@@ -87,6 +71,17 @@ namespace Ts3Agent
             {
                 bool hand = sSafPhone.HandSet != null, requeued = false;
                 InteractionInstance head = sSafSim.InteractionQueue.GetHeadInteraction();
+                // Something else holds the queue (12-22 load: a trip to another lot, which a cancel did not end, for all 150 s): cancelled
+                // again after 10 polls, another Sim after 20.
+                if (hand || head == null || SafIsApp(head)) sSafHeld = 0;
+                else if (++sSafHeld == 10) sSafSim.InteractionQueue.CancelAllInteractions();
+                else if (sSafHeld >= 20)
+                {
+                    sSafTried.Add(sSafSim);
+                    SafUndo();
+                    SafPick();
+                    head = null;
+                }
                 if (!hand && !SafAppQueued()) requeued = SafPush();
                 Dictionary<string, object> q = Util.Obj();
                 q["ready"] = hand; q["sim"] = sSafSim.FullName; q["doing"] = head == null ? "none" : head.GetType().Name; q["requeued"] = requeued;
@@ -117,6 +112,39 @@ namespace Ts3Agent
             return res;
         }
 
+        static readonly List<Sim> sSafTried = new List<Sim>();
+        static int sSafHeld;
+
+        // A standing, idle NPC or household Sim on a lot, not one that was given up on. His own ideas are switched off until undo.
+        static void SafPick()
+        {
+            Sim pick = null, spare = null;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (s == null || s.HasBeenDestroyed || !s.InWorld || s == Sim.ActiveActor || s.SimDescription == null || !s.SimDescription.IsHuman || !s.SimDescription.TeenOrAbove || s.Inventory == null
+                    || s.InteractionQueue == null || !s.IsStandingIdle || s.IsRouting || !s.InteractionQueue.IsInteractionQueueEmpty() || s.LotCurrent == null || s.LotCurrent.IsWorldLot || sSafTried.Contains(s)) continue;
+                PhoneSmart p = s.Inventory.Find<PhoneSmart>();
+                if (p != null && p.HandSet == null) { pick = s; sSafPhone = p; break; }
+                if (spare == null && p == null) spare = s;
+            }
+            if (pick == null && spare != null)
+            {
+                PhoneSmart p = GlobalFunctions.CreateObjectOutOfWorld("PhoneSmart", ProductVersion.EP9) as PhoneSmart;
+                if (p != null && spare.Inventory.TryToAdd(p)) { pick = spare; sSafPhone = p; sSafGiven = true; }
+                else if (p != null) p.Destroy();
+            }
+            if (pick == null) throw new McpException("smartapphand_force: no idle teen or older human Sim on a lot has (or could take) a smartphone");
+            sSafSim = pick;
+            sSafHeld = 0;
+            pick.InteractionQueue.CancelAllInteractions();
+            pick.Autonomy.IncrementAutonomyDisabled();
+            sSafQuiet = pick;
+        }
+
+        static Sim sSafQuiet;
+
+        static bool SafIsApp(InteractionInstance i) { return i.InteractionDefinition.GetType() == SafApp().GetType(); }
+
         static InteractionDefinition SafApp()
         {
             Type t = typeof(Phone).GetNestedType("BrowseTheWeb", kSafAll);
@@ -135,6 +163,8 @@ namespace Ts3Agent
 
         static void SafUndo()
         {
+            if (sSafQuiet != null && !sSafQuiet.HasBeenDestroyed && sSafQuiet.Autonomy != null) sSafQuiet.Autonomy.DecrementAutonomyDisabled();
+            sSafQuiet = null;
             try
             {
                 if (sSafGiven && sSafPhone != null && !sSafPhone.HasBeenDestroyed)

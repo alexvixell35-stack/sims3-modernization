@@ -48,3 +48,6 @@ No verdict from the game yet: two loads (2026-12-22) stopped before the reset, b
 - `phoneloadreset` (docs/573 §1) handles landlines and cell calls at load and skips smartphones; this fix handles only smartphone hand objects. No method is hooked twice.
 - `datecallhours` (#1456) changes the date-call alarm hours, not the busy test.
 - No NRaas, zoezoe or simler90 code was read. Works the same on larger or streamed worlds (per phone, no world scan except the one load sweep over instantiated Sims).
+
+Load of 2026-12-22: no verdict, the chosen NPC was on a trip to another lot for all 150 s. The step now takes only an idle Sim on a lot with an
+empty queue, switches his autonomy off for the test, and takes another Sim when something else holds the queue for 20 polls.
