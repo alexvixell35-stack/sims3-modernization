@@ -176,19 +176,21 @@ namespace Ts3Agent
             if (sw == "menumavenbuff" || sw == "foodenhancekeep")
             {
                 // a fresh Cooking skill (not Star Chef: no recipes prepared) with every recipe known: Menu Maven
+                int fresh = 0, notMaven = 0;
                 foreach (Sim s in FfNpcs(false))
                 {
                     if (s.SkillManager.GetSkill<Cooking>(SkillNames.Cooking) != null) continue;
+                    fresh++;
                     Cooking k = FfCooking(s, true);
                     if (k == null) continue;
                     foreach (Recipe r in Recipe.Recipes) if (FfMeal(r) && !k.KnownRecipes.Contains(r.Key)) k.KnownRecipes.Add(r.Key);
-                    if (!k.IsMenuMaven() || k.IsStarChef()) { FfUndoAll(); continue; }
+                    if (!k.IsMenuMaven() || k.IsStarChef()) { notMaven++; FfUndoAll(); continue; }
                     foreach (Recipe r in Recipe.Recipes) if (FfMeal(r) && r.CookingSkillLevelRequired == 0) { sFfRecipe = r; break; }
                     if (sFfRecipe == null) throw new McpException(sw + "_force: no level 0 meal recipe");
                     sFfSim = s;
                     break;
                 }
-                if (sFfSim == null) throw new McpException(sw + "_force: no NPC without a Cooking skill to make a Menu Maven of");
+                if (sFfSim == null) throw new McpException(sw + "_force: no NPC without a Cooking skill to make a Menu Maven of (" + fresh + " without the skill, " + notMaven + " not Menu Maven with " + Recipe.Recipes.Count + " recipes in the game; the setup looks at NPC teens or older of other households only)");
                 if (sw == "menumavenbuff") return sFfSim.FullName + " Menu Maven (fresh Cooking skill, " + FfCook().KnownRecipes.Count + " recipes known), recipe " + sFfRecipe.Key;
                 sFfProc = FfNewProc();
                 sFfProc.CompletedMakingARecipe(sFfSim, null);  // EA's cook step: Menu Maven tier (menumavenbuff at its default)
