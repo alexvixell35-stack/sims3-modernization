@@ -15,14 +15,14 @@ using Sims3.SimIFace;
 namespace Ts3Agent
 {
     // scenariohelpcap_force (repro scenariohelpcap-force, docs/2501): EA's Flooding move-in worker has no "Max Time to Help"
-    // alarm (Rodents, InsectSwarms, FireDamage have one, kTimeToHelp 3.5 h); he leaves Fixing only when Lot.FindBrokenObject()
+    // alarm (Rodents, InsectSwarms, FireDamage have one, kTimeToHelp, shipped 2 to 2.5 h); he leaves Fixing only when Lot.FindBrokenObject()
     // is null, so one broken object he may not fix keeps him on the lot for good.
     //   {op: "setup"}   on the active household's home lot (no broken object yet): breaks one ScratchableRepairable object
     //                   (CanBeRepairedByHandyman false) with EA's BreakObject; makes an NPC the Flooding worker with EA's
     //                   FloodingSituation(Repairman, lot, npc, new Flooding(lot)); stands in for EA's DelayedScenarioStartCallback
     //                   (removes the one start alarm the constructor added, decrements autonomy-disabled as the callback does)
     //                   and puts it in EA's Fixing state (InitFixing arms EA's CheckIfEverythingRepaired alarm); then marks the
-    //                   fix's own poll clock (Ts3Fixes.Fixes.sShcSince) as if he entered Fixing kTimeToHelp + 0.5 h ago.
+    //                   fix's own poll clock (Ts3Fixes.Fixes.sShcSince) as if he entered Fixing Repairman.MaxFixingTime + 0.5 h ago.
     //   {op: "trigger"} one pass of the fix's poll (Ts3Fixes.Fixes.ShcPass, the NeverPersisted CheckTime alarm's body), then EA's
     //                   own private FloodingSituation.CheckIfEverythingRepaired (so EA's exit had its chance too).
     //   {op: "read"}    line "scenariohelpcap force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + deltas since setup.
@@ -106,7 +106,7 @@ namespace Ts3Agent
                 FieldInfo since = ShfFixes().GetField("sShcSince", kShfAny);
                 IDictionary d = since != null ? since.GetValue(null) as IDictionary : null;
                 if (d == null) throw new McpException("scenariohelpcap_force: Ts3Fixes.Fixes.sShcSince not found");
-                d[sShfSit] = SimClock.ElapsedTime(TimeUnit.Hours) - (Rodents.kTimeToHelp + 0.5f);
+                d[sShfSit] = SimClock.ElapsedTime(TimeUnit.Hours) - (Repairman.MaxFixingTime + 0.5f);
                 sShfBase = (int[])ShfCounters().Clone();
                 Dictionary<string, object> r = Util.Obj();
                 r["object"] = pick.GetType().Name; r["worker"] = worker.FullName; r["lot"] = lot.Name; r["start_alarms_removed"] = removed;
@@ -140,7 +140,7 @@ namespace Ts3Agent
                 : state == "Fixing" && would > 0 && fixedN == 0 ? "BROKEN"
                 : state == "HangAroundBeforeLeaving" && fixedN > 0 && would == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "scenariohelpcap force (switch " + (on == true ? "on" : "off") + "): Flooding worker " + (Rodents.kTimeToHelp + 0.5f)
+            res["line"] = "scenariohelpcap force (switch " + (on == true ? "on" : "off") + "): Flooding worker " + (Repairman.MaxFixingTime + 0.5f)
                 + " h in Fixing, scratched " + (sShfObj != null ? sShfObj.GetType().Name : "?") + " still broken " + stillBroken + ", state " + state
                 + "; past the cap but kept " + would + ", capped " + fixedN + ", errors " + err + "; verdict: " + verdict;
             res["would_14020"] = would; res["fixed_13190"] = fixedN; res["errors_13194"] = err;

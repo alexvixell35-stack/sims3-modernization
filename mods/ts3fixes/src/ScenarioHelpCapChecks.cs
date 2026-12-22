@@ -8,7 +8,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         // ScenarioHelpCapCheck run: a Flooding or BurialGround worker is sent to HangAroundBeforeLeaving only in Fixing and
-        //   only after Rodents.kTimeToHelp hours; a HangAroundBeforeLeaving with no live alarm and no RouteToSim pending gets
+        //   only after its limit (ShcLimit); a HangAroundBeforeLeaving with no live alarm and no RouteToSim pending gets
         //   EA's leave alarm. Rows: capped kind past the time -> cap; before it, another kind, not in Fixing, switch off -> EA.
         //   Leave rows: no alarm, nothing pending -> arm; alarm live or RouteToSim pending or switch off -> EA.
         //   live: scenario situations now, how many in Fixing (Flooding / BurialGround), how long the poll has seen them.
@@ -29,7 +29,7 @@ namespace Ts3Fixes
             }
             if (what != "run") return "scenariohelpcap <run|result>";
             bool on = ShortcutOn("scenariohelpcap");
-            float t = Rodents.kTimeToHelp;
+            float t = ShcLimit(true), tb = ShcLimit(false);
             bool rows = ShcCap(true, true, t, t, true) && !ShcCap(true, true, t - 0.1f, t, true) && !ShcCap(false, true, t, t, true)
                 && !ShcCap(true, false, t, t, true) && !ShcCap(true, true, t, t, false)
                 && ShcArmLeave(true, false, false, true) && !ShcArmLeave(true, true, false, true) && !ShcArmLeave(true, false, true, true)
@@ -48,7 +48,7 @@ namespace Ts3Fixes
             }
             string found = sShcHangAlarm == null || sShcRouteToSim == null ? " (HangAroundBeforeLeaving.mAlarmHandle or RouteToSim NOT FOUND)" : "";
             string verdict = !rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN";
-            return "scenariohelpcap check (switch " + (on ? "on" : "off") + ", kTimeToHelp " + t + " h)" + found + ": rows=" + rows + "; live: " + all
+            return "scenariohelpcap check (switch " + (on ? "on" : "off") + ", flooding limit " + t + " h, burial " + tb + " h)" + found + ": rows=" + rows + "; live: " + all
                 + " scenario situations, " + fixing + " Flooding/BurialGround in Fixing, longest seen " + oldest.ToString("0.00") + " h; verdict: " + verdict + "; " + counters;
         }
     }

@@ -255798,7 +255798,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a scratched object on the home lot and an NPC Flooding worker in EA's Fixing state, poll clock past kTimeToHelp"
+        "note": "off arm: a scratched object on the home lot and an NPC Flooding worker in EA's Fixing state, poll clock past Repairman.MaxFixingTime"
       },
       {
         "cmd": "scenariohelpcap_force",
@@ -255850,7 +255850,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: a scratched object on the home lot and an NPC Flooding worker in EA's Fixing state, poll clock past kTimeToHelp"
+        "note": "on arm: a scratched object on the home lot and an NPC Flooding worker in EA's Fixing state, poll clock past Repairman.MaxFixingTime"
       },
       {
         "cmd": "scenariohelpcap_force",
@@ -255920,20 +255920,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\":\"scenariohelpcap force (switch off): Flooding worker 4 h in Fixing, scratched Rug still broken True, state Fixing; past the cap but kept 1, capped 0, errors 0; verdict: BROKEN\",\"would_14020\":1}"
+          "{\"line\":\"scenariohelpcap force (switch off): Flooding worker 4.5 h in Fixing, scratched Rug still broken True, state Fixing; past the cap but kept 1, capped 0, errors 0; verdict: BROKEN\",\"would_14020\":1}"
         ],
         "noMatch": [
-          "{\"line\":\"scenariohelpcap force (switch on): Flooding worker 4 h in Fixing, scratched Rug still broken True, state HangAroundBeforeLeaving; past the cap but kept 0, capped 1, errors 0; verdict: FIXED\",\"fixed_13190\":1}",
-          "{\"line\":\"scenariohelpcap force (switch off): Flooding worker 4 h in Fixing, scratched Rug still broken True, state Fixing; past the cap but kept 1, capped 0, errors 0; verdict: NOBUG\",\"would_14020\":1}"
+          "{\"line\":\"scenariohelpcap force (switch on): Flooding worker 4.5 h in Fixing, scratched Rug still broken True, state HangAroundBeforeLeaving; past the cap but kept 0, capped 1, errors 0; verdict: FIXED\",\"fixed_13190\":1}",
+          "{\"line\":\"scenariohelpcap force (switch off): Flooding worker 4.5 h in Fixing, scratched Rug still broken True, state Fixing; past the cap but kept 1, capped 0, errors 0; verdict: NOBUG\",\"would_14020\":1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\":\"scenariohelpcap force (switch on): Flooding worker 4 h in Fixing, scratched Rug still broken True, state HangAroundBeforeLeaving; past the cap but kept 0, capped 1, errors 0; verdict: FIXED\",\"fixed_13190\":1}"
+          "{\"line\":\"scenariohelpcap force (switch on): Flooding worker 4.5 h in Fixing, scratched Rug still broken True, state HangAroundBeforeLeaving; past the cap but kept 0, capped 1, errors 0; verdict: FIXED\",\"fixed_13190\":1}"
         ],
         "noMatch": [
-          "{\"line\":\"scenariohelpcap force (switch off): Flooding worker 4 h in Fixing, scratched Rug still broken True, state Fixing; past the cap but kept 1, capped 0, errors 0; verdict: BROKEN\",\"would_14020\":1}",
-          "{\"line\":\"scenariohelpcap force (switch on): Flooding worker 4 h in Fixing, scratched Rug still broken True, state HangAroundBeforeLeaving; past the cap but kept 0, capped 1, errors 0; verdict: NOBUG\",\"fixed_13190\":1}"
+          "{\"line\":\"scenariohelpcap force (switch off): Flooding worker 4.5 h in Fixing, scratched Rug still broken True, state Fixing; past the cap but kept 1, capped 0, errors 0; verdict: BROKEN\",\"would_14020\":1}",
+          "{\"line\":\"scenariohelpcap force (switch on): Flooding worker 4.5 h in Fixing, scratched Rug still broken True, state HangAroundBeforeLeaving; past the cap but kept 0, capped 1, errors 0; verdict: NOBUG\",\"fixed_13190\":1}"
         ]
       },
       "\"scenariohelpcap\":false": {

@@ -15,11 +15,12 @@ namespace Ts3Fixes
     //
     // [verified, decompiled Sims3.Gameplay.Scenarios] The move-in scenarios (PlayFlowModel -> Scenario.TriggerScenario) send a
     // worker who stays in Fixing until his job is done. Rodents, InsectSwarms and FireDamage also arm a "Max Time to Help"
-    // alarm in InitFixing (their kTimeToHelp, 3.5 h) that calls TimeToLeave -> HangAroundBeforeLeaving. Flooding and
+    // alarm in InitFixing (their kTimeToHelp, shipped 2 to 2.5 h) that calls TimeToLeave -> HangAroundBeforeLeaving. Flooding and
     // BurialGround do not: Flooding leaves only when Lot.FindBrokenObject() is null (any broken object, also one the worker
     // cannot fix or reach), BurialGround only when no Urnstone on the lot has a ghost out (the family's own graves put
     // ghosts out every night). Their worker can stay on the new home for good.
-    // Fix: a Flooding or BurialGround worker in Fixing for Rodents.kTimeToHelp hours (EA's sibling value, read at use) goes
+    // Fix: a Flooding worker in Fixing for Repairman.MaxFixingTime hours (EA's limit for a repairman's ordinary call, shipped
+    // 4 h) or a BurialGround worker for Rodents.kTimeToHelp hours (EA's sibling value, shipped 2.5 h), both read at use, goes
     // to EA's HangAroundBeforeLeaving with the scenario's own "AllClean" / "Leaving" strings, as the siblings' TimeToLeave
     // does. A poll (one NeverPersisted alarm, every Repairman.CheckTime minutes, armed at world load only when the switch
     // is on) does it, so situations already in a save are covered too (their time counts from the first poll after load).
@@ -65,6 +66,9 @@ namespace Ts3Fixes
             return on && inHang && !alarmLive && !routeToSimPending;
         }
 
+        // EA's own limit for this worker, in hours. A flood is a repairman's job, longer than the pest scenarios.
+        internal static float ShcLimit(bool flooding) { return flooding ? Repairman.MaxFixingTime : Rodents.kTimeToHelp; }
+
         static string ShcKey(ScenarioSituation s)
         {
             return s is FloodingSituation ? "Gameplay/Scenarios/Flooding:" : s is BurialGroundSituation ? "Gameplay/Scenarios/BurialGround:" : null;
@@ -93,7 +97,7 @@ namespace Ts3Fixes
                             seen.Add(s);
                             float since;
                             if (!sShcSince.TryGetValue(s, out since)) sShcSince[s] = since = now;
-                            if (!ShcCap(true, true, now - since, Rodents.kTimeToHelp, true)) continue;
+                            if (!ShcCap(true, true, now - since, ShcLimit(s is FloodingSituation), true)) continue;
                             if (!on) { if (!sShcWould.Contains(s)) { sShcWould.Add(s); c[kShcWouldCap]++; } continue; }
                             c[s is FloodingSituation ? kShcFlood : kShcBurial]++;
                             s.SetState(new ScenarioSituation.HangAroundBeforeLeaving(s, Localization.LocalizeString(key + "AllClean"), Localization.LocalizeString(key + "Leaving")));
