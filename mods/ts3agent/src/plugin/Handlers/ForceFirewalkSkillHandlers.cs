@@ -35,6 +35,7 @@ namespace Ts3Agent
             bool had = sim.SkillManager.GetElement(SkillNames.Firewalking) != null;
             InteractionInstance ii = (InteractionInstance)Activator.CreateInstance(t, true);
             ii.InstanceActor = sim;
+            { FieldInfo fa = ii.GetType().GetField("Actor"); if (fa != null) fa.SetValue(ii, sim); }  // EA reads the typed Actor field, which InstanceActor does not set
             FwfWeightsFn fn = (FwfWeightsFn)Delegate.CreateDelegate(typeof(FwfWeightsFn), ii, m);  // bind-ok: the class's own (DeclaredOnly) method; Invoke on the swapped body throws TargetException
             int w0 = c[kFwfWould], f0 = c[kFwfFixed], e0 = c[kFwfErr];
             float[] w = fn();
