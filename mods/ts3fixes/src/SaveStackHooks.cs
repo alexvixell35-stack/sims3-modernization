@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Text;
 using ScriptCore;
 using Sims3.SimIFace;
 using Route = Sims3.SimIFace.Route;  // ScriptCore has a Route too
@@ -167,6 +168,8 @@ namespace Ts3Fixes
                 bool nested = sSmWriting;
                 if (nested) SaveStackMap.Nested++;  // a save inside a save: written as today, the outer one goes on after it
                 else s = SmBegin();
+                SfWatch watch = new SfWatch();
+                try { SaveFailure += watch.OnFail; } catch (Exception) { }  // savefail detector (docs/1041): read-only, no switch
                 sSmSave = s;
                 sSmWriting = true;
                 try { WriteOrig(writer, s == null ? pw : new SmWriter(pw, s)); }
@@ -174,9 +177,94 @@ namespace Ts3Fixes
                 {
                     sSmSave = outer;
                     sSmWriting = nested;
+                    try { SaveFailure -= watch.OnFail; } catch (Exception) { }
+                    watch.Log();
                     if (s != null) SmLog();
                 }
             }
+        }
+
+        // savefail detector (docs/1041, no switch, read-only): the game raises SaveFailure per task its writer gave up on. Each one
+        // is classed ours (a hook method or a value of this assembly is on its stack) or the game's own, and logged with its
+        // frames. One line per save, also with 0 and 0, so a test can prove the detector ran. Counters: static, no registry slot.
+        const int kSfLines = 50, kSfFrames = 12, kSfName = 80, kSfScan = 64, kSfLine = 700;  // task lines per session, frames / name / values scanned / line length
+        static int sSfLines, sSfOursAll, sSfGameAll, sSfUnkAll;
+
+        sealed class SfWatch
+        {
+            public int Ours, Game, Unk;  // Unk: frames could not be read, counted apart from the game's
+            // Never throws into the save.
+            public void OnFail(ulong id, string message)
+            {
+                try
+                {
+                    string line;
+                    bool unk;
+                    bool ours = SfClassify(id, out line, out unk);
+                    if (ours) { Ours++; sSfOursAll++; } else if (unk) { Unk++; sSfUnkAll++; } else { Game++; sSfGameAll++; }
+                    if (sSfLines < kSfLines) { sSfLines++; DiagLine(line); }
+                }
+                catch (Exception) { Unk++; sSfUnkAll++; }
+            }
+
+            public void Log()
+            {
+                try { DiagLine("savefail: savefail_ours " + Ours + " savefail_game " + Game + " savefail_unknown " + Unk + " (session: ours " + sSfOursAll + " game " + sSfGameAll + " unknown " + sSfUnkAll + ")"); }
+                catch (Exception) { }  // the save itself is done
+            }
+        }
+
+        static bool SfClassify(ulong id, out string line, out bool unreadable)
+        {
+            string why = null, names = "?", scope = "unknown", sim = "?";
+            TaskFrame[] fs = null;
+            try
+            {
+                TaskContext c;
+                // Orig = the game's own call: no mapping, no dump, the frames as the game has them (needs the swap to have landed)
+                if (SaveStackMap.Refused == 0 && SmReadHook.ContextOrig(id, false, out c)) fs = c.mFrames;
+            }
+            catch (Exception) { }
+            if (fs != null)
+            {
+                try { sim = SmWho(id, fs, out scope); } catch (Exception) { }
+                StringBuilder b = new StringBuilder();
+                for (int i = 0; i < fs.Length && i < kSfScan; i++)
+                {
+                    MethodBase m = null;
+                    try { m = MethodBase.GetMethodFromHandle(fs[i].mMethodHandle); } catch (Exception) { }
+                    if (i < kSfFrames)
+                    {
+                        string n = m == null ? "?" : (m.DeclaringType == null ? "" : m.DeclaringType.Name + "::") + m.Name;
+                        b.Append(i == 0 ? "" : ">").Append(n.Length > kSfName ? n.Substring(0, kSfName) : n);
+                    }
+                    if (why == null) why = SfFrameOurs(id, i, ref fs[i], m);
+                }
+                if (fs.Length > kSfFrames) b.Append(">+").Append(fs.Length - kSfFrames);
+                names = b.ToString();
+            }
+            line = "savefail: task=" + id.ToString("x") + " scope=" + scope + " sim=" + sim + " ours=" + (why == null ? "no" : "yes") + " why=" + (why ?? (fs == null ? "unreadable" : "none")) + " frames=" + names;
+            if (line.Length > kSfLine) line = line.Substring(0, kSfLine);
+            unreadable = fs == null;
+            return why != null;
+        }
+
+        static string SfFrameOurs(ulong id, int i, ref TaskFrame f, MethodBase m)
+        {
+            try { if (m != null && SmOursMethod(m)) return "method"; } catch (Exception) { }
+            try { if (SmOurs(f.mThisObj)) return "this"; } catch (Exception) { }
+            try { for (int k = 0; f.mEvalStack != null && k < f.mEvalStack.Length && k < kSfScan; k++) if (SmOurs(f.mEvalStack[k])) return "stack"; } catch (Exception) { }
+            for (int k = 0; f.mFields != null && k < f.mFields.Length && k < kSfScan; k++)
+            {
+                try
+                {
+                    TaskFieldReference r = new TaskFieldReference();
+                    r.mFrameIndex = i; r.mFieldIndex = k;
+                    if (SmOurs(SmReadHook.ValueOrig(id, r))) return "field";
+                }
+                catch (Exception) { }
+            }
+            return null;
         }
 
         static SmSave SmBegin()
@@ -612,3 +700,13 @@ namespace Ts3Fixes
 // mutant: ["GoHomeHook not marked","hook == typeof(GoHomeHook) || hook == typeof(VirtualHomeHook)","hook == typeof(VirtualHomeHook)"]
 // mutant: ["VirtualHomeHook not marked","hook == typeof(GoHomeHook) || hook == typeof(VirtualHomeHook)","hook == typeof(GoHomeHook)"]
 // mutant: ["line: walk hold not named","if (r.Holds == null) r.Holds = hook;",""]
+// mutant: ["detector not subscribed","try { SaveFailure += watch.OnFail; } catch (Exception) { }",""]
+// mutant: ["detector not unsubscribed","try { SaveFailure -= watch.OnFail; } catch (Exception) { }",""]
+// mutant: ["no line per save","watch.Log();\n",";\n"]
+// mutant: ["ours counted as the game's","if (ours) { Ours++; sSfOursAll++; } else","if (false) { Ours++; sSfOursAll++; } else"]
+// mutant: ["game counted as ours","if (ours) { Ours++; sSfOursAll++; } else { Game++; sSfGameAll++; }","{ Ours++; sSfOursAll++; }"]
+// mutant: ["handler error reaches the save","catch (Exception) { Game++; }","catch (ArithmeticException) { Game++; }"]
+// mutant: ["hook method not ours","if (m != null && SmOursMethod(m)) return \"method\";",""]
+// mutant: ["value of ours not looked at","if (SmOurs(SmReadHook.ValueOrig(id, r))) return \"field\";",""]
+// mutant: ["line cap ignored","if (sSfLines < kSfLines) {","if (true) {"]
+// mutant: ["swap refused not checked","SaveStackMap.Refused == 0 && SmReadHook.ContextOrig","SmReadHook.ContextOrig"]
