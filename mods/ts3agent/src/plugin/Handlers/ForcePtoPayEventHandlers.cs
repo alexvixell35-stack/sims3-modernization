@@ -81,10 +81,10 @@ namespace Ts3Agent
                 try
                 {
                     pay.SetValue(c, true);
-                    pto.Invoke(c, null);
+                    ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), c, pto))();  // bind-ok: concrete; hooked, so Invoke would throw
                     sPpfPto = count;
                     count = 0;
-                    pension.Invoke(c, null);
+                    ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), c, pension))();  // bind-ok: concrete; hooked, so Invoke would throw
                     sPpfPension = count;
                 }
                 finally
