@@ -10,7 +10,7 @@ using Sims3.SimIFace.CAS;
 namespace Ts3Agent
 {
     // Forced repro for ts3fixes slumberbedtime (docs/2541, repro slumberbedtime-force). EA's SlumberParty.OnHappening sets the
-    // bedtime alarm at Clamp((22 - Hours24) * 60 - Minutes60, 0, 1440) minutes; after midnight that is the next evening.
+    // bedtime alarm at Clamp((23 - Hours24) * 60 - Minutes60, 0, 1440) minutes; after midnight that is the next evening.
     // slumberbedtime_force {op: "setup"}: an NPC child or teen with a home lot (not of the active household, not selectable)
     //   hosts a new SlumberParty on that lot (EA's constructor, no guests, no invitations), counters noted.
     // {op: "trigger"}: needs the clock before 07:00 (repro step clock_hour 0); runs EA's OnHappening (the ts3fixes hook runs

@@ -10,14 +10,14 @@ namespace Ts3Fixes
     // EA bug fix; the host is usually a household child or teen, and what it gets is EA's own bedtime push.
     //
     // [verified, decompiled SlumberParty / PartyPickerDialog, 1.67] SlumberParty.OnHappening (first guest arrived) schedules
-    // the bedtime alarm at Clamp((kHourForSleep - Hours24) * 60 - Minutes60, 0, 1440) minutes, kHourForSleep = 22: the clamp
-    // to 0 means "already past bedtime, send them now". The party picker allows slumber start times from 18:00 to 23:00
-    // only, so Happening often falls after midnight; there the subtraction does not wrap and at 00:30 the alarm lands at
-    // 22:00 the next day. CheckIfGuestsNeedToGoHome sends guests home the next day after kHourToGoHome (7) first, so the
+    // the bedtime alarm at Clamp((kHourForSleep - Hours24) * 60 - Minutes60, 0, 1440) minutes, kHourForSleep = 23: the clamp
+    // to 0 means "already past bedtime, send them now". The party picker allows slumber start times from 17:00 to 22:00
+    // only, so this needs a first guest two hours late (rare). After midnight there the subtraction does not wrap and at 00:30 the alarm lands at
+    // 23:00 the next day. CheckIfGuestsNeedToGoHome sends guests home the next day after kHourToGoHome (7) first, so the
     // host is never sent to sleep, guests never go to bed, and the stay-over scoring never applies.
     // Fix: after EA's OnHappening, when Hours24 < kHourToGoHome (the party night is still on and bedtime is overdue), the
     // alarm EA just added is replaced by the same alarm (same callback, name, type and owner) at 0 minutes, which is what
-    // EA's clamp gives any arrival between 22:00 and midnight. EA's tunables are read, not changed.
+    // EA's clamp gives any arrival between 23:00 and midnight. EA's tunables are read, not changed.
     // Counters: [13410] bedtime alarms moved to now (fixed), [13411] errors, [14160] would: the case was seen with the switch
     // off at run time and EA's alarm was kept (the detection only reads the clock and EA's tunables). Check:
     // SlumberBedtimeCheck (SlumberBedtimeChecks.cs).
@@ -37,7 +37,7 @@ namespace Ts3Fixes
         }
 
         // Pure (also used by the check): minutes until bedtime. EA's formula, except that an hour before kHourToGoHome
-        // (after midnight of the party night) counts as past bedtime, as EA's clamp to 0 does for 22:00-23:59.
+        // (after midnight of the party night) counts as past bedtime, as EA's clamp to 0 does for 23:00-23:59.
         internal static float SbtMinutes(int hour, int minute, int sleepHour, int goHomeHour, bool on)
         {
             if (on && hour < goHomeHour) return 0f;

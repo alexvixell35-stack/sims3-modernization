@@ -3,7 +3,7 @@ namespace Ts3Fixes
     // slumberbedtime harness check (docs/2541). Read-only: nothing in the world changes.
     public static partial class Fixes
     {
-        // SlumberBedtimeCheck run: rows for the bedtime minutes (EA's tunables 22 / 7): 20:00 -> 120 either way, 23:00 -> 0
+        // SlumberBedtimeCheck run: rows for the bedtime minutes (with 22 / 7; shipped 23 / 7, the rule is the same): 20:00 -> 120 either way, 23:00 -> 0
         //   either way, 00:30 -> 1290 off and 0 on, 07:30 -> 870 either way. result: one line (also to ts3native.log) with would 14160, fixed 13410, errors 13411.
         public static object SlumberBedtimeCheck(string what)
         {

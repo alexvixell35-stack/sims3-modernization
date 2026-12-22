@@ -3576,7 +3576,7 @@ namespace Ts3Fixes
                 case "fakemetaseen": return Instantiator.kFakeMetaSeen;
                 case "fakemetabackoff": return Instantiator.kFakeMetaBackoff;
                 case "placeholderunseen": return Instantiator.kPlaceholderUnseen;
-                case "slumberbedtime": return Instantiator.kSlumberBedtime;  // SlumberBedtime.cs (docs/2541): a slumber party that starts after midnight gets EA's bedtime now, not at 22:00 the next day, ON (restores EA intent)
+                case "slumberbedtime": return Instantiator.kSlumberBedtime;  // SlumberBedtime.cs (docs/2541): a slumber party that starts after midnight gets EA's bedtime now, not at 23:00 the next day, ON (restores EA intent)
                 case "minihomelot": return Instantiator.kMiniHomeLot;  // EA bug fix, on (MiniHomeLot.cs, docs/266)
                 case "dancefloorlistguard": return Instantiator.kDanceFloorListGuard;  // EA bug fix, ON in release (Rodney 2026-11-09; DanceFloorDiag.cs, docs/253 §12)
                 case "basementgreet": return Instantiator.kBasementGreet;  // BasementSweep.cs (docs/748): EA's walk-in greeting (Sim.RoomChanged) also on a basement level, NPC visitors, off
