@@ -1,0 +1,273 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Objects.Vehicles;
+using Sims3.Gameplay.Situations;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
+
+namespace Ts3Agent
+{
+    // Repro grouptrip-force (docs/9300): four household Sims, one car with one passenger seat, and the order a player gives on the map,
+    // "Visit With..." on a community lot with the three others picked. Nothing of the trip itself is made by the test.
+    //   grouptrip_force {op: setup, who?: near|far|busy}   near: all four are up and at home, wherever they are; far: the last one stands off the lot, as far as EA's
+    //       picker allows (kMaxDistanceForGoHereWith); busy: the last one is in the middle of another order. Missing people are made (three grown-ups, one
+    //       child). Every other vehicle of the family counts as taken until undo.
+    //   {op: trigger}  gives the order. {op: over}  {over}: all four arrived, or the trip has ended. {op: read}  the verdict. {op: undo}  brings them home.
+    // While the trip lasts, one line per Sim every 3 sim-minutes goes to ts3native.log: vehicle, seat, riding unseen, lot, arrival.
+    // Riding unseen: seated without a slot (Slot.None); Vehicle.RouteToAndGetIn then never fades him in again.
+    public static partial class Handlers
+    {
+        static void RegisterForceGroupTrip() { Dispatcher.Register("grouptrip_force", FgtRun); }
+
+        sealed class FgtBusy : Interaction<Sim, Sim>
+        {
+            [DoesntRequireTuning]
+            public sealed class Definition : InteractionDefinition<Sim, Sim, FgtBusy>
+            {
+                protected override bool Test(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return true; }
+                protected override string GetInteractionName(Sim a, Sim target, InteractionObjectPair iop) { return "busy"; }
+            }
+            public static readonly InteractionDefinition Singleton = new Definition();
+            protected override bool Run() { while (!Actor.WaitForExitReason(Sim.kWaitForExitReasonDefaultTime, ExitReason.Default)) { } return true; }
+        }
+
+        const int kFgtWould = 80003, kFgtSeats = 80000;
+        static readonly List<Sim> sFgtSims = new List<Sim>();  // the leader first
+        static readonly List<IOwnableVehicle> sFgtHeld = new List<IOwnableVehicle>();
+        static readonly Dictionary<Sim, float> sFgtArrived = new Dictionary<Sim, float>();
+        static readonly Dictionary<Sim, string> sFgtRode = new Dictionary<Sim, string>();
+        static CarOwnable sFgtCar;
+        static Lot sFgtTo;
+        static string sFgtWho;
+        static int[] sFgtBase;
+        static bool sFgtOn;
+        static int sFgtUnseen, sFgtRun;
+        static float sFgtFrom;
+        static string sFgtEnd;
+
+        static float FgtNow() { return SimClock.ElapsedTime(TimeUnit.Minutes); }
+
+        static object FgtRun(Args a)
+        {
+            RequireLive();
+            string op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= kFgtWould + 2) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "setup") { FgtSetup(a.Str("who", "near")); r["lot"] = sFgtTo.Name; r["who"] = sFgtWho; return r; }
+            if (op == "undo") { FgtUndo(); return r; }
+            if (sFgtTo == null) throw new McpException("grouptrip_force: run op setup first");
+            if (op == "trigger") { sFgtBase = (int[])c.Clone(); FgtTrigger(); return r; }
+            if (sFgtBase == null) throw new McpException("grouptrip_force: run op trigger before " + op);
+            if (op == "over") { r["over"] = sFgtEnd != null; r["arrived"] = sFgtArrived.Count; return r; }
+            if (op != "read") throw new McpException("grouptrip_force: op setup|trigger|over|read|undo");
+            int would = c[kFgtWould] - sFgtBase[kFgtWould], fixd = c[kFgtWould + 1] - sFgtBase[kFgtWould + 1], err = c[kFgtWould + 2] - sFgtBase[kFgtWould + 2] + c[kFgtSeats + 2] - sFgtBase[kFgtSeats + 2];
+            bool all = sFgtArrived.Count == sFgtSims.Count;
+            string rode = "";
+            foreach (Sim s in sFgtSims)
+            {
+                string v; float t;
+                rode += (rode == "" ? "" : ", ") + (s == sFgtSims[0] ? "leader " : "") + (sFgtRode.TryGetValue(s, out v) ? v : "no car") + (sFgtArrived.TryGetValue(s, out t) ? " there after " + (t - sFgtFrom).ToString("0") + " min" : " NOT THERE");
+            }
+            string verdict = err > 0 || sFgtEnd == null ? "NOBUG" : !sFgtOn && would > 0 && fixd == 0 && sFgtUnseen > 0 ? "BROKEN" : sFgtOn && fixd > 0 && would == 0 && sFgtUnseen == 0 && all ? "FIXED" : "NOBUG";
+            string line = "grouptrip force (switch " + (sFgtOn ? "on" : "off") + "): " + sFgtWho + ", four in a car with one passenger seat, riding unseen " + sFgtUnseen + ", arrived " + sFgtArrived.Count + " of " + sFgtSims.Count
+                + " (" + rode + "; " + (sFgtEnd ?? "still under way") + "); would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            DiagLine(line);
+            r["line"] = line; r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        static void FgtSetup(string who)
+        {
+            if (who != "near" && who != "far" && who != "busy") throw new McpException("grouptrip_force: who near|far|busy");
+            FgtUndo();
+            Household h = Household.ActiveHousehold;
+            if (h == null || h.LotHome == null) throw new McpException("grouptrip_force: no active household with a home lot");
+            // four people: a grown-up leads, a child rides along if there is one
+            List<Sim> fit = new List<Sim>();
+            foreach (Sim s in h.Sims) if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.SimDescription.ChildOrAbove && !s.SimDescription.IsPregnant && !s.SimInRabbitHolePosture) fit.Add(s);
+            fit.Sort(delegate(Sim x, Sim y) { return FgtOrder(x).CompareTo(FgtOrder(y)); });
+            if (fit.Count == 0 || !fit[0].SimDescription.YoungAdultOrAbove) throw new McpException("grouptrip_force: no adult household Sim is in the world");
+            if (fit.Count < 4)
+            {
+                Vector3 spot;
+                if (!RrSpot(h.LotHome, null, false, out spot)) throw new McpException("grouptrip_force: the home lot has no free ground outside");
+                CASAgeGenderFlags age = fit.Count == 3 && fit[2].SimDescription.TeenOrAbove ? CASAgeGenderFlags.Child : CASAgeGenderFlags.YoungAdult;
+                Sim made = Sim.MakeRandomSim(spot, age, fit.Count % 2 == 0 ? CASAgeGenderFlags.Male : CASAgeGenderFlags.Female);
+                if (made == null || made.Household != h) throw new McpException("grouptrip_force: could not add a Sim to the household");
+                throw new McpException("grouptrip_force: the household is not four people yet");
+            }
+            List<Sim> four = fit.GetRange(0, 4);
+            if (fit.Count > 4) foreach (Sim s in fit) if (s.SimDescription.Child) { if (!four.Contains(s)) four[3] = s; break; }
+            if (PlumbBob.SelectedActor != four[0]) PlumbBob.ForceSelectActor(four[0]);
+            bool ready = true;
+            foreach (Sim s in four) if (!(s == four[3] && who == "far" && FgtFar(s, four[0])) && !FgtHome(s)) ready = false;
+            if (!ready) throw new McpException("grouptrip_force: the four are not up and at home yet");
+            Lot to = FgtLot(h.LotHome, four);
+            if (who == "far" && !FgtFar(four[3], four[0]))
+            {
+                Vector3 off = Vector3.Invalid;
+                for (float d = Terrain.GoHereWith.kMaxDistanceForGoHereWith - 3f; d > 10f && off == Vector3.Invalid; d -= 3f)
+                    for (int k = 0; k < 16 && off == Vector3.Invalid; k++)
+                    {
+                        Vector3 q = four[0].Position + new Vector3((float)Math.Cos(k * Math.PI / 8) * d, 0f, (float)Math.Sin(k * Math.PI / 8) * d);
+                        q.y = World.GetTerrainHeight(q.x, q.z);
+                        Lot l = LotManager.GetLotAtPoint(q);
+                        if (l != h.LotHome && World.GetTerrainType(q) != TerrainType.WorldRoad && four[3].IsPointInLotSafelyRoutable(l, q)) off = q;
+                    }
+                if (off == Vector3.Invalid) throw new McpException("grouptrip_force: no ground off the home lot within EA's distance for company");
+                SetupSimsAt(new List<Sim>(new Sim[] { four[3] }), null, off, true, false, false, true);
+                throw new McpException("grouptrip_force: the last one is not off the lot yet");
+            }
+            // from here on nothing asks for another try
+            foreach (Sim s in four)
+            {
+                GroupingSituation g = s.GetSituationOfType<GroupingSituation>();
+                if (g != null) g.Exit();
+                if (s.LotCurrent == h.LotHome) s.InteractionQueue.CancelAllInteractions();
+            }
+            foreach (Sim s in h.Sims) if (s != null && s.Inventory != null) foreach (IOwnableVehicle v in s.Inventory.FindAll<IOwnableVehicle>(false)) FgtHold(v);
+            foreach (Vehicle v in Sims3.Gameplay.Queries.GetObjects<Vehicle>()) if (v.GetOwnerLot() == h.LotHome) FgtHold(v as IOwnableVehicle);
+            sFgtCar = GlobalFunctions.CreateObjectOutOfWorld("CarSports") as CarOwnable;
+            if (sFgtCar == null) throw new McpException("grouptrip_force: no sports car");
+            sFgtCar.SetOwnerLot(h.LotHome);
+            sFgtCar.LotHome = h.LotHome;
+            bool parked = false;
+            foreach (ParkingSpace p in Sims3.Gameplay.Queries.GetObjects<ParkingSpace>(h.LotHome))
+                if (!parked && p.GetType() == typeof(ParkingSpace) && p.ReservedVehicle == null && p.GetParkedVehicle() == null) parked = p.TryParkVehicle(sFgtCar);
+            if (!parked && !four[0].Inventory.TryToAdd(sFgtCar)) throw new McpException("grouptrip_force: no place for the car");
+            if (who == "busy" && !four[3].InteractionQueue.Add(FgtBusy.Singleton.CreateInstance(four[3], four[3], new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw new McpException("grouptrip_force: the last one takes no order");
+            sFgtSims.AddRange(four);
+            sFgtWho = who; sFgtTo = to;
+        }
+
+        static int FgtOrder(Sim s) { return s == PlumbBob.SelectedActor && s.SimDescription.YoungAdultOrAbove ? 0 : s.SimDescription.YoungAdultOrAbove ? 1 : s.SimDescription.Teen ? 2 : 3; }
+
+        // Up and at home, inside or out, as a player finds them; else he is brought home.
+        static bool FgtHome(Sim s)
+        {
+            if (s.InteractionQueue.HasInteractionOfType(typeof(Terrain.TeleportMeHere))) return false;
+            return (s.IsAtHome && !s.IsSleeping && s.Parent == null) || FcsReady(s);
+        }
+
+        static bool FgtFar(Sim s, Sim leader) { return s.LotCurrent != leader.LotCurrent && !s.IsRouting && !s.InteractionQueue.HasInteractionOfType(typeof(Terrain.TeleportMeHere)) && leader.GetDistanceToObject(s) <= Terrain.GoHereWith.kMaxDistanceForGoHereWith; }
+
+        static void FgtHold(IOwnableVehicle v)
+        {
+            if (v == null || v is Boat || v.PendingUse || sFgtHeld.Contains(v)) return;
+            v.PendingUse = true;
+            sFgtHeld.Add(v);
+        }
+
+        static InteractionInstance FgtOrderFor(Lot lot, List<Sim> four)
+        {
+            Type t = typeof(Terrain).Assembly.GetType("Sims3.Gameplay.Core.VisitCommunityLotWith");
+            InteractionDefinition d = (InteractionDefinition)t.GetField("VisitWithSingleton", BindingFlags.Static | BindingFlags.Public).GetValue(null);
+            InteractionInstance i = d.CreateInstance(lot, four[0], new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            i.SelectedObjects = new List<object>(new object[] { four[1], four[2], four[3] });
+            return i;
+        }
+
+        // The nearest community lot to which nobody walks and which the menu offers.
+        static Lot FgtLot(Lot home, List<Sim> four)
+        {
+            Lot best = null;
+            float bestD = float.MaxValue;
+            foreach (Lot l in LotManager.AllLots)
+            {
+                if (l.IsWorldLot || !l.IsCommunityLot || l.IsHouseboatLot() || l.FindFrontDoor() == null) continue;
+                float d = (l.Position - home.Position).Length();
+                if (d < 2f * Car.GetWorldDrivingMinimumDistance() || d >= bestD || !Terrain.ArePointsConnectedByLand(home.Position, l.Position) || !FgtOrderFor(l, four).Test()) continue;
+                best = l; bestD = d;
+            }
+            if (best == null) throw new McpException("grouptrip_force: the menu offers no community lot at driving distance");
+            return best;
+        }
+
+        static void FgtTrigger()
+        {
+            bool? on = ModOn("groupcarsecond");
+            sFgtOn = on == true;
+            sFgtFrom = FgtNow(); sFgtEnd = null; sFgtUnseen = 0;
+            sFgtArrived.Clear(); sFgtRode.Clear();
+            Sim leader = sFgtSims[0];
+            InteractionInstance trip = FgtOrderFor(sFgtTo, sFgtSims);
+            if (!leader.InteractionQueue.Add(trip)) throw new McpException("grouptrip_force: the leader takes no order");
+            int run = ++sFgtRun;
+            Simulator.AddObject(new OneShotFunctionTask(delegate { FgtWatch(run, trip); }));
+        }
+
+        static void FgtWatch(int run, InteractionInstance trip)
+        {
+            float said = float.MinValue, idle = FgtNow();
+            Dictionary<Sim, bool> hidden = new Dictionary<Sim, bool>();
+            while (run == sFgtRun && sFgtEnd == null)
+            {
+                Simulator.Sleep(5u);
+                if (run != sFgtRun) return;
+                float now = FgtNow();
+                bool tell = now - said >= 3f, moving = false;
+                if (tell) said = now;
+                foreach (Sim s in sFgtSims)
+                {
+                    if (s.HasBeenDestroyed) { sFgtEnd = s.FullName + " is gone"; break; }
+                    SittingInVehicle p = s.Posture as SittingInVehicle;
+                    Vehicle v = p != null ? p.Container as Vehicle : null;
+                    bool unseen = v != null && p.SeatSlot == Slot.None;
+                    if (v != null)
+                    {
+                        moving = true;
+                        sFgtRode[s] = v.GetType().Name + (v == sFgtCar ? "" : " #" + (v.ObjectId.Value % 1000)) + (v.Driver == s ? " driving" : "");
+                    }
+                    if (unseen && !hidden.ContainsKey(s)) { hidden[s] = true; sFgtUnseen++; }
+                    if (v == null && !(s.Posture is RidingPosture) && s.LotCurrent == sFgtTo && !sFgtArrived.ContainsKey(s)) sFgtArrived[s] = now;
+                    if (tell)
+                    {
+                        InteractionInstance i = s.CurrentInteraction;
+                        DiagLine("grouptrip: " + sFgtWho + " " + (sFgtOn ? "on" : "off") + " t+" + (now - sFgtFrom).ToString("0") + " " + s.FullName + (s == sFgtSims[0] ? " (leader)" : "") + (s.SimDescription.Child ? " (child)" : "")
+                            + ": vehicle " + (v != null ? v.GetType().Name + " #" + (v.ObjectId.Value % 1000) : "none") + ", seat " + (v == null ? "-" : v.Driver == s ? "driver" : unseen ? "NONE" : "0x" + ((uint)p.SeatSlot).ToString("X8")) + ", unseen " + unseen
+                            + ", at " + s.Position.x.ToString("0") + "/" + s.Position.z.ToString("0") + (s.LotCurrent == sFgtTo ? ", at the goal" : "") + ", doing " + (i != null ? i.GetType().Name : "nothing") + (s.IsRouting ? " routing" : ""));
+                    }
+                }
+                if (sFgtEnd != null) break;
+                if (sFgtArrived.Count == sFgtSims.Count) { sFgtEnd = "all there"; break; }
+                if (moving || sFgtSims[0].InteractionQueue.HasInteraction(trip)) idle = now;
+                else if (now - idle > 30f) sFgtEnd = "the trip ended " + (now - sFgtFrom).ToString("0") + " min after the order";  // time to walk in from the car
+                if (now - sFgtFrom > 300f) sFgtEnd = "300 min are over";
+            }
+        }
+
+        static void FgtUndo()
+        {
+            sFgtRun++;
+            foreach (Sim s in sFgtSims)
+                if (s != null && !s.HasBeenDestroyed)
+                {
+                    GroupingSituation g = s.GetSituationOfType<GroupingSituation>();
+                    if (g != null) g.Exit();
+                    s.InteractionQueue.CancelAllInteractions();
+                }
+            if (sFgtCar != null && !sFgtCar.HasBeenDestroyed)
+            {
+                foreach (Sim o in sFgtCar.Occupants) if (o != null) sFgtCar.GetOut(o, true);
+                foreach (Sim s in sFgtSims) if (s != null && !s.HasBeenDestroyed && s.GetReservedVehicle() == sFgtCar) s.SetReservedVehicle(null);
+                if (sFgtCar.Parent != null) sFgtCar.UnParent();
+                if (sFgtCar.InInventory && sFgtCar.ItemComp.InventoryParent != null) sFgtCar.ItemComp.InventoryParent.RemoveByForce(sFgtCar);
+                if (!sFgtCar.HasBeenDestroyed) sFgtCar.Destroy();
+            }
+            foreach (IOwnableVehicle v in sFgtHeld) if (v != null && !v.HasBeenDestroyed) v.PendingUse = false;
+            sFgtSims.Clear(); sFgtHeld.Clear(); sFgtArrived.Clear(); sFgtRode.Clear();
+            sFgtCar = null; sFgtTo = null; sFgtBase = null; sFgtWho = null; sFgtEnd = null;
+        }
+    }
+}

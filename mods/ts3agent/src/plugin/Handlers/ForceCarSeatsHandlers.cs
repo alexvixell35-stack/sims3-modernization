@@ -141,6 +141,17 @@ namespace Ts3Agent
 
         static bool FcsFit(Sim s) { return s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.SimDescription.ChildOrAbove && s.Parent == null && s.LotCurrent != null; }
 
+        // Does he stand outside at home? Else he is brought there with EA's own teleport order; the caller asks again.
+        static bool FcsReady(Sim s)
+        {
+            if (s.InteractionQueue.HasInteractionOfType(typeof(Terrain.TeleportMeHere))) return false;
+            if (FcsFit(s) && s.IsAtHome && s.RoomId == 0 && !s.IsSleeping && !s.IsRouting && s.Posture == s.Standing) return true;
+            Vector3 spot;
+            if (!RrSpot(s.LotHome, null, false, out spot)) throw new McpException("the home lot has no free ground outside");
+            SetupSimsAt(new List<Sim>(new Sim[] { s }), s.LotHome, spot, true, true, true, true);
+            return false;
+        }
+
         static bool FcsNoCar(Sim s) { return s.GetReservedVehicle() == null && s.GetPreferredVehicle() == null && s.Inventory.FindAll<Vehicle>(true).Count == 0 && s.GetObjectInRightHand() == null && s.OccupationAsPerformanceCareer == null; }
 
         // A family with a home and this many people in the world.
@@ -216,9 +227,11 @@ namespace Ts3Agent
                 }
                 case "groupcarsecond":
                 {
-                    sFcsSims[0] = Sim.ActiveActor;
-                    if (sFcsSims[0] == null || !FcsFit(sFcsSims[0]) || sFcsSims[0].Posture != sFcsSims[0].Standing) throw new McpException("groupcarsecond_force: the selected Sim is not standing around");
-                    sFcsSims[0].InteractionQueue.CancelAllInteractions();
+                    Sim me = Sim.ActiveActor;
+                    if (me == null || me.HasBeenDestroyed || !me.InWorld || me.LotHome == null) throw new McpException("groupcarsecond_force: no household Sim is selected in the world");
+                    if (!FcsReady(me)) throw new McpException("groupcarsecond_force: the selected Sim does not stand outside at home yet");
+                    sFcsSims[0] = me;
+                    me.InteractionQueue.CancelAllInteractions();
                     sFcsSims[1] = FcsPick(); sFcsSims[2] = FcsPick(sFcsSims);
                     sFcsCars[0] = FcsCar("CarSports", sFcsSims[0].LotHome);
                     break;
@@ -257,9 +270,14 @@ namespace Ts3Agent
                     Sim lead = sFcsSims[0];
                     FcsGroup(lead, sFcsSims[1], sFcsSims[2]);
                     Vehicle v = FcsAsk(lead);
-                    sFcsBug = v == sFcsCars[0];
-                    sFcsWhat = "a leader with two riders takes the car with one seat " + sFcsBug + " (car " + (v != null ? v.GetType().Name : "none") + ")";
-                    if (v != sFcsCars[0] && v != sFcsCars[1]) sFcsBug = true;
+                    // any car of the family with room for both is right, also one it had before the test
+                    Car c = v as Car;
+                    int seats = c != null ? c.GetPassengerSlots().Length : 0;
+                    sFcsBug = seats < 2;
+                    sFcsWhat = "a leader with two riders takes a car without a seat for each of them " + sFcsBug + " (car " + (v != null ? v.GetType().Name : "none") + ", passenger seats " + seats + ")";
+                    IOwnableVehicle own = v as IOwnableVehicle;
+                    if (own != null) own.PendingUse = false;
+                    else if (v != null) v.Destroy();
                     break;
                 }
                 case "groupcarsecond":

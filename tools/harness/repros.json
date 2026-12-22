@@ -274015,20 +274015,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"groupcarseats force (switch off): a leader with two riders takes the car with one seat True (car CarSports); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"groupcarseats force (switch off): a leader with two riders takes a car without a seat for each of them True (car CarSports, passenger seats 1); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"groupcarseats force (switch on): a leader with two riders takes the car with one seat True (car CarSports); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"groupcarseats force (switch off): a leader with two riders takes the car with one seat True (car CarSports); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"groupcarseats force (switch on): a leader with two riders takes a car without a seat for each of them True (car CarSports, passenger seats 1); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"groupcarseats force (switch off): a leader with two riders takes a car without a seat for each of them True (car CarSports, passenger seats 1); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"groupcarseats force (switch on): a leader with two riders takes the car with one seat True (car CarSports); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"groupcarseats force (switch on): a leader with two riders takes a car without a seat for each of them True (car CarSports, passenger seats 1); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"groupcarseats force (switch off): a leader with two riders takes the car with one seat True (car CarSports); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"groupcarseats force (switch on): a leader with two riders takes the car with one seat True (car CarSports); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"groupcarseats force (switch off): a leader with two riders takes a car without a seat for each of them True (car CarSports, passenger seats 1); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"groupcarseats force (switch on): a leader with two riders takes a car without a seat for each of them True (car CarSports, passenger seats 1); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"groupcarseats\":false": {
@@ -274472,6 +274472,405 @@
           "vehrespecttrip result (switch off): would 80006=1, fixed 80007=0, errors 80008=0",
           "vehrespecttrip result (switch on): would 80006=1, fixed 80007=1, errors 80008=2",
           "vehrespecttrip result (switch on): would 80006=1, fixed 80007=0, errors 80008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "grouptrip-force",
+    "bug": "a group of four goes out in a two-seater: riders without a seat cannot be seen (docs/9300)",
+    "fix": "ts3fixes CarSeats.cs: groupcarsecond, groupcarseats (default on), docs/9300",
+    "save": "Baseline-BP-Spring",
+    "note": "The whole trip as a player orders it: Visit With on a community lot, three others picked in the menu. The test only sets the scene (four people, a sports car, no other vehicle) and watches; ts3native.log has a line per Sim every 3 sim-minutes with vehicle, seat, unseen or not, and place. The on arm runs three times: all near, one off the lot (as far as EA's picker allows), one busy. Not yet run in game.",
+    "expect": "off: at least one Sim rides without a seat (verdict BROKEN). on: nobody does and all four arrive (verdict FIXED), three times. errors 80005 = 0.",
+    "switches": [
+      "groupcarseats",
+      "groupcarsecond"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": false
+        },
+        "mustMatch": "\"groupcarseats\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": false
+        },
+        "mustMatch": "\"groupcarsecond\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "near"
+        },
+        "retryS": 180,
+        "waitS": 2,
+        "note": "off arm, near: four household Sims at home, a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "off arm, near: the leader gets the order Visit With on a community lot, the others are picked"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\): near,.*verdict: BROKEN",
+        "note": "off arm, near: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm, near: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupcarsecondCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": true
+        },
+        "mustMatch": "\"groupcarseats\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": true
+        },
+        "mustMatch": "\"groupcarsecond\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "near"
+        },
+        "retryS": 180,
+        "waitS": 2,
+        "note": "on arm, near: four household Sims at home, a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, near: the leader gets the order Visit With on a community lot, the others are picked"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): near,.*verdict: FIXED",
+        "note": "on arm, near: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, near: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "far"
+        },
+        "retryS": 180,
+        "waitS": 2,
+        "note": "on arm, far: four household Sims at home, a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, far: the leader gets the order Visit With on a community lot, the others are picked"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): far,.*verdict: FIXED",
+        "note": "on arm, far: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, far: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "setup",
+          "who": "busy"
+        },
+        "retryS": 180,
+        "waitS": 2,
+        "note": "on arm, busy: four household Sims at home, a sports car, no other vehicle"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "grouptrip_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "on arm, busy: the leader gets the order Visit With on a community lot, the others are picked"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): busy,.*verdict: FIXED",
+        "note": "on arm, busy: verdict"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm, busy: end of the trip, the car is gone"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GroupcarsecondCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarseats": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "groupcarsecond": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "grouptrip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\): near,.*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"grouptrip force (switch off): near, four in a car with one passenger seat, riding unseen 2, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"grouptrip force (switch off): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\): near,.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"grouptrip force (switch on): near, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"grouptrip force (switch on): nobody, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\): far,.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"grouptrip force (switch on): far, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"grouptrip force (switch on): far, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"grouptrip force (switch on): nobody, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\): busy,.*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"grouptrip force (switch on): busy, four in a car with one passenger seat, riding unseen 0, arrived 3 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"grouptrip force (switch on): nobody, four in a car with one passenger seat, riding unseen 0, arrived 4 of 4 (leader CarSports driving there after 21 min, no car NOT THERE; all there); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ]
+      },
+      "\"groupcarseats\":true": {
+        "match": [
+          "{\"groupcarseats\":true}"
+        ],
+        "noMatch": [
+          "{\"groupcarseats\":false}"
+        ]
+      },
+      "\"groupcarseats\":false": {
+        "match": [
+          "{\"groupcarseats\":false}"
+        ],
+        "noMatch": [
+          "{\"groupcarseats\":true}"
+        ]
+      },
+      "\"groupcarsecond\":true": {
+        "match": [
+          "{\"groupcarsecond\":true}"
+        ],
+        "noMatch": [
+          "{\"groupcarsecond\":false}"
+        ]
+      },
+      "\"groupcarsecond\":false": {
+        "match": [
+          "{\"groupcarsecond\":false}"
+        ],
+        "noMatch": [
+          "{\"groupcarsecond\":true}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "groupcarsecond result (switch off): would 80003=1, fixed 80004=0, errors 80005=0"
+        ],
+        "noMatch": [
+          "groupcarsecond result (switch off): would 80003=0, fixed 80004=0, errors 80005=0",
+          "groupcarsecond result (switch on): would 80003=1, fixed 80004=1, errors 80005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "groupcarsecond result (switch on): would 80003=1, fixed 80004=1, errors 80005=0"
+        ],
+        "noMatch": [
+          "groupcarsecond result (switch on): would 80003=1, fixed 80004=0, errors 80005=0",
+          "groupcarsecond result (switch on): would 80003=1, fixed 80004=1, errors 80005=2",
+          "groupcarsecond result (switch off): would 80003=1, fixed 80004=0, errors 80005=0"
         ]
       }
     }

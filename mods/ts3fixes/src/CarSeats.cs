@@ -289,7 +289,7 @@ namespace Ts3Fixes
         static bool CstStill(CstPlan p, Sim a) { return p.Sit.IsRunning && a != null && !a.HasBeenDestroyed && (p.Sit.Followers.Contains(a) || p.Sit.Owner == a); }
 
         // 0 = EA's way into the leader's car, 1 = handled (he sits in the second car or goes on his own), 2 = given up (cancelled)
-        static int CstRide(Sim a, Car car, CstPlan p)
+        static int CstRide(GetInCarPassenger order, Sim a, Car car, CstPlan p)
         {
             Sim d;
             if (!p.With.TryGetValue(a, out d))
@@ -324,8 +324,15 @@ namespace Ts3Fixes
                 Car second = d.Posture is SittingInVehicle ? d.Posture.Container as Car : null;
                 if (second != null && second != car)
                 {
-                    if (CstFree(second) > 0 && second.RouteToAndGetIn(a, false)) { p.Aboard.Add(a); return 1; }
-                    break;
+                    if (CstFree(second) <= 0 || !second.RouteToAndGetIn(a, false)) break;
+                    p.Aboard.Add(a);
+                    // He counts as seated for the leader, who may drive off. The order itself lasts as long as the ride: the group gives out its next
+                    // meeting point when the leader has arrived, and a rider who took it up in a moving car would get out in the road.
+                    order.CallCallbackOnCompletion(a);
+                    while (!a.HasBeenDestroyed && a.Posture != null && a.Posture.Container == second && !a.HasExitReason(ExitReason.Default)) Simulator.Sleep(10u);
+                    if (a.Posture == null || a.Posture.Container != second) return 1;
+                    second.GetOut(a, false);  // cancelled on the way: as EA does in the leader's car
+                    return 2;
                 }
                 Simulator.Sleep(10u);
             }
@@ -343,7 +350,7 @@ namespace Ts3Fixes
                 {
                     GetInCarPassenger i = (GetInCarPassenger)(object)this;
                     CstPlan p = i.Actor != null && i.Target != null ? CstPlanFor(i.Actor, i.Target) : null;
-                    if (p != null) way = CstRide(i.Actor, i.Target, p);
+                    if (p != null) way = CstRide(i, i.Actor, i.Target, p);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kCstSecond + 2]++; }
