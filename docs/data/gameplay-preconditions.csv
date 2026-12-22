@@ -343,3 +343,4 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+worktripmeasure_force,ForceWorkTripMeasureHandlers,Live,"none: a Sim's EA trip history set to a 0.25 h mean (saved and put back), push-to-enter trips seeded in ts3fixes' in-memory side table, EA's UpdateHistoryOfTimeTakeToReachWork and CreateGoToWorkHandle run (the added alarm removed, the Sim's handle put back); nothing queued (test set-up, docs/2817)",cheat,,handler,live
