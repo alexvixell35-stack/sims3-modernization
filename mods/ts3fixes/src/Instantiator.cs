@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kRidehomeveh = true;  // ON by default (EA bug fix); ridehomeveh (docs/9301): only a Sim who can really drive home himself is left off the bus or carpool home
+        [Tunable] public static bool kTeenjobcarpool = true;  // ON by default (EA bug fix); teenjobcarpool (docs/9301): the carpool to a part-time job dresses a teen for work and never calls in sick at school
+        [Tunable] public static bool kSchoolbusskip = true;  // ON by default (EA bug fix, crash guard); schoolbusskip (docs/9301): a student who would skip the school bus does not end the ride for everybody
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

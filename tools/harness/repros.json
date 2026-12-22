@@ -273863,5 +273863,617 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "ridehomeveh-force",
+    "bug": "PickUpYoungsters and GetWorkersForTakeHome take the first ownable vehicle of the inventory as proof that the Sim drives himself, and never ask whether he can use it; a stroller counts too (docs/9301)",
+    "fix": "ts3fixes CarpoolRides.cs: ridehomeveh (default on, EA bug fix), docs/9301",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A teen without a licence, or a parent with a stroller, stands in front of school or work when the bus has gone: his order to drive home fails its test and nothing else sends him. The other way round, a Sim whose car is parked outside is taken home by the carpool and his car follows by itself. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 80030 up). on: 'verdict: FIXED' (fixed 80031 up). errors 80032 = 0.",
+    "switches": [
+      "ridehomeveh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ridehomeveh": false
+        },
+        "mustMatch": "\"ridehomeveh\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ridehomeveh_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim of the played family with a car in the inventory that he may not drive"
+      },
+      {
+        "cmd": "ridehomeveh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks who takes the ride home"
+      },
+      {
+        "cmd": "ridehomeveh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RidehomevehCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ridehomeveh_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ridehomeveh": true
+        },
+        "mustMatch": "\"ridehomeveh\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ridehomeveh_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim of the played family with a car in the inventory that he may not drive"
+      },
+      {
+        "cmd": "ridehomeveh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks who takes the ride home"
+      },
+      {
+        "cmd": "ridehomeveh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RidehomevehCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ridehomeveh_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ridehomeveh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ridehomeveh": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ridehomeveh_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ridehomeveh force (switch off): a Sim with a car he cannot drive is left off the ride home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ridehomeveh force (switch on): a Sim with a car he cannot drive is left off the ride home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ridehomeveh force (switch off): a Sim with a car he cannot drive is left off the ride home True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ridehomeveh force (switch on): a Sim with a car he cannot drive is left off the ride home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ridehomeveh force (switch off): a Sim with a car he cannot drive is left off the ride home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ridehomeveh force (switch on): a Sim with a car he cannot drive is left off the ride home True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ridehomeveh\":false": {
+        "match": [
+          "{\"ridehomeveh\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ridehomeveh\":true}"
+        ]
+      },
+      "\"ridehomeveh\":true": {
+        "match": [
+          "{\"ridehomeveh\":true}"
+        ],
+        "noMatch": [
+          "{\"ridehomeveh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ridehomeveh result (switch off): would 80030=1, fixed 80031=0, errors 80032=0"
+        ],
+        "noMatch": [
+          "ridehomeveh result (switch on): would 80030=1, fixed 80031=1, errors 80032=0",
+          "ridehomeveh result (switch off): would 80030=0, fixed 80031=0, errors 80032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ridehomeveh result (switch on): would 80030=1, fixed 80031=1, errors 80032=0"
+        ],
+        "noMatch": [
+          "ridehomeveh result (switch off): would 80030=1, fixed 80031=0, errors 80032=0",
+          "ridehomeveh result (switch on): would 80030=1, fixed 80031=1, errors 80032=2",
+          "ridehomeveh result (switch on): would 80030=1, fixed 80031=0, errors 80032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "teenjobcarpool-force",
+    "bug": "GetInCarpool asks only whether the Sim has a school, not which ride this is (docs/9301)",
+    "fix": "ts3fixes CarpoolRides.cs: teenjobcarpool (default on, EA bug fix), docs/9301",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A teen goes to a part-time job by carpool: he changes for school. If he feels germy and the ride is cancelled, a sick day at school is taken for him. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 80033 up). on: 'verdict: FIXED' (fixed 80034 up). errors 80035 = 0.",
+    "switches": [
+      "teenjobcarpool"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "teenjobcarpool": false
+        },
+        "mustMatch": "\"teenjobcarpool\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "teenjobcarpool_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a resident teen who gets a part-time job for the test"
+      },
+      {
+        "cmd": "teenjobcarpool_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 10,
+        "note": "off arm: lets the teen get into the carpool to the job"
+      },
+      {
+        "cmd": "teenjobcarpool_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TeenjobcarpoolCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "teenjobcarpool_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "teenjobcarpool": true
+        },
+        "mustMatch": "\"teenjobcarpool\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "teenjobcarpool_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a resident teen who gets a part-time job for the test"
+      },
+      {
+        "cmd": "teenjobcarpool_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 10,
+        "note": "on arm: lets the teen get into the carpool to the job"
+      },
+      {
+        "cmd": "teenjobcarpool_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TeenjobcarpoolCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "teenjobcarpool_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "teenjobcarpool": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "teenjobcarpool": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "teenjobcarpool_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"teenjobcarpool force (switch off): the teen rides to the job in the outfit Everyday; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"teenjobcarpool force (switch on): the teen rides to the job in the outfit Everyday; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"teenjobcarpool force (switch off): the teen rides to the job in the outfit Everyday; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"teenjobcarpool force (switch on): the teen rides to the job in the outfit Everyday; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"teenjobcarpool force (switch off): the teen rides to the job in the outfit Everyday; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"teenjobcarpool force (switch on): the teen rides to the job in the outfit Everyday; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"teenjobcarpool\":false": {
+        "match": [
+          "{\"teenjobcarpool\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"teenjobcarpool\":true}"
+        ]
+      },
+      "\"teenjobcarpool\":true": {
+        "match": [
+          "{\"teenjobcarpool\":true}"
+        ],
+        "noMatch": [
+          "{\"teenjobcarpool\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "teenjobcarpool result (switch off): would 80033=1, fixed 80034=0, errors 80035=0"
+        ],
+        "noMatch": [
+          "teenjobcarpool result (switch on): would 80033=1, fixed 80034=1, errors 80035=0",
+          "teenjobcarpool result (switch off): would 80033=0, fixed 80034=0, errors 80035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "teenjobcarpool result (switch on): would 80033=1, fixed 80034=1, errors 80035=0"
+        ],
+        "noMatch": [
+          "teenjobcarpool result (switch off): would 80033=1, fixed 80034=0, errors 80035=0",
+          "teenjobcarpool result (switch on): would 80033=1, fixed 80034=1, errors 80035=2",
+          "teenjobcarpool result (switch on): would 80033=1, fixed 80034=0, errors 80035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "schoolbusskip-force",
+    "bug": "DoCarpoolPickupAndDropoff.Run reads Occupation of a rider who should skip the ride, also for the school bus; a student has none (docs/9301)",
+    "fix": "ts3fixes CarpoolRides.cs: schoolbusskip (default on, EA bug fix, crash guard), docs/9301",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A teen sits on a horse at home when the school bus comes, or the street parking of the lot is on another piece of land: the ride of the driver ends in a script error and nobody of the family gets to school. With a part-time job he is sent to work in place of school. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 80036 up). on: 'verdict: FIXED' (fixed 80037 up). errors 80038 = 0.",
+    "switches": [
+      "schoolbusskip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolbusskip": false
+        },
+        "mustMatch": "\"schoolbusskip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "schoolbusskip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a resident without a job"
+      },
+      {
+        "cmd": "schoolbusskip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "off arm: lets the driver of a school bus ask whether a student should skip it"
+      },
+      {
+        "cmd": "schoolbusskip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolbusskipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "schoolbusskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolbusskip": true
+        },
+        "mustMatch": "\"schoolbusskip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "schoolbusskip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a resident without a job"
+      },
+      {
+        "cmd": "schoolbusskip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "on arm: lets the driver of a school bus ask whether a student should skip it"
+      },
+      {
+        "cmd": "schoolbusskip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SchoolbusskipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "schoolbusskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolbusskip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "schoolbusskip": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "schoolbusskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"schoolbusskip force (switch off): a student without a job is to skip the school bus and find his own way to work True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"schoolbusskip force (switch on): a student without a job is to skip the school bus and find his own way to work True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"schoolbusskip force (switch off): a student without a job is to skip the school bus and find his own way to work True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"schoolbusskip force (switch on): a student without a job is to skip the school bus and find his own way to work True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"schoolbusskip force (switch off): a student without a job is to skip the school bus and find his own way to work True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"schoolbusskip force (switch on): a student without a job is to skip the school bus and find his own way to work True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"schoolbusskip\":false": {
+        "match": [
+          "{\"schoolbusskip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"schoolbusskip\":true}"
+        ]
+      },
+      "\"schoolbusskip\":true": {
+        "match": [
+          "{\"schoolbusskip\":true}"
+        ],
+        "noMatch": [
+          "{\"schoolbusskip\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "schoolbusskip result (switch off): would 80036=1, fixed 80037=0, errors 80038=0"
+        ],
+        "noMatch": [
+          "schoolbusskip result (switch on): would 80036=1, fixed 80037=1, errors 80038=0",
+          "schoolbusskip result (switch off): would 80036=0, fixed 80037=0, errors 80038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "schoolbusskip result (switch on): would 80036=1, fixed 80037=1, errors 80038=0"
+        ],
+        "noMatch": [
+          "schoolbusskip result (switch off): would 80036=1, fixed 80037=0, errors 80038=0",
+          "schoolbusskip result (switch on): would 80036=1, fixed 80037=1, errors 80038=2",
+          "schoolbusskip result (switch on): would 80036=1, fixed 80037=0, errors 80038=0"
+        ]
+      }
+    }
   }
 ]
