@@ -24,6 +24,9 @@ reachmemofirehh
 # 2026-12-21, moved to default ON as EA-intent gameplay fixes (EA's own path or outcome; user rule 2026-12-21; so no longer listed): cakecarrier.
 
 # ---- excluded (default off, not in the set), by reason
+# cakecarrierawake (docs/10401), built 2026-12-22: default ON, so not listed.
+# birthdaykeepview (docs/10401), built 2026-12-22, default off, not yet run in game:
+#   birthdaykeepview
 # stairwaitendhh (docs/612 §2, household twin of stairwaitend), built 2026-12-16, not yet run in game (household repro stairwaitendhh-landing pending):
 #   stairwaitendhh
 # docs/967 sibhits (post/sibhits-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):

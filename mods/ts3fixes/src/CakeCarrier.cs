@@ -19,6 +19,7 @@ namespace Ts3Fixes
     // Fix: when EA's pick would not be a human, the same choice (highest liking, EA's relationship lookup) is made among the
     // human teen-or-above Sims on the lot, the Sim who clicked as the last resort, and EA's carry interaction, topic and notice
     // follow as in EA's body. Babies and toddlers of every household (EA bug fix). EA's pick is a human: EA's body, untouched.
+    // cakecarrierawake (docs/10401, CakeBirthday.cs) refines the pick in the same method.
     // Counters [9973] carriers replaced, [9974] would replace (off), [9975] no human carrier (EA's body ran), [9976] errors.
     public static partial class Fixes
     {
@@ -68,7 +69,11 @@ namespace Ts3Fixes
                 int v = CakeCarrierCore.Decide(ShortcutOn("cakecarrier"), small, eaPick == null || CcCarries(eaPick), carrier != null);
                 if (v == CakeCarrierCore.kWould) { PatchCounters()[9974]++; return false; }
                 if (v == CakeCarrierCore.kNoHuman) { PatchCounters()[9975]++; return false; }
-                if (v != CakeCarrierCore.kHuman) return false;
+                bool replaced = v == CakeCarrierCore.kHuman;
+                // cakecarrierawake (docs/10401, CakeBirthday.cs): the Sim with the order, else somebody who is awake and free
+                Sim usual = replaced ? carrier : small ? eaPick : null, better = usual == null ? null : CbdBetter(ii, child, cake, usual);
+                if (better != null) carrier = better;
+                else if (!replaced) return false;
                 // EA's body for a baby or toddler, with the human carrier (EA creates the relationship it reads).
                 ActiveTopic.AddToSim(child, "Birthday");
                 Relationship.Get(carrier, child, true);
@@ -78,7 +83,8 @@ namespace Ts3Fixes
                 carrier.InteractionQueue.AddNext(pick);
                 StyledNotification.Format format = new StyledNotification.Format(Localization.LocalizeString("Gameplay/Objects/CookingObjects/Cake:CelebratingBday", child), ObjectGuid.InvalidObjectGuid, child.ObjectId, StyledNotification.NotificationStyle.kGameMessagePositive);
                 StyledNotification.Show(format);
-                PatchCounters()[9973]++;
+                if (replaced) PatchCounters()[9973]++;
+                if (better != null) PatchCounters()[kCbdAwake + 1]++;
                 return true;
             }
             catch (Exception) { PatchCounters()[9976]++; return false; }

@@ -255989,5 +255989,413 @@
         "args": {}
       }
     ]
+  },
+  {
+    "id": "cakecarrierawake-force",
+    "bug": "EA gives the job to the one on the lot whom the baby likes best: also when he sleeps, works or is a guest, and whoever got the order (docs/10401)",
+    "fix": "ts3fixes CakeBirthday.cs: cakecarrierawake (default on, EA bug fix), docs/10401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: You tell the father to hold the birthday, and the mother gets out of bed for it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 91060 up). on: 'verdict: FIXED' (fixed 91061 up). errors 91062 = 0.",
+    "switches": [
+      "cakecarrierawake"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakecarrierawake": false
+        },
+        "mustMatch": "\"cakecarrierawake\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cakecarrierawake_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a baby, a cake, a Sim with the order, and a sleeping Sim whom the baby likes better"
+      },
+      {
+        "cmd": "cakecarrierawake_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives the order \"Have Birthday For\" and looks who has to carry the baby"
+      },
+      {
+        "cmd": "cakecarrierawake_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakecarrierawakeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cakecarrierawake_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakecarrierawake": true
+        },
+        "mustMatch": "\"cakecarrierawake\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cakecarrierawake_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a baby, a cake, a Sim with the order, and a sleeping Sim whom the baby likes better"
+      },
+      {
+        "cmd": "cakecarrierawake_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives the order \"Have Birthday For\" and looks who has to carry the baby"
+      },
+      {
+        "cmd": "cakecarrierawake_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CakecarrierawakeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cakecarrierawake_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cakecarrierawake": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cakecarrierawake": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cakecarrierawake_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cakecarrierawake force (switch off): somebody else than the Sim with the order has to fetch the baby, out of bed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cakecarrierawake force (switch on): somebody else than the Sim with the order has to fetch the baby, out of bed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cakecarrierawake force (switch off): somebody else than the Sim with the order has to fetch the baby, out of bed True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cakecarrierawake force (switch on): somebody else than the Sim with the order has to fetch the baby, out of bed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cakecarrierawake force (switch off): somebody else than the Sim with the order has to fetch the baby, out of bed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cakecarrierawake force (switch on): somebody else than the Sim with the order has to fetch the baby, out of bed True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"cakecarrierawake\":false": {
+        "match": [
+          "{\"cakecarrierawake\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cakecarrierawake\":true}"
+        ]
+      },
+      "\"cakecarrierawake\":true": {
+        "match": [
+          "{\"cakecarrierawake\":true}"
+        ],
+        "noMatch": [
+          "{\"cakecarrierawake\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cakecarrierawake result (switch off): would 91060=1, fixed 91061=0, errors 91062=0"
+        ],
+        "noMatch": [
+          "cakecarrierawake result (switch on): would 91060=1, fixed 91061=1, errors 91062=0",
+          "cakecarrierawake result (switch off): would 91060=0, fixed 91061=0, errors 91062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cakecarrierawake result (switch on): would 91060=1, fixed 91061=1, errors 91062=0"
+        ],
+        "noMatch": [
+          "cakecarrierawake result (switch off): would 91060=1, fixed 91061=0, errors 91062=0",
+          "cakecarrierawake result (switch on): would 91060=1, fixed 91061=1, errors 91062=2",
+          "cakecarrierawake result (switch on): would 91060=1, fixed 91061=0, errors 91062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "birthdaykeepview-force",
+    "bug": "at about nine in the evening EA selects the birthday Sim, moves the camera there and cuts the walls away, in the middle of whatever the player does (docs/10401)",
+    "fix": "ts3fixes CakeBirthday.cs: birthdaykeepview (default off), docs/10401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every birthday in the family that you do not celebrate with a cake. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 91063 up). on: 'verdict: FIXED' (fixed 91064 up). errors 91065 = 0.",
+    "switches": [
+      "birthdaykeepview"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birthdaykeepview": false
+        },
+        "mustMatch": "\"birthdaykeepview\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "birthdaykeepview_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a toddler of the household"
+      },
+      {
+        "cmd": "birthdaykeepview_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 75,
+        "note": "off arm: lets it grow up without a cake"
+      },
+      {
+        "cmd": "birthdaykeepview_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirthdaykeepviewCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "birthdaykeepview_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birthdaykeepview": true
+        },
+        "mustMatch": "\"birthdaykeepview\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "birthdaykeepview_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a toddler of the household"
+      },
+      {
+        "cmd": "birthdaykeepview_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 75,
+        "note": "on arm: lets it grow up without a cake"
+      },
+      {
+        "cmd": "birthdaykeepview_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirthdaykeepviewCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "birthdaykeepview_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birthdaykeepview": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "birthdaykeepview": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "birthdaykeepview_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"birthdaykeepview force (switch off): a birthday without a cake took selection and camera True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"birthdaykeepview force (switch on): a birthday without a cake took selection and camera True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"birthdaykeepview force (switch off): a birthday without a cake took selection and camera True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"birthdaykeepview force (switch on): a birthday without a cake took selection and camera True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"birthdaykeepview force (switch off): a birthday without a cake took selection and camera True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"birthdaykeepview force (switch on): a birthday without a cake took selection and camera True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"birthdaykeepview\":false": {
+        "match": [
+          "{\"birthdaykeepview\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"birthdaykeepview\":true}"
+        ]
+      },
+      "\"birthdaykeepview\":true": {
+        "match": [
+          "{\"birthdaykeepview\":true}"
+        ],
+        "noMatch": [
+          "{\"birthdaykeepview\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "birthdaykeepview result (switch off): would 91063=1, fixed 91064=0, errors 91065=0"
+        ],
+        "noMatch": [
+          "birthdaykeepview result (switch on): would 91063=1, fixed 91064=1, errors 91065=0",
+          "birthdaykeepview result (switch off): would 91063=0, fixed 91064=0, errors 91065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "birthdaykeepview result (switch on): would 91063=1, fixed 91064=1, errors 91065=0"
+        ],
+        "noMatch": [
+          "birthdaykeepview result (switch off): would 91063=1, fixed 91064=0, errors 91065=0",
+          "birthdaykeepview result (switch on): would 91063=1, fixed 91064=1, errors 91065=2",
+          "birthdaykeepview result (switch on): would 91063=1, fixed 91064=0, errors 91065=0"
+        ]
+      }
+    }
   }
 ]

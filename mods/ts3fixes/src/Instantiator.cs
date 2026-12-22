@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kCakecarrierawake = true;  // ON by default (EA bug fix); cakecarrierawake (docs/10401): the Sim who got the order carries the baby or toddler to its birthday cake, else somebody who is awake and free
+        [Tunable] public static bool kBirthdaykeepview = false;  // off by default; birthdaykeepview (docs/10401): a birthday without a cake leaves selection, camera and walls as the player has them
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kCakeCarrier = true;  // ON (EA intent, 2026-12-21); cakecarrier (docs/2091): a baby's or toddler's cake birthday is carried by the human teen-or-above Sim with the highest liking when EA's pick (any species) is a pet that cannot carry
