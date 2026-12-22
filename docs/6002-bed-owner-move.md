@@ -1,6 +1,6 @@
 # 6002. Beds keep owners who moved away (bedownmove, bedstartnull, 2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/BedOwnMove.cs`, checks in `BedOwnMoveChecks.cs`. Default ON. No EA tuning value
+Status: built from code, no arm has run in game. Source `mods/ts3fixes/src/BedOwnMove.cs`, checks in `BedOwnMoveChecks.cs`. Default ON. No EA tuning value
 changes, no Sim is moved and no player order is touched. Applies to all Sims (docs/1024).
 
 | Switch | Tuning | Counters (would / fixed / errors) |
@@ -46,7 +46,7 @@ Sibling sweep: door locks have the same shape and are handled by `doorlockowner`
 
 ## Proof status
 
-Not run in game yet. Forced repros, each with queue `force-<switch>-1222` and agent step `<switch>_force`:
+No verdict yet. In the 2026-12-22 load the game gave no reply after the repro's own first step, a `clock_hour` jump of 23 hours right after an earlier one: the log's last lines are stall-watch reports of the sim thread busy in script (`no Simulate iteration finished`), no dialog line and no crash. [inferred] it was still working off the skipped day's alarms. Neither case needs an hour, so the repros no longer jump; they wait until the game answers. Forced repros, each with queue `force-<switch>-1222` and agent step `<switch>_force`:
 
 | Repro | Setup | Trigger |
 |---|---|---|

@@ -273876,13 +273876,20 @@
     ],
     "steps": [
       {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
+        "cmd": "ping",
         "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
+        "until": {
+          "cmd": "ping",
+          "all": [
+            {
+              "path": "",
+              "matches": "."
+            }
+          ],
+          "everyS": 5,
+          "maxS": 180
+        },
+        "note": "wait until the game answers (at most 180 s). No clock_hour here: the case does not need an hour, and a jump of up to 23 hours in one call leaves the sim thread a day of alarms to run, during which it answers nothing (2026-12-22)"
       },
       {
         "cmd": "patches",
@@ -274080,13 +274087,20 @@
     ],
     "steps": [
       {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
+        "cmd": "ping",
         "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
+        "until": {
+          "cmd": "ping",
+          "all": [
+            {
+              "path": "",
+              "matches": "."
+            }
+          ],
+          "everyS": 5,
+          "maxS": 180
+        },
+        "note": "wait until the game answers (at most 180 s). No clock_hour here: the case does not need an hour, and a jump of up to 23 hours in one call leaves the sim thread a day of alarms to run, during which it answers nothing (2026-12-22)"
       },
       {
         "cmd": "patches",
