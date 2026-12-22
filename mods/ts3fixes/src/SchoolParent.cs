@@ -45,6 +45,10 @@ namespace Ts3Fixes
     //    the check on the other child (EA's own rule: no relationship, or liking at the threshold). The first branch
     //    (the children like each other) tests only `.Child`, which a puppy, kitten or foal also is: the copy keeps it to
     //    human children, so a pet and its pet parent are never paired as the "child" and the visiting "parent".
+    //    Both branches leave out every special household (EA's Household.IsSpecialHousehold: service, tourists, earlier
+    //    travellers, pets, aliens, mermaids, descendants, servobots), EA only the service one: those have no home a child
+    //    comes over from. The copy runs on EA's body and on the gameplay core mod's (docs/11900), which asks the same; on any
+    //    other body it stands down.
     // 5. schoolwarnreset: School.RegularWorkDayEndAlarmHandler sets mReceivedFailingWarning / mReceivedHonorRollTNS and
     //    nothing clears them: the failing notice (and the parents' Worry About Grades topic) and the honor-roll notice come
     //    once per school. After EA's handler a flag is cleared once EA's own test for it no longer holds.
@@ -81,6 +85,7 @@ namespace Ts3Fixes
             Patch(typeof(BoardingSchool.BoardingSchoolInfo), "AlarmCallbackSchoolUpdates", Type.EmptyTypes, typeof(ScpBoardingHook), "UpdatesHook", "UpdatesOrig");
             Patch(typeof(Punishment), "ForgiveSim", new Type[] { typeof(Sim), typeof(float) }, typeof(ScpForgiveHook), "ForgiveHook", "ForgiveOrig");
             Patch(typeof(AfterschoolActivity), "CheckForSpecialEvent", new Type[] { typeof(Sim) }, typeof(ScpRecitalHook), "RecitalHook", "RecitalOrig");
+            sScpPdBody = BodyOwner(typeof(PlayDateManager), "OnDailyPlayDateCheckAlarm", Type.EmptyTypes);
             Patch(typeof(PlayDateManager), "OnDailyPlayDateCheckAlarm", Type.EmptyTypes, typeof(ScpPlayDateHook), "AlarmHook", "AlarmOrig");
             Patch(typeof(School), "RegularWorkDayEndAlarmHandler", Type.EmptyTypes, typeof(ScpWarnHook), "EndHook", "EndOrig");
             Patch(typeof(SleepDreamManager), "GetSleepDreamManagerForSim", new Type[] { typeof(Sim) }, typeof(ScpDreamHook), "DreamHook", "DreamOrig");
@@ -324,9 +329,14 @@ namespace Ts3Fixes
         }
 
         // ---- 4. playdatepair ---------------------------------------------------------------------------------------
+        static BodyOf sScpPdBody = BodyOf.Other;
+
+        // A family a play date can come from: any but our own and the special households.
+        static bool ScpGuestFamily(Household h, Household own) { return h != null && h != own && !h.IsSpecialHousehold; }
+
         static bool ScpPlayDateOwns()
         {
-            if (sScpPdRemove == null || sScpPdNext == null || sScpPdLot == null || sScpPdVisitors == null) return false;
+            if (sScpPdBody == BodyOf.Other || sScpPdRemove == null || sScpPdNext == null || sScpPdLot == null || sScpPdVisitors == null) return false;
             if (SchoolParentCore.Applies(ShortcutOn("playdatepair"), ShortcutOn("playdatepairhh"), true)) return true;  // every pair starts from an active-household child
             ScpPlayDateScan();
             return false;
@@ -357,7 +367,7 @@ namespace Ts3Fixes
                 {
                     SimDescription o = r.GetOtherSimDescription(sd);
                     Household h = o == null ? null : o.Household;
-                    if (o == null || !o.Child || h == null || h == Household.NpcHousehold || h == sd.Household || ScpDead(o)) continue;
+                    if (o == null || !o.Child || !ScpGuestFamily(h, sd.Household) || ScpDead(o)) continue;
                     if (!SchoolParentCore.PlayDateChild(o.Child, o.IsHuman) && r.LTR.Liking >= PlayDateManager.kChildLikingMinimumThreshold) c[kScpPdPetWould]++;
                 }
                 foreach (Genealogy p in sim3.Genealogy.Parents)
@@ -368,7 +378,7 @@ namespace Ts3Fixes
                     {
                         SimDescription op = r3.GetOtherSimDescription(par);
                         Household h2 = op == null ? null : op.Household;
-                        if (h2 == null || h2 == Household.NpcHousehold || h2 == par.Household) continue;
+                        if (!ScpGuestFamily(h2, par.Household)) continue;
                         foreach (SimDescription kid in h2.CurrentMembers.SimDescriptionList)
                         {
                             if (kid == op || !kid.Child || !kid.Genealogy.Parents.Contains(op.Genealogy) || ScpDead(op) || r3.LTR.Liking < PlayDateManager.kParentalLikingMinimumThreshold) continue;
@@ -404,7 +414,7 @@ namespace Ts3Fixes
                 {
                     SimDescription otherSimDescription = relationship.GetOtherSimDescription(simDescription);
                     Household household = otherSimDescription.Household;
-                    if (!otherSimDescription.Child || household == null || household == Household.NpcHousehold || household == simDescription.Household || ScpDead(otherSimDescription)) continue;
+                    if (!otherSimDescription.Child || !ScpGuestFamily(household, simDescription.Household) || ScpDead(otherSimDescription)) continue;
                     if (!SchoolParentCore.PlayDateChild(otherSimDescription.Child, otherSimDescription.IsHuman)) { PatchCounters()[kScpPdPet]++; continue; }  // EA pairs a puppy, kitten or foal here
                     foreach (Genealogy parent in otherSimDescription.Genealogy.Parents)
                     {
@@ -432,7 +442,7 @@ namespace Ts3Fixes
                     {
                         SimDescription otherSimDescription2 = relationship3.GetOtherSimDescription(simDescription4);
                         Household household2 = otherSimDescription2.Household;
-                        if (household2 == null || household2 == Household.NpcHousehold || household2 == simDescription4.Household) continue;
+                        if (!ScpGuestFamily(household2, simDescription4.Household)) continue;
                         foreach (SimDescription simDescription6 in household2.CurrentMembers.SimDescriptionList)
                         {
                             if (simDescription6 == otherSimDescription2 || !simDescription6.Child || !simDescription6.Genealogy.Parents.Contains(otherSimDescription2.Genealogy) || ScpDead(otherSimDescription2) || relationship3.LTR.Liking < PlayDateManager.kParentalLikingMinimumThreshold) continue;

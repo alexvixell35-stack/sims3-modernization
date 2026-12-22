@@ -84,6 +84,11 @@ Numbers below are the shipped tuning (the C# defaults differ for some of them).
   branch 1 to human children (`SchoolParentCore.PlayDateChild`), counted as `pet-skipped` in `SchoolParentCheck`.
 - Scope: every pair starts from an active-household child, so only the `hh` switch lets it act.
 
+- **Special households** (2026-12-22): both branches leave out every household EA calls special (`Household.IsSpecialHousehold`:
+  service, tourists, earlier travellers, pets, aliens, mermaids, descendants, servobots). EA's method names only the service
+  one. Such a family has no home here that a child could come over from. A widely used gameplay core mod (simler90's Gameplay
+  Core Mod) replaces this method and leaves them out too; the first version of the copy took that away again. The copy runs
+  on EA's body and on that mod's. On any other body it stands down (`BodyOwner.cs`, docs/11900).
 - **Works with `ghostplaydate`** (docs/7402, #1692; corrected 2026-12-22): both hook this method. Whichever is installed
   later runs first. When that was `playdatepair`, its copy ran instead of the other hook, and ghost children got no play
   dates. The copy now asks for the switch `ghostplaydate` itself: with it on, a playable ghost does not count as dead (EA's
