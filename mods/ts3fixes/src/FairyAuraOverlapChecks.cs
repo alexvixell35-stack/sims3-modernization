@@ -11,6 +11,7 @@ namespace Ts3Fixes
     // fairyauraoverlap harness check (docs/3300).
     public static partial class Fixes
     {
+        delegate void FaoExitFn(Sim sim, ReactionBroadcaster rb);
         // FairyAuraOverlapCheck
         //   run     pure rows of FaoKeep and the live projecting auras (fairies, Sims each holds)
         //   force   two NPCs A and B get EA's Creative aura (BuffManager.AddElement, EA's OnAddition makes their broadcasters); a third
@@ -77,7 +78,7 @@ namespace Ts3Fixes
                 x.BuffManager.AddElement(BuffNames.FairyAuraEffectCreative, Origin.FromFairy);
                 setup = x.BuffManager.HasElement(BuffNames.FairyAuraEffectCreative);
                 MethodInfo exit = sFaoBase.GetMethod("OnExitBroadcastCallback", BindingFlags.Instance | BindingFlags.NonPublic);
-                exit.Invoke(ai, new object[] { x, arb });  // A's aura lets X go (EA's own callback)
+                ((FaoExitFn)Delegate.CreateDelegate(typeof(FaoExitFn), ai, exit))(x, arb);  // bind-ok: A's aura lets X go (EA's own concrete callback); Invoke on the hooked method threw TargetException (12-22 load)
                 kept = x.BuffManager.HasElement(BuffNames.FairyAuraEffectCreative);
             }
             finally
