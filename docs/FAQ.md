@@ -4,10 +4,10 @@ Short answers to the questions players ask most, each with the page that has the
 
 ## Is it safe for my saves?
 
-- **Nothing of ours is stored in your saves** [verified]. Neither `ts3fixes.package` nor `ts3native` adds objects, fields or data of its own to a save file. Where a feature has to remember something per save, it writes a small text file under `Documents\Electronic Arts\The Sims 3\ts3native\` instead, which you can read or delete.
-- **You can remove it any time** [verified for v0.3.0]. In the v0.3.0 release tests, a save made with our mods loaded in the unmodded game and with the previous release, and saves made without our mods loaded with it ([CHANGELOG.md](../CHANGELOG.md), v0.3.0 "Tested").
+- **We put no data of our own in your saves, but a save can hold the names of some of our functions** [verified]. The game writes down what each busy Sim is doing, and one of our functions can be part of that. Where a feature has to remember something per save, it writes a small text file under `Documents\Electronic Arts\The Sims 3\ts3native\` instead, which you can read or delete.
+- **Removing the mod.** Back up `Documents\Electronic Arts\The Sims 3\Saves` first. If you come from an older version, load the save once with v0.3.5 or newer and save it before you delete the files. Sims who were busy at the last save may start over once the first time you load it without the mod. Your saves keep loading without the mod [verified for v0.3.0]: in the v0.3.0 release tests, a save made with our mods loaded in the unmodded game and with the previous release, and saves made without our mods loaded with it ([CHANGELOG.md](../CHANGELOG.md), v0.3.0 "Tested").
 - **What can change inside a save:** a few EA bug fixes that are on by default clean up the game's own leftovers while you play (references to Sims who died or left, relationship entries that came apart, an old spouse link after a new marriage, alarms for Sims who are gone). The game saves that cleaner state in its own format, the way it would without the bug, and the cleanup stays when you remove the mod. These passed the save test bundle before v0.3.0 [verified]. The bigger clean-ups (`kSaveCleanup`, `kSaveCleanupAggressive`, `[SaveSlim]`) are **off**.
-- **Your household is not touched.** The speed-ups that skip or shorten work (shorter walks, skipped animations, route limits) only apply to Sims you don't control and can't see. Your household and the selected Sim always get the game's own behaviour (rule in [AGENTS.md](../AGENTS.md), audit in [docs/249](249-household-sims-audit.md)).
+- **What applies to your household** [verified in code]**:** since v0.3.6 most fixes and limits also cover your own Sims. What your household and the selected Sim never get are moves to another spot without walking, made-up results, and changes to save data other than repairs of the game's own bugs (rule in [AGENTS.md](../AGENTS.md), site list in [docs/1024](1024-household-exemptions-narrowed.md)).
 
 Full list: [docs/PLAYERS.md, Save safety](PLAYERS.md#save-safety). Keep a backup of `Documents\Electronic Arts\The Sims 3\` anyway, as with any mod.
 
@@ -46,12 +46,12 @@ The two projects split the work: Apex Radiance owns rendering, memory and engine
 
 ## My antivirus flags the download. Is it a virus?
 
-It can happen: scanners may flag the plugin. An older release (v0.1.6) was reported: Bitdefender flagged its `ts3native` zip as `Gen:Variant.Draftor.29826` ([issue #67](https://github.com/rodneypantonial/sims3-modernization/issues/67)). On VirusTotal, 7 of 65 engines flagged that zip, and all 7 (ALYac, Arcabit, BitDefender, Emsisoft, eScan, GData, VIPRE) use Bitdefender's scan engine, so it is one detection seen seven times [verified 2026-10-27]. We sent Bitdefender a false-positive report; we have no recorded answer from them.
+We have one report so far: Bitdefender flagged a `ts3native` release zip as `Gen:Variant.Draftor.29826` ([issue #67](https://github.com/rodneypantonial/sims3-modernization/issues/67)). On VirusTotal, 7 of 65 engines flagged that zip, and all 7 (ALYac, Arcabit, BitDefender, Emsisoft, eScan, GData, VIPRE) use Bitdefender's scan engine, so it is one detection seen seven times [verified 2026-10-27]. We sent Bitdefender a false-positive report.
 
-- **Why a plugin like this gets flagged** [inferred]: `Gen:Variant` is a generic, behaviour-based detection, not a known malware family. `ts3native.asi` is a DLL that the ASI loader injects into the game; to fix the game it changes the game's code in memory, hooks some Windows functions and can write crash reports. Those are also techniques malware uses, which is what generic scanners react to. The mod sends nothing over the internet and downloads nothing [verified in the source]. The plugin does have a developer test feature, off by default (`[Rewind]` in `ts3native.ini`), that opens a listening socket on 127.0.0.1 only (your own PC) and can block the game's own internet calls. The game has online features of its own ([docs/16](16-online-features.md)).
+- **Why a plugin like this gets flagged** [inferred]: `Gen:Variant` is a generic, behaviour-based detection, not a known malware family. `ts3native.asi` is a DLL that the ASI loader injects into the game; to fix the game it changes the game's code in memory, hooks some Windows functions and can write crash reports. Those are also techniques malware uses, which is what generic scanners react to. Neither file contains network code [verified: no socket, HTTP or `System.Net` use in `native/ts3native` or `mods/ts3fixes`], and with our settings the game makes no network calls while you play ([docs/16](16-online-features.md)).
 - **Check it yourself:** the source is public. `ts3native.asi` is built by GitHub Actions from the tagged public code, and each release note ends with a "Built by CI" note: the Actions run link and the SHA-256 of the `.asi` in the zip. Compare it with `Get-FileHash ts3native.asi`. `ts3fixes.package` is built by the maintainer, because it compiles against EA's own game files, which can never be in CI ([docs/HOW-WE-BUILD.md](HOW-WE-BUILD.md)). The files are not code-signed.
 - **Scans:** we scan builds from time to time as a reference, to learn what gets flagged and change our code where we can. We do not scan every release, so a new release has no VirusTotal link of its own.
-- **If you are not comfortable with this, do not install it.**
+- If you prefer to wait, that is fine. If you use it, exclude only that one file, never a whole folder or drive.
 
 ## Are there known mod conflicts?
 
@@ -80,3 +80,7 @@ dotnet run --project tools/mod_conflicts
 ```
 
 Without a folder it scans the game it finds; add a folder path to scan another one, `--offline` to skip its one download of the hook table. Exit code 1 means it found a conflict. Details: [tools/mod_conflicts/README.md](https://github.com/loinyx/Sims3-ApexRadiance/blob/main/tools/mod_conflicts/README.md). A WARNING there is a hint, not proof of a clash. Our own static scan of popular mods against our mods is in [COMPATIBILITY.md](COMPATIBILITY.md).
+
+## What is `Mods\ts3modernization-retired`?
+
+When an update retires a file we shipped earlier (renamed or removed), `[Cleanup] RetiredModules` moves the old copy there (never deletes it) so it stops loading next to its replacement. Only files on our own list with a matching hash are moved; set `RetiredModules=0` in `ts3native.ini` to turn it off. The folder is not read by the game; delete it whenever you like.
