@@ -273870,7 +273870,7 @@
     "fix": "ts3fixes FriendFade.cs: lostfriendreal (default on, EA bug fix), docs/12000",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: Every friend who is neglected until he falls below 40. The moodlet is there for no time at all, and because of the mark it does not come either when the pair falls below 20 and is really over. Nobody is ever sad about a neglected friend. A Brooding Sim also gets his social need set low and \"Misunderstood\" too early. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 107000 up). on: 'verdict: FIXED' (fixed 107001 up). errors 107002 = 0.",
+    "expect": "off: 'verdict: BROKEN' (would 107000 up). on: 'verdict: FIXED' (fixed 107001 up). errors 107002 = 0. The same with and without simler90's core.",
     "switches": [
       "lostfriendreal"
     ],
@@ -274074,7 +274074,7 @@
     "fix": "ts3fixes FriendFade.cs: oldfriendbest (default on, EA bug fix), docs/12000",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: From 40 to 80 it takes about 48 friendly socials, so most pairs are \"Old Friend\" before they get there and stay it for ever, also at 100. A pair that was \"Best Friend\" turns into \"Old Friend\". The Charisma count of best friends (reward at 10) does not go up, and lists of best friends leave them out. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 107003 up). on: 'verdict: FIXED' (fixed 107004 up). errors 107005 = 0.",
+    "expect": "off: 'verdict: BROKEN' (would 107003 up). on: 'verdict: FIXED' (fixed 107004 up). errors 107005 = 0. The same with and without simler90's core.",
     "switches": [
       "oldfriendbest"
     ],
@@ -274278,7 +274278,7 @@
     "fix": "ts3fixes FriendFade.cs: bestfriendwish (default on, EA bug fix), docs/12000",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: The wish and the challenge of the same name. A best friend forever or an old friend does not count at the wedding; the wish for a good friend cannot be met any more when the pair jumps over that state or has been friends for 14 days. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 107006 up). on: 'verdict: FIXED' (fixed 107007 up). errors 107008 = 0.",
+    "expect": "off: 'verdict: BROKEN' (would 107006 up). on: 'verdict: FIXED' (fixed 107007 up). errors 107008 = 0. The same with and without simler90's core.",
     "switches": [
       "bestfriendwish"
     ],
@@ -274482,7 +274482,7 @@
     "fix": "ts3fixes FriendFade.cs: oldfriendtopic (default on, better: EA's own 14 days, needed beside oldfriendbest), docs/12000",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: The oldest friend of all, one who is a best friend forever, is never talked about. With `oldfriendbest` more pairs have a higher state, so without this the topic would get rarer. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 107009 up). on: 'verdict: FIXED' (fixed 107010 up). errors 107011 = 0.",
+    "expect": "off: 'verdict: BROKEN' (would 107009 up). on: 'verdict: FIXED' (fixed 107010 up). errors 107011 = 0. The same with and without simler90's core.",
     "switches": [
       "oldfriendtopic"
     ],
@@ -274686,7 +274686,7 @@
     "fix": "ts3fixes FriendFade.cs: coparentkeep (default on, better: the entry stays, the liking fades as before), docs/12000",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: A child from one night. After about 18 days without contact the father is gone from the panel and the phone, and with him the first kiss, the dates and what the two know about each other. The family tree still shows him. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 107012 up). on: 'verdict: FIXED' (fixed 107013 up). errors 107014 = 0.",
+    "expect": "off: 'verdict: BROKEN' (would 107012 up). on: 'verdict: FIXED' (fixed 107013 up). errors 107014 = 0. The same with and without simler90's core.",
     "switches": [
       "coparentkeep"
     ],
@@ -274890,7 +274890,7 @@
     "fix": "ts3fixes FriendFade.cs: inlawkeep (default on, the user decided; the entry stays, the liking fades as before), docs/12000",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: Parents, brothers and sisters of the spouse, step-parents and step-children in another house who have not been called for some weeks. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 107015 up). on: 'verdict: FIXED' (fixed 107016 up). errors 107017 = 0.",
+    "expect": "off: 'verdict: BROKEN' (would 107015 up). on: 'verdict: FIXED' (fixed 107016 up). errors 107017 = 0. The same with and without simler90's core.",
     "switches": [
       "inlawkeep"
     ],
@@ -275094,7 +275094,7 @@
     "fix": "ts3fixes FriendFade.cs: oldflirtgone (default on, the user decided), docs/12000",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: Somebody who was flirted with once and then forgotten. Years later one friendly social makes the two a romance again, with everything that hangs on it: jealousy, cheating, the count of romances. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 107018 up). on: 'verdict: FIXED' (fixed 107019 up). errors 107020 = 0.",
+    "expect": "off: 'verdict: BROKEN' (would 107018 up). on: 'verdict: FIXED' (fixed 107019 up). errors 107020 = 0. The same with and without simler90's core.",
     "switches": [
       "oldflirtgone"
     ],
@@ -275298,7 +275298,7 @@
     "fix": "ts3fixes FriendFade.cs: genieloveend (default on, EA bug fix), docs/12000",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: After a divorce of such a couple the anger stays at -100 for life; the fade back to 0 that every other pair has does not run. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 107021 up). on: 'verdict: FIXED' (fixed 107022 up). errors 107023 = 0.",
+    "expect": "off: 'verdict: BROKEN' (would 107021 up). on: 'verdict: FIXED' (fixed 107022 up). errors 107023 = 0. The same with and without simler90's core.",
     "switches": [
       "genieloveend"
     ],
