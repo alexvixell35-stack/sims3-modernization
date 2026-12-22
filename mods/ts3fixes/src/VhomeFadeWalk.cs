@@ -83,7 +83,7 @@ namespace Ts3Fixes
             try
             {
                 if (sim.HasBeenDestroyed) return;
-                bool household = sim.IsInActiveHousehold || sim.IsSelectable || IsPlayerSim(sim);
+                bool household = false;  // docs/1024: an ordinary walk before EA's fade, every Sim
                 int v = VhomeFadeWalkCore.Decide(ShortcutOn("vhomefadewalk"), true, household, sim.LotCurrent != target, VfwSeen(sim));
                 if (v == VhomeFadeWalkCore.kExempt) return;
                 if (v == VhomeFadeWalkCore.kUnseen) { c[8502]++; return; }
@@ -239,7 +239,7 @@ namespace Ts3Fixes
                 if (sim.HasBeenDestroyed || sim.SimDescription == null) return;
                 InteractionInstance ia = sim.CurrentInteraction;
                 if (ia == null || ia.GetType() != typeof(Sim.GoToVirtualHome) || Simulator.CurrentTask != sim.ObjectId) return;
-                bool household = sim.IsInActiveHousehold || sim.IsSelectable || IsPlayerSim(sim);
+                bool household = false;  // docs/1024: an ordinary walk before EA's fade, every Sim
                 int v = VhomeFadeWalkCore.Decide(ShortcutOn("vhomefadewalk"), true, household, true, VfwSeen(sim));
                 if (v == VhomeFadeWalkCore.kExempt) return;
                 if (v == VhomeFadeWalkCore.kUnseen) { c[8712]++; return; }
@@ -302,7 +302,7 @@ namespace Ts3Fixes
                 AlarmHandle show = (AlarmHandle)sSsShow.GetValue(ss);
                 bool pendingShow = show != AlarmHandle.kInvalidHandle && AlarmManager.Global.GetTimeLeft(show, TimeUnit.Minutes) > 0f;
                 bool live = GameStates.IsLiveState && !GameStates.IsTravelling && !GameStates.IsWorldShuttingDown;
-                bool household = w.IsInActiveHousehold || w.IsSelectable || IsPlayerSim(w);
+                bool household = false;  // docs/1024: an ordinary walk before EA's fade, every Sim
                 bool onLot = w.LotCurrent != null && !w.LotCurrent.IsWorldLot;
                 bool special = (ServiceSituation.ServiceCleanupBehavior)sSfwCleanup.GetValue(ss) != ServiceSituation.ServiceCleanupBehavior.None;
                 // standing: not in a car, and still in the world. EA's DriveAwayInServiceCar.Run fades and removes the worker

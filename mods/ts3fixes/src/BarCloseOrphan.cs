@@ -19,9 +19,9 @@ namespace Ts3Fixes
     // hours: bars of that type look empty or keep emptying the day after a bachelor party.
     // Fix: EA's own legit pushes only run from the staggered exit (HourClose - kStaggeredExitTimeDelta) until OnOpen
     // removes the after-close alarm. MakeSimLeaveVenueIfNecessary is skipped (answers false, as for a Sim EA leaves alone)
-    // for a non-exempt NPC while the venue is strictly open (LotGameplayCore.StrictlyOpen: after HourOpen, before the
-    // staggered exit). Household, selected and unknown-scope Sims (IsPlayerSim) always run EA's body unchanged.
-    // Counters [4230] NPC pushes skipped in open hours, [4231] exempt Sims let through in open hours (vanilla), [4232]
+    // for any Sim while the venue is strictly open (LotGameplayCore.StrictlyOpen: after HourOpen, before the
+    // staggered exit); household Sims too (docs/1024 §1: an EA bug fix, no teleport or fake).
+    // Counters [4230] NPC pushes skipped in open hours, [4231] unused since docs/1024, [4232]
     // errors. Log "barcloseorphan: ..." capped at 10 a minute.
     public static partial class Fixes
     {
@@ -66,7 +66,6 @@ namespace Ts3Fixes
                 float open = -1f, close = -1f;
                 if (!Bartending.TryGetHoursOfOperation(lot, ref open, ref close)) return false;
                 if (!LotGameplayCore.StrictlyOpen(SimClock.HoursPassedOfDay, open, close, BcoStagger())) return false;
-                if (IsPlayerSim(sim)) { c[4231]++; return false; }
                 c[4230]++;
                 BcoLog(sim.FullName + " on " + lot.Name + " at " + SimClock.HoursPassedOfDay.ToString("0.0") + " h (open " + open + "-" + close
                     + "): leave push from an orphaned after-close alarm skipped");

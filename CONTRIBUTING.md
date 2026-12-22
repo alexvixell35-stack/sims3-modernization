@@ -104,7 +104,7 @@ Keep the hardware line even if you think it does not matter: results from differ
 
 ### Tool scripts: compile and self-check before you commit
 
-Run `node tools/selftest-all.ts` before committing any change under `tools/` or `mods/**/*.ts|js` (no npm, ~20 s). It compile-checks every script (TypeScript parsed by Node's type stripping, nothing executed) and runs every script's self-check, 4 at a time; exit 1 on a compile error, a failing check, or a new script that has neither a self-check nor an entry with a reason in its `NO_SELF_CHECK` list. CI runs `node tools/selftest-all.ts --ci`, which skips the `LOCAL_ONLY` checks (Windows csc, game copy); `--only 'tools/harness/*.ts'` narrows a run, `--list` shows how each script is checked. A new script gets a self-check (a few asserts with fixtures, no game); one that drives the live game or needs local game files goes on `NO_SELF_CHECK` with the reason.
+Run `node tools/selftest-all.ts` (incremental: only the checks your diff against `master`/`main` reaches; `--full` needs `TS3_SELFTEST_FULL=1`, CI runs everything) before committing any change under `tools/` or `mods/**/*.ts|js` (no npm, ~20 s). It compile-checks every script (TypeScript parsed by Node's type stripping, nothing executed) and runs every script's self-check, 4 at a time; exit 1 on a compile error, a failing check, or a new script that has neither a self-check nor an entry with a reason in its `NO_SELF_CHECK` list. CI runs `node tools/selftest-all.ts --ci`, which skips the `LOCAL_ONLY` checks (Windows csc, game copy); `--only 'tools/harness/*.ts'` narrows a run, `--list` shows how each script is checked. A new script gets a self-check (a few asserts with fixtures, no game); one that drives the live game or needs local game files goes on `NO_SELF_CHECK` with the reason.
 
 Player reports: `node tools/player-log-digest.ts <ts3native.log | doctor zip>` gives one screen per log (exe class, versions and builds, machine, add-ons, mods with known overlaps, session events, exceptions, issues; docs/188 §8). Read it before asking the player for more.
 
@@ -133,6 +133,7 @@ The EA app edition (TS3.exe 1.69.47, PE timestamp `6707155C`, SizeOfImage `0xEB5
 
 Several agents (or people) can work at once if they do not share mutable state:
 
+- **Project hooks** (`.claude/settings.json`, shared by every agent and contributor): `.claude/hooks/log-read-guard.ts` refuses reading more than 50 lines of raw game logs by hand (rule in AGENTS.md; check with `node .claude/hooks/log-read-guard.ts --self-check`; opt out with an empty `.claude/log-guard-off`).
 - **One git worktree per agent** (`git worktree add ../ts3-42 -b feature/42-topic`, or your agent's worktree isolation). Never let two agents edit one checkout.
 - **Only one agent drives the game.** Game tests are serial: one probe server on 127.0.0.1:47891, one installed `Game\Bin`, one Mods folder. Other agents research, write code and docs meanwhile.
 - **Do not edit `mods/` or `tools/setup/` in the checkout that runs the game while `cycle.ts --restart` or an installer step can run**: the restart rebuilds and installs the mods from that source, so a half-edited file ends up in the game and the run measures the wrong build. `native/` is rebuilt only by `install-fixes.ts install --only native-patches`, and the installed `.asi` is locked while the game runs.
