@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro firecrew-force (2026-12-22): firecrew off then on (runtime switch, default on): gives the fire department one turn with a fire for three firefighters; off = BROKEN (would 81003), on = FIXED (fixed 81004). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-firecrew",
+      "note": "[est 8 min] firecrew off then on (runtime switch, default on): gives the fire department one turn with a fire for three firefighters; off = BROKEN (would 81003), on = FIXED (fixed 81004).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "firecrew-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFirecrew(, |$)": 1,
+        "^ts3fixes: firecrew result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: firecrew result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: firecrew result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFirecrew(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFirecrew, kZzz",
+            "ts3fixes: settings on: kFirecrew"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFirecrewX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: firecrew result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firecrew result (switch off): would 81003=1, fixed 81004=0, errors 81005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: firecrew result (switch off): would 81003=0, fixed 81004=0, errors 81005=0",
+            "ts3fixes: firecrew result (switch on): would 81003=1, fixed 81004=1, errors 81005=0",
+            "firecrew result (switch off): would 81003=1, fixed 81004=0, errors 81005=0"
+          ]
+        },
+        "^ts3fixes: firecrew result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firecrew result (switch on): would 81003=1, fixed 81004=1, errors 81005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: firecrew result (switch on): would 81003=1, fixed 81004=0, errors 81005=0",
+            "ts3fixes: firecrew result (switch off): would 81003=1, fixed 81004=0, errors 81005=0",
+            "firecrew result (switch on): would 81003=1, fixed 81004=1, errors 81005=0"
+          ]
+        },
+        "^ts3fixes: firecrew result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: firecrew result (switch on): would 81003=1, fixed 81004=1, errors 81005=2"
+          ],
+          "noMatch": [
+            "ts3fixes: firecrew result (switch on): would 81003=1, fixed 81004=1, errors 81005=0",
+            "ts3fixes: firecrew result (switch off): would 81003=1, fixed 81004=0, errors 81005=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

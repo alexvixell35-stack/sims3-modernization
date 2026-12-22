@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro emergencyfirst-force (2026-12-22): emergencyfirst off then on (runtime switch, default on): calls the police right after their turn in the round; off = BROKEN (would 81000), on = FIXED (fixed 81001). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-emergencyfirst",
+      "note": "[est 8 min] emergencyfirst off then on (runtime switch, default on): calls the police right after their turn in the round; off = BROKEN (would 81000), on = FIXED (fixed 81001).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "emergencyfirst-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kEmergencyfirst(, |$)": 1,
+        "^ts3fixes: emergencyfirst result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: emergencyfirst result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: emergencyfirst result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kEmergencyfirst(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kEmergencyfirst, kZzz",
+            "ts3fixes: settings on: kEmergencyfirst"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kEmergencyfirstX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: emergencyfirst result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: emergencyfirst result (switch off): would 81000=1, fixed 81001=0, errors 81002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: emergencyfirst result (switch off): would 81000=0, fixed 81001=0, errors 81002=0",
+            "ts3fixes: emergencyfirst result (switch on): would 81000=1, fixed 81001=1, errors 81002=0",
+            "emergencyfirst result (switch off): would 81000=1, fixed 81001=0, errors 81002=0"
+          ]
+        },
+        "^ts3fixes: emergencyfirst result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: emergencyfirst result (switch on): would 81000=1, fixed 81001=1, errors 81002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: emergencyfirst result (switch on): would 81000=1, fixed 81001=0, errors 81002=0",
+            "ts3fixes: emergencyfirst result (switch off): would 81000=1, fixed 81001=0, errors 81002=0",
+            "emergencyfirst result (switch on): would 81000=1, fixed 81001=1, errors 81002=0"
+          ]
+        },
+        "^ts3fixes: emergencyfirst result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: emergencyfirst result (switch on): would 81000=1, fixed 81001=1, errors 81002=2"
+          ],
+          "noMatch": [
+            "ts3fixes: emergencyfirst result (switch on): would 81000=1, fixed 81001=1, errors 81002=0",
+            "ts3fixes: emergencyfirst result (switch off): would 81000=1, fixed 81001=0, errors 81002=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

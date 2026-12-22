@@ -273863,5 +273863,1025 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "emergencyfirst-force",
+    "bug": "one service is asked every ten ticks, and a call waits for its turn like the paper or the mail (docs/9400)",
+    "fix": "ts3fixes EmergencyCrew.cs: emergencyfirst (default on, an emergency goes first; EA marks both services as emergency services), docs/9400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every emergency call. With all packs about 31 services take turns, so up to about 8 sim-minutes pass, 4 on average, before anybody is sent. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 81000 up). on: 'verdict: FIXED' (fixed 81001 up). errors 81002 = 0.",
+    "switches": [
+      "emergencyfirst"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emergencyfirst": false
+        },
+        "mustMatch": "\"emergencyfirst\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "emergencyfirst_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a lot nobody plays and no call open"
+      },
+      {
+        "cmd": "emergencyfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: calls the police right after their turn in the round"
+      },
+      {
+        "cmd": "emergencyfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EmergencyfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "emergencyfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emergencyfirst": true
+        },
+        "mustMatch": "\"emergencyfirst\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "emergencyfirst_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a lot nobody plays and no call open"
+      },
+      {
+        "cmd": "emergencyfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: calls the police right after their turn in the round"
+      },
+      {
+        "cmd": "emergencyfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EmergencyfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "emergencyfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emergencyfirst": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "emergencyfirst": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "emergencyfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"emergencyfirst force (switch off): the police are called right after their turn: they wait for a whole round of 31 services True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"emergencyfirst force (switch on): the police are called right after their turn: they wait for a whole round of 31 services True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"emergencyfirst force (switch off): the police are called right after their turn: they wait for a whole round of 31 services True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"emergencyfirst force (switch on): the police are called right after their turn: they wait for a whole round of 31 services True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"emergencyfirst force (switch off): the police are called right after their turn: they wait for a whole round of 31 services True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"emergencyfirst force (switch on): the police are called right after their turn: they wait for a whole round of 31 services True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"emergencyfirst\":false": {
+        "match": [
+          "{\"emergencyfirst\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"emergencyfirst\":true}"
+        ]
+      },
+      "\"emergencyfirst\":true": {
+        "match": [
+          "{\"emergencyfirst\":true}"
+        ],
+        "noMatch": [
+          "{\"emergencyfirst\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "emergencyfirst result (switch off): would 81000=1, fixed 81001=0, errors 81002=0"
+        ],
+        "noMatch": [
+          "emergencyfirst result (switch on): would 81000=1, fixed 81001=1, errors 81002=0",
+          "emergencyfirst result (switch off): would 81000=0, fixed 81001=0, errors 81002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "emergencyfirst result (switch on): would 81000=1, fixed 81001=1, errors 81002=0"
+        ],
+        "noMatch": [
+          "emergencyfirst result (switch off): would 81000=1, fixed 81001=0, errors 81002=0",
+          "emergencyfirst result (switch on): would 81000=1, fixed 81001=1, errors 81002=2",
+          "emergencyfirst result (switch on): would 81000=1, fixed 81001=0, errors 81002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "firecrew-force",
+    "bug": "the fire department works out how many firefighters a fire needs, but sends one in each round, and each with an engine of his own; a third one gets no order and waits at the corner of the lot (docs/9400)",
+    "fix": "ts3fixes EmergencyCrew.cs: firecrew (default on, EA sends a second maid at once the same way; vehicles), docs/9400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every fire on more tiles than one firefighter takes. The second and third set off up to 8 sim-minutes apart while the fire grows. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 81003 up). on: 'verdict: FIXED' (fixed 81004 up). errors 81005 = 0.",
+    "switches": [
+      "firecrew"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firecrew": false
+        },
+        "mustMatch": "\"firecrew\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "firecrew_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a lot nobody plays"
+      },
+      {
+        "cmd": "firecrew_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives the fire department one turn with a fire for three firefighters"
+      },
+      {
+        "cmd": "firecrew_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirecrewCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firecrew_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firecrew": true
+        },
+        "mustMatch": "\"firecrew\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "firecrew_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a lot nobody plays"
+      },
+      {
+        "cmd": "firecrew_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives the fire department one turn with a fire for three firefighters"
+      },
+      {
+        "cmd": "firecrew_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirecrewCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firecrew_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firecrew": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "firecrew": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "firecrew_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"firecrew force (switch off): a fire that needs 3 firefighters: 1 sent in one turn, 0 in one engine, too few True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firecrew force (switch on): a fire that needs 3 firefighters: 1 sent in one turn, 0 in one engine, too few True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"firecrew force (switch off): a fire that needs 3 firefighters: 1 sent in one turn, 0 in one engine, too few True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"firecrew force (switch on): a fire that needs 3 firefighters: 1 sent in one turn, 0 in one engine, too few True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firecrew force (switch off): a fire that needs 3 firefighters: 1 sent in one turn, 0 in one engine, too few True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"firecrew force (switch on): a fire that needs 3 firefighters: 1 sent in one turn, 0 in one engine, too few True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"firecrew\":false": {
+        "match": [
+          "{\"firecrew\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"firecrew\":true}"
+        ]
+      },
+      "\"firecrew\":true": {
+        "match": [
+          "{\"firecrew\":true}"
+        ],
+        "noMatch": [
+          "{\"firecrew\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "firecrew result (switch off): would 81003=1, fixed 81004=0, errors 81005=0"
+        ],
+        "noMatch": [
+          "firecrew result (switch on): would 81003=1, fixed 81004=1, errors 81005=0",
+          "firecrew result (switch off): would 81003=0, fixed 81004=0, errors 81005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "firecrew result (switch on): would 81003=1, fixed 81004=1, errors 81005=0"
+        ],
+        "noMatch": [
+          "firecrew result (switch off): would 81003=1, fixed 81004=0, errors 81005=0",
+          "firecrew result (switch on): would 81003=1, fixed 81004=1, errors 81005=2",
+          "firecrew result (switch on): would 81003=1, fixed 81004=0, errors 81005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "burglarwaitcop-force",
+    "bug": "after a lost fight EA tells the burglar to wait for the arrest, but unless the officer already stands on the lot the next line sends him away (docs/9400)",
+    "fix": "ts3fixes EmergencyCrew.cs: burglarwaitcop (default on, EA bug fix), docs/9400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Call the police and win the fight while they drive. The burglar runs off, the officer finds nobody, and the reward is not paid. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 81006 up). on: 'verdict: FIXED' (fixed 81007 up). errors 81008 = 0.",
+    "switches": [
+      "burglarwaitcop"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "burglarwaitcop": false
+        },
+        "mustMatch": "\"burglarwaitcop\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "burglarwaitcop_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a burglar and an officer on the way, on a lot nobody plays"
+      },
+      {
+        "cmd": "burglarwaitcop_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the burglar lose a fight"
+      },
+      {
+        "cmd": "burglarwaitcop_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BurglarwaitcopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "burglarwaitcop_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "burglarwaitcop": true
+        },
+        "mustMatch": "\"burglarwaitcop\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "burglarwaitcop_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a burglar and an officer on the way, on a lot nobody plays"
+      },
+      {
+        "cmd": "burglarwaitcop_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the burglar lose a fight"
+      },
+      {
+        "cmd": "burglarwaitcop_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BurglarwaitcopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "burglarwaitcop_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "burglarwaitcop": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "burglarwaitcop": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "burglarwaitcop_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"burglarwaitcop force (switch off): the burglar is beaten while an officer drives here: he runs off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"burglarwaitcop force (switch on): the burglar is beaten while an officer drives here: he runs off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"burglarwaitcop force (switch off): the burglar is beaten while an officer drives here: he runs off True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"burglarwaitcop force (switch on): the burglar is beaten while an officer drives here: he runs off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"burglarwaitcop force (switch off): the burglar is beaten while an officer drives here: he runs off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"burglarwaitcop force (switch on): the burglar is beaten while an officer drives here: he runs off True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"burglarwaitcop\":false": {
+        "match": [
+          "{\"burglarwaitcop\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"burglarwaitcop\":true}"
+        ]
+      },
+      "\"burglarwaitcop\":true": {
+        "match": [
+          "{\"burglarwaitcop\":true}"
+        ],
+        "noMatch": [
+          "{\"burglarwaitcop\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "burglarwaitcop result (switch off): would 81006=1, fixed 81007=0, errors 81008=0"
+        ],
+        "noMatch": [
+          "burglarwaitcop result (switch on): would 81006=1, fixed 81007=1, errors 81008=0",
+          "burglarwaitcop result (switch off): would 81006=0, fixed 81007=0, errors 81008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "burglarwaitcop result (switch on): would 81006=1, fixed 81007=1, errors 81008=0"
+        ],
+        "noMatch": [
+          "burglarwaitcop result (switch off): would 81006=1, fixed 81007=0, errors 81008=0",
+          "burglarwaitcop result (switch on): would 81006=1, fixed 81007=1, errors 81008=2",
+          "burglarwaitcop result (switch on): would 81006=1, fixed 81007=0, errors 81008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "firefighterwalk-force",
+    "bug": "every firefighter is told to run at full speed when he is created and nothing takes that back; the fastest request wins, so the walk that EA asks for on leaving has no effect (docs/9400)",
+    "fix": "ts3fixes EmergencyCrew.cs: firefighterwalk (default on, EA bug fix), docs/9400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: After a fire the firefighter sprints from one chat to the next. A firefighter who visits a park or shop on his day off sprints there too. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 81009 up). on: 'verdict: FIXED' (fixed 81010 up). errors 81011 = 0.",
+    "switches": [
+      "firefighterwalk"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firefighterwalk": false
+        },
+        "mustMatch": "\"firefighterwalk\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "firefighterwalk_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who counts as a firefighter"
+      },
+      {
+        "cmd": "firefighterwalk_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets him come to town on his day off"
+      },
+      {
+        "cmd": "firefighterwalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirefighterwalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firefighterwalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firefighterwalk": true
+        },
+        "mustMatch": "\"firefighterwalk\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "firefighterwalk_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who counts as a firefighter"
+      },
+      {
+        "cmd": "firefighterwalk_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets him come to town on his day off"
+      },
+      {
+        "cmd": "firefighterwalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirefighterwalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firefighterwalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firefighterwalk": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "firefighterwalk": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "firefighterwalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"firefighterwalk force (switch off): a firefighter off duty in town runs at full speed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firefighterwalk force (switch on): a firefighter off duty in town runs at full speed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"firefighterwalk force (switch off): a firefighter off duty in town runs at full speed True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"firefighterwalk force (switch on): a firefighter off duty in town runs at full speed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firefighterwalk force (switch off): a firefighter off duty in town runs at full speed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"firefighterwalk force (switch on): a firefighter off duty in town runs at full speed True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"firefighterwalk\":false": {
+        "match": [
+          "{\"firefighterwalk\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"firefighterwalk\":true}"
+        ]
+      },
+      "\"firefighterwalk\":true": {
+        "match": [
+          "{\"firefighterwalk\":true}"
+        ],
+        "noMatch": [
+          "{\"firefighterwalk\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "firefighterwalk result (switch off): would 81009=1, fixed 81010=0, errors 81011=0"
+        ],
+        "noMatch": [
+          "firefighterwalk result (switch on): would 81009=1, fixed 81010=1, errors 81011=0",
+          "firefighterwalk result (switch off): would 81009=0, fixed 81010=0, errors 81011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "firefighterwalk result (switch on): would 81009=1, fixed 81010=1, errors 81011=0"
+        ],
+        "noMatch": [
+          "firefighterwalk result (switch off): would 81009=1, fixed 81010=0, errors 81011=0",
+          "firefighterwalk result (switch on): would 81009=1, fixed 81010=1, errors 81011=2",
+          "firefighterwalk result (switch on): would 81009=1, fixed 81010=0, errors 81011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "firefinetwice-force",
+    "bug": "the last firefighter of a false call charges the fine, which reports \"done\", and then reports \"done\" a second time (docs/9400)",
+    "fix": "ts3fixes EmergencyCrew.cs: firefinetwice (default on, EA bug fix), docs/9400",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Order the fire department from the services list with no fire. When the family cannot pay, he is told to take an object and to drive away at the same moment. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 81012 up). on: 'verdict: FIXED' (fixed 81013 up). errors 81014 = 0.",
+    "switches": [
+      "firefinetwice"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firefinetwice": false
+        },
+        "mustMatch": "\"firefinetwice\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "firefinetwice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a firefighter on a lot where nothing burned"
+      },
+      {
+        "cmd": "firefinetwice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets him charge the fine"
+      },
+      {
+        "cmd": "firefinetwice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirefinetwiceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firefinetwice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firefinetwice": true
+        },
+        "mustMatch": "\"firefinetwice\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "firefinetwice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a firefighter on a lot where nothing burned"
+      },
+      {
+        "cmd": "firefinetwice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets him charge the fine"
+      },
+      {
+        "cmd": "firefinetwice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirefinetwiceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firefinetwice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firefinetwice": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "firefinetwice": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "firefinetwice_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"firefinetwice force (switch off): a false call: the firefighter is sent home 2 times, too often True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firefinetwice force (switch on): a false call: the firefighter is sent home 2 times, too often True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"firefinetwice force (switch off): a false call: the firefighter is sent home 2 times, too often True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"firefinetwice force (switch on): a false call: the firefighter is sent home 2 times, too often True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firefinetwice force (switch off): a false call: the firefighter is sent home 2 times, too often True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"firefinetwice force (switch on): a false call: the firefighter is sent home 2 times, too often True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"firefinetwice\":false": {
+        "match": [
+          "{\"firefinetwice\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"firefinetwice\":true}"
+        ]
+      },
+      "\"firefinetwice\":true": {
+        "match": [
+          "{\"firefinetwice\":true}"
+        ],
+        "noMatch": [
+          "{\"firefinetwice\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "firefinetwice result (switch off): would 81012=1, fixed 81013=0, errors 81014=0"
+        ],
+        "noMatch": [
+          "firefinetwice result (switch on): would 81012=1, fixed 81013=1, errors 81014=0",
+          "firefinetwice result (switch off): would 81012=0, fixed 81013=0, errors 81014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "firefinetwice result (switch on): would 81012=1, fixed 81013=1, errors 81014=0"
+        ],
+        "noMatch": [
+          "firefinetwice result (switch off): would 81012=1, fixed 81013=0, errors 81014=0",
+          "firefinetwice result (switch on): would 81012=1, fixed 81013=1, errors 81014=2",
+          "firefinetwice result (switch on): would 81012=1, fixed 81013=0, errors 81014=0"
+        ]
+      }
+    }
   }
 ]

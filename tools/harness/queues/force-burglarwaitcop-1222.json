@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro burglarwaitcop-force (2026-12-22): burglarwaitcop off then on (runtime switch, default on): lets the burglar lose a fight; off = BROKEN (would 81006), on = FIXED (fixed 81007). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-burglarwaitcop",
+      "note": "[est 8 min] burglarwaitcop off then on (runtime switch, default on): lets the burglar lose a fight; off = BROKEN (would 81006), on = FIXED (fixed 81007).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "burglarwaitcop-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBurglarwaitcop(, |$)": 1,
+        "^ts3fixes: burglarwaitcop result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: burglarwaitcop result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: burglarwaitcop result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBurglarwaitcop(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBurglarwaitcop, kZzz",
+            "ts3fixes: settings on: kBurglarwaitcop"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBurglarwaitcopX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: burglarwaitcop result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: burglarwaitcop result (switch off): would 81006=1, fixed 81007=0, errors 81008=0"
+          ],
+          "noMatch": [
+            "ts3fixes: burglarwaitcop result (switch off): would 81006=0, fixed 81007=0, errors 81008=0",
+            "ts3fixes: burglarwaitcop result (switch on): would 81006=1, fixed 81007=1, errors 81008=0",
+            "burglarwaitcop result (switch off): would 81006=1, fixed 81007=0, errors 81008=0"
+          ]
+        },
+        "^ts3fixes: burglarwaitcop result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: burglarwaitcop result (switch on): would 81006=1, fixed 81007=1, errors 81008=0"
+          ],
+          "noMatch": [
+            "ts3fixes: burglarwaitcop result (switch on): would 81006=1, fixed 81007=0, errors 81008=0",
+            "ts3fixes: burglarwaitcop result (switch off): would 81006=1, fixed 81007=0, errors 81008=0",
+            "burglarwaitcop result (switch on): would 81006=1, fixed 81007=1, errors 81008=0"
+          ]
+        },
+        "^ts3fixes: burglarwaitcop result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: burglarwaitcop result (switch on): would 81006=1, fixed 81007=1, errors 81008=2"
+          ],
+          "noMatch": [
+            "ts3fixes: burglarwaitcop result (switch on): would 81006=1, fixed 81007=1, errors 81008=0",
+            "ts3fixes: burglarwaitcop result (switch off): would 81006=1, fixed 81007=0, errors 81008=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

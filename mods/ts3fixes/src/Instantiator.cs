@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kEmergencyfirst = true;  // ON by default (an emergency goes first; EA marks both services as emergency services); emergencyfirst (docs/9400): a call to the fire department or the police is the next service in the round
+        [Tunable] public static bool kFirecrew = true;  // ON by default (EA sends a second maid at once the same way; vehicles); firecrew (docs/9400): every firefighter the fire needs is sent at once, up to four in one engine
+        [Tunable] public static bool kBurglarwaitcop = true;  // ON by default (EA bug fix); burglarwaitcop (docs/9400): a beaten burglar waits for the officer who is on the way
+        [Tunable] public static bool kFirefighterwalk = true;  // ON by default (EA bug fix); firefighterwalk (docs/9400): a firefighter stops running when the fire is out, and does not run off duty
+        [Tunable] public static bool kFirefinetwice = true;  // ON by default (EA bug fix); firefinetwice (docs/9400): the fine for a false call is one step, not two
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
