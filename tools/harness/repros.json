@@ -273863,5 +273863,335 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "coldspotnull-force",
+    "bug": "MetaAutonomyManager.SelectTodaysUnpopularLots dereferences its weighted list, which stays null when no unvisited community lot has venue tuning: the once-a-day autonomy alarm throws and skips the opportunity-call reset and life-event purge (docs/4301)",
+    "fix": "ts3fixes ColdSpots.cs: coldspotnull (default on, EA bug guard), docs/4301",
+    "save": "Baseline-BP-Spring (any world with community lots)",
+    "note": "Case trace: list2 is created only for candidates with GetTuning non-null; the while loop reads list2.Count with no null check and there is no other path (no try, no fallback) [verified, decompiled]. The shipped Venues tuning has no row for type None [verified, extracted]. The trigger fills the player's lot map with every community / dorm lot but one and, when that lot's venue type has tuning, takes that row out of sTunings for the call only; it also opens EA's 5-day gate for the call when the save is younger. Every static is restored in a finally. Built 2026-12-22 from code, not yet run in game",
+    "expect": "off: 'verdict: BROKEN' (NullReferenceException, would 39411 up). on: 'verdict: FIXED' (no throw, fixed 39410 up). errors 39415 = 0.",
+    "switches": [
+      "coldspotnull"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "set the hour for the case"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coldspotnull": false
+        },
+        "mustMatch": "\"coldspotnull\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "coldspots_force",
+        "args": {
+          "op": "null_trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: every community lot but one visited, that one untuned; EA's SelectTodaysUnpopularLots"
+      },
+      {
+        "cmd": "coldspots_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ColdSpotNullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coldspotnull": true
+        },
+        "mustMatch": "\"coldspotnull\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "coldspots_force",
+        "args": {
+          "op": "null_trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: every community lot but one visited, that one untuned; EA's SelectTodaysUnpopularLots"
+      },
+      {
+        "cmd": "coldspots_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ColdSpotNullCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coldspotnull": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "coldspotnull": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"coldspotnull force (switch off): lot left unvisited 0x1A (None), 12 lots in the map; threw NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"coldspotnull force (switch on): lot left unvisited 0x1A (None), 12 lots in the map; threw NullReferenceException; would 1, fixed 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"coldspotnull force (switch off): lot left unvisited 0x1A (None), 12 lots in the map; threw NullReferenceException; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"coldspotnull force (switch on): lot left unvisited 0x1A (None), 12 lots in the map; threw NullReferenceException; would 1, fixed 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"coldspotnull force (switch off): lot left unvisited 0x1A (None), 12 lots in the map; threw NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"coldspotnull force (switch on): lot left unvisited 0x1A (None), 12 lots in the map; threw NullReferenceException; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"coldspotnull\":false": {
+        "match": [
+          "{\"coldspotnull\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"coldspotnull\":true}"
+        ]
+      },
+      "\"coldspotnull\":true": {
+        "match": [
+          "{\"coldspotnull\":true}"
+        ],
+        "noMatch": [
+          "{\"coldspotnull\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "coldspotnull result (switch off): would 39411=1, fixed 39410=0, caught 39412=0, errors 39415=0"
+        ],
+        "noMatch": [
+          "coldspotnull result (switch on): would 39411=1, fixed 39410=1, caught 39412=0, errors 39415=0",
+          "coldspotnull result (switch off): would 39411=0, fixed 39410=0, caught 39412=0, errors 39415=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "coldspotnull result (switch on): would 39411=1, fixed 39410=1, caught 39412=0, errors 39415=0"
+        ],
+        "noMatch": [
+          "coldspotnull result (switch off): would 39411=1, fixed 39410=0, caught 39412=0, errors 39415=0",
+          "coldspotnull result (switch on): would 39411=1, fixed 39410=1, caught 39412=0, errors 39415=2",
+          "coldspotnull result (switch on): would 39411=1, fixed 39410=0, caught 39412=0, errors 39415=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "coldspotempty-force",
+    "bug": "With lotprune, the player's lot-popularity map is set to null once pruned empty; DecidePlayersLotPreferences then skips SelectTodaysUnpopularLots and no cold spot is chosen although every community lot is unvisited (docs/4301)",
+    "fix": "ts3fixes ColdSpots.cs: coldspotempty (default on, logic improvement on top of lotprune), docs/4301",
+    "save": "Baseline-BP-Spring (any world with tuned community lots)",
+    "note": "Case trace: DecidePlayersLotPreferences runs its body only when the map is non-null, and SelectTodaysUnpopularLots also requires a non-null map for every candidate [verified, decompiled]; PruneLotsThatAreNotPlayerPreferred sets the map to null when it empties it. The trigger sets the map to null and clears today's cold spots, calls EA's DecidePlayersLotPreferences and counts the cold spots chosen; every static is restored in a finally. Built 2026-12-22 from code, not yet run in game",
+    "expect": "off: 'verdict: BROKEN' (0 cold spots, would 39414 up). on: 'verdict: FIXED' (cold spots chosen, fixed 39413 up). errors 39415 = 0.",
+    "switches": [
+      "coldspotempty"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "set the hour for the case"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coldspotempty": false
+        },
+        "mustMatch": "\"coldspotempty\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "coldspots_force",
+        "args": {
+          "op": "empty_trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lot map null; EA's DecidePlayersLotPreferences"
+      },
+      {
+        "cmd": "coldspots_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ColdSpotEmptyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coldspotempty": true
+        },
+        "mustMatch": "\"coldspotempty\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "coldspots_force",
+        "args": {
+          "op": "empty_trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lot map null; EA's DecidePlayersLotPreferences"
+      },
+      {
+        "cmd": "coldspots_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ColdSpotEmptyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coldspotempty": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "coldspotempty": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"coldspotempty force (switch off): map null, cold spots chosen 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"coldspotempty force (switch on): map null, cold spots chosen 0; would 1, fixed 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"coldspotempty force (switch off): map null, cold spots chosen 0; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"coldspotempty force (switch on): map null, cold spots chosen 0; would 1, fixed 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"coldspotempty force (switch off): map null, cold spots chosen 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"coldspotempty force (switch on): map null, cold spots chosen 0; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"coldspotempty\":false": {
+        "match": [
+          "{\"coldspotempty\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"coldspotempty\":true}"
+        ]
+      },
+      "\"coldspotempty\":true": {
+        "match": [
+          "{\"coldspotempty\":true}"
+        ],
+        "noMatch": [
+          "{\"coldspotempty\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "coldspotempty result (switch off): would 39414=1, fixed 39413=0, errors 39415=0"
+        ],
+        "noMatch": [
+          "coldspotempty result (switch on): would 39414=1, fixed 39413=1, errors 39415=0",
+          "coldspotempty result (switch off): would 39414=0, fixed 39413=0, errors 39415=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "coldspotempty result (switch on): would 39414=1, fixed 39413=1, errors 39415=0"
+        ],
+        "noMatch": [
+          "coldspotempty result (switch off): would 39414=1, fixed 39413=0, errors 39415=0",
+          "coldspotempty result (switch on): would 39414=1, fixed 39413=1, errors 39415=2",
+          "coldspotempty result (switch on): would 39414=1, fixed 39413=0, errors 39415=0"
+        ]
+      }
+    }
   }
 ]

@@ -1,0 +1,155 @@
+{
+  "note": "Forced repros coldspotnull-force and coldspotempty-force (2026-12-22): each off then on (runtime switches, default on). Each trigger stages the case in one synchronous agent call and puts the statics back. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-coldspotnull",
+      "note": "[est 8 min] coldspotnull off then on: EA's SelectTodaysUnpopularLots with no tuned unvisited community lot; off = NRE (would 39411), on = no throw (fixed 39410).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "coldspotnull-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kColdSpotNull(, |$)": 1,
+        "^ts3fixes: coldspotnull result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: coldspotnull result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: coldspotnull result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kColdSpotNull(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kColdSpotNull, kZzz",
+            "ts3fixes: settings on: kColdSpotNull"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kColdSpotNullX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: coldspotnull result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: coldspotnull result (switch off): would 39411=1, fixed 39410=0, caught 39412=0, errors 39415=0"
+          ],
+          "noMatch": [
+            "ts3fixes: coldspotnull result (switch off): would 39411=0, fixed 39410=0, caught 39412=0, errors 39415=0",
+            "ts3fixes: coldspotnull result (switch on): would 39411=1, fixed 39410=1, caught 39412=0, errors 39415=0",
+            "coldspotnull result (switch off): would 39411=1, fixed 39410=0, caught 39412=0, errors 39415=0"
+          ]
+        },
+        "^ts3fixes: coldspotnull result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: coldspotnull result (switch on): would 39411=1, fixed 39410=1, caught 39412=0, errors 39415=0"
+          ],
+          "noMatch": [
+            "ts3fixes: coldspotnull result (switch on): would 39411=1, fixed 39410=0, caught 39412=0, errors 39415=0",
+            "ts3fixes: coldspotnull result (switch off): would 39411=1, fixed 39410=0, caught 39412=0, errors 39415=0",
+            "coldspotnull result (switch on): would 39411=1, fixed 39410=1, caught 39412=0, errors 39415=0"
+          ]
+        },
+        "^ts3fixes: coldspotnull result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: coldspotnull result (switch on): would 39411=1, fixed 39410=1, caught 39412=0, errors 39415=2"
+          ],
+          "noMatch": [
+            "ts3fixes: coldspotnull result (switch on): would 39411=1, fixed 39410=1, caught 39412=0, errors 39415=0",
+            "ts3fixes: coldspotnull result (switch off): would 39411=1, fixed 39410=0, caught 39412=0, errors 39415=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-coldspotempty",
+      "note": "[est 8 min] coldspotempty off then on: EA's DecidePlayersLotPreferences with a null lot map; off = no cold spots (would 39414), on = cold spots chosen (fixed 39413).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "coldspotempty-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kColdSpotEmpty(, |$)": 1,
+        "^ts3fixes: coldspotempty result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: coldspotempty result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: coldspotempty result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kColdSpotEmpty(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kColdSpotEmpty, kZzz",
+            "ts3fixes: settings on: kColdSpotEmpty"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kColdSpotEmptyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: coldspotempty result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: coldspotempty result (switch off): would 39414=1, fixed 39413=0, errors 39415=0"
+          ],
+          "noMatch": [
+            "ts3fixes: coldspotempty result (switch off): would 39414=0, fixed 39413=0, errors 39415=0",
+            "ts3fixes: coldspotempty result (switch on): would 39414=1, fixed 39413=1, errors 39415=0",
+            "coldspotempty result (switch off): would 39414=1, fixed 39413=0, errors 39415=0"
+          ]
+        },
+        "^ts3fixes: coldspotempty result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: coldspotempty result (switch on): would 39414=1, fixed 39413=1, errors 39415=0"
+          ],
+          "noMatch": [
+            "ts3fixes: coldspotempty result (switch on): would 39414=1, fixed 39413=0, errors 39415=0",
+            "ts3fixes: coldspotempty result (switch off): would 39414=1, fixed 39413=0, errors 39415=0",
+            "coldspotempty result (switch on): would 39414=1, fixed 39413=1, errors 39415=0"
+          ]
+        },
+        "^ts3fixes: coldspotempty result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: coldspotempty result (switch on): would 39414=1, fixed 39413=1, errors 39415=2"
+          ],
+          "noMatch": [
+            "ts3fixes: coldspotempty result (switch on): would 39414=1, fixed 39413=1, errors 39415=0",
+            "ts3fixes: coldspotempty result (switch off): would 39414=1, fixed 39413=0, errors 39415=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
