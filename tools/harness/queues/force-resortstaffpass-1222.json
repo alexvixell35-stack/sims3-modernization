@@ -1,0 +1,79 @@
+{
+  "note": "Forced repro resortstaffpass-force (2026-12-22): resortstaffpass off then on (runtime switch, default on): EA's ResortWorker.ValidateWorkersInternal(false) called 3 times per resort service on Isla Paradiso; off = every desired-worker lookup is a SimDescription.Find (would 30101), on = served by one household map (saved 30100), same desired workers, map vs Find mismatches 0. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-resortstaffpass",
+      "note": "[est 8 min] resortstaffpass off then on (runtime switch, default on): EA's ResortWorker.ValidateWorkersInternal(false) called 3 times per resort service on Isla Paradiso; off = every desired-worker lookup is a SimDescription.Find (would 30101), on = served by one household map (saved 30100), same desired workers, map vs Find mismatches 0.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "resortstaffpass-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kResortStaffPass(, |$)": 1,
+        "^ts3fixes: resortstaffpass result \\(switch off\\): .*would \\d+=[1-9]": 1,
+        "^ts3fixes: resortstaffpass result \\(switch on\\): .*saved \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: resortstaffpass result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kResortStaffPass(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kResortStaffPass, kZzz",
+            "ts3fixes: settings on: kResortStaffPass"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kResortStaffPassX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: resortstaffpass result \\(switch off\\): .*would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortstaffpass result (switch off): saved 30100=0, would 30101=84, errors 30102=0, passes 30103=0"
+          ],
+          "noMatch": [
+            "ts3fixes: resortstaffpass result (switch on): saved 30100=84, would 30101=84, errors 30102=0, passes 30103=6",
+            "resortstaffpass result (switch off): saved 30100=0, would 30101=84, errors 30102=0, passes 30103=0"
+          ]
+        },
+        "^ts3fixes: resortstaffpass result \\(switch on\\): .*saved \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortstaffpass result (switch on): saved 30100=84, would 30101=84, errors 30102=0, passes 30103=6"
+          ],
+          "noMatch": [
+            "ts3fixes: resortstaffpass result (switch off): saved 30100=0, would 30101=84, errors 30102=0, passes 30103=0",
+            "resortstaffpass result (switch on): saved 30100=84, would 30101=84, errors 30102=0, passes 30103=6"
+          ]
+        },
+        "^ts3fixes: resortstaffpass result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortstaffpass result (switch on): saved 30100=84, would 30101=84, errors 30102=2, passes 30103=6"
+          ],
+          "noMatch": [
+            "ts3fixes: resortstaffpass result (switch on): saved 30100=84, would 30101=84, errors 30102=0, passes 30103=6",
+            "ts3fixes: resortstaffpass result (switch off): saved 30100=0, would 30101=84, errors 30102=0, passes 30103=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
