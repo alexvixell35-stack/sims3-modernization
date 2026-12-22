@@ -274445,7 +274445,7 @@
     "bug": "docs/2035 s4: XpBasedCareer.UpdateXp scales a career xp loss by the Jobtastic and Basil multipliers",
     "fix": "ts3fixes CareerFix.cs: xplossbuffs + xplossbuffshh (default off since v0.3.6, EA bug), docs/2035",
     "save": "Baseline-BP-Spring (Bridgeport: Business and Journalism workplaces, self-employed jobs)",
-    "note": "Case trace: XpBasedCareer.UpdateXp multiplies xp by kJobtasticMultiple / Basil for any CreatedSim (NPCs included, no NPC test) before its xp >= 0 || kApplyXpBonusToXpLoss test, so a loss grows with the buffs; mXp is set to half the goal first (no level up, no clamp at 0). Four arms: both switches off on an NPC (BROKEN); xplossbuffs alone on an NPC (FIXED, fixed 22891); xplossbuffs alone on a household Sim (still BROKEN: household Sims untouched without xplossbuffshh); both on for the household Sim (FIXED, fixed hh 22892). Built 2026-12-21 from code, not yet run in game.",
+    "note": "Case trace: XpBasedCareer.UpdateXp multiplies xp by kJobtasticMultiple / Basil for any CreatedSim (NPCs included, no NPC test) before its xp >= 0 || kApplyXpBonusToXpLoss test, so a loss grows with the buffs; mXp is set to half the goal first (no level up, no clamp at 0). Three arms on a household Sim: both switches off (BROKEN, would 22890); xplossbuffs alone (still BROKEN: household Sims untouched without xplossbuffshh); both on (FIXED, fixed hh 22892). Each trigger also runs the same loss without Jobtastic as a control and the verdict is the ratio to it, so a core's own xp factors divide out. 12-21 load: the NPC arm read 'xp changed by 0' because the user's game runs simler90's core, whose UpdateXp returns at once for an NPC (createdSim.IsNPC), so NPC arms cannot show the case there and were dropped; the base switch's NPC path is covered by its counters only. Built 2026-12-21 from code, not yet run in game.",
     "expect": "off/NPC: 'verdict: BROKEN', would 22890 up. on/NPC (base only): 'verdict: FIXED', fixed 22891 up. on/household, hh off: 'verdict: BROKEN' (EA's result kept). on/household, hh on: 'verdict: FIXED', fixed hh 22892 up. errors 22903 = 0.",
     "switches": [
       "xplossbuffs",
@@ -274475,10 +274475,10 @@
         "cmd": "xplossbuffs_force",
         "args": {
           "op": "setup",
-          "who": "npc"
+          "who": "household"
         },
         "waitS": 1,
-        "note": "arm 1: an NPC adult hired into a self-employed job, given the Jobtastic buff"
+        "note": "arm 1: a household Sim with an xp career (hired into a self-employed job if none), Jobtastic buff; both switches off"
       },
       {
         "cmd": "xplossbuffs_force",
@@ -274486,14 +274486,14 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "arm 1: EA's UpdateXp with a loss of a tenth of the level goal, xp put back"
+        "note": "arm 1: EA's UpdateXp with a loss of a tenth of the level goal, then the same loss without the buff (control); xp put back"
       },
       {
         "cmd": "xplossbuffs_force",
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(switch off\\): NPC .*verdict: BROKEN",
+        "mustMatch": "\\(switch off\\): household .*verdict: BROKEN",
         "note": "arm 1 verdict"
       },
       {
@@ -274521,10 +274521,10 @@
         "cmd": "xplossbuffs_force",
         "args": {
           "op": "setup",
-          "who": "npc"
+          "who": "household"
         },
         "waitS": 1,
-        "note": "arm 2: the same NPC"
+        "note": "arm 2: the same household Sim; the base switch alone"
       },
       {
         "cmd": "xplossbuffs_force",
@@ -274539,19 +274539,18 @@
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(switch on\\): NPC .*verdict: FIXED",
-        "note": "arm 2 verdict: the base switch acts for an NPC"
+        "mustMatch": "\\(switch on\\): household .*verdict: BROKEN",
+        "note": "arm 2 verdict: the base switch leaves a household Sim as EA has it"
       },
       {
-        "cmd": "reflect_call",
+        "cmd": "patches",
         "args": {
-          "path": "Ts3Fixes.Fixes.CareerFixCheck",
-          "args": [
-            "result xplossbuffs"
-          ]
+          "xplossbuffs": true,
+          "xplossbuffshh": true
         },
-        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "arm 2 counters: fixed (non-household) up"
+        "mustMatch": "\"xplossbuffshh\":true",
+        "waitS": 1,
+        "note": "arm 3: both switches on"
       },
       {
         "cmd": "xplossbuffs_force",
@@ -274560,7 +274559,7 @@
           "who": "household"
         },
         "waitS": 1,
-        "note": "arm 3: a household Sim with an xp career (hired into a self-employed job if none), Jobtastic buff; switches as arm 2"
+        "note": "arm 3: the same household Sim"
       },
       {
         "cmd": "xplossbuffs_force",
@@ -274575,43 +274574,8 @@
         "args": {
           "op": "read"
         },
-        "mustMatch": "\\(switch on\\): household .*verdict: BROKEN",
-        "note": "arm 3 verdict: the base switch leaves a household Sim as EA has it"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "xplossbuffs": true,
-          "xplossbuffshh": true
-        },
-        "mustMatch": "\"xplossbuffshh\":true",
-        "waitS": 1,
-        "note": "arm 4: both switches on"
-      },
-      {
-        "cmd": "xplossbuffs_force",
-        "args": {
-          "op": "setup",
-          "who": "household"
-        },
-        "waitS": 1,
-        "note": "arm 4: the same household Sim"
-      },
-      {
-        "cmd": "xplossbuffs_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "arm 4: the same loss"
-      },
-      {
-        "cmd": "xplossbuffs_force",
-        "args": {
-          "op": "read"
-        },
         "mustMatch": "\\(switch on\\): household .*verdict: FIXED",
-        "note": "arm 4 verdict"
+        "note": "arm 3 verdict"
       },
       {
         "cmd": "reflect_call",
@@ -274622,7 +274586,7 @@
           ]
         },
         "mustMatch": "\\(switch on\\): .*fixed hh \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "arm 4 counters: fixed hh up, errors 0"
+        "note": "arm 3 counters: fixed hh up, errors 0"
       },
       {
         "cmd": "patches",
@@ -274650,29 +274614,10 @@
       }
     ],
     "regexCases": {
-      "\\(switch off\\): NPC .*verdict: BROKEN": {
-        "match": [
-          "{\"would_22890\":1,\"fixed_22891\":0,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch off): NPC Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -20 (scaled); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"would_22890\":0,\"fixed_22891\":1,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): NPC Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -10 (unscaled); would 0, fixed 1, errors 0; verdict: FIXED\"}",
-          "{\"would_22890\":1,\"fixed_22891\":0,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): household Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -20 (scaled); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"would_22890\":1,\"fixed_22891\":0,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch off): household Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -20 (scaled); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
-        ]
-      },
-      "\\(switch on\\): NPC .*verdict: FIXED": {
-        "match": [
-          "{\"would_22890\":0,\"fixed_22891\":1,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): NPC Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -10 (unscaled); would 0, fixed 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"would_22890\":1,\"fixed_22891\":0,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch off): NPC Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -20 (scaled); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"would_22890\":0,\"fixed_22891\":0,\"fixed_hh_22892\":1,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): household Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -10 (unscaled); would 0, fixed 1, errors 0; verdict: FIXED\"}",
-          "{\"would_22890\":0,\"fixed_22891\":1,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): NPC Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -10 (unscaled); would 0, fixed 1, errors 1; verdict: NOBUG\"}"
-        ]
-      },
       "\\(switch on\\): household .*verdict: BROKEN": {
         "match": [
-          "{\"would_22890\":1,\"fixed_22891\":0,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): household Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -20 (scaled); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+          "{\"would_22890\":1,\"fixed_22891\":0,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): household Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -20 (scaled); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"would_22890\":1,\"fixed_22891\":0,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): household Ann Lee with Jobtastic (x2.5), UpdateXp -7.5; xp changed by -18.75, without the buff -7.5 (scaled); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
         ],
         "noMatch": [
           "{\"would_22890\":0,\"fixed_22891\":0,\"fixed_hh_22892\":1,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): household Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -10 (unscaled); would 0, fixed 1, errors 0; verdict: FIXED\"}",
@@ -274681,11 +274626,13 @@
       },
       "\\(switch on\\): household .*verdict: FIXED": {
         "match": [
-          "{\"would_22890\":0,\"fixed_22891\":0,\"fixed_hh_22892\":1,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): household Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -10 (unscaled); would 0, fixed 1, errors 0; verdict: FIXED\"}"
+          "{\"would_22890\":0,\"fixed_22891\":0,\"fixed_hh_22892\":1,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): household Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -10 (unscaled); would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"would_22890\":0,\"fixed_22891\":0,\"fixed_hh_22892\":1,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): household Ann Lee with Jobtastic (x2.5), UpdateXp -7.5; xp changed by -7.5, without the buff -7.5 (unscaled); would 0, fixed 1, errors 0; verdict: FIXED\"}"
         ],
         "noMatch": [
           "{\"would_22890\":1,\"fixed_22891\":0,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): household Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -20 (scaled); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"would_22890\":0,\"fixed_22891\":1,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): NPC Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -10 (unscaled); would 0, fixed 1, errors 0; verdict: FIXED\"}"
+          "{\"would_22890\":0,\"fixed_22891\":1,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): NPC Ann Lee with Jobtastic (x2), UpdateXp -10; xp changed by -10 (unscaled); would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"would_22890\":0,\"fixed_22891\":0,\"fixed_hh_22892\":1,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): household Ann Lee with Jobtastic (x2.5), UpdateXp -7.5; xp changed by 0, without the buff 0 (no xp moved); would 0, fixed 1, errors 0; verdict: NOBUG\"}"
         ]
       },
       "\"xplossbuffs\":false": {
@@ -274721,16 +274668,6 @@
           "xplossbuffs result (switch off): would 22890=0, fixed 22891=0, fixed hh 22892=0, errors 22903=0"
         ]
       },
-      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "xplossbuffs result (switch on): would 22890=1, fixed 22891=1, fixed hh 22892=0, errors 22903=0"
-        ],
-        "noMatch": [
-          "xplossbuffs result (switch on): would 22890=1, fixed 22891=0, fixed hh 22892=1, errors 22903=0",
-          "xplossbuffs result (switch on): would 22890=1, fixed 22891=1, fixed hh 22892=0, errors 22903=2",
-          "xplossbuffs result (switch off): would 22890=1, fixed 22891=1, fixed hh 22892=0, errors 22903=0"
-        ]
-      },
       "\\(switch on\\): .*fixed hh \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
           "xplossbuffs result (switch on): would 22890=2, fixed 22891=1, fixed hh 22892=1, errors 22903=0"
@@ -274739,6 +274676,15 @@
           "xplossbuffs result (switch on): would 22890=2, fixed 22891=1, fixed hh 22892=0, errors 22903=0",
           "xplossbuffs result (switch on): would 22890=2, fixed 22891=1, fixed hh 22892=1, errors 22903=2",
           "xplossbuffs result (switch off): would 22890=1, fixed 22891=0, fixed hh 22892=1, errors 22903=0"
+        ]
+      },
+      "\\(switch off\\): household .*verdict: BROKEN": {
+        "match": [
+          "{\"would_22890\":1,\"fixed_22891\":0,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch off): household Ann Lee with Jobtastic (x2.5), UpdateXp -7.5; xp changed by -18.75, without the buff -7.5 (scaled); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"would_22890\":1,\"fixed_22891\":0,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch on): household Ann Lee with Jobtastic (x2.5), UpdateXp -7.5; xp changed by -18.75, without the buff -7.5 (scaled); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"would_22890\":1,\"fixed_22891\":0,\"fixed_hh_22892\":0,\"errors_22903\":0,\"line\":\"xplossbuffs force (switch off): household Ann Lee with Jobtastic (x2.5), UpdateXp -7.5; xp changed by 0, without the buff 0 (no xp moved); would 1, fixed 0, errors 0; verdict: NOBUG\"}"
         ]
       }
     }

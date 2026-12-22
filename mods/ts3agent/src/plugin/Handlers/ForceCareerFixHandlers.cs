@@ -23,7 +23,9 @@ namespace Ts3Agent
     //     hire; trigger = EA's LeaveJob(kQuit); read: is the alarm still in place (the off arm's leaked alarm is removed then).
     //   xplossbuffs_force: setup {who: "npc"|"household"}: an NPC adult hired into a self-employed job, or a household Sim
     //     with an xp career (hired into a self-employed job if none), given the Jobtastic buff; trigger = EA's UpdateXp with a
-    //     loss of a tenth of the level goal; the career's xp is put back. A setup with the same `who` reuses its Sim.
+    //     loss of a tenth of the level goal, then the same loss with the buff off as a control (verdict = ratio to it, so a
+    //     core's own xp factors divide out); the career's xp is put back. A setup with the same `who` reuses its Sim.
+    //     The user's game runs simler90's core, whose UpdateXp returns at once for NPCs: there only household arms show it.
     //   overmaxgoal_force: an NPC with a self-employed job (hired); trigger = mOvermaxLevel 0 for one EA GetCurrentLevelGoalXp.
     public static partial class Handlers
     {
@@ -335,7 +337,7 @@ namespace Ts3Agent
 
         // ---- xplossbuffs ------------------------------------------------------------------------------------------------
         static XpBasedCareer sXlbCareer;
-        static float sXlbLoss, sXlbDelta, sXlbMult;
+        static float sXlbLoss, sXlbDelta, sXlbDelta0, sXlbMult;
         static bool sXlbNpc;
 
         static object ForceXpLossBuffs(Args a)
@@ -406,6 +408,8 @@ namespace Ts3Agent
             {
                 float saved = (float)xpF.GetValue(sXlbCareer), goal = CfxGoalXp(goalM, sXlbCareer);
                 float start = goal / 2f;  // under the goal (no level up) and above the loss times any multiplier (no clamp at 0)
+                Sim owner = sXlbCareer.OwnerDescription == null ? null : sXlbCareer.OwnerDescription.CreatedSim;
+                if (owner == null || owner.BuffManager == null || !owner.BuffManager.HasElement(BuffNames.Jobtastic)) throw new McpException("xplossbuffs_force: the setup Sim lost Jobtastic; run setup again");
                 CfxSnap("xplossbuffs", false);
                 try
                 {
@@ -415,17 +419,35 @@ namespace Ts3Agent
                 }
                 finally { xpF.SetValue(sXlbCareer, saved); }
                 CfxSnap("xplossbuffs", true);
+                // control: the same loss without Jobtastic (the fix does not act then), so a core's own extra factors (a
+                // modded core may scale career xp, or skip NPCs entirely) divide out of the verdict
+                owner.BuffManager.RemoveElement(BuffNames.Jobtastic);
+                try
+                {
+                    xpF.SetValue(sXlbCareer, start);
+                    sXlbCareer.UpdateXp(sXlbLoss);
+                    sXlbDelta0 = (float)xpF.GetValue(sXlbCareer) - start;
+                }
+                finally
+                {
+                    xpF.SetValue(sXlbCareer, saved);
+                    if (!owner.BuffManager.HasElement(BuffNames.Jobtastic)) owner.BuffManager.AddElement(BuffNames.Jobtastic, Origin.None);
+                }
                 Dictionary<string, object> t = Util.Obj();
-                t["delta"] = sXlbDelta;
+                t["delta"] = sXlbDelta; t["delta_nobuff"] = sXlbDelta0;
                 return t;
             }
             if (op != "read") throw new McpException("xplossbuffs_force: op setup|trigger|read|end");
             Dictionary<string, object> res = Util.Obj();
             int w, fx, err;
             string counts = CfxDeltas("xplossbuffs", 22890, res, out w, out fx, out err);
-            bool scaled = Math.Abs(sXlbDelta - sXlbLoss * sXlbMult) < 0.01f, plain = Math.Abs(sXlbDelta - sXlbLoss) < 0.01f;
+            // against the no-buff control: EA scales the loss by Jobtastic (BROKEN), the fix does not (FIXED); a control of 0
+            // means the core moved no xp for this Sim at all (simler90's core returns early for NPCs): no case
+            float tol = Math.Max(0.01f, Math.Abs(sXlbDelta0) * 0.001f);
+            bool moved = Math.Abs(sXlbDelta0) > 0.0001f;
+            bool scaled = moved && Math.Abs(sXlbDelta - sXlbDelta0 * sXlbMult) < tol, plain = moved && Math.Abs(sXlbDelta - sXlbDelta0) < tol;
             res["line"] = "xplossbuffs force (switch " + CfxArm("xplossbuffs") + "): " + (sXlbNpc ? "NPC " : "household ") + sXlbCareer.OwnerDescription.FullName + " with Jobtastic (x" + sXlbMult.ToString("0.###")
-                + "), UpdateXp " + sXlbLoss.ToString("0.###") + "; xp changed by " + sXlbDelta.ToString("0.###") + " (" + (scaled ? "scaled" : plain ? "unscaled" : "other") + "); " + counts
+                + "), UpdateXp " + sXlbLoss.ToString("0.###") + "; xp changed by " + sXlbDelta.ToString("0.###") + ", without the buff " + sXlbDelta0.ToString("0.###") + " (" + (!moved ? "no xp moved" : scaled ? "scaled" : plain ? "unscaled" : "other") + "); " + counts
                 + "; verdict: " + CfxVerdict(err, scaled, w, plain, fx);
             return res;
         }
