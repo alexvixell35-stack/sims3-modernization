@@ -270757,7 +270757,7 @@
             "result"
           ]
         },
-        "mustMatch": "\\(switch on\\): .*kept \\d+=[1-9], removed \\d+=[1-9]",
+        "mustMatch": "\\(switch on\\): .*kept \\d+=[1-9]\\d*, removed \\d+=[1-9]",
         "note": "on arm counters (also written to ts3native.log)"
       },
       {
@@ -270820,7 +270820,7 @@
           "scorethrowkeep result (switch off): throws 32848=1, kept 32849=0, removed 32850=0, would 32851=0, capped 32852=0"
         ]
       },
-      "\\(switch on\\): .*kept \\d+=[1-9], removed \\d+=[1-9]": {
+      "\\(switch on\\): .*kept \\d+=[1-9]\\d*, removed \\d+=[1-9]": {
         "match": [
           "scorethrowkeep result (switch on): throws 32848=3, kept 32849=1, removed 32850=1, would 32851=1, capped 32852=0"
         ],

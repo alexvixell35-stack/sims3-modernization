@@ -20,7 +20,7 @@
       "logRequire": {
         "^ts3fixes: settings on: (.*, )?kScoreThrowKeep(, |$)": 1,
         "^ts3fixes: scorethrowkeep result \\(switch off\\): .*would \\d+=[1-9]": 1,
-        "^ts3fixes: scorethrowkeep result \\(switch on\\): .*kept \\d+=[1-9], removed \\d+=[1-9]": 1
+        "^ts3fixes: scorethrowkeep result \\(switch on\\): .*kept \\d+=[1-9]\\d*, removed \\d+=[1-9]": 1
       },
       "logForbid": {
         "^ts3fixes: scorethrowkeep check .*verdict: (NOOBJ|UNEXPECTED)": 0,
@@ -45,7 +45,7 @@
             "scorethrowkeep result (switch off): throws 32848=1, kept 32849=0, removed 32850=0, would 32851=1, capped 32852=0"
           ]
         },
-        "^ts3fixes: scorethrowkeep result \\(switch on\\): .*kept \\d+=[1-9], removed \\d+=[1-9]": {
+        "^ts3fixes: scorethrowkeep result \\(switch on\\): .*kept \\d+=[1-9]\\d*, removed \\d+=[1-9]": {
           "match": [
             "ts3fixes: scorethrowkeep result (switch on): throws 32848=3, kept 32849=1, removed 32850=1, would 32851=1, capped 32852=0"
           ],
