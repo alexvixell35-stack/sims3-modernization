@@ -779,7 +779,7 @@ static volatile LONG g_cowCapSeq;    // the last asked job that ended cut
 static volatile LONG g_cowScope;     // g_cowOk's scope (log text)
 static volatile LONGLONG g_cowT0;    // its start (QPC), for the line
 static LONG g_cowUnseenUs = 200000, g_cowNpcUs = 500000, g_cowLock = 1;  // ini
-// [RouteAsync] CutOnWaitAgain (2026-12-22, runtime switch cowAgain, --ab cutonwaitagain; default 0): the cut without the loss.
+// [RouteAsync] CutOnWaitAgain (2026-12-22, runtime switch cowAgain, --ab cutonwaitagain; default 1): the cut without the loss.
 // Icopolis 1222n: the sim thread waits 28 s per 30 minutes for +0x918 while the worker plans, 14 s of it in 218 waits of 50 to
 // 1,752 ms, from more than 20 callers (reset spots, slot tests, reservations, placement). Those callers want nothing from the job.
 // After g_cowAgainUs of waiting the sim asks; the job, any Sim's and any age, ends at its next deadline check, gives +0x918 back
@@ -798,7 +798,7 @@ static void ReadCutOnWait(const wchar_t* ini) {
     const int npc = GetPrivateProfileIntW(L"RouteAsync", L"CutOnWaitNpcMs", 500, ini);
     g_cowNpcUs = npc > 0 ? Clamp(npc, 100, 10000) * 1000 : 0;
     g_cowLock = GetPrivateProfileIntW(L"RouteAsync", L"CutOnWaitLock", 1, ini) ? 1 : 0;
-    k.cowAgain = GetPrivateProfileIntW(L"RouteAsync", L"CutOnWaitAgain", 0, ini) ? 1 : 0;
+    k.cowAgain = GetPrivateProfileIntW(L"RouteAsync", L"CutOnWaitAgain", 1, ini) ? 1 : 0;
     g_cowAgainUs = Clamp(GetPrivateProfileIntW(L"RouteAsync", L"CutOnWaitAgainMs", 8, ini), 0, 10000) * 1000;
     Log("route async: CutOnWaitAgain=%ld: a job the sim thread waited %ld ms for ends early and is planned again after (every Sim, at most %ld times a job)",
         k.cowAgain, g_cowAgainUs / 1000, kCowRuns);
