@@ -7,7 +7,7 @@ using Sims3.UI.Hud;
 
 namespace Ts3Fixes
 {
-    // buffgridreuse (tuning kBuffGridReuse, default ON; works inside the buffgrid hook, UiCaches.cs (26), which is on by
+    // buffgridreuse (tuning kBuffGridReuse, default OFF since 1218, was ON in v0.3.5; works inside the buffgrid hook, UiCaches.cs (26), which is on by
     // default). When the moodlet set changed, the game's SimDisplay.PopulateBuffGrid clears the grid and loads a new
     // HUDMoodletGridCell layout and icon for every moodlet (4-7 ms a rebuild, about 415 rebuilds per 10 min of ultra play,
     // bgrate-1212), though usually one moodlet came or went. ItemGrid.Clear() detaches its cell windows without disposing
