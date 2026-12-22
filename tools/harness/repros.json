@@ -183074,8 +183074,11 @@
     ],
     "steps": [
       {
-        "cmd": "setup_sims",
-        "args": {},
+        "cmd": "autonomy",
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
         "setup": true,
         "waitS": 2,
         "note": "household idle, autonomy off"
@@ -183218,8 +183221,11 @@
     ],
     "steps": [
       {
-        "cmd": "setup_sims",
-        "args": {},
+        "cmd": "autonomy",
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
         "setup": true,
         "waitS": 2,
         "note": "household idle, autonomy off"
@@ -183363,8 +183369,11 @@
     ],
     "steps": [
       {
-        "cmd": "setup_sims",
-        "args": {},
+        "cmd": "autonomy",
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
         "setup": true,
         "waitS": 2,
         "note": "household idle, autonomy off"
@@ -183512,8 +183521,11 @@
     ],
     "steps": [
       {
-        "cmd": "setup_sims",
-        "args": {},
+        "cmd": "autonomy",
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
         "setup": true,
         "waitS": 2,
         "note": "household idle, autonomy off"
@@ -183660,8 +183672,11 @@
     ],
     "steps": [
       {
-        "cmd": "setup_sims",
-        "args": {},
+        "cmd": "autonomy",
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
         "setup": true,
         "waitS": 2,
         "note": "household idle, autonomy off"
@@ -183805,8 +183820,11 @@
     ],
     "steps": [
       {
-        "cmd": "setup_sims",
-        "args": {},
+        "cmd": "autonomy",
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
         "setup": true,
         "waitS": 2,
         "note": "household idle, autonomy off"
