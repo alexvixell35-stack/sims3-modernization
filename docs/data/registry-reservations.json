@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "fixes-37032",
+      "kind": "fixes",
+      "from": 37032,
+      "to": 37039,
+      "by": "perf-1222",
+      "what": "pedestalsaledaily (fix/pedestalsaledaily); contributor blocks full, entered by hand",
+      "at": "2026-12-22T09:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-3904",
+      "kind": "doc",
+      "from": 3904,
+      "to": 3904,
+      "by": "perf-1222",
+      "what": "Into the Future shop pedestals roll for a sale once a day at kSaleStartHour (14:00) instead of every 14 sim minutes; an old save's 14-minute alarm is replaced at load (fix/pedestalsaledaily)",
+      "at": "2026-12-22T09:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

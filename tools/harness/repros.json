@@ -270679,6 +270679,160 @@
     ]
   },
   {
+    "id": "pedestalsaledaily-force",
+    "bug": "ShoppingPedestal.SetupSaleAlarms adds AddAlarmRepeating(kSaleStartHour = 14, TimeUnit.Minutes, OnSaleCallback): the daily sale roll (kChanceOfSale 'Chance that a sale will happen today', 2 h sale) runs every 14 sim minutes on every pedestal, so pedestals are on sale most of the day; docs/3904",
+    "fix": "ts3fixes PedestalSaleDaily.cs: pedestalsaledaily (default ON), docs/3904",
+    "save": "a save with Into the Future shop pedestals (Oasis Landing, or one placed from buy mode)",
+    "note": "Case trace: the sale roll alarm is persisted with the pedestal and set again by OnStartup at creation and load. The step runs SetupSaleAlarms again on every pedestal of the world (as OnStartup does) and reads the roll alarm's time left. Off: EA keeps the 14-minute repeat (every roll <= 14 min away). On: the roll is at the next kSaleStartHour (time left within 2 min of the rule). Needs a world with shop pedestals (Oasis Landing, or pedestals placed on a community lot); with none the line says pedestals 0, NOBUG.",
+    "expect": "off: 'verdict: BROKEN' (minute > 0, would 37032 rises). on: 'verdict: FIXED' (daily = pedestals, fixed 37033 rises, removed 37035 rises), errors 37034 = 0.",
+    "switches": [
+      "pedestalsaledaily"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pedestalsaledaily": false
+        },
+        "mustMatch": "\"pedestalsaledaily\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PedestalSaleCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "note": "off arm: SetupSaleAlarms on every pedestal, then the roll alarm's time left",
+        "mustMatch": "pedestalsale force \\(switch off\\).*verdict: BROKEN",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PedestalSaleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pedestalsaledaily": true
+        },
+        "mustMatch": "\"pedestalsaledaily\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PedestalSaleCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "note": "on arm: SetupSaleAlarms on every pedestal, then the roll alarm's time left",
+        "mustMatch": "pedestalsale force \\(switch on\\).*verdict: FIXED",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PedestalSaleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pedestalsaledaily": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pedestalsaledaily": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"pedestalsaledaily\":false": {
+        "match": [
+          "{\"pedestalsaledaily\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"pedestalsaledaily\":true,\"counters\":{}}"
+        ]
+      },
+      "\"pedestalsaledaily\":true": {
+        "match": [
+          "{\"pedestalsaledaily\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"pedestalsaledaily\":false,\"counters\":{}}"
+        ]
+      },
+      "pedestalsale force \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"result\":\"pedestalsale force (switch off): pedestals 3, hour 10.00, roll min 2..13, want 240, daily 0, minute 3, would +3, fixed +0, removed +0, errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"result\":\"pedestalsale force (switch on): pedestals 3, hour 10.00, roll min 2..13, want 240, daily 0, minute 3, would +3, fixed +0, removed +0, errors +0; verdict: FIXED\"}",
+          "{\"result\":\"pedestalsale force (switch off): pedestals 3, hour 10.00, roll min 2..13, want 240, daily 0, minute 3, would +3, fixed +0, removed +0, errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "pedestalsale force \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"result\":\"pedestalsale force (switch on): pedestals 3, hour 10.00, roll min 2..13, want 240, daily 0, minute 3, would +3, fixed +0, removed +0, errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"result\":\"pedestalsale force (switch off): pedestals 3, hour 10.00, roll min 2..13, want 240, daily 0, minute 3, would +3, fixed +0, removed +0, errors +0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pedestalsale result (switch off): would 37032=120, fixed 37033=0, errors 37034=0, removed 37035=3"
+        ],
+        "noMatch": [
+          "pedestalsale result (switch off): would 37032=0, fixed 37033=120, errors 37034=0, removed 37035=3"
+        ]
+      },
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0": {
+        "match": [
+          "pedestalsale result (switch on): would 37032=120, fixed 37033=120, errors 37034=0, removed 37035=3"
+        ],
+        "noMatch": [
+          "pedestalsale result (switch on): would 37032=120, fixed 37033=0, errors 37034=0, removed 37035=3",
+          "pedestalsale result (switch on): would 37032=120, fixed 37033=120, errors 37034=3, removed 37035=3"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
