@@ -270679,6 +270679,268 @@
     ]
   },
   {
+    "id": "omnifedleak-force",
+    "bug": "An Omni Plant's fed item (OmniPlant.FedObject) is destroyed only by PostHarvest: a fed plant that is disposed of leaves it out of the world in no inventory, and Re-Feed overwrites it without returning or destroying the first item (docs/2115)",
+    "fix": "ts3fixes OmniFedLeak.cs: omnifedleak (default on, finishes EA's own cleanup), docs/2115",
+    "save": "Baseline-BP-Spring (any world; needs World Adventures for the Omni Plant and a selected Sim)",
+    "note": "Case trace: OmniPlant has no Dispose; HarvestPlant.Dispose removes the harvest alarm and Plant.Dispose destroys the soil and the seed, nothing reads FedObject, so there is no fallback that cleans the fed item up. DoFeed.Run assigns FedObject over the old value with no read of it. The force step makes a Mature Omni Plant the way EA's own code makes a plant outside the Plant interaction (GardenSoil, Omni Plant seed, Plant.CreatePlantFromSeed, SetGrowthState), feeds it an apple with DoFeed.Run's own three statements, then calls EA's Destroy on the plant and looks at the apple. The re-feed part queues EA's own OmniPlant+DoFeed on the selected Sim for a second fed plant 1.5 m in front of it; it needs a route, so its verdict may be NOTRUN and the queue rules use the dispose arm only. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: dispose 'verdict: BROKEN' (re-feed BROKEN or NOTRUN). on: dispose 'verdict: FIXED' (re-feed FIXED or NOTRUN). errors 0. Counters: off would 27412 up; on fixed dispose 27414 up (fixed refeed 27413 up when the re-feed ran); errors 27415 = 0.",
+    "switches": [
+      "omnifedleak"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "omnifedleak": false
+        },
+        "mustMatch": "\"omnifedleak\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "omnifedleak_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Mature Omni Plant in front of the selected Sim, fed an apple the way DoFeed.Run does"
+      },
+      {
+        "cmd": "omnifedleak_force",
+        "args": {
+          "op": "dispose"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Destroy on the plant (HarvestPlant.Dispose -> Plant.Dispose)"
+      },
+      {
+        "cmd": "omnifedleak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "force dispose \\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict (dispose)"
+      },
+      {
+        "cmd": "omnifedleak_force",
+        "args": {
+          "op": "refeed"
+        },
+        "waitS": 25,
+        "note": "off arm: a second fed plant; EA's OmniPlant+DoFeed queued on the Sim with a second apple (the Sim walks over and feeds it)"
+      },
+      {
+        "cmd": "omnifedleak_force",
+        "args": {
+          "op": "refeed_read"
+        },
+        "mustMatch": "force refeed \\(switch off\\).*verdict: (BROKEN|NOTRUN)",
+        "note": "off arm verdict (re-feed; NOTRUN when the Sim could not reach the plant in time, the dispose verdict above is the proof)"
+      },
+      {
+        "cmd": "omnifedleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: destroy what the steps made"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OmniFedLeakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "omnifedleak": true
+        },
+        "mustMatch": "\"omnifedleak\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "omnifedleak_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Mature Omni Plant in front of the selected Sim, fed an apple the way DoFeed.Run does"
+      },
+      {
+        "cmd": "omnifedleak_force",
+        "args": {
+          "op": "dispose"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Destroy on the plant (HarvestPlant.Dispose -> Plant.Dispose)"
+      },
+      {
+        "cmd": "omnifedleak_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "force dispose \\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict (dispose)"
+      },
+      {
+        "cmd": "omnifedleak_force",
+        "args": {
+          "op": "refeed"
+        },
+        "waitS": 25,
+        "note": "on arm: a second fed plant; EA's OmniPlant+DoFeed queued on the Sim with a second apple (the Sim walks over and feeds it)"
+      },
+      {
+        "cmd": "omnifedleak_force",
+        "args": {
+          "op": "refeed_read"
+        },
+        "mustMatch": "force refeed \\(switch on\\).*verdict: (FIXED|NOTRUN)",
+        "note": "on arm verdict (re-feed; NOTRUN when the Sim could not reach the plant in time, the dispose verdict above is the proof)"
+      },
+      {
+        "cmd": "omnifedleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: destroy what the steps made"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OmniFedLeakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed dispose \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "omnifedleak": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "omnifedleak": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "omnifedleak_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "destroy what the steps made"
+      }
+    ],
+    "regexCases": {
+      "force dispose \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"omnifedleak force dispose (switch off): plant destroyed True, fed item destroyed with it False, fed item left in no world and no inventory True; would 1, fixed dispose 0, errors 0; verdict: BROKEN\",\"would_27412\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"omnifedleak force dispose (switch on): plant destroyed True, fed item destroyed with it True, fed item left in no world and no inventory False; would 0, fixed dispose 1, errors 0; verdict: FIXED\",\"would_27412\":0}",
+          "{\"line\":\"omnifedleak force dispose (switch off): plant destroyed True, fed item destroyed with it False, fed item left in no world and no inventory True; would 0, fixed dispose 0, errors 0; verdict: NOBUG\",\"would_27412\":0}",
+          "{\"line\":\"omnifedleak force refeed (switch off): plant holds the new item True, old item back in the inventory False, old item destroyed False, old item left in no world and no inventory True; would 1, fixed refeed 0, errors 0; verdict: BROKEN\",\"would_27412\":1}"
+        ]
+      },
+      "force dispose \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"omnifedleak force dispose (switch on): plant destroyed True, fed item destroyed with it True, fed item left in no world and no inventory False; would 0, fixed dispose 1, errors 0; verdict: FIXED\",\"would_27412\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"omnifedleak force dispose (switch off): plant destroyed True, fed item destroyed with it False, fed item left in no world and no inventory True; would 1, fixed dispose 0, errors 0; verdict: BROKEN\",\"would_27412\":1}",
+          "{\"line\":\"omnifedleak force dispose (switch on): plant destroyed True, fed item destroyed with it False, fed item left in no world and no inventory True; would 0, fixed dispose 0, errors 0; verdict: NOBUG\",\"would_27412\":0}",
+          "{\"line\":\"omnifedleak force refeed (switch on): plant holds the new item True, old item back in the inventory True, old item destroyed False, old item left in no world and no inventory False; would 0, fixed refeed 1, errors 0; verdict: FIXED\",\"would_27412\":0}"
+        ]
+      },
+      "force refeed \\(switch off\\).*verdict: (BROKEN|NOTRUN)": {
+        "match": [
+          "{\"line\":\"omnifedleak force refeed (switch off): plant holds the new item True, old item back in the inventory False, old item destroyed False, old item left in no world and no inventory True; would 1, fixed refeed 0, errors 0; verdict: BROKEN\",\"would_27412\":1}",
+          "{\"line\":\"omnifedleak force refeed (switch off): plant holds the new item False, old item back in the inventory False, old item destroyed False, old item left in no world and no inventory True; would 0, fixed refeed 0, errors 0; verdict: NOTRUN\",\"would_27412\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"omnifedleak force refeed (switch on): plant holds the new item True, old item back in the inventory True, old item destroyed False, old item left in no world and no inventory False; would 0, fixed refeed 1, errors 0; verdict: FIXED\",\"would_27412\":0}",
+          "{\"line\":\"omnifedleak force refeed (switch off): plant holds the new item True, old item back in the inventory False, old item destroyed False, old item left in no world and no inventory True; would 0, fixed refeed 0, errors 0; verdict: NOBUG\",\"would_27412\":0}",
+          "{\"line\":\"omnifedleak force dispose (switch off): plant destroyed True, fed item destroyed with it False, fed item left in no world and no inventory True; would 1, fixed dispose 0, errors 0; verdict: BROKEN\",\"would_27412\":1}"
+        ]
+      },
+      "force refeed \\(switch on\\).*verdict: (FIXED|NOTRUN)": {
+        "match": [
+          "{\"line\":\"omnifedleak force refeed (switch on): plant holds the new item True, old item back in the inventory True, old item destroyed False, old item left in no world and no inventory False; would 0, fixed refeed 1, errors 0; verdict: FIXED\",\"would_27412\":0}",
+          "{\"line\":\"omnifedleak force refeed (switch on): plant holds the new item False, old item back in the inventory False, old item destroyed False, old item left in no world and no inventory True; would 0, fixed refeed 0, errors 0; verdict: NOTRUN\",\"would_27412\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"omnifedleak force refeed (switch off): plant holds the new item True, old item back in the inventory False, old item destroyed False, old item left in no world and no inventory True; would 1, fixed refeed 0, errors 0; verdict: BROKEN\",\"would_27412\":1}",
+          "{\"line\":\"omnifedleak force refeed (switch on): plant holds the new item True, old item back in the inventory False, old item destroyed False, old item left in no world and no inventory True; would 0, fixed refeed 0, errors 0; verdict: NOBUG\",\"would_27412\":0}",
+          "{\"line\":\"omnifedleak force dispose (switch on): plant destroyed True, fed item destroyed with it True, fed item left in no world and no inventory False; would 0, fixed dispose 1, errors 0; verdict: FIXED\",\"would_27412\":0}"
+        ]
+      },
+      "\"omnifedleak\":false": {
+        "match": [
+          "{\"omnifedleak\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"omnifedleak\":true,\"counters\":{}}",
+          "{\"omnifedleakx\":false}"
+        ]
+      },
+      "\"omnifedleak\":true": {
+        "match": [
+          "{\"omnifedleak\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"omnifedleak\":false,\"counters\":{}}",
+          "{\"omnifedleakx\":true}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "omnifedleak result (switch off): would 27412=1, fixed refeed 27413=0, fixed dispose 27414=0, errors 27415=0"
+        ],
+        "noMatch": [
+          "omnifedleak result (switch off): would 27412=0, fixed refeed 27413=0, fixed dispose 27414=0, errors 27415=0",
+          "omnifedleak result (switch on): would 27412=1, fixed refeed 27413=0, fixed dispose 27414=1, errors 27415=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed dispose \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "omnifedleak result (switch on): would 27412=2, fixed refeed 27413=1, fixed dispose 27414=2, errors 27415=0"
+        ],
+        "noMatch": [
+          "omnifedleak result (switch on): would 27412=2, fixed refeed 27413=1, fixed dispose 27414=0, errors 27415=0",
+          "omnifedleak result (switch on): would 27412=2, fixed refeed 27413=1, fixed dispose 27414=2, errors 27415=3",
+          "omnifedleak result (switch off): would 27412=2, fixed refeed 27413=0, fixed dispose 27414=2, errors 27415=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

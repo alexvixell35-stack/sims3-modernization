@@ -852,6 +852,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPhotoBoothFunds value="True" />
     <kShellLighting value="True" />
     <kBonfireSpice value="True" />
+    <kOmniFedLeak value="True" />
     <kDjCleanup value="True" />
     <kVampireHuntGlow value="True" />
     <kHotTubWoohooFx value="True" />

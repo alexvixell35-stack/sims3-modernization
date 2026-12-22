@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro omnifedleak-force (2026-12-22): omnifedleak off then on (runtime switch, default on): a fed Omni Plant destroyed with EA's Destroy; off = the fed item is left in no world and no inventory (would 27412), on = it is destroyed with the plant (fixed dispose 27414). Re-feed through EA's DoFeed is also tried in both arms. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-omnifedleak",
+      "note": "[est 9 min] omnifedleak off then on (runtime switch, default on): fed Omni Plant destroyed; off = fed item orphaned (would 27412), on = destroyed with the plant (fixed dispose 27414); re-feed tried in both arms.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "omnifedleak-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kOmniFedLeak(, |$)": 1,
+        "^ts3fixes: omnifedleak result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: omnifedleak result \\(switch on\\): .*fixed dispose \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: omnifedleak result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kOmniFedLeak(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kOmniFedLeak, kZzz",
+            "ts3fixes: settings on: kOmniFedLeak"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kOmniFedLeakX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: omnifedleak result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: omnifedleak result (switch off): would 27412=1, fixed refeed 27413=0, fixed dispose 27414=0, errors 27415=0"
+          ],
+          "noMatch": [
+            "ts3fixes: omnifedleak result (switch off): would 27412=0, fixed refeed 27413=0, fixed dispose 27414=0, errors 27415=0",
+            "ts3fixes: omnifedleak result (switch on): would 27412=1, fixed refeed 27413=0, fixed dispose 27414=1, errors 27415=0",
+            "omnifedleak result (switch off): would 27412=1, fixed refeed 27413=0, fixed dispose 27414=0, errors 27415=0"
+          ]
+        },
+        "^ts3fixes: omnifedleak result \\(switch on\\): .*fixed dispose \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: omnifedleak result (switch on): would 27412=2, fixed refeed 27413=1, fixed dispose 27414=2, errors 27415=0"
+          ],
+          "noMatch": [
+            "ts3fixes: omnifedleak result (switch on): would 27412=2, fixed refeed 27413=1, fixed dispose 27414=0, errors 27415=0",
+            "ts3fixes: omnifedleak result (switch off): would 27412=2, fixed refeed 27413=0, fixed dispose 27414=2, errors 27415=0",
+            "omnifedleak result (switch on): would 27412=2, fixed refeed 27413=1, fixed dispose 27414=2, errors 27415=0"
+          ]
+        },
+        "^ts3fixes: omnifedleak result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: omnifedleak result (switch on): would 27412=2, fixed refeed 27413=1, fixed dispose 27414=2, errors 27415=2"
+          ],
+          "noMatch": [
+            "ts3fixes: omnifedleak result (switch on): would 27412=2, fixed refeed 27413=1, fixed dispose 27414=2, errors 27415=0",
+            "ts3fixes: omnifedleak result (switch off): would 27412=1, fixed refeed 27413=0, fixed dispose 27414=0, errors 27415=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
