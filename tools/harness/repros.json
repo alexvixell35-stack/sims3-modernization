@@ -273863,5 +273863,617 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "vampthirstchecks-force",
+    "bug": "PoliceStation.GoToJail.LoopDel, ServingContainerSingle.PushFollowUpEatOrPutDownAfterFinishedPreparation, ServingContainerGroup.TryPushGrabAServingIfSimHungry, MoodManager.GetMotiveSingleColor and Lot.SelectableSimsCanGoHomeAutonomously test the hunger moodlets or the Hunger value only (docs/6601)",
+    "fix": "ts3fixes VampMotives.cs: vampthirstchecks (default on, EA bug fix), docs/6601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the shipped motive data gives VampireThirst the moodlets Thirsty, VeryThirsty and MadlyThirsty; an adult vampire has no Hunger motive, so it never gets Hungry, VeryHungry or Starving. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 55020 up). on: 'verdict: FIXED' (fixed 55021 up). errors 55022 = 0.",
+    "switches": [
+      "vampthirstchecks"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampthirstchecks": false
+        },
+        "mustMatch": "\"vampthirstchecks\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "vampthirstchecks_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC made a vampire for the test"
+      },
+      {
+        "cmd": "vampthirstchecks_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes it Madly Thirsty, asks EA for the mood colour and runs one pass of EA's jail loop"
+      },
+      {
+        "cmd": "vampthirstchecks_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VampThirstChecksCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vampthirstchecks_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampthirstchecks": true
+        },
+        "mustMatch": "\"vampthirstchecks\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "vampthirstchecks_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC made a vampire for the test"
+      },
+      {
+        "cmd": "vampthirstchecks_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes it Madly Thirsty, asks EA for the mood colour and runs one pass of EA's jail loop"
+      },
+      {
+        "cmd": "vampthirstchecks_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VampThirstChecksCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vampthirstchecks_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampthirstchecks": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vampthirstchecks": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "vampthirstchecks_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"vampthirstchecks force (switch off): Madly Thirsty shown in the mood colour False, after a jail pass: thirst -90; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vampthirstchecks force (switch on): Madly Thirsty shown in the mood colour False, after a jail pass: thirst -90; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"vampthirstchecks force (switch off): Madly Thirsty shown in the mood colour False, after a jail pass: thirst -90; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"vampthirstchecks force (switch on): Madly Thirsty shown in the mood colour False, after a jail pass: thirst -90; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vampthirstchecks force (switch off): Madly Thirsty shown in the mood colour False, after a jail pass: thirst -90; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"vampthirstchecks force (switch on): Madly Thirsty shown in the mood colour False, after a jail pass: thirst -90; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"vampthirstchecks\":false": {
+        "match": [
+          "{\"vampthirstchecks\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vampthirstchecks\":true}"
+        ]
+      },
+      "\"vampthirstchecks\":true": {
+        "match": [
+          "{\"vampthirstchecks\":true}"
+        ],
+        "noMatch": [
+          "{\"vampthirstchecks\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vampthirstchecks result (switch off): would 55020=1, fixed 55021=0, errors 55022=0"
+        ],
+        "noMatch": [
+          "vampthirstchecks result (switch on): would 55020=1, fixed 55021=1, errors 55022=0",
+          "vampthirstchecks result (switch off): would 55020=0, fixed 55021=0, errors 55022=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vampthirstchecks result (switch on): would 55020=1, fixed 55021=1, errors 55022=0"
+        ],
+        "noMatch": [
+          "vampthirstchecks result (switch off): would 55020=1, fixed 55021=0, errors 55022=0",
+          "vampthirstchecks result (switch on): would 55020=1, fixed 55021=1, errors 55022=2",
+          "vampthirstchecks result (switch on): would 55020=1, fixed 55021=0, errors 55022=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "vampmotivefill-force",
+    "bug": "EA fills CommodityKind.Hunger for Sims that have VampireThirst instead (docs/6601)",
+    "fix": "ts3fixes VampMotives.cs: vampmotivefill (default on, EA bug fix), docs/6601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Motives.SetMax, ForceSetMax and SetValue do nothing when the motive is missing; OccultVampire removes Hunger for young adults and older. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 55023 up). on: 'verdict: FIXED' (fixed 55024 up). errors 55025 = 0.",
+    "switches": [
+      "vampmotivefill"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampmotivefill": false
+        },
+        "mustMatch": "\"vampmotivefill\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "vampmotivefill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC made a vampire for the test"
+      },
+      {
+        "cmd": "vampmotivefill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lowers its thirst motive and calls EA's Motives.SetMax(Hunger)"
+      },
+      {
+        "cmd": "vampmotivefill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VampMotiveFillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vampmotivefill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampmotivefill": true
+        },
+        "mustMatch": "\"vampmotivefill\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "vampmotivefill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC made a vampire for the test"
+      },
+      {
+        "cmd": "vampmotivefill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lowers its thirst motive and calls EA's Motives.SetMax(Hunger)"
+      },
+      {
+        "cmd": "vampmotivefill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VampMotiveFillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vampmotivefill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampmotivefill": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vampmotivefill": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "vampmotivefill_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"vampmotivefill force (switch off): thirst -50, after EA's hunger fill -50; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vampmotivefill force (switch on): thirst -50, after EA's hunger fill -50; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"vampmotivefill force (switch off): thirst -50, after EA's hunger fill -50; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"vampmotivefill force (switch on): thirst -50, after EA's hunger fill -50; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vampmotivefill force (switch off): thirst -50, after EA's hunger fill -50; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"vampmotivefill force (switch on): thirst -50, after EA's hunger fill -50; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"vampmotivefill\":false": {
+        "match": [
+          "{\"vampmotivefill\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vampmotivefill\":true}"
+        ]
+      },
+      "\"vampmotivefill\":true": {
+        "match": [
+          "{\"vampmotivefill\":true}"
+        ],
+        "noMatch": [
+          "{\"vampmotivefill\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vampmotivefill result (switch off): would 55023=1, fixed 55024=0, errors 55025=0"
+        ],
+        "noMatch": [
+          "vampmotivefill result (switch on): would 55023=1, fixed 55024=1, errors 55025=0",
+          "vampmotivefill result (switch off): would 55023=0, fixed 55024=0, errors 55025=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vampmotivefill result (switch on): would 55023=1, fixed 55024=1, errors 55025=0"
+        ],
+        "noMatch": [
+          "vampmotivefill result (switch off): would 55023=1, fixed 55024=0, errors 55025=0",
+          "vampmotivefill result (switch on): would 55023=1, fixed 55024=1, errors 55025=2",
+          "vampmotivefill result (switch on): would 55023=1, fixed 55024=0, errors 55025=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "teenstarvedeath-force",
+    "bug": "Motive's hunger failure picks DeathType.Thirst for any vampire without an age test, though its own branch above tests the age (docs/6601)",
+    "fix": "ts3fixes VampMotives.cs: teenstarvedeath (default on, EA bug fix), docs/6601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: CommodityKind.Hunger is the only food motive of a vampire teen; Urnstone and GrimReaperSituation then write VampireThirst, which the teen does not have. Sim.CanBeKilled is false for an NPC without a household Sim on its lot, so nobody dies in the test. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 55026 up). on: 'verdict: FIXED' (fixed 55027 up). errors 55028 = 0.",
+    "switches": [
+      "teenstarvedeath"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "teenstarvedeath": false
+        },
+        "mustMatch": "\"teenstarvedeath\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "teenstarvedeath_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a teen NPC, on a lot without household Sims, made a vampire for the test"
+      },
+      {
+        "cmd": "teenstarvedeath_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: empties its Hunger and calls EA's Sim.Kill(Thirst) where EA refuses to kill it"
+      },
+      {
+        "cmd": "teenstarvedeath_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TeenStarveDeathCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "teenstarvedeath_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "teenstarvedeath": true
+        },
+        "mustMatch": "\"teenstarvedeath\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "teenstarvedeath_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a teen NPC, on a lot without household Sims, made a vampire for the test"
+      },
+      {
+        "cmd": "teenstarvedeath_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: empties its Hunger and calls EA's Sim.Kill(Thirst) where EA refuses to kill it"
+      },
+      {
+        "cmd": "teenstarvedeath_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TeenStarveDeathCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "teenstarvedeath_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "teenstarvedeath": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "teenstarvedeath": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "teenstarvedeath_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"teenstarvedeath force (switch off): starving teen vampire, death asked for Thirst (killed False); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"teenstarvedeath force (switch on): starving teen vampire, death asked for Thirst (killed False); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"teenstarvedeath force (switch off): starving teen vampire, death asked for Thirst (killed False); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"teenstarvedeath force (switch on): starving teen vampire, death asked for Thirst (killed False); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"teenstarvedeath force (switch off): starving teen vampire, death asked for Thirst (killed False); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"teenstarvedeath force (switch on): starving teen vampire, death asked for Thirst (killed False); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"teenstarvedeath\":false": {
+        "match": [
+          "{\"teenstarvedeath\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"teenstarvedeath\":true}"
+        ]
+      },
+      "\"teenstarvedeath\":true": {
+        "match": [
+          "{\"teenstarvedeath\":true}"
+        ],
+        "noMatch": [
+          "{\"teenstarvedeath\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "teenstarvedeath result (switch off): would 55026=1, fixed 55027=0, errors 55028=0"
+        ],
+        "noMatch": [
+          "teenstarvedeath result (switch on): would 55026=1, fixed 55027=1, errors 55028=0",
+          "teenstarvedeath result (switch off): would 55026=0, fixed 55027=0, errors 55028=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "teenstarvedeath result (switch on): would 55026=1, fixed 55027=1, errors 55028=0"
+        ],
+        "noMatch": [
+          "teenstarvedeath result (switch off): would 55026=1, fixed 55027=0, errors 55028=0",
+          "teenstarvedeath result (switch on): would 55026=1, fixed 55027=1, errors 55028=2",
+          "teenstarvedeath result (switch on): would 55026=1, fixed 55027=0, errors 55028=0"
+        ]
+      }
+    }
   }
 ]

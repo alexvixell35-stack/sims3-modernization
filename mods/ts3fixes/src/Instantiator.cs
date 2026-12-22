@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kVampThirstChecks = true;  // ON by default (EA bug fix); vampthirstchecks (docs/6601): places that test hunger moodlets also see a vampire's thirst: jail feeds it plasma, it eats the plasma meal it cooked, the mood colour shows thirst, an idle thirsty vampire may go home
+        [Tunable] public static bool kVampMotiveFill = true;  // ON by default (EA bug fix); vampmotivefill (docs/6601): EA's hunger fills (Power Nap, experimental drugs, Teppanyaki grill, NPC top-ups, guests) reach the vampire's thirst motive, and a vampire child or teen gets hunger from a picnic serving
+        [Tunable] public static bool kTeenStarveDeath = true;  // ON by default (EA bug fix); teenstarvedeath (docs/6601): a vampire teen that starves dies of starvation, not of thirst, which is the adult vampire's motive
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

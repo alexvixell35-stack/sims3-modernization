@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro vampthirstchecks-force (2026-12-22): vampthirstchecks off then on (runtime switch, default on): makes it Madly Thirsty, asks EA for the mood colour and runs one pass of EA's jail loop; off = BROKEN (would 55020), on = FIXED (fixed 55021). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-vampthirstchecks",
+      "note": "[est 8 min] vampthirstchecks off then on (runtime switch, default on): makes it Madly Thirsty, asks EA for the mood colour and runs one pass of EA's jail loop; off = BROKEN (would 55020), on = FIXED (fixed 55021).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "vampthirstchecks-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kVampThirstChecks(, |$)": 1,
+        "^ts3fixes: vampthirstchecks result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: vampthirstchecks result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: vampthirstchecks result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kVampThirstChecks(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kVampThirstChecks, kZzz",
+            "ts3fixes: settings on: kVampThirstChecks"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kVampThirstChecksX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: vampthirstchecks result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vampthirstchecks result (switch off): would 55020=1, fixed 55021=0, errors 55022=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vampthirstchecks result (switch off): would 55020=0, fixed 55021=0, errors 55022=0",
+            "ts3fixes: vampthirstchecks result (switch on): would 55020=1, fixed 55021=1, errors 55022=0",
+            "vampthirstchecks result (switch off): would 55020=1, fixed 55021=0, errors 55022=0"
+          ]
+        },
+        "^ts3fixes: vampthirstchecks result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vampthirstchecks result (switch on): would 55020=1, fixed 55021=1, errors 55022=0"
+          ],
+          "noMatch": [
+            "ts3fixes: vampthirstchecks result (switch on): would 55020=1, fixed 55021=0, errors 55022=0",
+            "ts3fixes: vampthirstchecks result (switch off): would 55020=1, fixed 55021=0, errors 55022=0",
+            "vampthirstchecks result (switch on): would 55020=1, fixed 55021=1, errors 55022=0"
+          ]
+        },
+        "^ts3fixes: vampthirstchecks result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: vampthirstchecks result (switch on): would 55020=1, fixed 55021=1, errors 55022=2"
+          ],
+          "noMatch": [
+            "ts3fixes: vampthirstchecks result (switch on): would 55020=1, fixed 55021=1, errors 55022=0",
+            "ts3fixes: vampthirstchecks result (switch off): would 55020=1, fixed 55021=0, errors 55022=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

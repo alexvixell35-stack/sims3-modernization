@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro teenstarvedeath-force (2026-12-22): teenstarvedeath off then on (runtime switch, default on): empties its Hunger and calls EA's Sim.Kill(Thirst) where EA refuses to kill it; off = BROKEN (would 55026), on = FIXED (fixed 55027). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-teenstarvedeath",
+      "note": "[est 8 min] teenstarvedeath off then on (runtime switch, default on): empties its Hunger and calls EA's Sim.Kill(Thirst) where EA refuses to kill it; off = BROKEN (would 55026), on = FIXED (fixed 55027).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "teenstarvedeath-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTeenStarveDeath(, |$)": 1,
+        "^ts3fixes: teenstarvedeath result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: teenstarvedeath result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: teenstarvedeath result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTeenStarveDeath(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTeenStarveDeath, kZzz",
+            "ts3fixes: settings on: kTeenStarveDeath"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTeenStarveDeathX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: teenstarvedeath result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: teenstarvedeath result (switch off): would 55026=1, fixed 55027=0, errors 55028=0"
+          ],
+          "noMatch": [
+            "ts3fixes: teenstarvedeath result (switch off): would 55026=0, fixed 55027=0, errors 55028=0",
+            "ts3fixes: teenstarvedeath result (switch on): would 55026=1, fixed 55027=1, errors 55028=0",
+            "teenstarvedeath result (switch off): would 55026=1, fixed 55027=0, errors 55028=0"
+          ]
+        },
+        "^ts3fixes: teenstarvedeath result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: teenstarvedeath result (switch on): would 55026=1, fixed 55027=1, errors 55028=0"
+          ],
+          "noMatch": [
+            "ts3fixes: teenstarvedeath result (switch on): would 55026=1, fixed 55027=0, errors 55028=0",
+            "ts3fixes: teenstarvedeath result (switch off): would 55026=1, fixed 55027=0, errors 55028=0",
+            "teenstarvedeath result (switch on): would 55026=1, fixed 55027=1, errors 55028=0"
+          ]
+        },
+        "^ts3fixes: teenstarvedeath result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: teenstarvedeath result (switch on): would 55026=1, fixed 55027=1, errors 55028=2"
+          ],
+          "noMatch": [
+            "ts3fixes: teenstarvedeath result (switch on): would 55026=1, fixed 55027=1, errors 55028=0",
+            "ts3fixes: teenstarvedeath result (switch off): would 55026=1, fixed 55027=0, errors 55028=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
