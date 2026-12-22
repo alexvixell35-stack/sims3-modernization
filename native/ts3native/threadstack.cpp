@@ -66,6 +66,33 @@ static long TsReserveKB(HANDLE h) {
     return top > lo && top - lo <= (64u << 20) ? (long)((top - lo) >> 10) : -1;
 }
 
+// Repeat collapse (log 1210b: 63 file-watcher starts, one identical line each): a start like the last logged one (same
+// wrapper, caller, start, function, size, flags, outcome and reservation) is only counted; the run is logged as one line
+// when it ends: at a different start, at the LogThreads cap, or from the user-diag worker's 1 s tick (TsFlushRepeats).
+struct TsKey { const char* via; DWORD caller, start, fn, size, flags; const char* what; long got; };
+static TsKey g_tsLast;
+static LONG g_tsRunFirst, g_tsRunFrom, g_tsRunLast, g_tsRunN;  // # of the logged start, # of the first and last repeat not logged, count
+static volatile LONG g_tsLock;
+
+static bool TsSameKey(const TsKey& a, const TsKey& b) {
+    return a.via == b.via && a.caller == b.caller && a.start == b.start && a.fn == b.fn && a.size == b.size && a.flags == b.flags &&
+           a.what == b.what && a.got == b.got;
+}
+
+static void TsFlushRepeatsLocked() {
+    if (g_tsRunN)
+        Log("thread stack #%ld-#%ld: %ld more starts like #%ld (capped %ld, saved %ld KB)", g_tsRunFrom, g_tsRunLast, g_tsRunN,
+            g_tsRunFirst, g_tsCapped, g_tsSavedKB);
+    g_tsRunN = 0;
+}
+
+static void TsFlushRepeats() {
+    if (!g_tsRunN) return;
+    while (InterlockedCompareExchange(&g_tsLock, 1, 0)) Sleep(0);
+    TsFlushRepeatsLocked();
+    InterlockedExchange(&g_tsLock, 0);
+}
+
 static void TsNote(const char* via, DWORD caller, DWORD start, DWORD fn, DWORD size, DWORD flags, bool changed, bool retried, HANDLE h) {
     const LONG n = InterlockedIncrement(&g_tsSeen);
     const long got = TsReserveKB(h);
@@ -73,10 +100,22 @@ static void TsNote(const char* via, DWORD caller, DWORD start, DWORD fn, DWORD s
         InterlockedIncrement(&g_tsCapped);
         if (got > 0 && (DWORD)got < (g_tsDefault >> 10)) InterlockedExchangeAdd(&g_tsSavedKB, (LONG)(g_tsDefault >> 10) - got);
     }
-    if (n <= g_tsLogMax)
+    if (n > g_tsLogMax) return;
+    const char* what = !h ? "FAILED" : retried ? "cap refused, retried as asked" : changed ? "capped" : "as asked";
+    const TsKey k = {via, caller, start, fn, size, flags, what, got};
+    while (InterlockedCompareExchange(&g_tsLock, 1, 0)) Sleep(0);
+    if (g_tsRunFirst && TsSameKey(k, g_tsLast)) {
+        if (!g_tsRunN++) g_tsRunFrom = n;
+        g_tsRunLast = n;
+    } else {
+        TsFlushRepeatsLocked();
         Log("thread stack #%ld %s from 0x%08lX: start 0x%08lX fn 0x%08lX asked %lu KB flags %08lX: %s, reserved %ld KB (capped %ld, saved %ld KB)",
-            n, via, caller, start, fn, size >> 10, flags, !h ? "FAILED" : retried ? "cap refused, retried as asked" : changed ? "capped" : "as asked",
-            got, g_tsCapped, g_tsSavedKB);
+            n, via, caller, start, fn, size >> 10, flags, what, got, g_tsCapped, g_tsSavedKB);
+        g_tsLast = k;
+        g_tsRunFirst = n;
+    }
+    if (n == g_tsLogMax) TsFlushRepeatsLocked();
+    InterlockedExchange(&g_tsLock, 0);
 }
 
 static HANDLE WINAPI TsCreateThread(LPSECURITY_ATTRIBUTES sa, SIZE_T size, LPTHREAD_START_ROUTINE start, LPVOID arg, DWORD flags, LPDWORD tid) {
