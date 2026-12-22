@@ -85,6 +85,12 @@ namespace Ts3Fixes
                 // EA's pick over the full list and over the unclaimed vehicles, both without the pending flag
                 IOwnableVehicle ea = PickOrig(vehicles, bAllowBikes, false, bIgnoreCanDrive, bAllowUFO, bAllowBoats);
                 IOwnableVehicle other = free.Count > 0 ? PickOrig(free, bAllowBikes, false, bIgnoreCanDrive, bAllowUFO, bAllowBoats) : null;
+                if (other == null)
+                {
+                    // EA looks at brooms only when the list has one: a free broom nobody can ride now would hide the free car next to it
+                    List<IOwnableVehicle> noBrooms = free.FindAll(delegate(IOwnableVehicle v) { return !(v is MagicBroom); });
+                    if (noBrooms.Count > 0 && noBrooms.Count < free.Count) other = PickOrig(noBrooms, bAllowBikes, false, bIgnoreCanDrive, bAllowUFO, bAllowBoats);
+                }
                 int choice = VroChoice(true, ea != null && claimed.Contains(ea), other != null);
                 bool player = IsPlayerSim(s);
                 IOwnableVehicle pick = ea;

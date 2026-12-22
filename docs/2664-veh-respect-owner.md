@@ -35,6 +35,7 @@ Forced repros, queue `tools/harness/queues/force-vehrespectowner-1222.json` (Bas
 
 ## Overlap
 
+- #1291 (`broompickusable`) swaps the same method. A free broom nobody can ride now hid the free car next to it, so the claimed broom was taken; with both switches the answer depended on the order of the two hooks. Corrected 2026-12-22: the free vehicles are asked for once more without the brooms. A small model of both hooks over every list of up to five vehicles (broom or not, usable or not, claimed or not) gives the same answer in either order; before, 1,968 of 37,448 lists differed. No list ever ended in a taxi while a vehicle was usable.
 - #922 (`vehpick`) and docs/544: same method family (`GetOwnedAndUsableVehicle`), other methods. This switch swaps only `GetBroomOrMostExpensiveUsableVehicle`.
 - #1243 (`travelcarnew`), docs/2527: other paths.
 - NRaas, simler90: not found patching this method.
