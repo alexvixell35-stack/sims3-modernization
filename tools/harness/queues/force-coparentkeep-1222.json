@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro coparentkeep-force (2026-12-22): coparentkeep off then on (runtime switch, default on): lets a night of fading pass; off = BROKEN (would 107012), on = FIXED (fixed 107013). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-coparentkeep",
+      "note": "[est 8 min] coparentkeep off then on (runtime switch, default on): lets a night of fading pass; off = BROKEN (would 107012), on = FIXED (fixed 107013).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "coparentkeep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCoparentkeep(, |$)": 1,
+        "^ts3fixes: coparentkeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: coparentkeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: coparentkeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCoparentkeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCoparentkeep, kZzz",
+            "ts3fixes: settings on: kCoparentkeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCoparentkeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: coparentkeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: coparentkeep result (switch off): would 107012=1, fixed 107013=0, errors 107014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: coparentkeep result (switch off): would 107012=0, fixed 107013=0, errors 107014=0",
+            "ts3fixes: coparentkeep result (switch on): would 107012=1, fixed 107013=1, errors 107014=0",
+            "coparentkeep result (switch off): would 107012=1, fixed 107013=0, errors 107014=0"
+          ]
+        },
+        "^ts3fixes: coparentkeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: coparentkeep result (switch on): would 107012=1, fixed 107013=1, errors 107014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: coparentkeep result (switch on): would 107012=1, fixed 107013=0, errors 107014=0",
+            "ts3fixes: coparentkeep result (switch off): would 107012=1, fixed 107013=0, errors 107014=0",
+            "coparentkeep result (switch on): would 107012=1, fixed 107013=1, errors 107014=0"
+          ]
+        },
+        "^ts3fixes: coparentkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: coparentkeep result (switch on): would 107012=1, fixed 107013=1, errors 107014=2"
+          ],
+          "noMatch": [
+            "ts3fixes: coparentkeep result (switch on): would 107012=1, fixed 107013=1, errors 107014=0",
+            "ts3fixes: coparentkeep result (switch off): would 107012=1, fixed 107013=0, errors 107014=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

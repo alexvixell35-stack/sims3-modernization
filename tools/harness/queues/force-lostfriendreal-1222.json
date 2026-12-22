@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro lostfriendreal-force (2026-12-22): lostfriendreal off then on (runtime switch, default on): lets a night of fading pass, then lets the friendship fall to 10; off = BROKEN (would 107000), on = FIXED (fixed 107001). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-lostfriendreal",
+      "note": "[est 8 min] lostfriendreal off then on (runtime switch, default on): lets a night of fading pass, then lets the friendship fall to 10; off = BROKEN (would 107000), on = FIXED (fixed 107001).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "lostfriendreal-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLostfriendreal(, |$)": 1,
+        "^ts3fixes: lostfriendreal result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: lostfriendreal result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: lostfriendreal result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLostfriendreal(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLostfriendreal, kZzz",
+            "ts3fixes: settings on: kLostfriendreal"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLostfriendrealX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: lostfriendreal result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lostfriendreal result (switch off): would 107000=1, fixed 107001=0, errors 107002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lostfriendreal result (switch off): would 107000=0, fixed 107001=0, errors 107002=0",
+            "ts3fixes: lostfriendreal result (switch on): would 107000=1, fixed 107001=1, errors 107002=0",
+            "lostfriendreal result (switch off): would 107000=1, fixed 107001=0, errors 107002=0"
+          ]
+        },
+        "^ts3fixes: lostfriendreal result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lostfriendreal result (switch on): would 107000=1, fixed 107001=1, errors 107002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lostfriendreal result (switch on): would 107000=1, fixed 107001=0, errors 107002=0",
+            "ts3fixes: lostfriendreal result (switch off): would 107000=1, fixed 107001=0, errors 107002=0",
+            "lostfriendreal result (switch on): would 107000=1, fixed 107001=1, errors 107002=0"
+          ]
+        },
+        "^ts3fixes: lostfriendreal result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lostfriendreal result (switch on): would 107000=1, fixed 107001=1, errors 107002=2"
+          ],
+          "noMatch": [
+            "ts3fixes: lostfriendreal result (switch on): would 107000=1, fixed 107001=1, errors 107002=0",
+            "ts3fixes: lostfriendreal result (switch off): would 107000=1, fixed 107001=0, errors 107002=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -582,13 +582,17 @@ namespace Ts3Fixes
                 || !Relationship.sAllRelationships.TryGetValue(key, out pairs) || !pairs.TryGetValue(other, out r)) return false;
             try { DecayPair(r, other, sDecayFriends, at); }
             catch (Exception) { sDecayDay[2]++; }
-            return true;
+            sFfdDecay = false; return true;
         }
+
+        delegate bool DecayAwayFn();
+        // A delegate, not MethodInfo.Invoke: the method carries a hook (FriendFade.cs, docs/12000).
+        static bool DecayAway(Relationship r) { return ((DecayAwayFn)Bind(typeof(DecayAwayFn), r, sDecayAway))(); }
 
         // DecayAll's skips before any liking change: genie-wish pairs, long-distance friends, boarding-school students.
         static bool DecayExcluded(Relationship r, SimDescription other)
         {
-            return (bool)sGenieRel.GetValue(r) || other.TraitManager.HasElement(TraitNames.LongDistanceFriend) || other.IsEnrolledInBoardingSchool();
+            return (bool)sGenieRel.GetValue(r) && FfdGenieSpares(r) || other.TraitManager.HasElement(TraitNames.LongDistanceFriend) || other.IsEnrolledInBoardingSchool();
         }
 
         // ...and after the romance visibility step: a state younger than the hold time, friends of a super-friendly Sim.
@@ -601,7 +605,7 @@ namespace Ts3Fixes
         // A pair already at 0 liking stays at 0 in the step, so whether DecayAll drops it is known before the pass.
         static bool DropDue(Relationship r, DateAndTime at)
         {
-            if (!(Math.Abs(r.LTR.Liking) < 1E-05f) || !(bool)sDecayAway.Invoke(r, null)) return false;
+            if (!(Math.Abs(r.LTR.Liking) < 1E-05f) || !DecayAway(r)) return false;
             DateAndTime zeroSince = (DateAndTime)sZeroSince.GetValue(r);
             return zeroSince.Ticks != 0 && SimClock.ElapsedTime(TimeUnit.Days, zeroSince, at) >= SocialComponent.NumDaysAfterWhichZeroRelationshipIsDropped;
         }
@@ -635,7 +639,7 @@ namespace Ts3Fixes
             bool npcA = r.SimDescriptionA.CreatedSim == null || r.SimDescriptionA.CreatedSim.IsNPC;
             bool npcB = r.SimDescriptionB.CreatedSim == null || r.SimDescriptionB.CreatedSim.IsNPC;
             if (npcA && npcB) scale = SocialComponent.NPCRelationshipDecayMultiplier;
-            sDecayDay[0]++;
+            sDecayDay[0]++; sFfdDecay = true;  // until the end of DecayStep: the hooks of FriendFade.cs (docs/12000)
             if (r.LTR.Liking > 0f)
             {
                 float was = r.LTR.Liking;
@@ -653,7 +657,7 @@ namespace Ts3Fixes
                 sZeroSince.SetValue(r, new DateAndTime(0L));
             }
             r.STC.DecayCurrentCommodityValue(SocialComponent.kSTCDecayRateMultiplier);
-            if (!(Math.Abs(r.LTR.Liking) < 1E-05f) || !(bool)sDecayAway.Invoke(r, null)) return;
+            if (!(Math.Abs(r.LTR.Liking) < 1E-05f) || !DecayAway(r)) return;
             DateAndTime zeroSince = (DateAndTime)sZeroSince.GetValue(r);
             if (zeroSince.Ticks == 0) { sZeroSince.SetValue(r, at); return; }
             if (SimClock.ElapsedTime(TimeUnit.Days, zeroSince, at) >= SocialComponent.NumDaysAfterWhichZeroRelationshipIsDropped) sDecayDrops.Add(r);
