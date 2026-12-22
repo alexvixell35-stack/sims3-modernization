@@ -14173,10 +14173,10 @@
       "worktree": "<worktree>"
     },
     {
-      "id": "fixes-28832",
+      "id": "fixes-47010",
       "kind": "fixes",
-      "from": 28832,
-      "to": 28839,
+      "from": 47010,
+      "to": 47017,
       "by": "inv2-1222",
       "what": "leftoversoonest (fix/leftoversoonest, docs/2186): 8 slots; written by hand under the registry lock (no free contributor block; 28800-28807 left to fix/meteortimer)",
       "at": "2026-12-22T02:18:28.891Z",

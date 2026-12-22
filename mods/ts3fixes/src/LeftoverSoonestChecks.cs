@@ -10,7 +10,7 @@ namespace Ts3Fixes
     {
         // LeftoverSoonestCheck run: the pure pick rule (rows), then live: fridges whose shared inventory holds two or more
         //   leftovers the selected Sim could eat, and how many of those have plates with different spoil times.
-        //   result  one line "leftoversoonest result (switch on|off): would 28832=, fixed 28833=, fixed hh 28834=, errors 28835=, same 28836="
+        //   result  one line "leftoversoonest result (switch on|off): would 47010=, fixed 47011=, fixed hh 47012=, errors 47013=, same 47014="
         //           (also to ts3native.log for the queue's logRequire)
         public static object LeftoverSoonestCheck(string what)
         {
@@ -18,8 +18,8 @@ namespace Ts3Fixes
             bool on = ShortcutOn("leftoversoonest");
             if (what == "result")
             {
-                string line = "leftoversoonest result (switch " + (on ? "on" : "off") + "): would 28832=" + c[28832] + ", fixed 28833=" + c[28833]
-                    + ", fixed hh 28834=" + c[28834] + ", errors 28835=" + c[28835] + ", same 28836=" + c[28836];
+                string line = "leftoversoonest result (switch " + (on ? "on" : "off") + "): would 47010=" + c[47010] + ", fixed 47011=" + c[47011]
+                    + ", fixed hh 47012=" + c[47012] + ", errors 47013=" + c[47013] + ", same 47014=" + c[47014];
                 DiagLine(line);
                 return line;
             }
@@ -46,7 +46,7 @@ namespace Ts3Fixes
             string verdict = !rows || !bound ? "UNEXPECTED" : on ? "FIXED" : "BROKEN";
             return "leftoversoonest check (switch " + (on ? "on" : "off") + "): rows=" + rows + " bound=" + bound + " hook=" + EpSwapCount(typeof(LsHook))
                 + "; live: " + fridges + " fridges with 2+ leftovers for the selected Sim, " + differ + " with different spoil times; verdict: " + verdict
-                + "; would 28832=" + c[28832] + ", fixed 28833=" + c[28833] + ", fixed hh 28834=" + c[28834] + ", errors 28835=" + c[28835] + ", same 28836=" + c[28836];
+                + "; would 47010=" + c[47010] + ", fixed 47011=" + c[47011] + ", fixed hh 47012=" + c[47012] + ", errors 47013=" + c[47013] + ", same 47014=" + c[47014];
         }
     }
 }

@@ -36,7 +36,7 @@ namespace Ts3Agent
         static int[] sLsfBase, sLsfAfter;
         static int sLsfSoon, sLsfLater, sLsfTries;
         static float sLsfSoonHours;
-        const int kLsfWould = 28832, kLsfNpc = 28833, kLsfHh = 28834, kLsfErr = 28835, kLsfSame = 28836;
+        const int kLsfWould = 47010, kLsfNpc = 47011, kLsfHh = 47012, kLsfErr = 47013, kLsfSame = 47014;
 
         static int[] LsfCounters()
         {
@@ -139,7 +139,7 @@ namespace Ts3Agent
                 + " leftovers added (soonest spoils in " + sLsfSoonHours.ToString("0.0") + " h), " + sLsfTries + " autonomous Eat Leftovers picks: soonest "
                 + sLsfSoon + ", later " + sLsfLater + "; would " + would + ", fixed " + (npc + hhc) + ", already soonest " + same + ", errors " + err
                 + "; verdict: " + verdict;
-            o["would_28832"] = would; o["fixed_npc_28833"] = npc; o["fixed_hh_28834"] = hhc; o["errors_28835"] = err; o["same_28836"] = same;
+            o["would_47010"] = would; o["fixed_npc_47011"] = npc; o["fixed_hh_47012"] = hhc; o["errors_47013"] = err; o["same_47014"] = same;
             return o;
         }
 

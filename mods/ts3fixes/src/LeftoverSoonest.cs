@@ -27,12 +27,12 @@ namespace Ts3Fixes
     // null-container definition; a player-chosen dish is never changed. All Sims: it is a choice among EA's own valid
     // candidates, not a teleport, a fake or a save change.
     //
-    // Counters: [28832] would (runtime switch off: EA's random pick kept though another plate spoils sooner), [28833] soonest
-    // taken (NPC), [28834] soonest taken (household or selected Sim), [28835] errors, [28836] EA's pick was already the
-    // soonest (nothing to do); 28837-28839 spare. Check: LeftoverSoonestChecks.cs.
+    // Counters: [47010] would (runtime switch off: EA's random pick kept though another plate spoils sooner), [47011] soonest
+    // taken (NPC), [47012] soonest taken (household or selected Sim), [47013] errors, [47014] EA's pick was already the
+    // soonest (nothing to do); 47015-47017 spare. Check: LeftoverSoonestChecks.cs.
     public static partial class Fixes
     {
-        const int kLsWould = 28832, kLsNpc = 28833, kLsHh = 28834, kLsErrors = 28835, kLsSame = 28836;
+        const int kLsWould = 47010, kLsNpc = 47011, kLsHh = 47012, kLsErrors = 47013, kLsSame = 47014;
         static readonly Type sLsType = typeof(Fridge).Assembly.GetType("Sims3.Gameplay.Objects.Appliances.Fridge_EatLeftovers");
         static readonly Type sLsDef = sLsType == null ? null : sLsType.GetNestedType("Definition", BindingFlags.Public | BindingFlags.NonPublic);
         static FieldInfo sLsChosen, sLsDefChosen, sLsAlarm;

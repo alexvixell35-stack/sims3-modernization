@@ -47,22 +47,22 @@ private, so they are read by reflection, bound once.
 
 | Slot | Meaning |
 |------|---------|
-| 28832 | would: the runtime switch is off and another plate spoils sooner than EA's random pick (EA's pick kept) |
-| 28833 | soonest plate taken, NPC |
-| 28834 | soonest plate taken, household or selected Sim |
-| 28835 | errors (EA's pick kept) |
-| 28836 | EA's pick was already the soonest (nothing to do) |
+| 47010 | would: the runtime switch is off and another plate spoils sooner than EA's random pick (EA's pick kept) |
+| 47011 | soonest plate taken, NPC |
+| 47012 | soonest plate taken, household or selected Sim |
+| 47013 | errors (EA's pick kept) |
+| 47014 | EA's pick was already the soonest (nothing to do) |
 
-28837-28839 are spare. The contributor counter range is full, so the block 28832-28839 was written by hand under the
+47015-47017 are spare. The contributor counter range is full, so the block 47010-47017 was written by hand under the
 registry lock, above every reservation and every origin branch.
 
-With it off at load the hook is not installed and no counter moves. With the default (on at load), normal play shows 28833 /
-28834 each time autonomy would have left the older plate, and 28836 when the random pick was already right.
+With it off at load the hook is not installed and no counter moves. With the default (on at load), normal play shows 47011 /
+47012 each time autonomy would have left the older plate, and 47014 when the random pick was already right.
 
 ## Proof status
 
 Forced repro `leftoversoonest-force`, queue `tools/harness/queues/force-leftoversoonest-1222.json` (the default package: the
 switch is on at load). The agent step `leftoversoonest_force` puts four finished group meals in the active household's
 fridge (alarms at 1 h and 30-32 h) and calls EA's `Singleton.CreateInstance` as autonomy does, 16 times per arm. Off (runtime
-switch) must show later plates picked and `would` 28832 counting up; on must show the 1 h plate every time and `fixed hh`
-28834 counting up; errors 28835 at 0. `LeftoverSoonestCheck result` logs that line. Built, not yet run in game.
+switch) must show later plates picked and `would` 47010 counting up; on must show the 1 h plate every time and `fixed hh`
+47012 counting up; errors 47013 at 0. `LeftoverSoonestCheck result` logs that line. Built, not yet run in game.

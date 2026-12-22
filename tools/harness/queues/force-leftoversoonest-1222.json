@@ -1,5 +1,5 @@
 {
-  "note": "Forced repro leftoversoonest-force (2026-12-22): leftoversoonest off then on at runtime (default on, so the hook is in at load): four leftovers in the home fridge, 16 autonomous Eat Leftovers picks per arm; off = EA's random pick kept (would 28832), on = the soonest-spoiling plate (fixed hh 28834). Built from code, not yet run in game.",
+  "note": "Forced repro leftoversoonest-force (2026-12-22): leftoversoonest off then on at runtime (default on, so the hook is in at load): four leftovers in the home fridge, 16 autonomous Eat Leftovers picks per arm; off = EA's random pick kept (would 47010), on = the soonest-spoiling plate (fixed hh 47012). Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -39,31 +39,31 @@
         },
         "^ts3fixes: leftoversoonest result \\(switch off\\): would \\d+=[1-9]": {
           "match": [
-            "ts3fixes: leftoversoonest result (switch off): would 28832=12, fixed 28833=0, fixed hh 28834=0, errors 28835=0, same 28836=4"
+            "ts3fixes: leftoversoonest result (switch off): would 47010=12, fixed 47011=0, fixed hh 47012=0, errors 47013=0, same 47014=4"
           ],
           "noMatch": [
-            "ts3fixes: leftoversoonest result (switch off): would 28832=0, fixed 28833=0, fixed hh 28834=0, errors 28835=0, same 28836=4",
-            "ts3fixes: leftoversoonest result (switch on): would 28832=12, fixed 28833=0, fixed hh 28834=12, errors 28835=0, same 28836=8",
-            "leftoversoonest result (switch off): would 28832=12, fixed 28833=0, fixed hh 28834=0, errors 28835=0, same 28836=4"
+            "ts3fixes: leftoversoonest result (switch off): would 47010=0, fixed 47011=0, fixed hh 47012=0, errors 47013=0, same 47014=4",
+            "ts3fixes: leftoversoonest result (switch on): would 47010=12, fixed 47011=0, fixed hh 47012=12, errors 47013=0, same 47014=8",
+            "leftoversoonest result (switch off): would 47010=12, fixed 47011=0, fixed hh 47012=0, errors 47013=0, same 47014=4"
           ]
         },
         "^ts3fixes: leftoversoonest result \\(switch on\\): .*fixed( hh)? \\d+=[1-9]": {
           "match": [
-            "ts3fixes: leftoversoonest result (switch on): would 28832=12, fixed 28833=0, fixed hh 28834=12, errors 28835=0, same 28836=8"
+            "ts3fixes: leftoversoonest result (switch on): would 47010=12, fixed 47011=0, fixed hh 47012=12, errors 47013=0, same 47014=8"
           ],
           "noMatch": [
-            "ts3fixes: leftoversoonest result (switch on): would 28832=12, fixed 28833=0, fixed hh 28834=0, errors 28835=0, same 28836=8",
-            "ts3fixes: leftoversoonest result (switch off): would 28832=12, fixed 28833=0, fixed hh 28834=0, errors 28835=0, same 28836=4",
-            "leftoversoonest result (switch on): would 28832=12, fixed 28833=0, fixed hh 28834=12, errors 28835=0, same 28836=8"
+            "ts3fixes: leftoversoonest result (switch on): would 47010=12, fixed 47011=0, fixed hh 47012=0, errors 47013=0, same 47014=8",
+            "ts3fixes: leftoversoonest result (switch off): would 47010=12, fixed 47011=0, fixed hh 47012=0, errors 47013=0, same 47014=4",
+            "leftoversoonest result (switch on): would 47010=12, fixed 47011=0, fixed hh 47012=12, errors 47013=0, same 47014=8"
           ]
         },
         "^ts3fixes: leftoversoonest result .*errors \\d+=[1-9]": {
           "match": [
-            "ts3fixes: leftoversoonest result (switch on): would 28832=12, fixed 28833=0, fixed hh 28834=12, errors 28835=2, same 28836=8"
+            "ts3fixes: leftoversoonest result (switch on): would 47010=12, fixed 47011=0, fixed hh 47012=12, errors 47013=2, same 47014=8"
           ],
           "noMatch": [
-            "ts3fixes: leftoversoonest result (switch on): would 28832=12, fixed 28833=0, fixed hh 28834=12, errors 28835=0, same 28836=8",
-            "ts3fixes: leftoversoonest result (switch off): would 28832=12, fixed 28833=0, fixed hh 28834=0, errors 28835=0, same 28836=4"
+            "ts3fixes: leftoversoonest result (switch on): would 47010=12, fixed 47011=0, fixed hh 47012=12, errors 47013=0, same 47014=8",
+            "ts3fixes: leftoversoonest result (switch off): would 47010=12, fixed 47011=0, fixed hh 47012=0, errors 47013=0, same 47014=4"
           ]
         },
         "^FAIL\\b": {
