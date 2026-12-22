@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro emptybin-force (2026-12-22): emptybin off then on (runtime switch, default on): lets the Sim look for a bin for his rubbish, and ends the action; off = BROKEN (would 83112), on = FIXED (fixed 83113). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-emptybin",
+      "note": "[est 8 min] emptybin off then on (runtime switch, default on): lets the Sim look for a bin for his rubbish, and ends the action; off = BROKEN (would 83112), on = FIXED (fixed 83113).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "emptybin-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kEmptybin(, |$)": 1,
+        "^ts3fixes: emptybin result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: emptybin result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: emptybin result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kEmptybin(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kEmptybin, kZzz",
+            "ts3fixes: settings on: kEmptybin"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kEmptybinX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: emptybin result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: emptybin result (switch off): would 83112=1, fixed 83113=0, errors 83114=0"
+          ],
+          "noMatch": [
+            "ts3fixes: emptybin result (switch off): would 83112=0, fixed 83113=0, errors 83114=0",
+            "ts3fixes: emptybin result (switch on): would 83112=1, fixed 83113=1, errors 83114=0",
+            "emptybin result (switch off): would 83112=1, fixed 83113=0, errors 83114=0"
+          ]
+        },
+        "^ts3fixes: emptybin result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: emptybin result (switch on): would 83112=1, fixed 83113=1, errors 83114=0"
+          ],
+          "noMatch": [
+            "ts3fixes: emptybin result (switch on): would 83112=1, fixed 83113=0, errors 83114=0",
+            "ts3fixes: emptybin result (switch off): would 83112=1, fixed 83113=0, errors 83114=0",
+            "emptybin result (switch on): would 83112=1, fixed 83113=1, errors 83114=0"
+          ]
+        },
+        "^ts3fixes: emptybin result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: emptybin result (switch on): would 83112=1, fixed 83113=1, errors 83114=2"
+          ],
+          "noMatch": [
+            "ts3fixes: emptybin result (switch on): would 83112=1, fixed 83113=1, errors 83114=0",
+            "ts3fixes: emptybin result (switch off): would 83112=1, fixed 83113=0, errors 83114=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

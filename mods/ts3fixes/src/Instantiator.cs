@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kCleanround = true;  // ON by default (less micromanagement); cleanround (docs/9602): after an order to clean, mop or pick up rubbish the Sim does the rest of that room
+        [Tunable] public static bool kLaundryfollow = true;  // ON by default (less micromanagement); laundryfollow (docs/9602): a Sim sees the wash he started through: washer, dryer or line, and taking it out
+        [Tunable] public static bool kLeftoversaway = true;  // ON by default (less micromanagement); leftoversaway (docs/9602): after his own plate is washed a Sim puts the platter with good food into the fridge
+        [Tunable] public static bool kEmptypotty = true;  // ON by default (less micromanagement); emptypotty (docs/9602): after an order for potty training the same Sim empties the full chair
+        [Tunable] public static bool kEmptybin = true;  // ON by default (less micromanagement); emptybin (docs/9602): who walked past a full indoor bin with rubbish empties it next
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

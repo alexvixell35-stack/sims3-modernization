@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro emptypotty-force (2026-12-22): emptypotty off then on (runtime switch, default on): ends an order for potty training; off = BROKEN (would 83109), on = FIXED (fixed 83110). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-emptypotty",
+      "note": "[est 8 min] emptypotty off then on (runtime switch, default on): ends an order for potty training; off = BROKEN (would 83109), on = FIXED (fixed 83110).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "emptypotty-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kEmptypotty(, |$)": 1,
+        "^ts3fixes: emptypotty result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: emptypotty result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: emptypotty result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kEmptypotty(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kEmptypotty, kZzz",
+            "ts3fixes: settings on: kEmptypotty"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kEmptypottyX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: emptypotty result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: emptypotty result (switch off): would 83109=1, fixed 83110=0, errors 83111=0"
+          ],
+          "noMatch": [
+            "ts3fixes: emptypotty result (switch off): would 83109=0, fixed 83110=0, errors 83111=0",
+            "ts3fixes: emptypotty result (switch on): would 83109=1, fixed 83110=1, errors 83111=0",
+            "emptypotty result (switch off): would 83109=1, fixed 83110=0, errors 83111=0"
+          ]
+        },
+        "^ts3fixes: emptypotty result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: emptypotty result (switch on): would 83109=1, fixed 83110=1, errors 83111=0"
+          ],
+          "noMatch": [
+            "ts3fixes: emptypotty result (switch on): would 83109=1, fixed 83110=0, errors 83111=0",
+            "ts3fixes: emptypotty result (switch off): would 83109=1, fixed 83110=0, errors 83111=0",
+            "emptypotty result (switch on): would 83109=1, fixed 83110=1, errors 83111=0"
+          ]
+        },
+        "^ts3fixes: emptypotty result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: emptypotty result (switch on): would 83109=1, fixed 83110=1, errors 83111=2"
+          ],
+          "noMatch": [
+            "ts3fixes: emptypotty result (switch on): would 83109=1, fixed 83110=1, errors 83111=0",
+            "ts3fixes: emptypotty result (switch off): would 83109=1, fixed 83110=0, errors 83111=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

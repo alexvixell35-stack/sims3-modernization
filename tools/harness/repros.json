@@ -273863,5 +273863,1100 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "cleanround-force",
+    "bug": "EA lets a Sim go on by himself with dishes, dry clothes, pet toys and rubbish, but not with toilets, showers, tubs, sinks, stoves and puddles (docs/9602)",
+    "fix": "ts3fixes ChoreFollow.cs: cleanround (default on, less micromanagement), docs/9602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A dirty bathroom takes one click per thing: toilet, sink, tub, puddle. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 83100 up). on: 'verdict: FIXED' (fixed 83101 up). errors 83102 = 0.",
+    "switches": [
+      "cleanround"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanround": false
+        },
+        "mustMatch": "\"cleanround\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cleanround_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "off arm: a Sim in a room with two dirty things"
+      },
+      {
+        "cmd": "cleanround_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends an order to clean the first one"
+      },
+      {
+        "cmd": "cleanround_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CleanroundCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cleanround_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanround": true
+        },
+        "mustMatch": "\"cleanround\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cleanround_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "on arm: a Sim in a room with two dirty things"
+      },
+      {
+        "cmd": "cleanround_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends an order to clean the first one"
+      },
+      {
+        "cmd": "cleanround_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CleanroundCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cleanround_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanround": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanround": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cleanround_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cleanround force (switch off): after one order to clean the Sim leaves the rest of the room dirty True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cleanround force (switch on): after one order to clean the Sim leaves the rest of the room dirty True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cleanround force (switch off): after one order to clean the Sim leaves the rest of the room dirty True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cleanround force (switch on): after one order to clean the Sim leaves the rest of the room dirty True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cleanround force (switch off): after one order to clean the Sim leaves the rest of the room dirty True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cleanround force (switch on): after one order to clean the Sim leaves the rest of the room dirty True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"cleanround\":false": {
+        "match": [
+          "{\"cleanround\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cleanround\":true}"
+        ]
+      },
+      "\"cleanround\":true": {
+        "match": [
+          "{\"cleanround\":true}"
+        ],
+        "noMatch": [
+          "{\"cleanround\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cleanround result (switch off): would 83100=1, fixed 83101=0, errors 83102=0"
+        ],
+        "noMatch": [
+          "cleanround result (switch on): would 83100=1, fixed 83101=1, errors 83102=0",
+          "cleanround result (switch off): would 83100=0, fixed 83101=0, errors 83102=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cleanround result (switch on): would 83100=1, fixed 83101=1, errors 83102=0"
+        ],
+        "noMatch": [
+          "cleanround result (switch off): would 83100=1, fixed 83101=0, errors 83102=0",
+          "cleanround result (switch on): would 83100=1, fixed 83101=1, errors 83102=2",
+          "cleanround result (switch on): would 83100=1, fixed 83101=0, errors 83102=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "laundryfollow-force",
+    "bug": "washing, drying and taking out are three separate actions, and in a clean house only Neat, Perfectionist and Family-Oriented Sims do them unasked (docs/9602)",
+    "fix": "ts3fixes ChoreFollow.cs: laundryfollow (default on, less micromanagement), docs/9602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Three orders per load, hours apart. A finished load that stays in the dryer also blocks the next one. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 83103 up). on: 'verdict: FIXED' (fixed 83104 up). errors 83105 = 0.",
+    "switches": [
+      "laundryfollow"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "WashingMachine",
+          "name": "washer",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a washer on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Dryer",
+          "name": "dryer",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a dryer on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laundryfollow": false
+        },
+        "mustMatch": "\"laundryfollow\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "laundryfollow_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "off arm: a Sim whose wash is done, and an empty dryer"
+      },
+      {
+        "cmd": "laundryfollow_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends any action of that Sim"
+      },
+      {
+        "cmd": "laundryfollow_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaundryfollowCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "laundryfollow_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laundryfollow": true
+        },
+        "mustMatch": "\"laundryfollow\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "laundryfollow_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "on arm: a Sim whose wash is done, and an empty dryer"
+      },
+      {
+        "cmd": "laundryfollow_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends any action of that Sim"
+      },
+      {
+        "cmd": "laundryfollow_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaundryfollowCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "laundryfollow_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laundryfollow": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "laundryfollow": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "laundryfollow_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"laundryfollow force (switch off): the wash that the Sim started stays wet in the washer True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"laundryfollow force (switch on): the wash that the Sim started stays wet in the washer True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"laundryfollow force (switch off): the wash that the Sim started stays wet in the washer True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"laundryfollow force (switch on): the wash that the Sim started stays wet in the washer True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"laundryfollow force (switch off): the wash that the Sim started stays wet in the washer True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"laundryfollow force (switch on): the wash that the Sim started stays wet in the washer True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"laundryfollow\":false": {
+        "match": [
+          "{\"laundryfollow\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"laundryfollow\":true}"
+        ]
+      },
+      "\"laundryfollow\":true": {
+        "match": [
+          "{\"laundryfollow\":true}"
+        ],
+        "noMatch": [
+          "{\"laundryfollow\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "laundryfollow result (switch off): would 83103=1, fixed 83104=0, errors 83105=0"
+        ],
+        "noMatch": [
+          "laundryfollow result (switch on): would 83103=1, fixed 83104=1, errors 83105=0",
+          "laundryfollow result (switch off): would 83103=0, fixed 83104=0, errors 83105=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "laundryfollow result (switch on): would 83103=1, fixed 83104=1, errors 83105=0"
+        ],
+        "noMatch": [
+          "laundryfollow result (switch off): would 83103=1, fixed 83104=0, errors 83105=0",
+          "laundryfollow result (switch on): would 83103=1, fixed 83104=1, errors 83105=2",
+          "laundryfollow result (switch on): would 83103=1, fixed 83104=0, errors 83105=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "leftoversaway-force",
+    "bug": "only Neat and Frugal Sims put food away unasked while the room is clean (docs/9602)",
+    "fix": "ts3fixes ChoreFollow.cs: leftoversaway (default on, less micromanagement), docs/9602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: After nearly every family meal the player orders \"Put Away Leftovers\", or the rest spoils. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 83106 up). on: 'verdict: FIXED' (fixed 83107 up). errors 83108 = 0.",
+    "switches": [
+      "leftoversaway"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Fridge",
+          "name": "fridge",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a fridge on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "leftoversaway": false
+        },
+        "mustMatch": "\"leftoversaway\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "leftoversaway_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "off arm: a platter with food, an empty plate and a Sim next to the fridge"
+      },
+      {
+        "cmd": "leftoversaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends the clean-up of the plate"
+      },
+      {
+        "cmd": "leftoversaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeftoversawayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "leftoversaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "leftoversaway": true
+        },
+        "mustMatch": "\"leftoversaway\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "leftoversaway_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "on arm: a platter with food, an empty plate and a Sim next to the fridge"
+      },
+      {
+        "cmd": "leftoversaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends the clean-up of the plate"
+      },
+      {
+        "cmd": "leftoversaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LeftoversawayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "leftoversaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "leftoversaway": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "leftoversaway": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "leftoversaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"leftoversaway force (switch off): the platter with good food is left to spoil True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"leftoversaway force (switch on): the platter with good food is left to spoil True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"leftoversaway force (switch off): the platter with good food is left to spoil True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"leftoversaway force (switch on): the platter with good food is left to spoil True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"leftoversaway force (switch off): the platter with good food is left to spoil True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"leftoversaway force (switch on): the platter with good food is left to spoil True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"leftoversaway\":false": {
+        "match": [
+          "{\"leftoversaway\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"leftoversaway\":true}"
+        ]
+      },
+      "\"leftoversaway\":true": {
+        "match": [
+          "{\"leftoversaway\":true}"
+        ],
+        "noMatch": [
+          "{\"leftoversaway\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "leftoversaway result (switch off): would 83106=1, fixed 83107=0, errors 83108=0"
+        ],
+        "noMatch": [
+          "leftoversaway result (switch on): would 83106=1, fixed 83107=1, errors 83108=0",
+          "leftoversaway result (switch off): would 83106=0, fixed 83107=0, errors 83108=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "leftoversaway result (switch on): would 83106=1, fixed 83107=1, errors 83108=0"
+        ],
+        "noMatch": [
+          "leftoversaway result (switch off): would 83106=1, fixed 83107=0, errors 83108=0",
+          "leftoversaway result (switch on): would 83106=1, fixed 83107=1, errors 83108=2",
+          "leftoversaway result (switch on): would 83106=1, fixed 83107=0, errors 83108=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "emptypotty-force",
+    "bug": "the training ends at the full chair, and emptying it is an order of its own (docs/9602)",
+    "fix": "ts3fixes ChoreFollow.cs: emptypotty (default on, less micromanagement), docs/9602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two clicks per lesson; a chair that is filled again leaves a puddle. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 83109 up). on: 'verdict: FIXED' (fixed 83110 up). errors 83111 = 0.",
+    "switches": [
+      "emptypotty"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PottyChair",
+          "name": "potty",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a potty on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypotty": false
+        },
+        "mustMatch": "\"emptypotty\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "emptypotty_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "off arm: a full potty chair, a toddler and a Sim"
+      },
+      {
+        "cmd": "emptypotty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends an order for potty training"
+      },
+      {
+        "cmd": "emptypotty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EmptypottyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "emptypotty_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypotty": true
+        },
+        "mustMatch": "\"emptypotty\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "emptypotty_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "on arm: a full potty chair, a toddler and a Sim"
+      },
+      {
+        "cmd": "emptypotty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends an order for potty training"
+      },
+      {
+        "cmd": "emptypotty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EmptypottyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "emptypotty_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypotty": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "emptypotty": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "emptypotty_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"emptypotty force (switch off): after potty training the chair stays full True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"emptypotty force (switch on): after potty training the chair stays full True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"emptypotty force (switch off): after potty training the chair stays full True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"emptypotty force (switch on): after potty training the chair stays full True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"emptypotty force (switch off): after potty training the chair stays full True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"emptypotty force (switch on): after potty training the chair stays full True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"emptypotty\":false": {
+        "match": [
+          "{\"emptypotty\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"emptypotty\":true}"
+        ]
+      },
+      "\"emptypotty\":true": {
+        "match": [
+          "{\"emptypotty\":true}"
+        ],
+        "noMatch": [
+          "{\"emptypotty\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "emptypotty result (switch off): would 83109=1, fixed 83110=0, errors 83111=0"
+        ],
+        "noMatch": [
+          "emptypotty result (switch on): would 83109=1, fixed 83110=1, errors 83111=0",
+          "emptypotty result (switch off): would 83109=0, fixed 83110=0, errors 83111=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "emptypotty result (switch on): would 83109=1, fixed 83110=1, errors 83111=0"
+        ],
+        "noMatch": [
+          "emptypotty result (switch off): would 83109=1, fixed 83110=0, errors 83111=0",
+          "emptypotty result (switch on): would 83109=1, fixed 83110=1, errors 83111=2",
+          "emptypotty result (switch on): would 83109=1, fixed 83110=0, errors 83111=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "emptybin-force",
+    "bug": "a full bin is left out of the search for the nearest bin, and nobody is told that it is full (docs/9602)",
+    "fix": "ts3fixes ChoreFollow.cs: emptybin (default on, less micromanagement), docs/9602",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Each Sim carries every plate scrap past the full kitchen bin to the can outside. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 83112 up). on: 'verdict: FIXED' (fixed 83113 up). errors 83114 = 0.",
+    "switches": [
+      "emptybin"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "TrashcanIndoor",
+          "name": "bin",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a bin on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptybin": false
+        },
+        "mustMatch": "\"emptybin\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "emptybin_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "off arm: a full indoor bin and a Sim"
+      },
+      {
+        "cmd": "emptybin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the Sim look for a bin for his rubbish, and ends the action"
+      },
+      {
+        "cmd": "emptybin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EmptybinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "emptybin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptybin": true
+        },
+        "mustMatch": "\"emptybin\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "emptybin_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "on arm: a full indoor bin and a Sim"
+      },
+      {
+        "cmd": "emptybin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the Sim look for a bin for his rubbish, and ends the action"
+      },
+      {
+        "cmd": "emptybin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EmptybinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "emptybin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "emptybin": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "emptybin": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "emptybin_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"emptybin force (switch off): the full bin stays full True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"emptybin force (switch on): the full bin stays full True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"emptybin force (switch off): the full bin stays full True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"emptybin force (switch on): the full bin stays full True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"emptybin force (switch off): the full bin stays full True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"emptybin force (switch on): the full bin stays full True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"emptybin\":false": {
+        "match": [
+          "{\"emptybin\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"emptybin\":true}"
+        ]
+      },
+      "\"emptybin\":true": {
+        "match": [
+          "{\"emptybin\":true}"
+        ],
+        "noMatch": [
+          "{\"emptybin\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "emptybin result (switch off): would 83112=1, fixed 83113=0, errors 83114=0"
+        ],
+        "noMatch": [
+          "emptybin result (switch on): would 83112=1, fixed 83113=1, errors 83114=0",
+          "emptybin result (switch off): would 83112=0, fixed 83113=0, errors 83114=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "emptybin result (switch on): would 83112=1, fixed 83113=1, errors 83114=0"
+        ],
+        "noMatch": [
+          "emptybin result (switch off): would 83112=1, fixed 83113=0, errors 83114=0",
+          "emptybin result (switch on): would 83112=1, fixed 83113=1, errors 83114=2",
+          "emptybin result (switch on): would 83112=1, fixed 83113=0, errors 83114=0"
+        ]
+      }
+    }
   }
 ]
