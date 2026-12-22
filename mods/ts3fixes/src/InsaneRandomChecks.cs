@@ -63,8 +63,9 @@ namespace Ts3Fixes
                 MethodInfo m = typeof(AutonomyT).GetMethod("TestInsaneAutonomy", kInAll, null, new Type[] { typeof(CommodityKind), typeof(bool) }, null);
                 int p0 = c[kInPass], w0 = c[kInWould], e0 = c[kInErrors], passed = 0;
                 StopWatch t = StopWatch.Create(StopWatch.TickStyles.Microseconds);
+                InTestFn test = (InTestFn)Bind(typeof(InTestFn), pick.Autonomy, m);  // our own hook sits on it: MethodInfo.Invoke throws TargetException
                 t.Restart();
-                for (int i = 0; i < 20; i++) if ((bool)m.Invoke(pick.Autonomy, new object[] { CommodityKind.None, false })) passed++;
+                for (int i = 0; i < 20; i++) if (test(CommodityKind.None, false)) passed++;
                 t.Stop();
                 MethodInfo clear = typeof(AutonomyT).GetMethod("ClearScoring", kInAll, null, Type.EmptyTypes, null);
                 if (clear != null) clear.Invoke(pick.Autonomy, null);

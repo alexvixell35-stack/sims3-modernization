@@ -42,6 +42,11 @@ namespace Ts3Fixes
             kIlWould = 32838, kIfRuns = 32839, kIfFound = 32840, kIfWould = 32841, kIfErrors = 32842;
         const BindingFlags kInAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static FieldInfo sInOverride, sInUseCached, sInScored, sInMapTable;
+        // Called through Bind, never Invoke: other hooks swap these methods (AutShadow: ConsiderPerformingAutonomousAction;
+        // tombfogcache: CacheValuesToOptimizeTestFunctions), and Invoke on a swapped method throws TargetException.
+        delegate void InCacheFn(IGameObject obj);
+        delegate bool InConsiderFn(InteractionInstance best);
+        delegate bool InTestFn(CommodityKind c, bool addToQueue);
         static MethodInfo sInCache, sInConsider, sInClosest, sInAlloc;
 
         static void ApplyInsaneRandom()
@@ -121,7 +126,7 @@ namespace Ts3Fixes
             sInUseCached.SetValue(aut, true);
             try
             {
-                sInCache.Invoke(aut, new object[] { actor });
+                ((InCacheFn)Bind(typeof(InCacheFn), aut, sInCache))(actor);
                 while (num < chances && total > 0 && draws < 4 * (int)chances + 8)
                 {
                     draws++;
@@ -137,12 +142,11 @@ namespace Ts3Fixes
                     {
                         if (IUtil.IsPass(iop.InteractionDefinition.Test(ref p, ref tip)))
                         {
-                            if (addToQueue) sInConsider.Invoke(aut, new object[] { iop.InteractionDefinition.CreateInstanceFromParameters(ref p) });
+                            if (addToQueue) ((InConsiderFn)Bind(typeof(InConsiderFn), aut, sInConsider))(iop.InteractionDefinition.CreateInstanceFromParameters(ref p));
                             return true;
                         }
                     }
                     catch (ResetException) { throw; }
-                    catch (TargetInvocationException e) { if (e.InnerException is ResetException) throw e.InnerException; throw; }
                     catch (Exception)
                     {
                         if (lot != null) lot.Map.RemoveInteractionForObject(iop); else c[kInNullLot]++;
@@ -177,7 +181,7 @@ namespace Ts3Fixes
                     return false;
                 }
                 c[kIfFound]++;
-                if (addToQueue) sInConsider.Invoke(aut, new object[] { best });
+                if (addToQueue) ((InConsiderFn)Bind(typeof(InConsiderFn), aut, sInConsider))(best);
                 return true;
             }
             catch (ResetException) { throw; }
