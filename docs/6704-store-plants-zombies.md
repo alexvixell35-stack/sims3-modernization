@@ -50,3 +50,6 @@ priority, so it is not blocked) and ends after six hours: the curse is a cure. `
 
 `<switch>-force`, agent steps `<switch>_force` in `ForcePvzZombieHandlers.cs`. `pvzrepair` needs the store item (its animation): the `buy_object` step fails
 clearly when the game does not have them.
+
+`pvzrepair` is not proven: without the real store plant and its animation it cannot be tried, and the test machine does not have it. It rests
+on EA's code alone.
