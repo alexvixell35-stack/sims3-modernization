@@ -29,7 +29,7 @@ using Sims3.SimIFace.CAS;
 
 namespace Ts3Agent
 {
-    // Forced repros for docs/12292 (one agent step per switch; ops setup|trigger|act|read|undo; read prints
+    // Forced repros for docs/12292 (one agent step per switch; ops setup|trigger|act|read|undo, repairsmoke also afterload; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // skipwishsplit: EA's own end-of-day handlers of a school and a job, with both wishes really listening. The wishes that were granted are read.
     // repairsmoke: the active Sim really repairs a broken karaoke machine and is stopped; the smoke is read. The dance sphere: EA's own stop call.
@@ -64,6 +64,7 @@ namespace Ts3Agent
         static ActiveDreamNode sFoldsWish;  // never listens itself: only asked whether an event would grant it
         static EventListener sFoldsEar;
         static bool sFoldsYes;
+        static Vector3 sFoldsAt;  // where the karaoke machine stood when the save was made
         static readonly List<GameObject> sFoldsMade = new List<GameObject>();
         static readonly List<Sim> sFoldsManagers = new List<Sim>();  // Sims whose wish manager was made here
 
@@ -74,6 +75,7 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             if (op == "setup") { FoldsUndo(); sFoldsSet = true; FoldsSetup(part); return r; }
             if (op == "undo") { r["undone"] = sFoldsSet; FoldsUndo(); return r; }
+            if (op == "afterload" && part == 1) { r["line"] = FoldsLoaded(ModOn(sw) == true); return r; }
             if (!sFoldsSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 116310) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
@@ -86,7 +88,7 @@ namespace Ts3Agent
             if (op == "act" && part >= 1 && part <= 3) { FoldsStop(part); r["stopped"] = true; return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo" + (part >= 1 && part <= 3 ? "|act" : ""));
             if (sFoldsBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            if (part != 0 && part != 4) FoldsAfter(part);
+            if (part != 0 && part != 4 && sFoldsLine == null) FoldsAfter(part);
             if (sFoldsLine == null) throw new McpException(sw + "_force: nothing to read yet");
             int ws = 116293 + 3 * part;
             int would = c[ws] - sFoldsBase[ws], fixd = c[ws + 1] - sFoldsBase[ws + 1], err = c[ws + 2] - sFoldsBase[ws + 2];
@@ -150,7 +152,16 @@ namespace Ts3Agent
 
         static void FoldsSetup(int part)
         {
-            if (part == 0) return;
+            if (part == 0)
+            {
+                // hour by hour to a time when both a school day and a work day are over (weekend, holiday, morning)
+                for (int h = 0; ; h++)
+                {
+                    try { FoldsDay(true); FoldsDay(false); return; }
+                    catch (McpException) { if (h >= 96) throw; }
+                    SimClock.AddOneHour();
+                }
+            }
             if (part == 3)
             {
                 if (sFoldsChance == null) throw new McpException("setup: CatToy.kChewChanceSwallow not found");
@@ -362,6 +373,7 @@ namespace Ts3Agent
                 return;
             }
             bool smoke = FoldsSmoke(sFoldsThing);
+            sFoldsAt = sFoldsThing.Position;
             // the dance sphere: the call its repair makes at the same place, on a broken one
             GameObject g = FoldsReal(typeof(ElectroDanceSphere), "dance");
             FoldsPlace(g, sFoldsSim.Position);
@@ -375,6 +387,20 @@ namespace Ts3Agent
             if (smoke != smoke2) throw new McpException("karaoke machine and dance sphere differ: smoke " + smoke + " / " + smoke2);
             sFoldsBad = !smoke;
             sFoldsLine = "repair stopped early, still broken: karaoke machine smokes " + smoke + ", dance sphere smokes " + smoke2;
+        }
+
+        // Save test: the machine whose repair was broken off, in the loaded world. What was kept from before the load is dropped, not touched.
+        static string FoldsLoaded(bool on)
+        {
+            sFoldsMade.Clear(); sFoldsManagers.Clear();
+            sFoldsSim = sFoldsPet = null; sFoldsThing = null; sFoldsOrder = null;
+            sFoldsHandy = sFoldsSkill = sFoldsSet = false; sFoldsBase = null; sFoldsLine = null;
+            KaraokeMachine m = null;
+            foreach (KaraokeMachine k in Sims3.Gameplay.Queries.GetObjects<KaraokeMachine>())
+                if (k != null && !k.HasBeenDestroyed && k.InWorld && (k.Position - sFoldsAt).Length() < 0.5f) m = k;
+            if (m == null) return "repairsmoke afterload (switch " + (on ? "on" : "off") + "): the karaoke machine is there False";
+            sFoldsMade.Add(m); sFoldsSet = true;
+            return "repairsmoke afterload (switch " + (on ? "on" : "off") + "): the karaoke machine is there True, broken " + m.Repairable.Broken + ", in use " + m.InUse + "; smokes " + FoldsSmoke(m);
         }
 
         // ---- digsitelast --------------------------------------------------------------------------------------------------------

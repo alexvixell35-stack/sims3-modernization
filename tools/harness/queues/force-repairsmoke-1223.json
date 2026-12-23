@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro repairsmoke-force (2026-12-23): repairsmoke off then on (runtime switch, default on): the active Sim starts to repair a broken karaoke machine and is stopped; a broken dance sphere gets EA's own stop call; off = BROKEN (would 116296), on = FIXED (fixed 116297). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-repairsmoke",
+      "note": "[est 10 min] repairsmoke off then on (runtime switch, default on): the active Sim starts to repair a broken karaoke machine and is stopped; a broken dance sphere gets EA's own stop call; off = BROKEN (would 116296), on = FIXED (fixed 116297).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "repairsmoke-force"
+      },
+      "timeoutMin": 22,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRepairsmoke(, |$)": 1,
+        "^ts3fixes: repairsmoke result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: repairsmoke result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: repairsmoke result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRepairsmoke(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRepairsmoke, kZzz",
+            "ts3fixes: settings on: kRepairsmoke"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRepairsmokeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: repairsmoke result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: repairsmoke result (switch off): would 116296=1, fixed 116297=0, errors 116298=0"
+          ],
+          "noMatch": [
+            "ts3fixes: repairsmoke result (switch off): would 116296=0, fixed 116297=0, errors 116298=0",
+            "ts3fixes: repairsmoke result (switch on): would 116296=1, fixed 116297=1, errors 116298=0",
+            "repairsmoke result (switch off): would 116296=1, fixed 116297=0, errors 116298=0"
+          ]
+        },
+        "^ts3fixes: repairsmoke result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: repairsmoke result (switch on): would 116296=1, fixed 116297=1, errors 116298=0"
+          ],
+          "noMatch": [
+            "ts3fixes: repairsmoke result (switch on): would 116296=1, fixed 116297=0, errors 116298=0",
+            "ts3fixes: repairsmoke result (switch off): would 116296=1, fixed 116297=0, errors 116298=0",
+            "repairsmoke result (switch on): would 116296=1, fixed 116297=1, errors 116298=0"
+          ]
+        },
+        "^ts3fixes: repairsmoke result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: repairsmoke result (switch on): would 116296=1, fixed 116297=1, errors 116298=2"
+          ],
+          "noMatch": [
+            "ts3fixes: repairsmoke result (switch on): would 116296=1, fixed 116297=1, errors 116298=0",
+            "ts3fixes: repairsmoke result (switch off): would 116296=1, fixed 116297=0, errors 116298=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

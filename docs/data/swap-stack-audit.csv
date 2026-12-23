@@ -1785,3 +1785,12 @@ RabbitHoleHook.OutsideHook,RabbitHole,RouteOutside,Fixes.cs,OutsideOrig,yes,"Rab
 RpCatchHook.JigHook,PlayCatchObject.PlayCatchInteraction,CreateJig,ReachPlay.cs,JigOrig,yes,PlayCatchObject+PlayCatchInteraction::CreateJig > PlayCatchObject+PlayCatchInteraction::TryCreateJig > .. 2 .. > Simulator::Sleep,reachplay catch meeting place (docs/733),"keep, stub remap (SavedStacks.cs)"
 FrontRoomHook.ValidateHook,Lot,ValidateRoomForFrontDoor,FrontRoom.cs,ValidateOrig,no,not recomputed (no call graph here),frontroomonce (docs/737; swapped only when on at load),keep
 BkRouteHook.RouteHook,BedMakeBed,Route,BunkMakeBed.cs,RouteOrig,yes,BedMakeBed::Route > Sim::RouteToSlotList > .. 7 .. > StateMachineClient::RequestState,bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots,"keep, stub remap (SavedStacks.cs)"
+OldsSchoolHook.EndHook,School,RegularWorkDayEndAlarmHandler,OldLeads.cs,EndOrig,?,?,skipwishsplit: whose day is ending is kept while EA's handler runs (docs/12292); swapped only when on at load,keep
+OldsJobHook.EndHook,Career,RegularWorkDayEndAlarmHandler,OldLeads.cs,EndOrig,?,?,skipwishsplit: whose day is ending is kept while EA's handler runs (docs/12292); swapped only when on at load,keep
+OldsWishHook.FeedbackHook,ActiveDreamNode,RunFeedbackFunction,OldLeads.cs,FeedbackOrig,?,?,skipwishsplit: the wish of the other kind is not granted (docs/12292); swapped only when on at load,keep
+OldsKaraokeHook.StopHook,KaraokeMachine,StopBrokenVfx,OldLeads.cs,StopOrig,?,?,repairsmoke: a machine that is still broken keeps smoking (docs/12292); swapped only when on at load,keep
+OldsSphereHook.StopHook,ElectroDanceSphere,StopBrokenVFX,OldLeads.cs,StopOrig,?,?,repairsmoke: a sphere that is still broken keeps smoking (docs/12292); swapped only when on at load,keep
+OldsNectarHook.RunHook,sOldsNectarRun,Run,OldLeads.cs,RunOrig,?,?,nectarshock: no shock for a repair that was broken off (docs/12292); swapped only when on at load,keep
+OldsChewHook.RunHook,sOldsChewRun,Run,OldLeads.cs,RunOrig,?,?,chewcancel: only a finished chew can end in swallowing (docs/12292); swapped only when on at load,keep
+OldsDigHook.FindHook,DigSite,ExcavateSomething,OldLeads.cs,FindOrig,?,?,digsitelast: no find when nothing is left (docs/12292); swapped only when on at load,keep
+OldsChaseHook.AfterHook,Sim.ChasePlay,RunPostChaseBehavior,OldLeads.cs,AfterOrig,?,?,raccoonwish: the event that names the raccoon is sent as well (docs/12292); swapped only when on at load,keep

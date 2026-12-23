@@ -19,13 +19,13 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Six small bugs (docs/12292). All ON by default. No tuning value changes. [verified, decompiled]. Counters are would / fixed / errors.
+    // Six small bugs (docs/12292). ON by default, digsitelast OFF. No tuning value changes. [verified, decompiled]. Counters are would / fixed / errors.
     //
     //   skipwishsplit  [116293-116295] a skipped school day does not grant "Skip work", a skipped work day not "Skip school"
     //   repairsmoke    [116296-116298] karaoke machine and dance sphere keep smoking after a repair that was broken off
     //   nectarshock    [116299-116301] no electric shock is shown when a repair of the nectar maker is broken off
     //   chewcancel     [116302-116304] a pet that stops chewing early does not swallow the toy
-    //   digsitelast    [116305-116307] two Sims at one dig site do not both get the last find
+    //   digsitelast    [116305-116307] two Sims at one dig site do not both get the last find (OFF: takes a small gain from the player, EA's intent is open)
     //   raccoonwish    [116308-116310] "Play with a Raccoon" also counts when the raccoon began the chase
     public static partial class Fixes
     {

@@ -31,7 +31,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kRepairsmoke value="True" />
     <kNectarshock value="True" />
     <kChewcancel value="True" />
-    <kDigsitelast value="True" />
+    <kDigsitelast value="False" />
     <kRaccoonwish value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />

@@ -3852,7 +3852,7 @@ namespace Ts3Fixes
                 case "repairsmoke": return Instantiator.kRepairsmoke;  // OldLeads.cs (docs/12292): karaoke machine and dance sphere keep smoking after a repair that was broken off, ON (EA bug fix)
                 case "nectarshock": return Instantiator.kNectarshock;  // OldLeads.cs (docs/12292): no electric shock is shown when a repair of the nectar maker is broken off, ON (EA bug fix)
                 case "chewcancel": return Instantiator.kChewcancel;  // OldLeads.cs (docs/12292): a pet that stops chewing early does not swallow the toy, ON (EA bug fix)
-                case "digsitelast": return Instantiator.kDigsitelast;  // OldLeads.cs (docs/12292): two Sims at one dig site do not both get the last find, ON (EA bug fix)
+                case "digsitelast": return Instantiator.kDigsitelast;  // OldLeads.cs (docs/12292): two Sims at one dig site do not both get the last find, OFF (takes a small gain from the player, EA's intent is open)
                 case "raccoonwish": return Instantiator.kRaccoonwish;  // OldLeads.cs (docs/12292): Play with a Raccoon also counts when the raccoon began the chase, ON (EA bug fix)
                 case "mausoleumghostguard": return Instantiator.kMausoleumGhostGuard;  // EA bug fix, ON, no household gate: also keeps a playable ghost out of the NPC household (SpawnPop.cs, docs/2043 §3)
                 case "straycap": return Instantiator.kStrayCap;  // EA cap fix, ON; household and selected pets are never sent home (StrayCap.cs, docs/2051)

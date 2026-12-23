@@ -13,7 +13,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kRepairsmoke = true;  // ON by default (EA bug fix); repairsmoke (docs/12292): karaoke machine and dance sphere keep smoking after a repair that was broken off
         [Tunable] public static bool kNectarshock = true;  // ON by default (EA bug fix); nectarshock (docs/12292): no electric shock is shown when a repair of the nectar maker is broken off
         [Tunable] public static bool kChewcancel = true;  // ON by default (EA bug fix); chewcancel (docs/12292): a pet that stops chewing early does not swallow the toy
-        [Tunable] public static bool kDigsitelast = true;  // ON by default (EA bug fix); digsitelast (docs/12292): two Sims at one dig site do not both get the last find
+        [Tunable] public static bool kDigsitelast = false;  // OFF by default (takes a small gain from the player, EA's intent is open); digsitelast (docs/12292): two Sims at one dig site do not both get the last find
         [Tunable] public static bool kRaccoonwish = true;  // ON by default (EA bug fix); raccoonwish (docs/12292): Play with a Raccoon also counts when the raccoon began the chase
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
