@@ -10,7 +10,7 @@ namespace Ts3Fixes
         {
             int[] c = PatchCounters();
             bool on = ShortcutOn("photosold");
-            string counters = "would 32232=" + c[kPsWould] + ", sent 32233=" + c[kPsFixed] + ", errors 32234=" + c[kPsErrors];
+            string counters = "would 32232=" + c[kPsqWould] + ", sent 32233=" + c[kPsqFixed] + ", errors 32234=" + c[kPsqErrors];
             if (what == "result")
             {
                 string line = "photosold result (switch " + (on ? "on" : "off") + "): " + counters;
@@ -18,7 +18,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return "photosold <run|result>";
-            bool rows = !PsApplies(null) && !PsApplies("photo") && !PsApplies(1);
+            bool rows = !PsqApplies(null) && !PsqApplies("photo") && !PsqApplies(1);
             string verdict = !rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN";
             return "photosold check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + verdict + "; " + counters;
         }

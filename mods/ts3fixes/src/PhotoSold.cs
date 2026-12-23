@@ -25,38 +25,38 @@ namespace Ts3Fixes
     // with the value, [32234] errors. 32235-32239 spare. Check: PhotoSoldChecks.cs.
     public static partial class Fixes
     {
-        const int kPsWould = 32232, kPsFixed = 32233, kPsErrors = 32234;
+        const int kPsqWould = 32232, kPsqFixed = 32233, kPsqErrors = 32234;
 
         static void ApplyPhotoSold()
         {
             if (!ShortcutOn("photosold")) return;
-            Patch(typeof(GameObject), "SendObjectSoldEvent", new Type[] { typeof(Sim), typeof(float) }, typeof(PsSoldHook), "SoldHook", "SoldOrig");
+            Patch(typeof(GameObject), "SendObjectSoldEvent", new Type[] { typeof(Sim), typeof(float) }, typeof(PsqSoldHook), "SoldHook", "SoldOrig");
         }
 
         // Pure (also used by the check): the one case the hook changes.
-        internal static bool PsApplies(object sold) { return sold is Photograph; }
+        internal static bool PsqApplies(object sold) { return sold is Photograph; }
 
         // The event the wish needs, or null (not a photo, switch off, or an error): null means EA's body runs.
-        static Event PsEvent(object self, Sim seller, float valueUsed)
+        static Event PsqEvent(object self, Sim seller, float valueUsed)
         {
             try
             {
-                if (!PsApplies(self)) return null;
+                if (!PsqApplies(self)) return null;
                 int[] c = PatchCounters();
-                if (!ShortcutOn("photosold")) { c[kPsWould]++; return null; } // switch flipped off after load: EA's plain event
+                if (!ShortcutOn("photosold")) { c[kPsqWould]++; return null; } // switch flipped off after load: EA's plain event
                 Event e = new IncrementalEvent(EventTypeId.kSoldObject, seller, (Photograph)self, valueUsed);
-                c[kPsFixed]++;
+                c[kPsqFixed]++;
                 return e;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kPsErrors]++; return null; }
+            catch (Exception) { PatchCounters()[kPsqErrors]++; return null; }
         }
 
-        public class PsSoldHook
+        public class PsqSoldHook
         {
             public void SoldHook(Sim seller, float valueUsed)
             {
-                Event e = PsEvent(this, seller, valueUsed);
+                Event e = PsqEvent(this, seller, valueUsed);
                 if (e == null) { SoldOrig(seller, valueUsed); return; }
                 EventTracker.SendEvent(e); // as EA sends it: no catch of ours around the listeners
             }
