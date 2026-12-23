@@ -21,7 +21,8 @@
 // Verdict: FAIL when the tool ended the game (exit 3), the game is gone, or it no longer answers; a refusal is a result.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { killUnder } from '../proctree.ts';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
@@ -30,7 +31,7 @@ import { BIN } from './game-exe.ts';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 // worktrees have no build output (tools/harness/rewind/out is git-ignored): the main checkout's rewind-spike.exe is used when this
-// checkout has none and every source it is built from has the same sha256 in both (2026-11-27: worktree queues got plain apex)
+// checkout has none (2026-11-27: worktree queues got plain apex); differing sources are only noted in `why`
 export const REWIND_SRCS = ['rewind-spike.cpp', 'rewind-toy.h', 'rewind-selftest.inl'];
 const fsha = (p: string) => existsSync(p) ? createHash('sha256').update(readFileSync(p)).digest('hex') : null;
 export function pickRewindExe(own: string, main: string | null, sha: (p: string) => string | null = fsha, has: (p: string) => boolean = existsSync): { exe: string; from: 'own' | 'main' | 'none'; why: string } {
@@ -39,8 +40,8 @@ export function pickRewindExe(own: string, main: string | null, sha: (p: string)
   if (!main || resolve(main) === resolve(own)) return { exe: exe(own), from: 'none', why: 'not built (tools/harness/rewind/build.cmd)' };
   if (!has(exe(main))) return { exe: exe(own), from: 'none', why: 'not built here nor in the main checkout' };
   const diff = REWIND_SRCS.filter(n => { const a = sha(join(own, n)); return !a || a !== sha(join(main, n)); });
-  if (diff.length) return { exe: exe(own), from: 'none', why: `the main checkout's exe is built from other sources (${diff.join(', ')} differ)` };
-  return { exe: exe(main), from: 'main', why: `the main checkout's (sources sha256 equal, exe ${sha(exe(main))?.slice(0, 12)})` };
+  // 2026-12-10: borrowed even when sources differ (a lane that did not touch the rewind tool still got "missing"); the drift is only noted
+  return { exe: exe(main), from: 'main', why: `the main checkout's (${diff.length ? `sources differ here: ${diff.join(', ')}` : 'sources sha256 equal'}, exe ${sha(exe(main))?.slice(0, 12)})` };
 }
 const mainDir = (() => { try { return join(resolve(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { windowsHide: true, cwd: import.meta.dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }).trim(), '..'), 'tools', 'harness', 'rewind'); } catch { return null; } })();
 const DIR = resolve(import.meta.dirname, 'rewind'), PICK = pickRewindExe(DIR, mainDir), EXE = PICK.exe;
@@ -130,13 +131,25 @@ async function selfCheck() {
   assert.equal(pickRewindExe('w', 'm', fk(same), hk(same)).from, 'main');
   assert.equal(pickRewindExe('w', 'm', fk({ ...same, 'w/out/rewind-spike.exe': 'x' }), hk({ ...same, 'w/out/rewind-spike.exe': 'x' })).from, 'own');
   const drift = { ...same, 'w/rewind-spike.cpp': 'z' };
-  assert.match(pickRewindExe('w', 'm', fk(drift), hk(drift)).why, /rewind-spike.cpp differ/);
+  assert.equal(pickRewindExe('w', 'm', fk(drift), hk(drift)).from, 'main', 'missing here: borrow even when sources differ');
+  assert.match(pickRewindExe('w', 'm', fk(drift), hk(drift)).why, /sources differ here: rewind-spike.cpp/);
   const { 'w/rewind-toy.h': _, ...gone } = same;
-  assert.equal(pickRewindExe('w', 'm', fk(gone), hk(gone)).from, 'none', 'a source missing here: no borrow');
+  assert.equal(pickRewindExe('w', 'm', fk(gone), hk(gone)).from, 'main');
   const { 'm/out/rewind-spike.exe': __, ...nomain } = same;
   assert.equal(pickRewindExe('w', 'm', fk(nomain), hk(nomain)).from, 'none');
   assert.equal(pickRewindExe('w', null, fk(same), hk(same)).from, 'none');
   assert.ok(REWIND_ON.test('serverChannelMemSize = 72MB\r\n\r\nrewindMode = True\r\n') && !REWIND_ON.test('serverChannelMemSize = 72MB\n# rewindMode = True\n'));
+  if (process.platform === 'win32') { // killUnder: a process running from a folder (command line under it) dies, others live
+    const kt = mkdtempSync(join(tmpdir(), 'rewind-killunder-')), js = join(kt, 'idle.js');
+    try {
+      writeFileSync(js, 'setInterval(() => {}, 1000);');
+      const c = spawn(process.execPath, [js], { windowsHide: true, stdio: 'ignore' });
+      await sleep(500);
+      assert.ok(killUnder(kt) >= 1, 'killUnder kills the process started from the folder');
+      for (let t = 0; t < 50 && c.exitCode === null && c.signalCode === null; t++) await sleep(100);
+      assert.ok(c.exitCode !== null || c.signalCode !== null, 'killed process exited');
+    } finally { killUnder(kt); rmSync(kt, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); }
+  }
   const vswhere = join(process.env['ProgramFiles(x86)'] ?? '', 'Microsoft Visual Studio', 'Installer', 'vswhere.exe');
   if (process.platform !== 'win32' || !existsSync(vswhere)) { console.log('rewind-smoke self-check: flags and parser ok; toy selftest skipped (no MSVC build tools)'); return; }
   // built into a temp folder (REWIND_OUT), never the checkout's out\: a build there would hide a missing exe from pickRewindExe
@@ -154,6 +167,7 @@ async function selfCheck() {
     catch (e: any) {
       console.error(String(e.stdout ?? '').split('\n').filter((l: string) => /FAIL|error|result/.test(l)).join('\n'));
       if (attempt >= 2 || !busy) throw new Error(`toy selftest failed: ${e.message.split('\n')[0]}`);
+      killUnder(tmp);   // a timed-out selftest leaves its toys behind (execFileSync kills only the selftest exe)
       console.error('WARN rewind-smoke: toy selftest failed with a game running (loaded machine), one more attempt');
     }
   }
@@ -170,7 +184,7 @@ async function selfCheck() {
     assert.equal(await s.quit(), 0);
   } finally { toy.kill(); }
   console.log(`rewind-smoke self-check: toy selftest PASS (${oks} checks), serve protocol ok`);
-  } finally { await sleep(500); try { rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 400 }); } catch (e) { console.log(`rewind-smoke self-check: WARN temp build ${tmp} not removed (${(e as Error).message.split(/\r?\n/)[0]})`); } } // AV can hold the fresh exe
+  } finally { killUnder(tmp); await sleep(500); try { rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 400 }); } catch (e) { console.log(`rewind-smoke self-check: WARN temp build ${tmp} not removed (${(e as Error).message.split(/\r?\n/)[0]})`); } } // AV can hold the fresh exe
 }
 
 async function main() {

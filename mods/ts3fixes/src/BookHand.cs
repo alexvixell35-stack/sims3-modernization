@@ -37,6 +37,14 @@ namespace Ts3Fixes
                 try { PutDownOrig(sim, surfaceSlotType, forceRoute); }
                 finally { PdcEnd(sim); }
             }
+
+            // PutDownHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static void PutDownHook_v036(Sim sim, SurfaceType surfaceSlotType, bool forceRoute)
+            {
+                try { if (sim != null) BhAt(sim, BookHandCore.PutDownWouldThrow(BhStuck(sim), sim.LotCurrent == null), "CarrySystem.PutDown"); }
+                catch (Exception) { } // the guard must never change what EA's method does
+                PutDownOrig(sim, surfaceSlotType, forceRoute);
+            }
             public static void PutDownOrig(Sim sim, SurfaceType surfaceSlotType, bool forceRoute) { } // receives CarrySystem.PutDown(Sim, SurfaceType, bool)'s original header
         }
 
