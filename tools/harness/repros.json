@@ -270679,6 +270679,257 @@
     ]
   },
   {
+    "id": "treehouseslot-forced",
+    "bug": "docs/2150: a Sim reset inside a treehouse never gives its slot back (TreehousePosture.OnReset skips UnRequestSlot, Treehouse.DoReset never refills mAvailableSlots); after enough resets RequestSlot reads [0] of an empty list inside Get In",
+    "fix": "ts3fixes TreehouseSlot.cs: treehouseslot(hh) rebuilds the free list from the slots live TreehousePostures hold before EA's RequestSlot when it is inconsistent",
+    "save": "Baseline-BP (Generations content: the catalog Treehouse; any world with an empty residential lot)",
+    "note": "Case check (ilspycmd Sims3GameplayObjects Treehouse): TreehousePosture's ctor takes mAvailableSlots[0] via RequestSlot; only OnExitPosture calls UnRequestSlot; OnReset disposes the state machine and returns null; Sim reset drops the child from ActorsUsingMe, so UseCount falls to 0 while the free list stays at 3 of kNumberOfOccupants=4 (state.leak). The next Get In builds a TreehousePosture -> RequestSlot -> the hook sees free {1,2,3} vs held {} (inconsistent): off counts would (10861) and EA takes slot 1; on rebuilds 0..3 (10860). One leak suffices; the ArgumentOutOfRange needs 4 leaks and is not needed for the counters. NPC child on a non-household lot: only treehouseslot gates. The ON arm uses a fresh treehouse on another empty lot.",
+    "expect": "OFF: treehouseslot_would >= 1, rebuilt unchanged; ON: treehouseslot_rebuilt >= 1; treehouseslot_errors 0; no script errors",
+    "fixesRequire": "treehouseslot_would>=1,treehouseslot_rebuilt>=1,treehouseslot_errors<1",
+    "regexCases": {
+      "\"treehouseslot\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"treehouseslot\":false,\"treehouseslothh\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"treehouseslot\":true,\"treehouseslothh\":true}"
+        ]
+      },
+      "\"treehouseslot\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"treehouseslot\":true,\"treehouseslothh\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"treehouseslot\":false,\"treehouseslothh\":true}"
+        ]
+      },
+      "\"treehouseslot_would\":[1-9]": {
+        "match": [
+          "{\"treehouseslot\":false,\"treehouseslot_rebuilt\":0,\"treehouseslot_would\":1,\"treehouseslot_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"treehouseslot\":false,\"treehouseslot_rebuilt\":0,\"treehouseslot_would\":0,\"treehouseslot_errors\":0}"
+        ]
+      },
+      "\"treehouseslot_rebuilt\":[1-9]": {
+        "match": [
+          "{\"treehouseslot\":true,\"treehouseslot_rebuilt\":1,\"treehouseslot_would\":1,\"treehouseslot_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"treehouseslot\":true,\"treehouseslot_rebuilt\":0,\"treehouseslot_would\":1,\"treehouseslot_errors\":0}"
+        ]
+      },
+      "\"treehouseslot_errors\":0[,}]": {
+        "match": [
+          "{\"treehouseslot_rebuilt\":1,\"treehouseslot_would\":1,\"treehouseslot_errors\":0}",
+          "{\"treehouseslot_errors\":0,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"treehouseslot_rebuilt\":1,\"treehouseslot_would\":1,\"treehouseslot_errors\":10}",
+          "{\"treehouseslot_errors\":2}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "treehouseslot": false
+        },
+        "mustMatch": "\"treehouseslot\":false",
+        "note": "OFF arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_treehouseslot",
+        "args": {
+          "op": "setup"
+        },
+        "note": "OFF: fresh catalog treehouse on the nearest empty residential lot + a new NPC child (not the active household, so treehouseslothh does not gate)",
+        "waitS": 2
+      },
+      {
+        "cmd": "repro_treehouseslot",
+        "args": {
+          "op": "getin"
+        },
+        "note": "OFF: EA's Treehouse.GetIn, user-directed; the free list is 0..3, consistent",
+        "until": {
+          "cmd": "repro_treehouseslot",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "inside",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 180,
+          "hollow": "the child never got into the treehouse"
+        }
+      },
+      {
+        "cmd": "repro_treehouseslot",
+        "args": {
+          "op": "reset"
+        },
+        "note": "OFF: reset the child inside (TreehousePosture.OnReset, no UnRequestSlot): its slot leaks",
+        "until": {
+          "cmd": "repro_treehouseslot",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "leak",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 60,
+          "hollow": "the reset did not leak a slot (free back to 4 or the child still on the use list)"
+        }
+      },
+      {
+        "cmd": "repro_treehouseslot",
+        "args": {
+          "op": "getin"
+        },
+        "note": "OFF: Get In again: EA's RequestSlot sees free=3, held=0 (inconsistent)",
+        "until": {
+          "cmd": "repro_treehouseslot",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "inside",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 180,
+          "hollow": "the child never got back into the treehouse"
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"treehouseslot_would\":[1-9]",
+        "note": "OFF: would-fix counted (inconsistent list seen, EA's RequestSlot ran as is)",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "treehouseslot": true
+        },
+        "mustMatch": "\"treehouseslot\":true",
+        "note": "ON arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_treehouseslot",
+        "args": {
+          "op": "setup"
+        },
+        "note": "ON: fresh catalog treehouse on the nearest empty residential lot + a new NPC child (not the active household, so treehouseslothh does not gate)",
+        "waitS": 2
+      },
+      {
+        "cmd": "repro_treehouseslot",
+        "args": {
+          "op": "getin"
+        },
+        "note": "ON: EA's Treehouse.GetIn, user-directed; the free list is 0..3, consistent",
+        "until": {
+          "cmd": "repro_treehouseslot",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "inside",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 180,
+          "hollow": "the child never got into the treehouse"
+        }
+      },
+      {
+        "cmd": "repro_treehouseslot",
+        "args": {
+          "op": "reset"
+        },
+        "note": "ON: reset the child inside (TreehousePosture.OnReset, no UnRequestSlot): its slot leaks",
+        "until": {
+          "cmd": "repro_treehouseslot",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "leak",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 60,
+          "hollow": "the reset did not leak a slot (free back to 4 or the child still on the use list)"
+        }
+      },
+      {
+        "cmd": "repro_treehouseslot",
+        "args": {
+          "op": "getin"
+        },
+        "note": "ON: Get In again: EA's RequestSlot sees free=3, held=0 (inconsistent)",
+        "until": {
+          "cmd": "repro_treehouseslot",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "inside",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 180,
+          "hollow": "the child never got back into the treehouse"
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"treehouseslot_rebuilt\":[1-9]",
+        "note": "ON: free list rebuilt before EA's RequestSlot",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"treehouseslot_errors\":0[,}]",
+        "note": "ON: no errors",
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "treehouseslot": true,
+          "treehouseslothh": true
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,256 +274114,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "treehouseslot-forced",
-    "bug": "docs/2150: a Sim reset inside a treehouse never gives its slot back (TreehousePosture.OnReset skips UnRequestSlot, Treehouse.DoReset never refills mAvailableSlots); after enough resets RequestSlot reads [0] of an empty list inside Get In",
-    "fix": "ts3fixes TreehouseSlot.cs: treehouseslot(hh) rebuilds the free list from the slots live TreehousePostures hold before EA's RequestSlot when it is inconsistent",
-    "save": "Baseline-BP (Generations content: the catalog Treehouse; any world with an empty residential lot)",
-    "note": "Case check (ilspycmd Sims3GameplayObjects Treehouse): TreehousePosture's ctor takes mAvailableSlots[0] via RequestSlot; only OnExitPosture calls UnRequestSlot; OnReset disposes the state machine and returns null; Sim reset drops the child from ActorsUsingMe, so UseCount falls to 0 while the free list stays at 3 of kNumberOfOccupants=4 (state.leak). The next Get In builds a TreehousePosture -> RequestSlot -> the hook sees free {1,2,3} vs held {} (inconsistent): off counts would (10861) and EA takes slot 1; on rebuilds 0..3 (10860). One leak suffices; the ArgumentOutOfRange needs 4 leaks and is not needed for the counters. NPC child on a non-household lot: only treehouseslot gates. The ON arm uses a fresh treehouse on another empty lot.",
-    "expect": "OFF: treehouseslot_would >= 1, rebuilt unchanged; ON: treehouseslot_rebuilt >= 1; treehouseslot_errors 0; no script errors",
-    "fixesRequire": "treehouseslot_would>=1,treehouseslot_rebuilt>=1,treehouseslot_errors<1",
-    "regexCases": {
-      "\"treehouseslot\":false": {
-        "match": [
-          "{\"applied\":\"x\",\"treehouseslot\":false,\"treehouseslothh\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"treehouseslot\":true,\"treehouseslothh\":true}"
-        ]
-      },
-      "\"treehouseslot\":true": {
-        "match": [
-          "{\"applied\":\"x\",\"treehouseslot\":true,\"treehouseslothh\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"treehouseslot\":false,\"treehouseslothh\":true}"
-        ]
-      },
-      "\"treehouseslot_would\":[1-9]": {
-        "match": [
-          "{\"treehouseslot\":false,\"treehouseslot_rebuilt\":0,\"treehouseslot_would\":1,\"treehouseslot_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"treehouseslot\":false,\"treehouseslot_rebuilt\":0,\"treehouseslot_would\":0,\"treehouseslot_errors\":0}"
-        ]
-      },
-      "\"treehouseslot_rebuilt\":[1-9]": {
-        "match": [
-          "{\"treehouseslot\":true,\"treehouseslot_rebuilt\":1,\"treehouseslot_would\":1,\"treehouseslot_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"treehouseslot\":true,\"treehouseslot_rebuilt\":0,\"treehouseslot_would\":1,\"treehouseslot_errors\":0}"
-        ]
-      },
-      "\"treehouseslot_errors\":0[,}]": {
-        "match": [
-          "{\"treehouseslot_rebuilt\":1,\"treehouseslot_would\":1,\"treehouseslot_errors\":0}",
-          "{\"treehouseslot_errors\":0,\"x\":1}"
-        ],
-        "noMatch": [
-          "{\"treehouseslot_rebuilt\":1,\"treehouseslot_would\":1,\"treehouseslot_errors\":10}",
-          "{\"treehouseslot_errors\":2}"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "treehouseslot": false
-        },
-        "mustMatch": "\"treehouseslot\":false",
-        "note": "OFF arm: switch read-back",
-        "waitS": 1
-      },
-      {
-        "cmd": "repro_treehouseslot",
-        "args": {
-          "op": "setup"
-        },
-        "note": "OFF: fresh catalog treehouse on the nearest empty residential lot + a new NPC child (not the active household, so treehouseslothh does not gate)",
-        "waitS": 2
-      },
-      {
-        "cmd": "repro_treehouseslot",
-        "args": {
-          "op": "getin"
-        },
-        "note": "OFF: EA's Treehouse.GetIn, user-directed; the free list is 0..3, consistent",
-        "until": {
-          "cmd": "repro_treehouseslot",
-          "args": {
-            "op": "state"
-          },
-          "all": [
-            {
-              "path": "inside",
-              "equals": true
-            }
-          ],
-          "everyS": 3,
-          "maxS": 180,
-          "hollow": "the child never got into the treehouse"
-        }
-      },
-      {
-        "cmd": "repro_treehouseslot",
-        "args": {
-          "op": "reset"
-        },
-        "note": "OFF: reset the child inside (TreehousePosture.OnReset, no UnRequestSlot): its slot leaks",
-        "until": {
-          "cmd": "repro_treehouseslot",
-          "args": {
-            "op": "state"
-          },
-          "all": [
-            {
-              "path": "leak",
-              "equals": true
-            }
-          ],
-          "everyS": 3,
-          "maxS": 60,
-          "hollow": "the reset did not leak a slot (free back to 4 or the child still on the use list)"
-        }
-      },
-      {
-        "cmd": "repro_treehouseslot",
-        "args": {
-          "op": "getin"
-        },
-        "note": "OFF: Get In again: EA's RequestSlot sees free=3, held=0 (inconsistent)",
-        "until": {
-          "cmd": "repro_treehouseslot",
-          "args": {
-            "op": "state"
-          },
-          "all": [
-            {
-              "path": "inside",
-              "equals": true
-            }
-          ],
-          "everyS": 3,
-          "maxS": 180,
-          "hollow": "the child never got back into the treehouse"
-        }
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"treehouseslot_would\":[1-9]",
-        "note": "OFF: would-fix counted (inconsistent list seen, EA's RequestSlot ran as is)",
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "treehouseslot": true
-        },
-        "mustMatch": "\"treehouseslot\":true",
-        "note": "ON arm: switch read-back",
-        "waitS": 1
-      },
-      {
-        "cmd": "repro_treehouseslot",
-        "args": {
-          "op": "setup"
-        },
-        "note": "ON: fresh catalog treehouse on the nearest empty residential lot + a new NPC child (not the active household, so treehouseslothh does not gate)",
-        "waitS": 2
-      },
-      {
-        "cmd": "repro_treehouseslot",
-        "args": {
-          "op": "getin"
-        },
-        "note": "ON: EA's Treehouse.GetIn, user-directed; the free list is 0..3, consistent",
-        "until": {
-          "cmd": "repro_treehouseslot",
-          "args": {
-            "op": "state"
-          },
-          "all": [
-            {
-              "path": "inside",
-              "equals": true
-            }
-          ],
-          "everyS": 3,
-          "maxS": 180,
-          "hollow": "the child never got into the treehouse"
-        }
-      },
-      {
-        "cmd": "repro_treehouseslot",
-        "args": {
-          "op": "reset"
-        },
-        "note": "ON: reset the child inside (TreehousePosture.OnReset, no UnRequestSlot): its slot leaks",
-        "until": {
-          "cmd": "repro_treehouseslot",
-          "args": {
-            "op": "state"
-          },
-          "all": [
-            {
-              "path": "leak",
-              "equals": true
-            }
-          ],
-          "everyS": 3,
-          "maxS": 60,
-          "hollow": "the reset did not leak a slot (free back to 4 or the child still on the use list)"
-        }
-      },
-      {
-        "cmd": "repro_treehouseslot",
-        "args": {
-          "op": "getin"
-        },
-        "note": "ON: Get In again: EA's RequestSlot sees free=3, held=0 (inconsistent)",
-        "until": {
-          "cmd": "repro_treehouseslot",
-          "args": {
-            "op": "state"
-          },
-          "all": [
-            {
-              "path": "inside",
-              "equals": true
-            }
-          ],
-          "everyS": 3,
-          "maxS": 180,
-          "hollow": "the child never got back into the treehouse"
-        }
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"treehouseslot_rebuilt\":[1-9]",
-        "note": "ON: free list rebuilt before EA's RequestSlot",
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"treehouseslot_errors\":0[,}]",
-        "note": "ON: no errors",
-        "waitS": 1
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "treehouseslot": true,
-          "treehouseslothh": true
-        }
-      }
-    ]
   }
 ]
