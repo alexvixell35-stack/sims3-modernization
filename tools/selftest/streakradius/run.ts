@@ -36,7 +36,7 @@ const wiring: [string, string][] = [
   ["EA's body must always run", "return RangeOrig(destObj, minRadius, maxRadius);"],
   ["only a Sim in Streak routing to a stereo", "if (s == null || !(destObj is IStereo) || !(s.CurrentInteraction is Sim.Streak)) return false;"],
   ["only Streak's two tuned radii", "if (!StreakRadiusCore.IsStreakCall(minRadius, maxRadius, (float)sStkMin.GetValue(null), (float)sStkMax.GetValue(null))) return false;"],
-  ["switch off must count would and keep EA's call", "if (!ShortcutOn(\"streakradius\")) { c[kStkWould]++; return false; }"],
+  ["switch off must count would and keep EA's call", "if (!ShortcutOn(\"streakradius\")) { c[kStkWould1412]++; return false; }"],
   ["an error must keep EA's call", "catch (Exception) { c[kStkErrors]++; }\n            return false;"],
 ];
 for (const [what, text] of wiring) if (!glue.includes(text)) fail(what);

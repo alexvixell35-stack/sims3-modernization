@@ -38,7 +38,7 @@ namespace Ts3Agent
             Dispatcher.Register("streakradius_force", ForceStreakRadius);
         }
 
-        static int[] SrfCounters()
+        static int[] SrfCounters1412()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= kSrfErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or a package without StreakRadius.cs counters)");
@@ -70,7 +70,7 @@ namespace Ts3Agent
             Sim sim = Sim.ActiveActor;
             if (sim == null || sim.HasBeenDestroyed || sim.LotCurrent == null || sim.InteractionQueue == null) throw new McpException("streakradius_arm: no active Sim on a lot");
             if (sSrfChance == null) throw new McpException("streakradius_arm: Sim+Streak.kChanceToTryToDance not found");
-            int[] c = SrfCounters();
+            int[] c = SrfCounters1412();
             if (sim.LotCurrent.IsTeenOrYoungerOnLot() || sim.LotCurrent.IsPoliceOnLot()) throw new McpException("streakradius_arm: a teen or younger Sim, or police, is on the lot: EA's Streak ends at once here");
             IStereo stereo = null;
             foreach (IStereo s in sim.LotCurrent.GetObjects<IStereo>()) { if (s != null && !s.HasBeenDestroyed) { stereo = s; break; } }
@@ -103,7 +103,7 @@ namespace Ts3Agent
         {
             RequireLive();
             if (!sSrfArmed) throw new McpException("streakradius_force: run streakradius_arm first");
-            int[] c = SrfCounters();
+            int[] c = SrfCounters1412();
             int would = c[kSrfWould] - sSrfW0, fixd = c[kSrfFixed] - sSrfF0, err = c[kSrfErr] - sSrfE0;
             string who = sSrfSim == null ? "?" : sSrfSim.FullName, what = Util.ObjectName(sSrfStereo as GameObject);
             SrfUndo();

@@ -28,7 +28,7 @@ namespace Ts3Fixes
     // on in order, [28514] errors. Rule: StreakRadiusCore.cs (tools/selftest/streakradius).
     public static partial class Fixes
     {
-        const int kStkWould = 28512, kStkFixed = 28513, kStkErrors = 28514;
+        const int kStkWould1412 = 28512, kStkFixed = 28513, kStkErrors = 28514;
         const BindingFlags kStkStatic = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly FieldInfo sStkMin = typeof(Sim.Streak).GetField("kMinRadiusToDance", kStkStatic), sStkMax = typeof(Sim.Streak).GetField("kMaxRadiusToDance", kStkStatic);
 
@@ -61,7 +61,7 @@ namespace Ts3Fixes
                 Sim s = rc == null ? null : rc.Owner as Sim;
                 if (s == null || !(destObj is IStereo) || !(s.CurrentInteraction is Sim.Streak)) return false;
                 if (!StreakRadiusCore.IsStreakCall(minRadius, maxRadius, (float)sStkMin.GetValue(null), (float)sStkMax.GetValue(null))) return false;
-                if (!ShortcutOn("streakradius")) { c[kStkWould]++; return false; }
+                if (!ShortcutOn("streakradius")) { c[kStkWould1412]++; return false; }
                 c[kStkFixed]++;
                 return true;
             }
