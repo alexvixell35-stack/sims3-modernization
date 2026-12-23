@@ -270679,6 +270679,225 @@
     ]
   },
   {
+    "id": "sitterwrap-force",
+    "bug": "A hired babysitter who reaches ParentsAreStillHome after midnight gets her TimeToLeave at max(EndTime 23 - Hours24, MinBabysittingTime): 23:00 of the next day, 20-23 h away (docs/2491)",
+    "fix": "ts3fixes SitterWrap.cs: sitterwrap (default off), docs/2491",
+    "save": "Baseline-BP-Spring (active household with a home lot; any free NPC)",
+    "note": "Case trace: ParentsAreStillHome.Init arms mBabysitterShouldLeaveAlarm once at max(Babysitter.EndTime - SimClock.Hours24, Babysitter.MinBabysittingTime) and nothing re-arms it (CheckForParentsLeave only moves to ParentsHaveLeft when the parents go); at 01:00 that is 22 h. The force step makes an NPC the sitter with EA's BabysitterSituation constructor and sets EA's ParentsAreStillHome state at 01:00 with the parents home, then reads the alarm's time left. Clock paused so the parents-leave check does not run. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 14060 up and the leave alarm about 22 h away; on fixed 13130 up and about 10 h; errors 13132 = 0.",
+    "switches": [
+      "sitterwrap"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 1
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "after midnight, before sunrise"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "no alarm runs between setup and read"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sitterwrap": false
+        },
+        "mustMatch": "\"sitterwrap\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sitterwrap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC hired sitter for the home lot (EA's BabysitterSituation) at 01:00"
+      },
+      {
+        "cmd": "sitterwrap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's ParentsAreStillHome state (Init arms the leave alarm)"
+      },
+      {
+        "cmd": "sitterwrap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "sitterwrap_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's EndService"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SitterWrapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sitterwrap": true
+        },
+        "mustMatch": "\"sitterwrap\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sitterwrap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC hired sitter for the home lot (EA's BabysitterSituation) at 01:00"
+      },
+      {
+        "cmd": "sitterwrap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's ParentsAreStillHome state (Init arms the leave alarm)"
+      },
+      {
+        "cmd": "sitterwrap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "sitterwrap_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's EndService"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SitterWrapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sitterwrap": false
+        },
+        "note": "switches back to the defaults"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sitterwrap": false
+        },
+        "note": "switches back to the defaults"
+      },
+      {
+        "cmd": "sitterwrap_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "end the forced sitter situation"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        }
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"sitterwrap force (switch off): sitter arrived at 1h, leave alarm in 22.00 h (EA min 10 h, end 23h); would 1, shortened 0, errors 0; verdict: BROKEN\",\"would_14060\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"sitterwrap force (switch on): sitter arrived at 1h, leave alarm in 10.00 h (EA min 10 h, end 23h); would 0, shortened 1, errors 0; verdict: FIXED\",\"fixed_13130\":1}",
+          "{\"line\":\"sitterwrap force (switch off): sitter arrived at 1h, leave alarm in 22.00 h (EA min 10 h, end 23h); would 1, shortened 0, errors 0; verdict: NOBUG\",\"would_14060\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"sitterwrap force (switch on): sitter arrived at 1h, leave alarm in 10.00 h (EA min 10 h, end 23h); would 0, shortened 1, errors 0; verdict: FIXED\",\"fixed_13130\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"sitterwrap force (switch off): sitter arrived at 1h, leave alarm in 22.00 h (EA min 10 h, end 23h); would 1, shortened 0, errors 0; verdict: BROKEN\",\"would_14060\":1}",
+          "{\"line\":\"sitterwrap force (switch on): sitter arrived at 1h, leave alarm in 10.00 h (EA min 10 h, end 23h); would 0, shortened 1, errors 0; verdict: NOBUG\",\"fixed_13130\":1}"
+        ]
+      },
+      "\"sitterwrap\":false": {
+        "match": [
+          "{\"sitterwrap\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sitterwrap\":true}"
+        ]
+      },
+      "\"sitterwrap\":true": {
+        "match": [
+          "{\"sitterwrap\":true}"
+        ],
+        "noMatch": [
+          "{\"sitterwrap\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sitterwrap result (switch off): would 14060=1, fixed 13130=0, errors 13132=0, kept 13131=0"
+        ],
+        "noMatch": [
+          "sitterwrap result (switch on): would 14060=1, fixed 13130=1, errors 13132=0, kept 13131=0",
+          "sitterwrap result (switch off): would 14060=0, fixed 13130=0, errors 13132=0, kept 13131=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sitterwrap result (switch on): would 14060=1, fixed 13130=1, errors 13132=0, kept 13131=0"
+        ],
+        "noMatch": [
+          "sitterwrap result (switch off): would 14060=1, fixed 13130=0, errors 13132=0, kept 13131=0",
+          "sitterwrap result (switch on): would 14060=1, fixed 13130=1, errors 13132=2, kept 13131=0",
+          "sitterwrap result (switch on): would 14060=1, fixed 13130=0, errors 13132=0, kept 13131=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,224 +274082,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "sitterwrap-force",
-    "bug": "A hired babysitter who reaches ParentsAreStillHome after midnight gets her TimeToLeave at max(EndTime 23 - Hours24, MinBabysittingTime): 23:00 of the next day, 20-23 h away (docs/2491)",
-    "fix": "ts3fixes SitterWrap.cs: sitterwrap (default off), docs/2491",
-    "save": "Baseline-BP-Spring (active household with a home lot; any free NPC)",
-    "note": "Case trace: ParentsAreStillHome.Init arms mBabysitterShouldLeaveAlarm once at max(Babysitter.EndTime - SimClock.Hours24, Babysitter.MinBabysittingTime) and nothing re-arms it (CheckForParentsLeave only moves to ParentsHaveLeft when the parents go); at 01:00 that is 22 h. The force step makes an NPC the sitter with EA's BabysitterSituation constructor and sets EA's ParentsAreStillHome state at 01:00 with the parents home, then reads the alarm's time left. Clock paused so the parents-leave check does not run. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 14060 up and the leave alarm about 22 h away; on fixed 13130 up and about 10 h; errors 13132 = 0.",
-    "switches": [
-      "sitterwrap"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 1
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "after midnight, before sunrise"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "paused"
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "no alarm runs between setup and read"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sitterwrap": false
-        },
-        "mustMatch": "\"sitterwrap\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "sitterwrap_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC hired sitter for the home lot (EA's BabysitterSituation) at 01:00"
-      },
-      {
-        "cmd": "sitterwrap_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's ParentsAreStillHome state (Init arms the leave alarm)"
-      },
-      {
-        "cmd": "sitterwrap_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "sitterwrap_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's EndService"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SitterWrapCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sitterwrap": true
-        },
-        "mustMatch": "\"sitterwrap\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "sitterwrap_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC hired sitter for the home lot (EA's BabysitterSituation) at 01:00"
-      },
-      {
-        "cmd": "sitterwrap_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's ParentsAreStillHome state (Init arms the leave alarm)"
-      },
-      {
-        "cmd": "sitterwrap_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "sitterwrap_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's EndService"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SitterWrapCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sitterwrap": false
-        },
-        "note": "switches back to the defaults"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "sitterwrap": false
-        },
-        "note": "switches back to the defaults"
-      },
-      {
-        "cmd": "sitterwrap_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "end the forced sitter situation"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        }
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"sitterwrap force (switch off): sitter arrived at 1h, leave alarm in 22.00 h (EA min 10 h, end 23h); would 1, shortened 0, errors 0; verdict: BROKEN\",\"would_14060\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"sitterwrap force (switch on): sitter arrived at 1h, leave alarm in 10.00 h (EA min 10 h, end 23h); would 0, shortened 1, errors 0; verdict: FIXED\",\"fixed_13130\":1}",
-          "{\"line\":\"sitterwrap force (switch off): sitter arrived at 1h, leave alarm in 22.00 h (EA min 10 h, end 23h); would 1, shortened 0, errors 0; verdict: NOBUG\",\"would_14060\":1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"sitterwrap force (switch on): sitter arrived at 1h, leave alarm in 10.00 h (EA min 10 h, end 23h); would 0, shortened 1, errors 0; verdict: FIXED\",\"fixed_13130\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"sitterwrap force (switch off): sitter arrived at 1h, leave alarm in 22.00 h (EA min 10 h, end 23h); would 1, shortened 0, errors 0; verdict: BROKEN\",\"would_14060\":1}",
-          "{\"line\":\"sitterwrap force (switch on): sitter arrived at 1h, leave alarm in 10.00 h (EA min 10 h, end 23h); would 0, shortened 1, errors 0; verdict: NOBUG\",\"fixed_13130\":1}"
-        ]
-      },
-      "\"sitterwrap\":false": {
-        "match": [
-          "{\"sitterwrap\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"sitterwrap\":true}"
-        ]
-      },
-      "\"sitterwrap\":true": {
-        "match": [
-          "{\"sitterwrap\":true}"
-        ],
-        "noMatch": [
-          "{\"sitterwrap\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "sitterwrap result (switch off): would 14060=1, fixed 13130=0, errors 13132=0, kept 13131=0"
-        ],
-        "noMatch": [
-          "sitterwrap result (switch on): would 14060=1, fixed 13130=1, errors 13132=0, kept 13131=0",
-          "sitterwrap result (switch off): would 14060=0, fixed 13130=0, errors 13132=0, kept 13131=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "sitterwrap result (switch on): would 14060=1, fixed 13130=1, errors 13132=0, kept 13131=0"
-        ],
-        "noMatch": [
-          "sitterwrap result (switch off): would 14060=1, fixed 13130=0, errors 13132=0, kept 13131=0",
-          "sitterwrap result (switch on): would 14060=1, fixed 13130=1, errors 13132=2, kept 13131=0",
-          "sitterwrap result (switch on): would 14060=1, fixed 13130=0, errors 13132=0, kept 13131=0"
-        ]
-      }
-    }
   }
 ]
