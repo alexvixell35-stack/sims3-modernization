@@ -270679,6 +270679,1186 @@
     ]
   },
   {
+    "id": "speakerghost-force",
+    "bug": "a wall speaker that is moved or placed beside one that is on gets a second music broadcast, and the first one is never ended (docs/12271)",
+    "fix": "ts3fixes SpeakerFix.cs: speakerghost (default on, EA bug fix), docs/12271",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a wall speaker that is moved or placed beside one that is on gets a second music broadcast, and the first one is never ended. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115763 up). on: 'verdict: FIXED' (fixed 115764 up). errors 115765 = 0.",
+    "switches": [
+      "speakerghost"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Stereo",
+          "name": "stereo",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a stereo on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "WallMountedSpeaker",
+          "name": "wallmountedspeaker",
+          "free": true,
+          "near": "@type:Stereo",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a wall speaker near it"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "WallMountedSpeaker",
+          "name": "wallmountedspeaker",
+          "free": true,
+          "near": "@type:Stereo",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a second wall speaker"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "speakerghost": false
+        },
+        "mustMatch": "\"speakerghost\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "speakerghost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a stereo and two wall speakers in one room, all off",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "speakerghost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: turns the music on, moves a speaker three times as the game does, and turns the stereo off"
+      },
+      {
+        "cmd": "speakerghost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpeakerghostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "speakerghost_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "speakerghost": true
+        },
+        "mustMatch": "\"speakerghost\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "speakerghost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a stereo and two wall speakers in one room, all off",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "speakerghost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: turns the music on, moves a speaker three times as the game does, and turns the stereo off"
+      },
+      {
+        "cmd": "speakerghost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpeakerghostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "speakerghost_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "speakerghost": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "speakerghost": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "speakerghost_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"speakerghost force (switch off): speaker moved 3 times beside another one, then the stereo is turned off: 3 music broadcasts go on; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"speakerghost force (switch on): speaker moved 3 times beside another one, then the stereo is turned off: 3 music broadcasts go on; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"speakerghost force (switch off): speaker moved 3 times beside another one, then the stereo is turned off: 3 music broadcasts go on; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"speakerghost force (switch on): speaker moved 3 times beside another one, then the stereo is turned off: 3 music broadcasts go on; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"speakerghost force (switch off): speaker moved 3 times beside another one, then the stereo is turned off: 3 music broadcasts go on; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"speakerghost force (switch on): speaker moved 3 times beside another one, then the stereo is turned off: 3 music broadcasts go on; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"speakerghost\":false": {
+        "match": [
+          "{\"speakerghost\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"speakerghost\":true}"
+        ]
+      },
+      "\"speakerghost\":true": {
+        "match": [
+          "{\"speakerghost\":true}"
+        ],
+        "noMatch": [
+          "{\"speakerghost\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "speakerghost result (switch off): would 115763=1, fixed 115764=0, errors 115765=0"
+        ],
+        "noMatch": [
+          "speakerghost result (switch on): would 115763=1, fixed 115764=1, errors 115765=0",
+          "speakerghost result (switch off): would 115763=0, fixed 115764=0, errors 115765=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "speakerghost result (switch on): would 115763=1, fixed 115764=1, errors 115765=0"
+        ],
+        "noMatch": [
+          "speakerghost result (switch off): would 115763=1, fixed 115764=0, errors 115765=0",
+          "speakerghost result (switch on): would 115763=1, fixed 115764=1, errors 115765=2",
+          "speakerghost result (switch on): would 115763=1, fixed 115764=0, errors 115765=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "speakersparks-force",
+    "bug": "a broken wall speaker makes a new spark effect at each station change without stopping the last one (docs/12271)",
+    "fix": "ts3fixes SpeakerFix.cs: speakersparks (default on, EA bug fix), docs/12271",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a broken wall speaker makes a new spark effect at each station change without stopping the last one. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115766 up). on: 'verdict: FIXED' (fixed 115767 up). errors 115768 = 0.",
+    "switches": [
+      "speakersparks"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Stereo",
+          "name": "stereo",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a stereo on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "WallMountedSpeaker",
+          "name": "wallmountedspeaker",
+          "free": true,
+          "near": "@type:Stereo",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a wall speaker near it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "speakersparks": false
+        },
+        "mustMatch": "\"speakersparks\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "speakersparks_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a stereo and a wall speaker",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "speakersparks_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: breaks the speaker, starts its music three times and repairs it"
+      },
+      {
+        "cmd": "speakersparks_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpeakersparksCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "speakersparks_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "speakersparks": true
+        },
+        "mustMatch": "\"speakersparks\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "speakersparks_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a stereo and a wall speaker",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "speakersparks_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: breaks the speaker, starts its music three times and repairs it"
+      },
+      {
+        "cmd": "speakersparks_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpeakersparksCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "speakersparks_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "speakersparks": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "speakersparks": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "speakersparks_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"speakersparks force (switch off): broken speaker, 3 station changes, repaired: 3 spark effects were never stopped; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"speakersparks force (switch on): broken speaker, 3 station changes, repaired: 3 spark effects were never stopped; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"speakersparks force (switch off): broken speaker, 3 station changes, repaired: 3 spark effects were never stopped; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"speakersparks force (switch on): broken speaker, 3 station changes, repaired: 3 spark effects were never stopped; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"speakersparks force (switch off): broken speaker, 3 station changes, repaired: 3 spark effects were never stopped; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"speakersparks force (switch on): broken speaker, 3 station changes, repaired: 3 spark effects were never stopped; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"speakersparks\":false": {
+        "match": [
+          "{\"speakersparks\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"speakersparks\":true}"
+        ]
+      },
+      "\"speakersparks\":true": {
+        "match": [
+          "{\"speakersparks\":true}"
+        ],
+        "noMatch": [
+          "{\"speakersparks\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "speakersparks result (switch off): would 115766=1, fixed 115767=0, errors 115768=0"
+        ],
+        "noMatch": [
+          "speakersparks result (switch on): would 115766=1, fixed 115767=1, errors 115768=0",
+          "speakersparks result (switch off): would 115766=0, fixed 115767=0, errors 115768=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "speakersparks result (switch on): would 115766=1, fixed 115767=1, errors 115768=0"
+        ],
+        "noMatch": [
+          "speakersparks result (switch off): would 115766=1, fixed 115767=0, errors 115768=0",
+          "speakersparks result (switch on): would 115766=1, fixed 115767=1, errors 115768=2",
+          "speakersparks result (switch on): would 115766=1, fixed 115767=0, errors 115768=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "speakersilent-force",
+    "bug": "a wall speaker that is added while music plays, or that is reset, makes no sound (docs/12271)",
+    "fix": "ts3fixes SpeakerFix.cs: speakersilent (default on, EA bug fix), docs/12271",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a wall speaker that is added while music plays, or that is reset, makes no sound. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115769 up). on: 'verdict: FIXED' (fixed 115770 up). errors 115771 = 0.",
+    "switches": [
+      "speakersilent"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Stereo",
+          "name": "stereo",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a stereo on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "WallMountedSpeaker",
+          "name": "wallmountedspeaker",
+          "free": true,
+          "near": "@type:Stereo",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a wall speaker near it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "speakersilent": false
+        },
+        "mustMatch": "\"speakersilent\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "speakersilent_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a stereo and a wall speaker, both off",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "speakersilent_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: adds the speaker to the playing stereo as new, then resets it"
+      },
+      {
+        "cmd": "speakersilent_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpeakersilentCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "speakersilent_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "speakersilent": true
+        },
+        "mustMatch": "\"speakersilent\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "speakersilent_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a stereo and a wall speaker, both off",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "speakersilent_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: adds the speaker to the playing stereo as new, then resets it"
+      },
+      {
+        "cmd": "speakersilent_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpeakersilentCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "speakersilent_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "speakersilent": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "speakersilent": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "speakersilent_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"speakersilent force (switch off): a new speaker and one that was reset are silent True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"speakersilent force (switch on): a new speaker and one that was reset are silent True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"speakersilent force (switch off): a new speaker and one that was reset are silent True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"speakersilent force (switch on): a new speaker and one that was reset are silent True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"speakersilent force (switch off): a new speaker and one that was reset are silent True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"speakersilent force (switch on): a new speaker and one that was reset are silent True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"speakersilent\":false": {
+        "match": [
+          "{\"speakersilent\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"speakersilent\":true}"
+        ]
+      },
+      "\"speakersilent\":true": {
+        "match": [
+          "{\"speakersilent\":true}"
+        ],
+        "noMatch": [
+          "{\"speakersilent\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "speakersilent result (switch off): would 115769=1, fixed 115770=0, errors 115771=0"
+        ],
+        "noMatch": [
+          "speakersilent result (switch on): would 115769=1, fixed 115770=1, errors 115771=0",
+          "speakersilent result (switch off): would 115769=0, fixed 115770=0, errors 115771=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "speakersilent result (switch on): would 115769=1, fixed 115770=1, errors 115771=0"
+        ],
+        "noMatch": [
+          "speakersilent result (switch off): would 115769=1, fixed 115770=0, errors 115771=0",
+          "speakersilent result (switch on): would 115769=1, fixed 115770=1, errors 115771=2",
+          "speakersilent result (switch on): would 115769=1, fixed 115770=0, errors 115771=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "kegvenuehome-force",
+    "bug": "a party in town without juice sends everybody on the lot home, also the host and strangers (docs/12271)",
+    "fix": "ts3fixes SpeakerFix.cs: kegvenuehome (default on, EA bug fix), docs/12271",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a party in town without juice sends everybody on the lot home, also the host and strangers. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115772 up). on: 'verdict: FIXED' (fixed 115773 up). errors 115774 = 0.",
+    "switches": [
+      "kegvenuehome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kegvenuehome": false
+        },
+        "mustMatch": "\"kegvenuehome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "kegvenuehome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a Sim of the household, a guest and a stranger on an empty community lot",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "kegvenuehome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: calls what EA's alarm calls when there is no keg"
+      },
+      {
+        "cmd": "kegvenuehome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KegvenuehomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "kegvenuehome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kegvenuehome": true
+        },
+        "mustMatch": "\"kegvenuehome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "kegvenuehome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a Sim of the household, a guest and a stranger on an empty community lot",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "kegvenuehome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: calls what EA's alarm calls when there is no keg"
+      },
+      {
+        "cmd": "kegvenuehome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KegvenuehomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "kegvenuehome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "kegvenuehome": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "kegvenuehome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "kegvenuehome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"kegvenuehome force (switch off): no keg at a party in town: the guest is sent home, host and a stranger too True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"kegvenuehome force (switch on): no keg at a party in town: the guest is sent home, host and a stranger too True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"kegvenuehome force (switch off): no keg at a party in town: the guest is sent home, host and a stranger too True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"kegvenuehome force (switch on): no keg at a party in town: the guest is sent home, host and a stranger too True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"kegvenuehome force (switch off): no keg at a party in town: the guest is sent home, host and a stranger too True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"kegvenuehome force (switch on): no keg at a party in town: the guest is sent home, host and a stranger too True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"kegvenuehome\":false": {
+        "match": [
+          "{\"kegvenuehome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"kegvenuehome\":true}"
+        ]
+      },
+      "\"kegvenuehome\":true": {
+        "match": [
+          "{\"kegvenuehome\":true}"
+        ],
+        "noMatch": [
+          "{\"kegvenuehome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "kegvenuehome result (switch off): would 115772=1, fixed 115773=0, errors 115774=0"
+        ],
+        "noMatch": [
+          "kegvenuehome result (switch on): would 115772=1, fixed 115773=1, errors 115774=0",
+          "kegvenuehome result (switch off): would 115772=0, fixed 115773=0, errors 115774=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "kegvenuehome result (switch on): would 115772=1, fixed 115773=1, errors 115774=0"
+        ],
+        "noMatch": [
+          "kegvenuehome result (switch off): would 115772=1, fixed 115773=0, errors 115774=0",
+          "kegvenuehome result (switch on): would 115772=1, fixed 115773=1, errors 115774=2",
+          "kegvenuehome result (switch on): would 115772=1, fixed 115773=0, errors 115774=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "speakernostereo-force",
+    "bug": "wall speakers keep a stereo that was sold, and turning one on ends in a script error (docs/12271)",
+    "fix": "ts3fixes SpeakerFix.cs: speakernostereo (default on, EA bug fix), docs/12271",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: wall speakers keep a stereo that was sold, and turning one on ends in a script error. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115775 up). on: 'verdict: FIXED' (fixed 115776 up). errors 115777 = 0.",
+    "switches": [
+      "speakernostereo"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Stereo",
+          "name": "stereo",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a stereo on the home lot"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "WallMountedSpeaker",
+          "name": "wallmountedspeaker",
+          "free": true,
+          "near": "@type:Stereo",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a wall speaker near it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "speakernostereo": false
+        },
+        "mustMatch": "\"speakernostereo\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "speakernostereo_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a stereo and a wall speaker that is off",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "speakernostereo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: removes every stereo on the home lot"
+      },
+      {
+        "cmd": "speakernostereo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpeakernostereoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "speakernostereo_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "speakernostereo": true
+        },
+        "mustMatch": "\"speakernostereo\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Stereo",
+          "name": "stereo",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a new stereo for the on arm"
+      },
+      {
+        "cmd": "speakernostereo_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a stereo and a wall speaker that is off",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "speakernostereo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: removes every stereo on the home lot"
+      },
+      {
+        "cmd": "speakernostereo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpeakernostereoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "speakernostereo_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "speakernostereo": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "speakernostereo": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "speakernostereo_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"speakernostereo force (switch off): the only stereo is gone, the speaker is turned on: error NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"speakernostereo force (switch on): the only stereo is gone, the speaker is turned on: error NullReferenceException; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"speakernostereo force (switch off): the only stereo is gone, the speaker is turned on: error NullReferenceException; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"speakernostereo force (switch on): the only stereo is gone, the speaker is turned on: error NullReferenceException; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"speakernostereo force (switch off): the only stereo is gone, the speaker is turned on: error NullReferenceException; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"speakernostereo force (switch on): the only stereo is gone, the speaker is turned on: error NullReferenceException; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"speakernostereo\":false": {
+        "match": [
+          "{\"speakernostereo\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"speakernostereo\":true}"
+        ]
+      },
+      "\"speakernostereo\":true": {
+        "match": [
+          "{\"speakernostereo\":true}"
+        ],
+        "noMatch": [
+          "{\"speakernostereo\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "speakernostereo result (switch off): would 115775=1, fixed 115776=0, errors 115777=0"
+        ],
+        "noMatch": [
+          "speakernostereo result (switch on): would 115775=1, fixed 115776=1, errors 115777=0",
+          "speakernostereo result (switch off): would 115775=0, fixed 115776=0, errors 115777=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "speakernostereo result (switch on): would 115775=1, fixed 115776=1, errors 115777=0"
+        ],
+        "noMatch": [
+          "speakernostereo result (switch off): would 115775=1, fixed 115776=0, errors 115777=0",
+          "speakernostereo result (switch on): would 115775=1, fixed 115776=1, errors 115777=2",
+          "speakernostereo result (switch on): would 115775=1, fixed 115776=0, errors 115777=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

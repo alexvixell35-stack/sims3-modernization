@@ -343,3 +343,8 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+speakerghost_force,ForceSpeakerHandlers,Live,none (test setup: turns a stereo and two wall speakers on and off and sends EA's room event),harness,,handler,none
+speakersparks_force,ForceSpeakerHandlers,Live,none (test setup: breaks and repairs a wall speaker),harness,,handler,none
+speakersilent_force,ForceSpeakerHandlers,Live,none (test setup: adds a wall speaker to a playing stereo and resets it),harness,,handler,none
+kegvenuehome_force,ForceSpeakerHandlers,Live,none (test setup: moves 3 Sims to a community lot and calls EA's no-keg reaction; undo puts them back),harness,,handler,none
+speakernostereo_force,ForceSpeakerHandlers,Live,none (test setup: destroys the stereos on the home lot),harness,,handler,none

@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kSpeakerghost = true;  // ON by default (EA bug fix); speakerghost (docs/12271): a wall speaker has one music broadcast at most, and none while it is off or broken
+        [Tunable] public static bool kSpeakersparks = true;  // ON by default (EA bug fix); speakersparks (docs/12271): a broken wall speaker has one spark effect at most
+        [Tunable] public static bool kSpeakersilent = true;  // ON by default (EA bug fix); speakersilent (docs/12271): a wall speaker added during music, or reset, plays what the stereo plays
+        [Tunable] public static bool kKegvenuehome = true;  // ON by default (EA bug fix); kegvenuehome (docs/12271): when the keg of a party in town runs dry, only the guests go home
+        [Tunable] public static bool kSpeakernostereo = true;  // ON by default (EA bug fix); speakernostereo (docs/12271): wall speakers let go of a stereo that is gone
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
