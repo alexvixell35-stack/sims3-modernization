@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-12130",
+      "kind": "doc",
+      "from": 12130,
+      "to": 12130,
+      "by": "bartenderstuck1222",
+      "what": "rolecutarrive, rolecutagain: Sims on duty after a cut plan",
+      "at": "2026-12-23T00:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-109600",
+      "kind": "fixes",
+      "from": 109600,
+      "to": 109612,
+      "by": "bartenderstuck1222",
+      "what": "rolecutarrive 109600-109606, rolecutagain 109607-109611, errors 109612",
+      "at": "2026-12-23T00:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

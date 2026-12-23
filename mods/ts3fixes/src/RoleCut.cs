@@ -106,10 +106,9 @@ namespace Ts3Fixes
             catch (Exception) { c[kRlc + 12]++; }
         }
 
-        // asked for an own-task Route.Plan of an unseen Sim outside the household only
+        // asked with rolecutagain on, for an own-task Route.Plan of an unseen Sim outside the household only
         static bool RlcAgain(Sim sim, Vector3 dest)
         {
-            if (sRlcMemo.Count == 0 || !ShortcutOn("rolecutagain")) return false;
             try
             {
                 IRoleGiver g = RlcWork(sim, dest);
