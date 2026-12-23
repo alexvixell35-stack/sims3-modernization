@@ -150,7 +150,7 @@
       }
     },
     {
-      "id": "force-rockkeep",
+      "id": "force-wcnrockkeep",
       "note": "[est 12 min] rockkeep: a Sim rocks; a second rock order is cancelled; off = BROKEN (would 116975), on = FIXED (116976).",
       "asi": "tested",
       "noiseCheck": false,
@@ -160,7 +160,7 @@
       "scriptErrorsMax": 0,
       "save": "Baseline-BP-Spring",
       "run": {
-        "repro": "rockkeep-force"
+        "repro": "wcnrockkeep-force"
       },
       "timeoutMin": 35,
       "logRequire": {

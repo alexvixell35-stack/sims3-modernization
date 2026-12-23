@@ -271653,7 +271653,7 @@
     }
   },
   {
-    "id": "rockkeep-force",
+    "id": "wcnrockkeep-force",
     "bug": "cancelling a waiting rock order takes the Rocking Out moodlet from the Sim who rocks (docs/12323)",
     "fix": "ts3fixes WaitCancel.cs: rockkeep (default on, EA bug fix), docs/12323",
     "save": "Baseline-BP-Spring",
@@ -271702,13 +271702,13 @@
         "note": "arm off"
       },
       {
-        "cmd": "rockkeep_force",
+        "cmd": "wcnrockkeep_force",
         "args": {
           "op": "start"
         },
         "timeoutS": 60,
         "until": {
-          "cmd": "rockkeep_force",
+          "cmd": "wcnrockkeep_force",
           "args": {
             "op": "step"
           },
@@ -271725,7 +271725,7 @@
         "note": "off arm: a Sim rocks; a second rock order is cancelled"
       },
       {
-        "cmd": "rockkeep_force",
+        "cmd": "wcnrockkeep_force",
         "args": {
           "op": "read"
         },
@@ -271744,7 +271744,7 @@
         "note": "off arm counters (also written to ts3native.log)"
       },
       {
-        "cmd": "rockkeep_force",
+        "cmd": "wcnrockkeep_force",
         "args": {
           "op": "undo"
         },
@@ -271763,13 +271763,13 @@
         "note": "arm on"
       },
       {
-        "cmd": "rockkeep_force",
+        "cmd": "wcnrockkeep_force",
         "args": {
           "op": "start"
         },
         "timeoutS": 60,
         "until": {
-          "cmd": "rockkeep_force",
+          "cmd": "wcnrockkeep_force",
           "args": {
             "op": "step"
           },
@@ -271786,7 +271786,7 @@
         "note": "on arm: a Sim rocks; a second rock order is cancelled"
       },
       {
-        "cmd": "rockkeep_force",
+        "cmd": "wcnrockkeep_force",
         "args": {
           "op": "read"
         },
@@ -271805,7 +271805,7 @@
         "note": "on arm counters (also written to ts3native.log)"
       },
       {
-        "cmd": "rockkeep_force",
+        "cmd": "wcnrockkeep_force",
         "args": {
           "op": "undo"
         },
@@ -271823,7 +271823,7 @@
         "note": "switch back to the default"
       },
       {
-        "cmd": "rockkeep_force",
+        "cmd": "wcnrockkeep_force",
         "args": {
           "op": "undo"
         },
