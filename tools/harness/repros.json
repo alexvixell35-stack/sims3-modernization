@@ -389079,6 +389079,19 @@
           "all": true
         },
         "note": "the test Sims leave"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "status": true
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 0
+        }
       }
     ],
     "regexCases": {
@@ -389306,6 +389319,13 @@
           "cavecancel": true
         },
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 0
+        },
+        "note": "accept_all off, so that it answers no window of the next repro"
       }
     ]
   },
@@ -389334,6 +389354,19 @@
           "all": true
         },
         "note": "the test Sims leave"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "status": true
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 0
+        }
       }
     ],
     "regexCases": {
@@ -389561,6 +389594,13 @@
           "cavebusy": true
         },
         "note": "switch back to the default"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 0
+        },
+        "note": "accept_all off, so that it answers no window of the next repro"
       }
     ]
   },
@@ -417538,6 +417578,19 @@
           "all": true
         },
         "note": "the test Sim leaves"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "status": true
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 0
+        }
       }
     ],
     "regexCases": {
@@ -417768,6 +417821,13 @@
         },
         "note": "switch back to the default",
         "timeoutS": 60
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 0
+        },
+        "note": "accept_all off, so that it answers no window of the next repro"
       }
     ]
   },
@@ -442147,6 +442207,19 @@
           "all": true
         },
         "note": "the test Sim leaves"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "status": true
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 0
+        }
       }
     ],
     "regexCases": {
@@ -442329,6 +442402,13 @@
         },
         "note": "switch back to the default",
         "timeoutS": 60
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 0
+        },
+        "note": "accept_all off, so that it answers no window of the next repro"
       }
     ]
   },
@@ -442357,6 +442437,19 @@
           "all": true
         },
         "note": "the test Sim leaves"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "status": true
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 0
+        }
       }
     ],
     "regexCases": {
@@ -442539,6 +442632,13 @@
         },
         "note": "switch back to the default",
         "timeoutS": 60
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 0
+        },
+        "note": "accept_all off, so that it answers no window of the next repro"
       }
     ]
   },
@@ -442575,6 +442675,19 @@
           ]
         },
         "note": "the scratch save goes after a failure too"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "status": true
+        },
+        "waitS": 3
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 0
+        }
       }
     ],
     "regexCases": {
@@ -443026,6 +443139,13 @@
           ]
         },
         "note": "the scratch save goes"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 0
+        },
+        "note": "accept_all off, so that it answers no window of the next repro"
       }
     ]
   },
