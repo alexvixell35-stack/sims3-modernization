@@ -19,6 +19,8 @@ fixes). Counters are would / fixed / errors. No number of our own.
   the one read last becomes the holder. The old chest therefore also drops a thing that stands in the world (no container, not in an inventory).
 - If a load without the fix already named the chest of an empty house as holder, the household's own container keeps the thing (played family
   first, then any household, then nobody). A gem such a load already took off its table is only in the old chest and stays there.
+- EA never packs a treasure chest: it is a buydebug object and `Lot.CanObjBePackedOrSold` refuses it. It stays in the old house with all it holds, with
+  and without the fix. The display case for gems (Supernatural) is packed; the repros use it.
 - A chest that was not packed keeps what it holds. A cancelled move never reaches the packing.
 
 ## `mergecoins` (118504-118506)

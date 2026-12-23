@@ -75,7 +75,7 @@ namespace Ts3Agent
             return r;
         }
 
-        // ---- packchestshare: a chest on an empty lot, EA's own packing of that lot, then the old chest is destroyed
+        // ---- packchestshare: a display case on an empty lot, EA's own packing of that lot, then the old chest is destroyed
 
         static Lot McfLot()
         {
@@ -86,42 +86,50 @@ namespace Ts3Agent
             return best;
         }
 
-        static void McfPack(string box)
+        // Lot.CanObjBePackedOrSold, with the condition that refuses.
+        static void McfPackable(GameObject o, bool inside, string name)
+        {
+            if (Lot.CanObjBePackedOrSold(o, inside)) return;
+            uint build, buy; ulong sub, sub2;
+            string why = !inside && o.ItemComp != null && o.ItemComp.InventoryParent != null ? "it lies in a container"
+                : !o.CanObjBePackedOrSold() ? "its own CanObjBePackedOrSold says no"
+                : !o.GetBuildBuyCategoryFlags(out build, out buy, out sub, out sub2) ? "it is no product of the catalogue"
+                : "build category 0x" + build.ToString("X") + ", buy category 0x" + buy.ToString("X") + ((buy & 0x40000000U) != 0 ? " (buydebug)" : "") + ", and its PackForMovingOverride says no";
+            throw new McpException("setup: EA would not pack the " + name + ": " + why);
+        }
+
+        static void McfPack()
         {
             Household h = Household.ActiveHousehold;
             if (h == null || h.SharedFamilyInventory == null) throw new McpException("setup: no family inventory");
             Lot lot = McfLot();
+            // EA's own case for gems (Supernatural), two styles, by resource key. Not a treasure chest: that is a buydebug object, EA never packs it.
             GameObject c = null;
-            foreach (BuildBuyProduct p in Catalog())
+            foreach (ulong id in new ulong[] { 0x98D7BEUL, 0x98D8CBUL })
             {
-                string n = (p.CatalogName ?? "").ToLowerInvariant();
-                if (n.IndexOf("chest") < 0 && n.IndexOf("display") < 0 && n.IndexOf("case") < 0) continue;
-                c = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject;
-                if (c != null && c.Inventory != null && (box == "case" ? c is IMetalMineralPotionDisplayCase : c is ITreasureChest)) break;
+                c = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(id, 0x319E4F1DU, 0x70000000U)) as GameObject;
+                if (c is IMetalMineralPotionDisplayCase && c.Inventory != null) break;
                 if (c != null) { c.Destroy(); c = null; }
             }
-            // EA's treasure chests are not in the catalogue: by resource key (World Adventures)
-            if (c == null && box != "case")
-                foreach (ulong id in new ulong[] { 0x9898C5UL, 0x9898C6UL, 0x9898C7UL, 0x989742UL })
-                {
-                    c = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(id, 0x319E4F1DU, 0x08000000U)) as GameObject;
-                    if (c is ITreasureChest && c.Inventory != null) break;
-                    if (c != null) { c.Destroy(); c = null; }
-                }
-            if (c == null) throw new McpException("setup: not in this game: " + box);
+            if (c == null) throw new McpException("setup: no display case in this game (Supernatural)");
             sMcfMade.Add(c);
-            c.SetPosition(lot.EntryPoint()); c.AddToWorld();
+            foreach (Vector3 at in new Vector3[] { lot.EntryPoint(), lot.GetCenterPosition() })
+            {
+                c.SetPosition(at); c.AddToWorld();
+                if (Array.IndexOf(lot.GetObjects<GameObject>(), c) >= 0) break;  // the entry can lie on the pavement
+            }
             sMcfGem = RockGemMetalBase.Make(RockGemMetal.Ruby, true) as GameObject;
             foreach (BookGeneralData d in BookData.BookGeneralDataList.Values) { sMcfBook = BookGeneral.CreateOutOfWorld(d); if (sMcfBook != null) break; }
             if (sMcfGem == null || sMcfBook == null) throw new McpException("setup: no gem or no book");
             sMcfMade.Add(sMcfGem); sMcfMade.Add(sMcfBook);
-            if (!c.Inventory.TryToAddTemporary(sMcfGem) || !c.Inventory.TryToAddTemporary(sMcfBook)) throw new McpException("setup: the " + box + " did not take the gem and the book");
-            if (Array.IndexOf(lot.GetObjects<GameObject>(), c) < 0 || !Lot.CanObjBePackedOrSold(c, false)) throw new McpException("setup: EA would not pack the " + box);
+            if (!c.Inventory.TryToAddTemporary(sMcfGem) || !c.Inventory.TryToAddTemporary(sMcfBook)) throw new McpException("setup: the display case did not take the gem and the book");
+            if (Array.IndexOf(lot.GetObjects<GameObject>(), c) < 0) throw new McpException("setup: the display case is not on the lot (in the world " + c.InWorld + ", its lot " + (c.LotCurrent == null ? "none" : c.LotCurrent == lot ? "the right one" : "another one") + ")");
+            McfPackable(c, false, "display case"); McfPackable(sMcfGem, true, "gem"); McfPackable(sMcfBook, true, "book");
             Dictionary<ObjectGuid, ObjectGuid> map = null;
             GameplayMovingModel.PackFurniture(lot, h, ref map);
             if (map != null) foreach (KeyValuePair<ObjectGuid, ObjectGuid> kv in map) if (kv.Key != kv.Value) sMcfMade.Add(GameObject.GetObject<GameObject>(kv.Value));
             ObjectGuid to;
-            if (map == null || !map.TryGetValue(c.ObjectId, out to)) throw new McpException("setup: the " + box + " was not packed");
+            if (map == null || !map.TryGetValue(c.ObjectId, out to)) throw new McpException("setup: EA packed the lot, but made no copy of the display case");
             sMcfOld = c; sMcfNew = GameObject.GetObject<GameObject>(to);
         }
 
@@ -135,10 +143,10 @@ namespace Ts3Agent
         }
 
         // The gem leaves the new chest and stands on the lot, by EA's own removal.
-        static void McfStand(Lot lot)
+        static void McfStand()
         {
             if (!sMcfNew.Inventory.TryToRemove(sMcfGem)) throw new McpException("setup: the gem did not come out of the new chest");
-            sMcfGem.SetPosition(lot.EntryPoint());
+            sMcfGem.SetPosition(sMcfOld.Position);  // there it is certainly on the lot
             sMcfGem.AddToWorld();
             if (!McfStands(sMcfGem)) throw new McpException("setup: the gem does not stand on the lot");
         }
@@ -153,11 +161,11 @@ namespace Ts3Agent
             if (op == "run")
             {
                 McfUndo(); McfStart("packchestshare", 118501);
-                McfPack(a.Str("box", "chest"));
+                McfPack();
                 sMcfTwice = "after the packing the gem is in the old one " + McfIn(sMcfOld, sMcfGem) + ", in the new one " + McfIn(sMcfNew, sMcfGem) + ", the old one keeps its book " + McfIn(sMcfOld, sMcfBook);
                 if (!McfIn(sMcfNew, sMcfGem) || sMcfNew.Inventory.AmountIn<BookGeneral>() != 1) throw new McpException("setup: the new one did not get the gem and a book: " + sMcfTwice);
                 sMcfWorld = a.Str("place", "chest") == "world";
-                if (sMcfWorld) McfStand(sMcfOld.LotCurrent);
+                if (sMcfWorld) McfStand();
                 sMcfOld.Destroy();  // as the lot does when a family moves in without furniture; it is gone at the end of the tick
                 r["line"] = sMcfTwice;
                 return r;
@@ -312,19 +320,22 @@ namespace Ts3Agent
             {
                 if (ModOn("packchestshare") == true) throw new McpException("setup: plant with the switch off");
                 McfUndo();
-                McfPack("chest");
+                McfPack();
                 bool two = McfIn(sMcfOld, sMcfGem) && McfIn(sMcfNew, sMcfGem), world = a.Str("place", "chest") == "world";
-                if (world) { McfStand(sMcfOld.LotCurrent); two = two && McfIn(sMcfOld, sMcfGem); }
+                if (world) { McfStand(); two = two && McfIn(sMcfOld, sMcfGem); }
                 sMcfMade.Clear();  // they stay
                 r["line"] = "movechest save (plant): the gem is on two lists " + two + (world ? ", now set up in the world" : "") + "; verdict: " + (two ? "OK" : "WRONG");
                 return r;
             }
             GameObject old = null, box = null;
-            foreach (GameObject g in McfLot().GetObjects<GameObject>()) if (g is ITreasureChest && g.InWorld && g.Inventory != null && g.Inventory.AmountIn<BookGeneral>() == 1) old = g;
-            foreach (GameObject g in Household.ActiveHousehold.SharedFamilyInventory.Inventory.FindAll<GameObject>(false)) if (g is ITreasureChest && g.Inventory != null && g.Inventory.AmountIn<BookGeneral>() == 1) box = g;
+            foreach (GameObject g in McfLot().GetObjects<GameObject>()) if (g is IMetalMineralPotionDisplayCase && g.InWorld && g.Inventory != null && g.Inventory.AmountIn<BookGeneral>() == 1) old = g;
+            foreach (GameObject g in Household.ActiveHousehold.SharedFamilyInventory.Inventory.FindAll<GameObject>(false)) if (g is IMetalMineralPotionDisplayCase && g.Inventory != null && g.Inventory.AmountIn<BookGeneral>() == 1) box = g;
+            if (box == null || (old == null && op != "after")) throw new McpException("setup: nothing planted in this game (old case " + (old != null) + ", packed case " + (box != null) + "): run op plant first and load its save");
+            // undo takes them away afterwards, a next test in the same game starts clean
+            sMcfMade.Clear(); sMcfMade.Add(box); if (old != null) sMcfMade.Add(old);
             int inOld = old == null ? 0 : old.Inventory.AmountIn<RockGemMetalBase>(), inNew = box == null ? 0 : box.Inventory.AmountIn<RockGemMetalBase>();
             int stands = 0;
-            foreach (RockGemMetalBase g in McfLot().GetObjects<RockGemMetalBase>()) if (McfStands(g)) stands++;
+            foreach (RockGemMetalBase g in McfLot().GetObjects<RockGemMetalBase>()) if (McfStands(g)) { stands++; if (a.Str("place", "chest") == "world") sMcfMade.Add(g); }
             bool ok = inOld == 0 && (a.Str("place", "chest") == "world" ? inNew == 0 && stands == 1 : inNew == 1) && (op == "after") == (old == null);
             if (op == "drop" && old != null) old.Destroy();
             r["line"] = "movechest save (" + op + "): old chest " + (old != null) + ", gems in it " + inOld + ", in the new one " + inNew + ", in the world " + stands + "; verdict: " + (ok ? "OK" : "LOST");
