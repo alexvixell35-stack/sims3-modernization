@@ -162,7 +162,7 @@ namespace Ts3Agent
                     sFmdSim = b;
                     Type t = typeof(MassageTable).GetNestedType("GiveMassage", kFmdAll);
                     Interaction<Sim, MassageTable> give = (Interaction<Sim, MassageTable>)Activator.CreateInstance(t, true);
-                    give.Actor = a;
+                    give.Actor = a; give.InstanceActor = a;  // EA sets both when it makes an order; the fix reads the second
                     FmdSet(give, t, "mMassagee", b);
                     bool stopped = FmdMassage(give, t, a, b, MassageTable.MassageType.Swedish, true);
                     bool stones = FmdMassage(give, t, a, b, MassageTable.MassageType.HotStone, false);
