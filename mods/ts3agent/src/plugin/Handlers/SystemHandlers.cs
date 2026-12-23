@@ -181,6 +181,7 @@ namespace Ts3Agent
             RegisterMoveHousehold(); // MoveHouseholdHandlers.cs, repro move-apartment-bp
             RegisterForceLeadfix(); // ForceLeadfixHandlers.cs, forced repros of docs/929 (missingkeyremove, emptylistguard, emptypickend)
             RegisterForceOppOwn(); // ForceOppOwnHandlers.cs, docs/12294
+            RegisterForceWaitClean(); // ForceWaitCleanHandlers.cs, forced repros of docs/12295
         }
 
         static object Ping(Args a)

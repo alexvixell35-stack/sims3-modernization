@@ -474,6 +474,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMovekeeproommates value="False" />
     <kHarpcolouralarm value="True" />
     <kSelfregcancel value="True" />
+    <kSkeletonkeep value="True" />
+    <kSamplekept value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
     <kLotTripShortcut value="True" />

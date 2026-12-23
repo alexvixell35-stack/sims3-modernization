@@ -452,6 +452,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kCleanwishdone = true;  // ON by default (EA bug fix); cleanwishdone (docs/12293): a cancelled clean of a toilet or sink does not fulfil the wish to clean it
         [Tunable] public static bool kRabbitwoohoofx = true;  // ON by default (EA bug fix); rabbitwoohoofx (docs/12293): a visitor who leaves a building does not switch off the WooHoo effect of a couple inside
         [Tunable] public static bool kScratchwear = true;  // ON by default (EA bug fix); scratchwear (docs/12293): a cancelled scratch does not wear the scratching post
+        [Tunable] public static bool kSkeletonkeep = true;  // ON by default (EA bug fix); skeletonkeep (docs/12295): a Sim who gives up in line does not make the owner leave his anatomy skeleton on the lot
+        [Tunable] public static bool kSamplekept = true;  // ON by default (EA bug fix); samplekept (docs/12295): a sample whose analysis is broken off goes back into the pocket, without a success message
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

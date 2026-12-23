@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro samplekept-force (2026-12-23): samplekept off then on (runtime switch, default on): three analyses: one called off after a minute, one finished, one finished and then reset; off = BROKEN (would 116386), on = FIXED (fixed 116387). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-samplekept",
+      "note": "[est 8 min] samplekept off then on (runtime switch, default on): three analyses: one called off after a minute, one finished, one finished and then reset; off = BROKEN (would 116386), on = FIXED (fixed 116387).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "samplekept-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSamplekept(, |$)": 1,
+        "^ts3fixes: samplekept result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: samplekept result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: samplekept result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSamplekept(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSamplekept, kZzz",
+            "ts3fixes: settings on: kSamplekept"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSamplekeptX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: samplekept result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: samplekept result (switch off): would 116386=1, fixed 116387=0, errors 70101=0"
+          ],
+          "noMatch": [
+            "ts3fixes: samplekept result (switch off): would 116386=0, fixed 116387=0, errors 70101=0",
+            "ts3fixes: samplekept result (switch on): would 116386=1, fixed 116387=1, errors 70101=0",
+            "samplekept result (switch off): would 116386=1, fixed 116387=0, errors 70101=0"
+          ]
+        },
+        "^ts3fixes: samplekept result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: samplekept result (switch on): would 116386=1, fixed 116387=1, errors 70101=0"
+          ],
+          "noMatch": [
+            "ts3fixes: samplekept result (switch on): would 116386=1, fixed 116387=0, errors 70101=0",
+            "ts3fixes: samplekept result (switch off): would 116386=1, fixed 116387=0, errors 70101=0",
+            "samplekept result (switch on): would 116386=1, fixed 116387=1, errors 70101=0"
+          ]
+        },
+        "^ts3fixes: samplekept result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: samplekept result (switch on): would 116386=1, fixed 116387=1, errors 70101=2"
+          ],
+          "noMatch": [
+            "ts3fixes: samplekept result (switch on): would 116386=1, fixed 116387=1, errors 70101=0",
+            "ts3fixes: samplekept result (switch off): would 116386=1, fixed 116387=0, errors 70101=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

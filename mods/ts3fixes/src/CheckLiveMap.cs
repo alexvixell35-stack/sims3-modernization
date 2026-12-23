@@ -1081,6 +1081,7 @@ namespace Ts3Fixes
                 case "safelocunhide": return EpLive(typeof(HrResetHook), 1);
                 case "safespotcap": return EpLive(typeof(SafeSpotCapHook), 1);
                 case "sailorboatfish": return EpJoin(EpJoin(EpJoin(EpLive(typeof(PrmFishHook), 0, "sPrmBoat", sPrmBoat, null, "sPrmWait", sPrmWait, typeof(float), "sPrmTns", sPrmTns, typeof(bool)), EpLive(typeof(PrmPaintHook), 0, "sPrmPainter", sPrmPainter, null, "sPrmPrice", sPrmPrice, typeof(int), "sPrmPrice", sPrmPrice, null)), EpLive(typeof(PrmSculptHook), 0)), EpLive(typeof(PrmStreetHook), 0));
+                case "samplekept": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(WclBoneHook), 0), EpLive(typeof(WclDestroyHook), 0)), EpLive(typeof(WclNoteHook), 0)), EpLive(typeof(WclSampleHook), 0)), EpLive(typeof(WclTestHook), 0));
                 case "sandscoins": return EpLive(typeof(SandsCoinsHook), 0, "sScFlag", sScFlag, typeof(bool), "sScWeights", sScWeights, null, "sScWeights", sScWeights, "static", "sScLocalize", sScLocalize, 3, "sScFlag", sScFlag, null);
                 case "sandwichalarm": return EpLive(typeof(SaHook), 1, "sSaShow", sSaShow, null, "sSaHandle", sSaHandle, null);
                 case "sarcmummynpc": return EpLive(typeof(SmHook), 1, "sSmMummy", sSmMummy, null);
@@ -1174,6 +1175,7 @@ namespace Ts3Fixes
                 case "skateoccult": return EpLive(typeof(SkOccHook), 1, "sSoStarted", sSoStarted, null, "sSoLimit", sSoLimit, typeof(float));
                 case "skelkeycount": return EpLive(typeof(CntKeyHook), 0, "sCntKeys", sCntKeys, typeof(int), "sCntKeys", sCntKeys, null);
                 case "skillreturn": return EpJoin(EpJoin(EpLive(typeof(SkrFishHook), 0), EpLive(typeof(SkrQueueHook), 0)), EpLive(typeof(SkrWellHook), 0));
+                case "skeletonkeep": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(WclBoneHook), 0), EpLive(typeof(WclDestroyHook), 0)), EpLive(typeof(WclNoteHook), 0)), EpLive(typeof(WclSampleHook), 0)), EpLive(typeof(WclTestHook), 0));
                 case "skillstipendload": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CrxCloneHook), 2), EpLive(typeof(CrxEmbezzleHook), 0)), EpLive(typeof(CrxGoalHook), 1)), EpLive(typeof(CrxJnAlarmHook), 0)), EpLive(typeof(CrxLeAlarmHook), 0)), EpLive(typeof(CrxLeaveHook), 0)), EpLive(typeof(CrxLoadHook), 0)), EpLive(typeof(CrxSelectHook), 0)), EpLive(typeof(CrxXpHook), 0));
                 case "skillstipendloadhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CrxCloneHook), 2), EpLive(typeof(CrxEmbezzleHook), 0)), EpLive(typeof(CrxGoalHook), 1)), EpLive(typeof(CrxJnAlarmHook), 0)), EpLive(typeof(CrxLeAlarmHook), 0)), EpLive(typeof(CrxLeaveHook), 0)), EpLive(typeof(CrxLoadHook), 0)), EpLive(typeof(CrxSelectHook), 0)), EpLive(typeof(CrxXpHook), 0));
                 case "skipwishsplit": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(OldsJobHook), 0), EpLive(typeof(OldsKaraokeHook), 0)), EpLive(typeof(OldsSchoolHook), 0)), EpLive(typeof(OldsSphereHook), 0)), EpLive(typeof(OldsWishHook), 0));

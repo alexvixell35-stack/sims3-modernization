@@ -846,6 +846,7 @@ namespace Ts3Fixes
             ApplyOldLeads();         // OldLeads.cs (docs/12292): skipwishsplit, repairsmoke, nectarshock, chewcancel, digsitelast, raccoonwish; hooks only when on at load; after ApplyWishFeedbackKeep and ApplySeasonFix1214 (same methods)
             ApplyOppOwn();             // OppOwn.cs (docs/12294): oppturninown, oppworkmoved, oppgiverback; hooks only when on at load; after ApplyCloudedAdvKeys and the parked-career hooks (same methods)
             ApplyOppItems();           // OppItems.cs (docs/12297): oppphotocount, oppstaylateagain, oppdoubleall, oppcheapest; hooks only when on at load
+            ApplyWaitClean();          // WaitClean.cs (docs/12295): skeletonkeep, samplekept; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2266,6 +2267,7 @@ namespace Ts3Fixes
         // [116323-116331] cleanwishdone / rabbitwoohoofx / scratchwear (DoneOnly.cs, docs/12293; block 116323-116352): would / fixed / errors each, in that order.
         // [116353-116364] oppturninown would / fixed / errors / put back after an import / second copies not added, oppworkmoved would / fixed / errors, oppgiverback would / target / giver / errors (OppOwn.cs, docs/12294; block 116353-116382).
         // [116423-116434] oppphotocount, oppstaylateagain, oppdoubleall, oppcheapest: would / fixed / errors each (OppItems.cs, docs/12297; block 116423-116452).
+        // [116383-116388] skeletonkeep / samplekept (WaitClean.cs, docs/12295; block 116383-116412): would / fixed / errors each, in that order.
         const int kCounterSlots = 116453;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3446,6 +3448,8 @@ namespace Ts3Fixes
                 case "petadoptcaller": return Instantiator.kPetadoptcaller;  // RoomiePets.cs (docs/12288): a pet ordered by phone or computer goes to the Sim who ordered it, ON (EA bug fix)
                 case "roommatemarkgone": return Instantiator.kRoommatemarkgone;  // RoomiePets.cs (docs/12288): a roommate who left the list in any way loses the roommate mark; stuck marks heal at load, ON (EA bug fix)
                 case "woohooresetend": return Instantiator.kWoohooresetend;  // RoomiePets.cs (docs/12288): WooHoo in a tent, igloo or trailer that a reset broke off stops making passers-by react, ON (EA bug fix)
+                case "skeletonkeep": return Instantiator.kSkeletonkeep;  // WaitClean.cs (docs/12295): a Sim who gives up in line does not make the owner leave his anatomy skeleton on the lot, ON (EA bug fix)
+                case "samplekept": return Instantiator.kSamplekept;  // WaitClean.cs (docs/12295): a sample whose analysis is broken off goes back into the pocket, without a success message, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

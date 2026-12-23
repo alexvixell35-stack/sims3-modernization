@@ -390513,5 +390513,477 @@
         ]
       }
     }
+  },
+  {
+    "id": "skeletonkeep-force",
+    "bug": "EA's code for a Sim who gives up in line for an anatomy skeleton (and its Cleanup) clears the mark 'came out of the pocket' of the skeleton another Sim is working with (docs/12295)",
+    "fix": "ts3fixes WaitClean.cs: skeletonkeep (default on, EA bug fix), docs/12295",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: A Sim takes his anatomy skeleton out of the pocket and studies it, a second Sim gets in line and is called off: the owner leaves the skeleton on the lot. Real orders, waited for by state; same Sims and spot in both arms. Needs University Life. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116383 up). on: 'verdict: FIXED' (fixed 116384 up). errors 116385 = 0. 'setup:' in the line = no verdict.",
+    "switches": [
+      "skeletonkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skeletonkeep": false
+        },
+        "mustMatch": "\"skeletonkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "skeletonkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: a skeleton in the pocket of the active Sim, a townie next to him"
+      },
+      {
+        "cmd": "skeletonkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "until": {
+          "cmd": "skeletonkeep_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "off arm: the active Sim studies a skeleton from his pocket, a townie stands in line for it and is called off"
+      },
+      {
+        "cmd": "skeletonkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\): the skeleton is left on the lot;.*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkeletonkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skeletonkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skeletonkeep": true
+        },
+        "mustMatch": "\"skeletonkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "skeletonkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: a skeleton in the pocket of the active Sim, a townie next to him",
+        "mustMatch": "\"sameSims\":true"
+      },
+      {
+        "cmd": "skeletonkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "until": {
+          "cmd": "skeletonkeep_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "on arm: the active Sim studies a skeleton from his pocket, a townie stands in line for it and is called off"
+      },
+      {
+        "cmd": "skeletonkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): the skeleton is back in the pocket;.*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SkeletonkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skeletonkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: puts everything back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "turnqueued": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "turnqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\): the skeleton is left on the lot;.*verdict: BROKEN": {
+        "match": [
+          "skeletonkeep force (switch off): the skeleton is left on the lot; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "skeletonkeep force (switch on): the skeleton is back in the pocket; would 0, fixed 1, errors 0; verdict: FIXED",
+          "skeletonkeep force (switch on): the skeleton is left on the lot; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "skeletonkeep force (switch off): the skeleton is left on the lot; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "skeletonkeep force (switch off): setup: the first Sim was done before the second one stood in line; would 0, fixed 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): the skeleton is back in the pocket;.*verdict: FIXED": {
+        "match": [
+          "skeletonkeep force (switch on): the skeleton is back in the pocket; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "skeletonkeep force (switch off): the skeleton is left on the lot; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "skeletonkeep force (switch on): the skeleton is back in the pocket; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "skeletonkeep force (switch on): the skeleton is back in the pocket; would 0, fixed 1, errors 1; verdict: NOBUG",
+          "skeletonkeep force (switch on): setup: the first Sim was done before the second one stood in line; would 0, fixed 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\"skeletonkeep\":false": {
+        "match": [
+          "{\"skeletonkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"skeletonkeep\":true}"
+        ]
+      },
+      "\"skeletonkeep\":true": {
+        "match": [
+          "{\"skeletonkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"skeletonkeep\":false}"
+        ]
+      },
+      "\"sameSims\":true": {
+        "match": [
+          "{\"sameSims\":true}"
+        ],
+        "noMatch": [
+          "{\"sameSims\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "skeletonkeep result (switch off): would 116383=1, fixed 116384=0, errors 116385=0"
+        ],
+        "noMatch": [
+          "skeletonkeep result (switch on): would 116383=1, fixed 116384=1, errors 116385=0",
+          "skeletonkeep result (switch off): would 116383=0, fixed 116384=0, errors 116385=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "skeletonkeep result (switch on): would 116383=1, fixed 116384=1, errors 116385=0"
+        ],
+        "noMatch": [
+          "skeletonkeep result (switch off): would 116383=1, fixed 116384=0, errors 116385=0",
+          "skeletonkeep result (switch on): would 116383=1, fixed 116384=1, errors 116385=2",
+          "skeletonkeep result (switch on): would 116383=1, fixed 116384=0, errors 116385=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "samplekept-force",
+    "bug": "EA destroys the sample at the end of every analysis, also of one that was broken off (docs/12295)",
+    "fix": "ts3fixes WaitClean.cs: samplekept (default on, EA bug fix), docs/12295",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: The player calls off the analysis of a scientific sample after a minute: the sample is gone, and the game may say that the analysis went well. Real orders, waited for by state; same Sims and spot in both arms. Needs University Life. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116386 up). on: 'verdict: FIXED' (fixed 116387 up). errors 116388 = 0. 'setup:' in the line = no verdict.",
+    "switches": [
+      "samplekept"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "samplekept": false
+        },
+        "mustMatch": "\"samplekept\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "samplekept_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: a research station near the active Sim, three samples in his pocket"
+      },
+      {
+        "cmd": "samplekept_force",
+        "args": {
+          "op": "trigger"
+        },
+        "until": {
+          "cmd": "samplekept_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "off arm: three analyses: one called off after a minute, one finished, one finished and then reset"
+      },
+      {
+        "cmd": "samplekept_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\): called off: sample gone; finished: gone; finished, then reset: gone;.*verdict: BROKEN",
+        "note": "off arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SamplekeptCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "samplekept_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: puts everything back"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "samplekept": true
+        },
+        "mustMatch": "\"samplekept\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "samplekept_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: a research station near the active Sim, three samples in his pocket",
+        "mustMatch": "\"sameSims\":true"
+      },
+      {
+        "cmd": "samplekept_force",
+        "args": {
+          "op": "trigger"
+        },
+        "until": {
+          "cmd": "samplekept_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        },
+        "note": "on arm: three analyses: one called off after a minute, one finished, one finished and then reset"
+      },
+      {
+        "cmd": "samplekept_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\): called off: sample in the pocket; finished: gone; finished, then reset: gone;.*verdict: FIXED",
+        "note": "on arm: verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SamplekeptCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm: counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "samplekept_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: puts everything back"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "turnqueued": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "turnqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\): called off: sample gone; finished: gone; finished, then reset: gone;.*verdict: BROKEN": {
+        "match": [
+          "samplekept force (switch off): called off: sample gone; finished: gone; finished, then reset: gone; would 1, fixed 0, errors 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "samplekept force (switch on): called off: sample in the pocket; finished: gone; finished, then reset: gone; would 0, fixed 1, errors 0; verdict: FIXED",
+          "samplekept force (switch on): called off: sample gone; finished: gone; finished, then reset: gone; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "samplekept force (switch off): called off: sample gone; finished: gone; finished, then reset: gone; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "samplekept force (switch off): setup: the analysis ended by itself; would 0, fixed 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\): called off: sample in the pocket; finished: gone; finished, then reset: gone;.*verdict: FIXED": {
+        "match": [
+          "samplekept force (switch on): called off: sample in the pocket; finished: gone; finished, then reset: gone; would 0, fixed 1, errors 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "samplekept force (switch off): called off: sample gone; finished: gone; finished, then reset: gone; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "samplekept force (switch on): called off: sample in the pocket; finished: gone; finished, then reset: gone; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "samplekept force (switch on): called off: sample in the pocket; finished: gone; finished, then reset: gone; would 0, fixed 1, errors 1; verdict: NOBUG",
+          "samplekept force (switch on): setup: the analysis ended by itself; would 0, fixed 0, errors 0; verdict: NOBUG"
+        ]
+      },
+      "\"samplekept\":false": {
+        "match": [
+          "{\"samplekept\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"samplekept\":true}"
+        ]
+      },
+      "\"samplekept\":true": {
+        "match": [
+          "{\"samplekept\":true}"
+        ],
+        "noMatch": [
+          "{\"samplekept\":false}"
+        ]
+      },
+      "\"sameSims\":true": {
+        "match": [
+          "{\"sameSims\":true}"
+        ],
+        "noMatch": [
+          "{\"sameSims\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "samplekept result (switch off): would 116386=1, fixed 116387=0, errors 116388=0"
+        ],
+        "noMatch": [
+          "samplekept result (switch on): would 116386=1, fixed 116387=1, errors 116388=0",
+          "samplekept result (switch off): would 116386=0, fixed 116387=0, errors 116388=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "samplekept result (switch on): would 116386=1, fixed 116387=1, errors 116388=0"
+        ],
+        "noMatch": [
+          "samplekept result (switch off): would 116386=1, fixed 116387=0, errors 116388=0",
+          "samplekept result (switch on): would 116386=1, fixed 116387=1, errors 116388=2",
+          "samplekept result (switch on): would 116386=1, fixed 116387=0, errors 116388=0"
+        ]
+      }
+    }
   }
 ]
