@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+bistrochefloop_force,ForceEatoutMealsHandlers,Live,none: an oven and a menu of EA's classes with another model are placed near an NPC (docs/12259 repro),stress,,handler,none
+eatoutsidenotable_force,ForceEatoutMealsHandlers,Live,none: an NPC gets EA's order for a meal outside at a bistro whose chairs count as taken (docs/12259 repro),stress,,handler,none
+reviewgroupmeal_force,ForceEatoutMealsHandlers,Live,none: EA's meal order is started for an NPC with company and cancelled (docs/12259 repro),stress,,handler,none
+dinerfreefunds_force,ForceEatoutMealsHandlers,Live,none: EA's restaurant test is called for an NPC without money (docs/12259 repro),stress,,handler,none

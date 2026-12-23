@@ -270679,6 +270679,822 @@
     ]
   },
   {
+    "id": "bistrochefloop-force",
+    "bug": "IndustrialOven.PeopleWaitingForFood asks only for the chef's mark, and CollectOrders leaves the marks of a table when the guest it goes to has cancelled: the chef serves a guest who never ordered, again and again (docs/12259)",
+    "fix": "ts3fixes EatoutMeals.cs: bistrochefloop (default on, EA bug fix), docs/12259",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: two guests at one table wait to order, the chef sets off, the one who waited longest cancels; the other is still deciding but marked. The repro builds that menu with EA's classes and another model and asks EA's method, so the store oven need not be installed. The whole evening with chef and guests needs the oven and is not covered. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115460 up). on: 'verdict: FIXED' (fixed 115461 up). errors 115462 = 0.",
+    "switches": [
+      "bistrochefloop"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bistrochefloop": false
+        },
+        "mustMatch": "\"bistrochefloop\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bistrochefloop_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: one idle NPC, the chef"
+      },
+      {
+        "cmd": "bistrochefloop_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: a guest who is still deciding has the mark of the chef; EA is asked who waits for food"
+      },
+      {
+        "cmd": "bistrochefloop_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BistrochefloopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bistrochefloop_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bistrochefloop": true
+        },
+        "mustMatch": "\"bistrochefloop\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bistrochefloop_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: one idle NPC, the chef"
+      },
+      {
+        "cmd": "bistrochefloop_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: a guest who is still deciding has the mark of the chef; EA is asked who waits for food"
+      },
+      {
+        "cmd": "bistrochefloop_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BistrochefloopCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bistrochefloop_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bistrochefloop": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bistrochefloop": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bistrochefloop_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bistrochefloop force (switch off): guest without an order: chef brings an empty tray True, chef can ask him again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bistrochefloop force (switch on): guest without an order: chef brings an empty tray False, chef can ask him again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bistrochefloop force (switch off): guest without an order: chef brings an empty tray True, chef can ask him again False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bistrochefloop force (switch on): guest without an order: chef brings an empty tray False, chef can ask him again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bistrochefloop force (switch off): guest without an order: chef brings an empty tray True, chef can ask him again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bistrochefloop force (switch on): guest without an order: chef brings an empty tray False, chef can ask him again True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bistrochefloop\":false": {
+        "match": [
+          "{\"bistrochefloop\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bistrochefloop\":true}"
+        ]
+      },
+      "\"bistrochefloop\":true": {
+        "match": [
+          "{\"bistrochefloop\":true}"
+        ],
+        "noMatch": [
+          "{\"bistrochefloop\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bistrochefloop result (switch off): would 115460=1, fixed 115461=0, errors 115462=0"
+        ],
+        "noMatch": [
+          "bistrochefloop result (switch on): would 115460=1, fixed 115461=1, errors 115462=0",
+          "bistrochefloop result (switch off): would 115460=0, fixed 115461=0, errors 115462=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bistrochefloop result (switch on): would 115460=1, fixed 115461=1, errors 115462=0"
+        ],
+        "noMatch": [
+          "bistrochefloop result (switch off): would 115460=1, fixed 115461=0, errors 115462=0",
+          "bistrochefloop result (switch on): would 115460=1, fixed 115461=1, errors 115462=2",
+          "bistrochefloop result (switch on): would 115460=1, fixed 115461=0, errors 115462=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "eatoutsidenotable-force",
+    "bug": "EatOutside.SitAndEatAtTables ends when no table is free: the Sim keeps his plate, does not eat and does not pay (docs/12259)",
+    "fix": "ts3fixes EatoutMeals.cs: eatoutsidenotable (default on, EA bug fix), docs/12259",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Eat Outside at a bistro whose tables all have a guest. EA's own order runs for an NPC; one chair per table counts as taken by a second NPC. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115463 up). on: 'verdict: FIXED' (fixed 115464 up). errors 115465 = 0.",
+    "switches": [
+      "eatoutsidenotable"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "eatoutsidenotable": false
+        },
+        "mustMatch": "\"eatoutsidenotable\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "eatoutsidenotable_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs of two households"
+      },
+      {
+        "cmd": "eatoutsidenotable_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 240,
+        "note": "off arm: one of them gets the order to eat outside alone at a bistro where all tables are taken"
+      },
+      {
+        "cmd": "eatoutsidenotable_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EatoutsidenotableCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "eatoutsidenotable_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "eatoutsidenotable": true
+        },
+        "mustMatch": "\"eatoutsidenotable\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "eatoutsidenotable_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs of two households"
+      },
+      {
+        "cmd": "eatoutsidenotable_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 240,
+        "note": "on arm: one of them gets the order to eat outside alone at a bistro where all tables are taken"
+      },
+      {
+        "cmd": "eatoutsidenotable_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EatoutsidenotableCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "eatoutsidenotable_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "eatoutsidenotable": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "eatoutsidenotable": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "eatoutsidenotable_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"eatoutsidenotable force (switch off): all tables taken: ate False, paid False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"eatoutsidenotable force (switch on): all tables taken: ate True, paid True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"eatoutsidenotable force (switch off): all tables taken: ate False, paid False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"eatoutsidenotable force (switch on): all tables taken: ate True, paid True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"eatoutsidenotable force (switch off): all tables taken: ate False, paid False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"eatoutsidenotable force (switch on): all tables taken: ate True, paid True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"eatoutsidenotable\":false": {
+        "match": [
+          "{\"eatoutsidenotable\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"eatoutsidenotable\":true}"
+        ]
+      },
+      "\"eatoutsidenotable\":true": {
+        "match": [
+          "{\"eatoutsidenotable\":true}"
+        ],
+        "noMatch": [
+          "{\"eatoutsidenotable\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "eatoutsidenotable result (switch off): would 115463=1, fixed 115464=0, errors 115465=0"
+        ],
+        "noMatch": [
+          "eatoutsidenotable result (switch on): would 115463=1, fixed 115464=1, errors 115465=0",
+          "eatoutsidenotable result (switch off): would 115463=0, fixed 115464=0, errors 115465=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "eatoutsidenotable result (switch on): would 115463=1, fixed 115464=1, errors 115465=0"
+        ],
+        "noMatch": [
+          "eatoutsidenotable result (switch off): would 115463=1, fixed 115464=0, errors 115465=0",
+          "eatoutsidenotable result (switch on): would 115463=1, fixed 115464=1, errors 115465=2",
+          "eatoutsidenotable result (switch on): would 115463=1, fixed 115464=0, errors 115465=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "reviewgroupmeal-force",
+    "bug": "RestaurantInteraction.RouteNearEntranceAndIntoBuilding turns a meal with a date or group into a review for every journalist (docs/12259)",
+    "fix": "ts3fixes EatoutMeals.cs: reviewgroupmeal (default on, EA bug fix), docs/12259",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a journalist on a date orders Eat with date. The repro sets the state EA's way in leaves (type review, order with others, the date as follower) and runs EA's InRabbitHole with a cancelled order, so nothing is written or paid; bill, moodlet and friendship of a full meal are not covered. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115466 up). on: 'verdict: FIXED' (fixed 115467 up). errors 115468 = 0.",
+    "switches": [
+      "reviewgroupmeal"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reviewgroupmeal": false
+        },
+        "mustMatch": "\"reviewgroupmeal\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reviewgroupmeal_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs of two households"
+      },
+      {
+        "cmd": "reviewgroupmeal_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: EA serves a meal of the first with the second as company, marked as a review"
+      },
+      {
+        "cmd": "reviewgroupmeal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReviewgroupmealCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reviewgroupmeal_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reviewgroupmeal": true
+        },
+        "mustMatch": "\"reviewgroupmeal\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reviewgroupmeal_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs of two households"
+      },
+      {
+        "cmd": "reviewgroupmeal_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: EA serves a meal of the first with the second as company, marked as a review"
+      },
+      {
+        "cmd": "reviewgroupmeal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReviewgroupmealCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reviewgroupmeal_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reviewgroupmeal": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "reviewgroupmeal": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "reviewgroupmeal_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"reviewgroupmeal force (switch off): meal of a journalist with his date counts as a review: True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"reviewgroupmeal force (switch on): meal of a journalist with his date counts as a review: False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"reviewgroupmeal force (switch off): meal of a journalist with his date counts as a review: True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"reviewgroupmeal force (switch on): meal of a journalist with his date counts as a review: False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"reviewgroupmeal force (switch off): meal of a journalist with his date counts as a review: True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"reviewgroupmeal force (switch on): meal of a journalist with his date counts as a review: False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"reviewgroupmeal\":false": {
+        "match": [
+          "{\"reviewgroupmeal\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"reviewgroupmeal\":true}"
+        ]
+      },
+      "\"reviewgroupmeal\":true": {
+        "match": [
+          "{\"reviewgroupmeal\":true}"
+        ],
+        "noMatch": [
+          "{\"reviewgroupmeal\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "reviewgroupmeal result (switch off): would 115466=1, fixed 115467=0, errors 115468=0"
+        ],
+        "noMatch": [
+          "reviewgroupmeal result (switch on): would 115466=1, fixed 115467=1, errors 115468=0",
+          "reviewgroupmeal result (switch off): would 115466=0, fixed 115467=0, errors 115468=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "reviewgroupmeal result (switch on): would 115466=1, fixed 115467=1, errors 115468=0"
+        ],
+        "noMatch": [
+          "reviewgroupmeal result (switch off): would 115466=1, fixed 115467=0, errors 115468=0",
+          "reviewgroupmeal result (switch on): would 115466=1, fixed 115467=1, errors 115468=2",
+          "reviewgroupmeal result (switch on): would 115466=1, fixed 115467=0, errors 115468=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dinerfreefunds-force",
+    "bug": "Restaurant.CanEatHere compares the funds with the full price, the bill is the reduced one (docs/12259)",
+    "fix": "ts3fixes EatoutMeals.cs: dinerfreefunds (default on, EA bug fix), docs/12259",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Discount Diner without money: the entry says 0 and is greyed out. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115469 up). on: 'verdict: FIXED' (fixed 115470 up). errors 115471 = 0.",
+    "switches": [
+      "dinerfreefunds"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 18
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dinerfreefunds": false
+        },
+        "mustMatch": "\"dinerfreefunds\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dinerfreefunds_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: one idle NPC"
+      },
+      {
+        "cmd": "dinerfreefunds_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: he gets the trait Discount Diner and has no money; EA is asked whether he can eat in an open restaurant"
+      },
+      {
+        "cmd": "dinerfreefunds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DinerfreefundsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dinerfreefunds_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dinerfreefunds": true
+        },
+        "mustMatch": "\"dinerfreefunds\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dinerfreefunds_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: one idle NPC"
+      },
+      {
+        "cmd": "dinerfreefunds_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: he gets the trait Discount Diner and has no money; EA is asked whether he can eat in an open restaurant"
+      },
+      {
+        "cmd": "dinerfreefunds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DinerfreefundsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dinerfreefunds_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dinerfreefunds": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dinerfreefunds": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dinerfreefunds_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dinerfreefunds force (switch off): Discount Diner without money, price 0: can order False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dinerfreefunds force (switch on): Discount Diner without money, price 0: can order True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dinerfreefunds force (switch off): Discount Diner without money, price 0: can order False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dinerfreefunds force (switch on): Discount Diner without money, price 0: can order True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dinerfreefunds force (switch off): Discount Diner without money, price 0: can order False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dinerfreefunds force (switch on): Discount Diner without money, price 0: can order True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dinerfreefunds\":false": {
+        "match": [
+          "{\"dinerfreefunds\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dinerfreefunds\":true}"
+        ]
+      },
+      "\"dinerfreefunds\":true": {
+        "match": [
+          "{\"dinerfreefunds\":true}"
+        ],
+        "noMatch": [
+          "{\"dinerfreefunds\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dinerfreefunds result (switch off): would 115469=1, fixed 115470=0, errors 115471=0"
+        ],
+        "noMatch": [
+          "dinerfreefunds result (switch on): would 115469=1, fixed 115470=1, errors 115471=0",
+          "dinerfreefunds result (switch off): would 115469=0, fixed 115470=0, errors 115471=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dinerfreefunds result (switch on): would 115469=1, fixed 115470=1, errors 115471=0"
+        ],
+        "noMatch": [
+          "dinerfreefunds result (switch off): would 115469=1, fixed 115470=0, errors 115471=0",
+          "dinerfreefunds result (switch on): would 115469=1, fixed 115470=1, errors 115471=2",
+          "dinerfreefunds result (switch on): would 115469=1, fixed 115470=0, errors 115471=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

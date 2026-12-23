@@ -69,6 +69,8 @@ namespace Ts3Fixes
                 case "birthdayagerecord": return EpLive(typeof(BapAgeHook), 1);
                 case "birthdayagers": return EpJoin(EpLive(typeof(BirthdayAgeHook), 0), EpLive(typeof(BirthdayCleanHook), 0, "sBaListeners", sBaListeners, null));
                 case "birthroute": return EpJoin(EpLive(typeof(BrHospitalHook), 0), EpLive(typeof(BrPregnancyHook), 0));
+                case "bistrochefloop": return EpJoin(EpJoin(EpJoin(EpLive(typeof(DnrLastHook), 0, "sDnrServeDef", sDnrServeDef, null, "sDnrServeDef", sDnrServeDef, "static"), EpLive(typeof(DnrOutsideHook), 0)), EpLive(typeof(DnrPriceHook), 0)), EpLive(typeof(DnrWaitHook), 0));
+                case "bistrolastorder": return EpJoin(EpJoin(EpLive(typeof(DnrLastHook), 0, "sDnrServeDef", sDnrServeDef, null, "sDnrServeDef", sDnrServeDef, "static"), EpLive(typeof(DnrOutsideHook), 0)), EpLive(typeof(DnrPriceHook), 0));
                 case "blanktns": return EpLive(typeof(BtnHook), 1, "sBtnFormat", sBtnFormat, null);
                 case "blogorphan": return EpLive(typeof(WlNode), 0, "sWlListener", sWlListener, null);
                 case "boardingmovein": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
@@ -217,6 +219,7 @@ namespace Ts3Fixes
                 case "detailprio": return EpLive(typeof(DetailPriorityHook), 0);
                 case "detailprioexact": return EpLive(typeof(DetailPriorityHook), 0);
                 case "digsiteemptypick": return EpLive(typeof(BDsHook), 1, "sDsLeft", sDsLeft, null, "sDsLeft", sDsLeft, typeof(int));
+                case "dinerfreefunds": return EpJoin(EpJoin(EpLive(typeof(DnrLastHook), 0, "sDnrServeDef", sDnrServeDef, null, "sDnrServeDef", sDnrServeDef, "static"), EpLive(typeof(DnrOutsideHook), 0)), EpLive(typeof(DnrPriceHook), 0));
                 case "dislikeschildrenvisit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
                 case "dislikeschildrenvisithh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
                 case "disposebase": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BDbBubbleHook), 1), EpLive(typeof(BDbFogHook), 1)), EpLive(typeof(BDbJunkHook), 1)), EpLive(typeof(BDbPetBedHook), 1)), EpLive(typeof(BDbRegisterHook), 1));
@@ -248,6 +251,7 @@ namespace Ts3Fixes
                 case "easpreadlotsverify": return EpLive(typeof(LotCleanupHook), 0);
                 case "easpreadpets": return EpLive(typeof(PetPoolHook), 0);
                 case "eatoutsidecount": return EpLive(typeof(EocHook), 2, "sEocFollowers", sEocFollowers, null, "sEocLeft", sEocLeft, null, "sEocLeft", sEocLeft, typeof(int));
+                case "eatoutsidenotable": return EpJoin(EpJoin(EpJoin(EpLive(typeof(DnrLastHook), 0, "sDnrServeDef", sDnrServeDef, null, "sDnrServeDef", sDnrServeDef, "static"), EpLive(typeof(DnrOutsideHook), 0)), EpLive(typeof(DnrPriceHook), 0)), EpLive(typeof(DnrStandHook), 0, "sDnrParty", sDnrParty, null));
                 case "eatpostonce": return EpLive(typeof(BEpHook), 3);
                 case "eatpreycancel": return EpLive(typeof(B12EpHook), 2, "sEpDestroy", sEpDestroy, typeof(bool), "sEpDestroy", sEpDestroy, null);
                 case "efficientchip": return EpLive(typeof(EfficientChipHook), 0);
@@ -735,6 +739,7 @@ namespace Ts3Fixes
                 case "resurrectmarryable": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "resurrectmarryablehh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "retryscope": return EpLive(typeof(RouteBackoffHook), 4);
+                case "reviewgroupmeal": return EpJoin(EpJoin(EpJoin(EpLive(typeof(DnrLastHook), 0, "sDnrServeDef", sDnrServeDef, null, "sDnrServeDef", sDnrServeDef, "static"), EpLive(typeof(DnrOutsideHook), 0)), EpLive(typeof(DnrPriceHook), 0)), EpLive(typeof(DnrReviewHook), 0));
                 case "rewardgiver": return EpLive(typeof(RewardGiverHook), 1, "sObjComponents", sObjComponents, null);
                 case "rhentryrelax": return EpLive(typeof(RheEnterHook), 1);
                 case "rhentryrelaxnear": return EpLive(typeof(RheEnterHook), 1);

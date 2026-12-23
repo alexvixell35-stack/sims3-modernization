@@ -9,6 +9,11 @@ namespace Ts3Fixes
     // a fix runs, so a changed tuning file takes effect at the next game start.
     public class Instantiator
     {
+        [Tunable] public static bool kBistrochefloop = true;  // ON by default (EA bug fix); bistrochefloop (docs/12259): a guest who cancelled no longer keeps the chef of the industrial oven busy
+        [Tunable] public static bool kEatoutsidenotable = true;  // ON by default (EA bug fix); eatoutsidenotable (docs/12259): who finds no free table at the bistro eats standing and pays
+        [Tunable] public static bool kReviewgroupmeal = true;  // ON by default (EA bug fix); reviewgroupmeal (docs/12259): only an ordered review of a journalist counts as one
+        [Tunable] public static bool kDinerfreefunds = true;  // ON by default (EA bug fix); dinerfreefunds (docs/12259): the price really asked decides whether a Sim can afford a restaurant
+        [Tunable] public static bool kBistrolastorder = false;  // OFF by default (unclear whether EA wants it); bistrolastorder (docs/12259): the chef serves the orders he has taken before he goes home
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
