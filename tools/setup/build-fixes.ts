@@ -1407,8 +1407,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSibStaleHh value="True" />
     <kEmptyPick2 value="False" />
     <kEmptyPick2Hh value="False" />
-    <kGnomeGrabWalk value="False" />
-    <kSnoopLeak value="False" />
+    <kCandyRun value="True" />
+    <kWalkerWalk value="True" />
+    <kStageDeathAutonomy value="True" />
+    <kGnomeGrabWalk value="True" />
+    <kSnoopLeak value="True" />
     <kOldSibHh value="False" />
     <kDisposeBase2 value="False" />
     <kGypsyFishPick value="False" />

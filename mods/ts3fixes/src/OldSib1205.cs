@@ -17,7 +17,7 @@ namespace Ts3Fixes
     // docs/986 (siblings of older proven fixes, 2026-12-05): the same bug shapes as megaphonerun / dragoncurserun /
     // vhomewalk / gohomewalk (Sim-level walk-style requests EA never takes back, docs/608, docs/560), disposebase (Dispose
     // overrides that skip the base teardown, docs/582 B6) and the stored-alarm fixes (sandwichalarm, visitgreetalarm), found
-    // again by tools/static/sib-shapes (WALKSTYLELEAK, ALARMDISCARD, DISPOSENOBASE). All switches are off by default.
+    // again by tools/static/sib-shapes (WALKSTYLELEAK, ALARMDISCARD, DISPOSENOBASE). gnomegrabwalk and snoopleak are on by default since docs/12341, the others off.
     //
     // gnomegrabwalk. MagicGnomeBase.GrabAngryGnome.Run requests Run on the Sim (an on-duty firefighter) and its route event
     // StartSneaking requests Sneak; after the route EA takes back only the one style the Sim *currently* walks in
