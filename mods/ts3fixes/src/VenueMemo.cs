@@ -53,8 +53,7 @@ namespace Ts3Fixes
             sTuningMemoReady = Patch(typeof(MetaAutonomyManager), "GetTuning", new Type[] { typeof(MetaAutonomyVenueType) }, typeof(TuningMemoHook), "TuningHook", "TuningOrig");
             const BindingFlags inst = BindingFlags.Instance | BindingFlags.NonPublic;
             sVmRandom = typeof(Lot).GetField("mRandomChanceThatChangesOnceADay", inst);
-            PropertyInfo p = typeof(Lot).GetProperty("NumSimsGoingToOrAtThisLot", inst);
-            sVmNumSims = p != null ? p.GetGetMethod(true) : null;
+            sVmNumSims = typeof(Lot).GetMethod("get_NumSimsGoingToOrAtThisLot", inst, null, Type.EmptyTypes, null);  // by the getter's name: swapinvoke refuses the property lookup once a fix swaps this getter
             sVmCelebs = typeof(Lot).GetMethod("GetNumberOfCelebritiesAtThisLot", inst, null, Type.EmptyTypes, null);
             if (sTuningMemoReady) World.OnWorldQuitEventHandler += delegate { VmClear(); };
         }
