@@ -270679,6 +270679,346 @@
     ]
   },
   {
+    "id": "phonelistfast-force",
+    "bug": "Phone.Call.GetAllValidCallees / GetAllValidTextees / GetAppropriateCallers run CanCallSim (and SimCanTextWithActor) for every Sim of every household before the Relationship.Get(..., false) that only related Sims pass, and de-duplicate with a scan of the result per row; they run for every phone picker, autonomous call or text and random-call attempt (docs/3608)",
+    "fix": "ts3fixes PhoneListFast.cs: phonelistfast (default on, performance, same rows), docs/3608",
+    "save": "Baseline-BP-Spring (any world whose active Sim has relationships)",
+    "note": "Case trace: Phone.Call.GetAllValidCallees (8 args) -> per Sim: CanCallSim then Relationship.Get(createIfNone false) -> list scan de-dup. The force step calls EA's callee list (threshold -101, not autonomous) and GetAppropriateCallers for the active Sim each arm and compares the rows of both arms. Built 2026-12-22 from code, not yet run in game",
+    "expect": "off: 'verdict: BROKEN' (EA's full walk, would 35280). on: 'verdict: FIXED' (relationship-first walk, fixed 35281 up, rows equal to the off arm). errors 0.",
+    "switches": [
+      "phonelistfast"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "set the hour for the case"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "phonelistfast": false
+        },
+        "mustMatch": "\"phonelistfast\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "phonelistfast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's callee and random-caller lists"
+      },
+      {
+        "cmd": "phonelistfast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhoneListFastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "phonelistfast": true
+        },
+        "mustMatch": "\"phonelistfast\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "phonelistfast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's callee and random-caller lists"
+      },
+      {
+        "cmd": "phonelistfast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PhoneListFastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "phonelistfast": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "phonelistfast": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"phonelistfast force (switch off): rows 14, same as off arm False, ticks 41000; would 2, fast 0, extra 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"phonelistfast force (switch on): rows 14, same as off arm False, ticks 41000; would 2, fast 0, extra 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"phonelistfast force (switch off): rows 14, same as off arm False, ticks 41000; would 2, fast 0, extra 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"phonelistfast force (switch on): rows 14, same as off arm False, ticks 41000; would 2, fast 0, extra 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"phonelistfast force (switch off): rows 14, same as off arm False, ticks 41000; would 2, fast 0, extra 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"phonelistfast force (switch on): rows 14, same as off arm False, ticks 41000; would 2, fast 0, extra 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"phonelistfast\":false": {
+        "match": [
+          "{\"phonelistfast\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"phonelistfast\":true}"
+        ]
+      },
+      "\"phonelistfast\":true": {
+        "match": [
+          "{\"phonelistfast\":true}"
+        ],
+        "noMatch": [
+          "{\"phonelistfast\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "phonelistfast result (switch off): would 35280=1, fixed 35281=0, skipped 35282=0, errors 35283=0"
+        ],
+        "noMatch": [
+          "phonelistfast result (switch on): would 35280=1, fixed 35281=1, skipped 35282=0, errors 35283=0",
+          "phonelistfast result (switch off): would 35280=0, fixed 35281=0, skipped 35282=0, errors 35283=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "phonelistfast result (switch on): would 35280=1, fixed 35281=1, skipped 35282=0, errors 35283=0"
+        ],
+        "noMatch": [
+          "phonelistfast result (switch off): would 35280=1, fixed 35281=0, skipped 35282=0, errors 35283=0",
+          "phonelistfast result (switch on): would 35280=1, fixed 35281=1, skipped 35282=0, errors 35283=2",
+          "phonelistfast result (switch on): would 35280=1, fixed 35281=0, skipped 35282=0, errors 35283=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "partyinviteeset-force",
+    "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
+    "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
+    "save": "Baseline-BP-Spring (any world whose active Sim has relationships)",
+    "note": "Case trace: Phone > Invite more guests -> GetAllValidInviteesForPartyAlreadyCreated -> GetAllValidCalleesForParty, then rows x InvitedGuests() copies. The force step gives an unstarted HouseParty object (no constructor, never registered) the first party callee as its only guest and calls EA's list each arm; the guest must be left out both times and the rows must match. Built 2026-12-22 from code, not yet run in game",
+    "expect": "off: 'verdict: BROKEN' (would 35290). on: 'verdict: FIXED' (fixed 35291 up, rows equal to the off arm, guest left out). errors 0.",
+    "switches": [
+      "partyinviteeset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "set the hour for the case"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyinviteeset": false
+        },
+        "mustMatch": "\"partyinviteeset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "partyinviteeset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "mustMatch": "\"case\":true",
+        "waitS": 1,
+        "note": "off arm: EA's invite-more-guests list with one guest"
+      },
+      {
+        "cmd": "partyinviteeset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyInviteeSetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyinviteeset": true
+        },
+        "mustMatch": "\"partyinviteeset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "partyinviteeset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "mustMatch": "\"case\":true",
+        "waitS": 1,
+        "note": "on arm: EA's invite-more-guests list with one guest"
+      },
+      {
+        "cmd": "partyinviteeset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyInviteeSetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyinviteeset": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "partyinviteeset": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"partyinviteeset force (switch off): rows 10, same as off arm False, ticks 900; would 1, fast 0, extra 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"partyinviteeset force (switch on): rows 10, same as off arm False, ticks 900; would 1, fast 0, extra 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"partyinviteeset force (switch off): rows 10, same as off arm False, ticks 900; would 1, fast 0, extra 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"partyinviteeset force (switch on): rows 10, same as off arm False, ticks 900; would 1, fast 0, extra 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"partyinviteeset force (switch off): rows 10, same as off arm False, ticks 900; would 1, fast 0, extra 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"partyinviteeset force (switch on): rows 10, same as off arm False, ticks 900; would 1, fast 0, extra 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"partyinviteeset\":false": {
+        "match": [
+          "{\"partyinviteeset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"partyinviteeset\":true}"
+        ]
+      },
+      "\"partyinviteeset\":true": {
+        "match": [
+          "{\"partyinviteeset\":true}"
+        ],
+        "noMatch": [
+          "{\"partyinviteeset\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "partyinviteeset result (switch off): would 35290=1, fixed 35291=0, saved 35292=0, errors 35293=0"
+        ],
+        "noMatch": [
+          "partyinviteeset result (switch on): would 35290=1, fixed 35291=1, saved 35292=0, errors 35293=0",
+          "partyinviteeset result (switch off): would 35290=0, fixed 35291=0, saved 35292=0, errors 35293=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "partyinviteeset result (switch on): would 35290=1, fixed 35291=1, saved 35292=0, errors 35293=0"
+        ],
+        "noMatch": [
+          "partyinviteeset result (switch off): would 35290=1, fixed 35291=0, saved 35292=0, errors 35293=0",
+          "partyinviteeset result (switch on): would 35290=1, fixed 35291=1, saved 35292=0, errors 35293=2",
+          "partyinviteeset result (switch on): would 35290=1, fixed 35291=0, saved 35292=0, errors 35293=0"
+        ]
+      },
+      "\"case\":true": {
+        "match": [
+          "{\"case\":true,\"rows\":9,\"candidates\":10}"
+        ],
+        "noMatch": [
+          "{\"case\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,345 +274203,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "phonelistfast-force",
-    "bug": "Phone.Call.GetAllValidCallees / GetAllValidTextees / GetAppropriateCallers run CanCallSim (and SimCanTextWithActor) for every Sim of every household before the Relationship.Get(..., false) that only related Sims pass, and de-duplicate with a scan of the result per row; they run for every phone picker, autonomous call or text and random-call attempt (docs/3608)",
-    "fix": "ts3fixes PhoneListFast.cs: phonelistfast (default on, performance, same rows), docs/3608",
-    "save": "Baseline-BP-Spring (any world whose active Sim has relationships)",
-    "note": "Case trace: Phone.Call.GetAllValidCallees (8 args) -> per Sim: CanCallSim then Relationship.Get(createIfNone false) -> list scan de-dup. The force step calls EA's callee list (threshold -101, not autonomous) and GetAppropriateCallers for the active Sim each arm and compares the rows of both arms. Built 2026-12-22 from code, not yet run in game",
-    "expect": "off: 'verdict: BROKEN' (EA's full walk, would 35280). on: 'verdict: FIXED' (relationship-first walk, fixed 35281 up, rows equal to the off arm). errors 0.",
-    "switches": [
-      "phonelistfast"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "set the hour for the case"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "phonelistfast": false
-        },
-        "mustMatch": "\"phonelistfast\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "phonelistfast_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's callee and random-caller lists"
-      },
-      {
-        "cmd": "phonelistfast_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhoneListFastCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "phonelistfast": true
-        },
-        "mustMatch": "\"phonelistfast\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "phonelistfast_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's callee and random-caller lists"
-      },
-      {
-        "cmd": "phonelistfast_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PhoneListFastCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "phonelistfast": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "phonelistfast": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"phonelistfast force (switch off): rows 14, same as off arm False, ticks 41000; would 2, fast 0, extra 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"phonelistfast force (switch on): rows 14, same as off arm False, ticks 41000; would 2, fast 0, extra 0, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"phonelistfast force (switch off): rows 14, same as off arm False, ticks 41000; would 2, fast 0, extra 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"phonelistfast force (switch on): rows 14, same as off arm False, ticks 41000; would 2, fast 0, extra 0, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"phonelistfast force (switch off): rows 14, same as off arm False, ticks 41000; would 2, fast 0, extra 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"phonelistfast force (switch on): rows 14, same as off arm False, ticks 41000; would 2, fast 0, extra 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"phonelistfast\":false": {
-        "match": [
-          "{\"phonelistfast\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"phonelistfast\":true}"
-        ]
-      },
-      "\"phonelistfast\":true": {
-        "match": [
-          "{\"phonelistfast\":true}"
-        ],
-        "noMatch": [
-          "{\"phonelistfast\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "phonelistfast result (switch off): would 35280=1, fixed 35281=0, skipped 35282=0, errors 35283=0"
-        ],
-        "noMatch": [
-          "phonelistfast result (switch on): would 35280=1, fixed 35281=1, skipped 35282=0, errors 35283=0",
-          "phonelistfast result (switch off): would 35280=0, fixed 35281=0, skipped 35282=0, errors 35283=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "phonelistfast result (switch on): would 35280=1, fixed 35281=1, skipped 35282=0, errors 35283=0"
-        ],
-        "noMatch": [
-          "phonelistfast result (switch off): would 35280=1, fixed 35281=0, skipped 35282=0, errors 35283=0",
-          "phonelistfast result (switch on): would 35280=1, fixed 35281=1, skipped 35282=0, errors 35283=2",
-          "phonelistfast result (switch on): would 35280=1, fixed 35281=0, skipped 35282=0, errors 35283=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "partyinviteeset-force",
-    "bug": "Phone.Call.GetAllValidInviteesForPartyAlreadyCreated calls party.InvitedGuests() (a new copy of the guest list) once per candidate row, compares every guest, then List.Remove per match (docs/3608)",
-    "fix": "ts3fixes PhoneListFast.cs: partyinviteeset (default on, performance, same rows), docs/3608",
-    "save": "Baseline-BP-Spring (any world whose active Sim has relationships)",
-    "note": "Case trace: Phone > Invite more guests -> GetAllValidInviteesForPartyAlreadyCreated -> GetAllValidCalleesForParty, then rows x InvitedGuests() copies. The force step gives an unstarted HouseParty object (no constructor, never registered) the first party callee as its only guest and calls EA's list each arm; the guest must be left out both times and the rows must match. Built 2026-12-22 from code, not yet run in game",
-    "expect": "off: 'verdict: BROKEN' (would 35290). on: 'verdict: FIXED' (fixed 35291 up, rows equal to the off arm, guest left out). errors 0.",
-    "switches": [
-      "partyinviteeset"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "set the hour for the case"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "partyinviteeset": false
-        },
-        "mustMatch": "\"partyinviteeset\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "partyinviteeset_force",
-        "args": {
-          "op": "trigger"
-        },
-        "mustMatch": "\"case\":true",
-        "waitS": 1,
-        "note": "off arm: EA's invite-more-guests list with one guest"
-      },
-      {
-        "cmd": "partyinviteeset_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PartyInviteeSetCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "partyinviteeset": true
-        },
-        "mustMatch": "\"partyinviteeset\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "partyinviteeset_force",
-        "args": {
-          "op": "trigger"
-        },
-        "mustMatch": "\"case\":true",
-        "waitS": 1,
-        "note": "on arm: EA's invite-more-guests list with one guest"
-      },
-      {
-        "cmd": "partyinviteeset_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PartyInviteeSetCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "partyinviteeset": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "partyinviteeset": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"partyinviteeset force (switch off): rows 10, same as off arm False, ticks 900; would 1, fast 0, extra 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"partyinviteeset force (switch on): rows 10, same as off arm False, ticks 900; would 1, fast 0, extra 0, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"partyinviteeset force (switch off): rows 10, same as off arm False, ticks 900; would 1, fast 0, extra 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"partyinviteeset force (switch on): rows 10, same as off arm False, ticks 900; would 1, fast 0, extra 0, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"partyinviteeset force (switch off): rows 10, same as off arm False, ticks 900; would 1, fast 0, extra 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"partyinviteeset force (switch on): rows 10, same as off arm False, ticks 900; would 1, fast 0, extra 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"partyinviteeset\":false": {
-        "match": [
-          "{\"partyinviteeset\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"partyinviteeset\":true}"
-        ]
-      },
-      "\"partyinviteeset\":true": {
-        "match": [
-          "{\"partyinviteeset\":true}"
-        ],
-        "noMatch": [
-          "{\"partyinviteeset\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "partyinviteeset result (switch off): would 35290=1, fixed 35291=0, saved 35292=0, errors 35293=0"
-        ],
-        "noMatch": [
-          "partyinviteeset result (switch on): would 35290=1, fixed 35291=1, saved 35292=0, errors 35293=0",
-          "partyinviteeset result (switch off): would 35290=0, fixed 35291=0, saved 35292=0, errors 35293=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "partyinviteeset result (switch on): would 35290=1, fixed 35291=1, saved 35292=0, errors 35293=0"
-        ],
-        "noMatch": [
-          "partyinviteeset result (switch off): would 35290=1, fixed 35291=0, saved 35292=0, errors 35293=0",
-          "partyinviteeset result (switch on): would 35290=1, fixed 35291=1, saved 35292=0, errors 35293=2",
-          "partyinviteeset result (switch on): would 35290=1, fixed 35291=0, saved 35292=0, errors 35293=0"
-        ]
-      },
-      "\"case\":true": {
-        "match": [
-          "{\"case\":true,\"rows\":9,\"candidates\":10}"
-        ],
-        "noMatch": [
-          "{\"case\":false}"
-        ]
-      }
-    }
   }
 ]
