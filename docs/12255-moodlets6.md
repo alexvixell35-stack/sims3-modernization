@@ -66,3 +66,8 @@ simler90's core has no other body for the methods used here (docs/data/mod-metho
 ## Repros
 
 Forced, one per switch: `<switch>-force`, queues `force-<switch>-1223`, agent steps `<switch>_force`. Off = `verdict: BROKEN`, on = `verdict: FIXED`, errors 0. `betrayaltrip-force` also lets a couple make up on the visit and stops with "control: ..." if that one is broken up. The two trip repros use EA's own steps and the travel record, not a real trip.
+
+Two more, both needed before the merge; agent step `moodlets6_trip`, two test Sims of our own in the active household, one betrayed, the other heartbroken over her:
+
+- `moodlets6-save`: a save made in the broken state is repaired by its load, and the repaired state is saved and loaded once more. Then the betrayal runs out and EA orders the break-up.
+- `moodlets6-trip` (last and alone): a real first trip to France with both. There both moodlets are whole and the break-up is ordered; at home the reaction hangs on the ex again.

@@ -26,6 +26,7 @@ namespace Ts3Agent
     {
         static void RegisterForceMoodlets6()
         {
+            Dispatcher.Register("moodlets6_trip", FmxTrip);
             Dispatcher.Register("betrayaltrip_force", delegate (Args a) { return FmxRun(a, 0); });
             Dispatcher.Register("heartbrokentrip_force", delegate (Args a) { return FmxRun(a, 1); });
             Dispatcher.Register("royalthumb_force", delegate (Args a) { return FmxRun(a, 2); });
@@ -107,6 +108,16 @@ namespace Ts3Agent
             if (b == null || !b.IsBeingBetrayedBy(n.SimDescription)) throw new McpException("setup: the Sim does not feel betrayed");
             if (trip) { b.VictimDescription = FmxRecord(v); FmxAfterTrip(v); }
             if (madeUp) r.LTR.SetLiking(1f + (float)typeof(RomanceVisibilityState).GetField("kLtrLikingDeltaToFixBetrayedRelationship", kFmxAll).GetValue(null));
+            bool ended = FmxTimeUp(v, n, b, r);
+            r.LTR.RemoveInteractionBit(LongTermRelationship.InteractionBits.Romantic);
+            v.BuffManager.RemoveElement(BuffNames.Betrayed);
+            if (madeUp) r.LTR.SetLiking(liking);
+            return ended;
+        }
+
+        // The time of a betrayal is up. True: EA's break-up is ordered (the order is taken back), or done at once.
+        static bool FmxTimeUp(Sim v, Sim n, BuffBetrayed.BuffInstanceBetrayed b, Relationship r)
+        {
             b.mTimeoutCount = -1f;
             b.OnTimeOutUpdated();
             if (b.IsBeingBetrayedBy(n.SimDescription)) throw new McpException("control: the betrayer is still on the list");
@@ -114,10 +125,103 @@ namespace Ts3Agent
             bool ended = v.InteractionQueue.HasInteractionOfSocialActionKey("Lets Just Be Friends", ref i);
             if (ended) v.InteractionQueue.RemoveInteractionByRef(i);
             else ended = !r.LTR.HasInteractionBit(LongTermRelationship.InteractionBits.Romantic);
-            r.LTR.RemoveInteractionBit(LongTermRelationship.InteractionBits.Romantic);
-            v.BuffManager.RemoveElement(BuffNames.Betrayed);
-            if (madeUp) r.LTR.SetLiking(liking);
             return ended;
+        }
+
+        // ---- a real trip and the save test (repros moodlets6-trip, moodlets6-save) ----------------------------------------
+        // Two test Sims of our own in the active household: the first is betrayed by the second, the second is heartbroken over the first.
+        // They are found by name, because their bodies are new after a load and after each arrival.
+
+        const string kFmxLast = "Moodlettrip";
+
+        static SimDescription FmxTest(string first)
+        {
+            Household h = Household.ActiveHousehold;
+            if (h != null) foreach (SimDescription d in h.AllSimDescriptions) if (d.FirstName == first && d.LastName == kFmxLast) return d;
+            return null;
+        }
+
+        static Sim FmxBody(string first)
+        {
+            SimDescription d = FmxTest(first);
+            if (d == null || d.CreatedSim == null || d.CreatedSim.BuffManager == null) throw new McpException("the test Sim " + first + " is not here");
+            return d.CreatedSim;
+        }
+
+        static Sim FmxMake(string first)
+        {
+            SimDescription d = Genetics.MakeSim(CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
+            if (d == null) throw new McpException("setup: no test Sim");
+            d.FirstName = first;
+            d.LastName = kFmxLast;
+            Household.ActiveHousehold.Add(d);
+            Vector3 pos = Sim.ActiveActor.Position, fwd = Vector3.UnitZ;
+            Sim s = d.Instantiate(pos);
+            if (s == null) throw new McpException("setup: the test Sim got no body");
+            if (GlobalFunctions.FindGoodLocationNearby(s, ref pos, ref fwd)) s.SetPosition(pos);
+            s.TraitManager.RemoveElement(TraitNames.StoneHearted);  // such a Sim takes neither moodlet
+            return s;
+        }
+
+        static void FmxStart()
+        {
+            Household h = Household.ActiveHousehold;
+            if (GameUtils.IsAnyTravelBasedWorld()) throw new McpException("setup: not at home");
+            if (h == null || h.LotHome == null || Sim.ActiveActor == null) throw new McpException("setup: no active household with a home");
+            int humans = 0;
+            foreach (SimDescription d in h.AllSimDescriptions) if (d.IsHuman) humans++;
+            if (humans > 6) throw new McpException("setup: the household has no room for two test Sims");
+            Sim v = FmxMake("Victim"), n = FmxMake("Other");
+            Relationship.Get(v, n, true).LTR.AddInteractionBit(LongTermRelationship.InteractionBits.Romantic);
+            BuffBetrayed.AddBuff(v, n.SimDescription, LongTermRelationshipTypes.Spouse, Origin.FromRomanticBetrayal);  // Spouse only for the longest time EA gives
+            FmxGive(n, BuffNames.HeartBroken, Origin.FromBreakingUp);
+            BuffHeartBroken.BuffInstanceHeartBroken b = (BuffHeartBroken.BuffInstanceHeartBroken)n.BuffManager.GetElement(BuffNames.HeartBroken);
+            b.MissedSim = v.SimDescription;
+            b.HeartBrokenBroadcaster = new ReactionBroadcaster(v, BuffHeartBroken.HeartBrokenParams, BuffHeartBroken.HeartBrokenReaction);
+        }
+
+        static void FmxRemoveTest()
+        {
+            foreach (string first in new string[] { "Victim", "Other" })
+            {
+                SimDescription d = FmxTest(first);
+                if (d == null) continue;
+                d.Household.Remove(d);
+                d.Dispose();
+            }
+        }
+
+        static object FmxTrip(Args a)
+        {
+            RequireLive();
+            Dictionary<string, object> r = Util.Obj();
+            string op = a.Str("op", "count"), end = "";
+            if (op == "undo") { FmxRemoveTest(); r["undone"] = true; return r; }
+            if (op == "start") { FmxRemoveTest(); FmxStart(); }
+            Sim v = FmxBody("Victim"), n = FmxBody("Other");
+            BuffBetrayed.BuffInstanceBetrayed b = v.BuffManager.GetElement(BuffNames.Betrayed) as BuffBetrayed.BuffInstanceBetrayed;
+            BuffHeartBroken.BuffInstanceHeartBroken h = n.BuffManager.GetElement(BuffNames.HeartBroken) as BuffHeartBroken.BuffInstanceHeartBroken;
+            if (op == "broken")
+            {
+                // what an arrival leaves without the fix, for a save made then
+                if (b == null || h == null) throw new McpException("setup: a moodlet is missing");
+                b.VictimDescription = FmxRecord(v);
+                sFmxMini = null;  // the record stays: the save has to hold it
+                if (h.HeartBrokenBroadcaster != null) h.HeartBrokenBroadcaster.Dispose();
+                h.HeartBrokenBroadcaster = null;
+            }
+            else if (op == "end")
+            {
+                if (b == null) throw new McpException("the betrayal is gone already");
+                end = ", EA's break-up when its time is up " + FmxTimeUp(v, n, b, Relationship.Get(v, n, true));
+            }
+            else if (op != "count" && op != "start") throw new McpException("moodlets6_trip: op start|broken|end|count|undo");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            string k = "";
+            for (int i = 0; c != null && c.Length > 115345 && i < 6; i++) k += (i == 0 ? "" : i % 3 == 0 ? " | " : "/") + c[115340 + i];
+            r["line"] = "moodlets6 " + op + ": away " + GameUtils.IsAnyTravelBasedWorld() + ", betrayed " + (b != null) + " with the Sim's own description " + (b != null && b.VictimDescription == v.SimDescription) + end
+                + ", heartbroken " + (h != null) + " with the reaction on the ex " + (h != null && h.HeartBrokenBroadcaster != null && h.HeartBrokenBroadcaster.BroadcastingObject == v) + "; counters betrayal | heart: " + k;
+            return r;
         }
 
         // EA's change of clothes while the Sim's order is the one in the caravan. The order is put into the queue for this one call only.

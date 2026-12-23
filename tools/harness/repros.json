@@ -271495,6 +271495,492 @@
     }
   },
   {
+    "id": "moodlets6-save",
+    "bug": "A save made while the two moodlets are as an arrival without the fix leaves them has to be repaired by its load, and the repaired state has to be there after the next save and load (docs/12255)",
+    "fix": "ts3fixes Moodlets6.cs: betrayaltrip and heartbrokentrip on (their default), docs/12255",
+    "save": "Baseline-BP-Spring",
+    "note": "Save-relevant: has to pass before the merge. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "Broken before the first save; after each load both moodlets are there and whole, after the first with both 'fixed' counters up; then EA's break-up is ordered; no script error.",
+    "switches": [
+      "betrayaltrip",
+      "heartbrokentrip"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "betrayaltrip": true,
+          "heartbrokentrip": true
+        },
+        "waitS": 1,
+        "note": "both on"
+      },
+      {
+        "cmd": "moodlets6_trip",
+        "args": {
+          "op": "start"
+        },
+        "waitS": 3,
+        "note": "two test Sims with the two moodlets",
+        "mustMatch": "betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex True"
+      },
+      {
+        "cmd": "moodlets6_trip",
+        "args": {
+          "op": "broken"
+        },
+        "waitS": 3,
+        "note": "as after an arrival without the fix",
+        "mustMatch": "betrayed True with the Sim's own description False, heartbroken True with the reaction on the ex False"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Cleanup-Test-BP-moodlets6a"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Cleanup-Test-BP-moodlets6a.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Cleanup-Test-BP-moodlets6a.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load it in the same session"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "the step runs 2 Sim minutes after a load"
+      },
+      {
+        "cmd": "moodlets6_trip",
+        "args": {
+          "op": "count"
+        },
+        "waitS": 3,
+        "note": "repaired by the load",
+        "mustMatch": "betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex True; counters betrayal \\| heart: \\d+/[1-9]\\d*/0 \\| \\d+/[1-9]\\d*/0"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Cleanup-Test-BP-moodlets6b"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Cleanup-Test-BP-moodlets6b.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Cleanup-Test-BP-moodlets6b.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load it in the same session"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "the step runs again"
+      },
+      {
+        "cmd": "moodlets6_trip",
+        "args": {
+          "op": "count"
+        },
+        "waitS": 3,
+        "note": "the repaired state was saved",
+        "mustMatch": "betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex True"
+      },
+      {
+        "cmd": "moodlets6_trip",
+        "args": {
+          "op": "end"
+        },
+        "waitS": 3,
+        "note": "the betrayal runs out",
+        "mustMatch": "EA's break-up when its time is up True"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "moodlets6_trip",
+        "args": {
+          "op": "undo"
+        },
+        "note": "the test Sims go"
+      }
+    ],
+    "regexCases": {
+      "betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex True": {
+        "match": [
+          "{\"line\": \"moodlets6 count: away False, betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex True; counters betrayal | heart: 0/1/0 | 0/1/0\"}",
+          "{\"line\": \"moodlets6 count: away False, betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex True; counters betrayal | heart: 0/0/0 | 0/0/0\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moodlets6 count: away False, betrayed True with the Sim's own description False, heartbroken True with the reaction on the ex True; counters betrayal | heart: 1/0/0 | 0/1/0\"}",
+          "{\"line\": \"moodlets6 count: away False, betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex False; counters betrayal | heart: 0/1/0 | 1/0/0\"}"
+        ]
+      },
+      "betrayed True with the Sim's own description False, heartbroken True with the reaction on the ex False": {
+        "match": [
+          "{\"line\": \"moodlets6 broken: away False, betrayed True with the Sim's own description False, heartbroken True with the reaction on the ex False; counters betrayal | heart: 0/0/0 | 0/0/0\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moodlets6 count: away False, betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex True; counters betrayal | heart: 0/1/0 | 0/1/0\"}",
+          "{\"line\": \"moodlets6 count: away False, betrayed True with the Sim's own description False, heartbroken True with the reaction on the ex True; counters betrayal | heart: 1/0/0 | 0/1/0\"}"
+        ]
+      },
+      "betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex True; counters betrayal \\| heart: \\d+/[1-9]\\d*/0 \\| \\d+/[1-9]\\d*/0": {
+        "match": [
+          "{\"line\": \"moodlets6 count: away False, betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex True; counters betrayal | heart: 0/1/0 | 0/1/0\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moodlets6 count: away False, betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex True; counters betrayal | heart: 0/0/0 | 0/0/0\"}",
+          "{\"line\": \"moodlets6 count: away False, betrayed True with the Sim's own description False, heartbroken True with the reaction on the ex True; counters betrayal | heart: 1/0/0 | 0/1/0\"}",
+          "{\"line\": \"moodlets6 count: away False, betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex False; counters betrayal | heart: 0/1/0 | 1/0/0\"}",
+          "{\"line\": \"moodlets6 count: away False, betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex True; counters betrayal | heart: 0/1/1 | 0/1/0\"}"
+        ]
+      },
+      "EA's break-up when its time is up True": {
+        "match": [
+          "{\"line\": \"moodlets6 end: away False, betrayed True with the Sim's own description True, EA's break-up when its time is up True, heartbroken True with the reaction on the ex True; counters betrayal | heart: 0/1/0 | 0/1/0\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moodlets6 end: away False, betrayed True with the Sim's own description True, EA's break-up when its time is up False, heartbroken True with the reaction on the ex True; counters betrayal | heart: 0/1/0 | 0/1/0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "moodlets6-trip",
+    "bug": "A real first trip of a betrayed Sim and a heartbroken one, with both exes along (docs/12255)",
+    "fix": "ts3fixes Moodlets6.cs: betrayaltrip and heartbrokentrip on (their default), docs/12255",
+    "save": "Baseline-BP-Spring",
+    "note": "Save-relevant, and the only one with a real trip: run it last and alone. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "In France both moodlets are whole and both 'fixed' counters are up, and EA's break-up is ordered when the betrayal runs out; at home the reaction hangs on the ex again; no script error.",
+    "switches": [
+      "betrayaltrip",
+      "heartbrokentrip"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "betrayaltrip": true,
+          "heartbrokentrip": true
+        },
+        "waitS": 1,
+        "note": "both on"
+      },
+      {
+        "cmd": "moodlets6_trip",
+        "args": {
+          "op": "start"
+        },
+        "waitS": 10,
+        "note": "two test Sims with the two moodlets join the household",
+        "mustMatch": "betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex True"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "waitS": 1,
+        "note": "needs at max (a tired Sim drops the queued trip)"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "france",
+          "days": 2,
+          "clear_recovery": true
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "out to France"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "the step runs 2 Sim minutes after an arrival"
+      },
+      {
+        "cmd": "moodlets6_trip",
+        "args": {
+          "op": "count"
+        },
+        "waitS": 3,
+        "note": "in France",
+        "mustMatch": "away True, betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex True; counters betrayal \\| heart: \\d+/[1-9]\\d*/0 \\| \\d+/[1-9]\\d*/0"
+      },
+      {
+        "cmd": "moodlets6_trip",
+        "args": {
+          "op": "end"
+        },
+        "waitS": 3,
+        "note": "the betrayal runs out on the visit",
+        "mustMatch": "EA's break-up when its time is up True"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "no world switch is running"
+      },
+      {
+        "cmd": "travel_home",
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": false
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "back home"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "a moment at home"
+      },
+      {
+        "cmd": "moodlets6_trip",
+        "args": {
+          "op": "count"
+        },
+        "waitS": 3,
+        "note": "at home",
+        "mustMatch": "away False.*heartbroken True with the reaction on the ex True; counters betrayal \\| heart: \\d+/\\d+/0 \\| \\d+/[1-9]\\d*/0"
+      }
+    ],
+    "cleanup": [],
+    "regexCases": {
+      "betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex True": {
+        "match": [
+          "{\"line\": \"moodlets6 count: away False, betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex True; counters betrayal | heart: 0/1/0 | 0/1/0\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moodlets6 count: away False, betrayed True with the Sim's own description False, heartbroken True with the reaction on the ex True; counters betrayal | heart: 1/0/0 | 0/1/0\"}",
+          "{\"line\": \"moodlets6 count: away False, betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex False; counters betrayal | heart: 0/1/0 | 1/0/0\"}"
+        ]
+      },
+      "away True, betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex True; counters betrayal \\| heart: \\d+/[1-9]\\d*/0 \\| \\d+/[1-9]\\d*/0": {
+        "match": [
+          "{\"line\": \"moodlets6 count: away True, betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex True; counters betrayal | heart: 0/1/0 | 0/1/0\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moodlets6 count: away False, betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex True; counters betrayal | heart: 0/1/0 | 0/1/0\"}",
+          "{\"line\": \"moodlets6 count: away True, betrayed True with the Sim's own description False, heartbroken True with the reaction on the ex True; counters betrayal | heart: 1/0/0 | 0/1/0\"}",
+          "{\"line\": \"moodlets6 count: away True, betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex True; counters betrayal | heart: 0/0/0 | 0/0/0\"}"
+        ]
+      },
+      "EA's break-up when its time is up True": {
+        "match": [
+          "{\"line\": \"moodlets6 end: away True, betrayed True with the Sim's own description True, EA's break-up when its time is up True, heartbroken True with the reaction on the ex True; counters betrayal | heart: 0/1/0 | 0/1/0\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moodlets6 end: away True, betrayed True with the Sim's own description True, EA's break-up when its time is up False, heartbroken True with the reaction on the ex True; counters betrayal | heart: 0/1/0 | 0/1/0\"}"
+        ]
+      },
+      "away False.*heartbroken True with the reaction on the ex True; counters betrayal \\| heart: \\d+/\\d+/0 \\| \\d+/[1-9]\\d*/0": {
+        "match": [
+          "{\"line\": \"moodlets6 count: away False, betrayed False with the Sim's own description False, heartbroken True with the reaction on the ex True; counters betrayal | heart: 0/1/0 | 0/2/0\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moodlets6 count: away True, betrayed True with the Sim's own description True, heartbroken True with the reaction on the ex True; counters betrayal | heart: 0/1/0 | 0/1/0\"}",
+          "{\"line\": \"moodlets6 count: away False, betrayed False with the Sim's own description False, heartbroken True with the reaction on the ex False; counters betrayal | heart: 0/1/0 | 1/1/0\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
