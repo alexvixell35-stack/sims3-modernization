@@ -177,7 +177,7 @@ namespace Ts3Agent
         static object FetDo(string what, Dictionary<string, object> r)
         {
             Sim me = FetMe();
-            if (what == "make") { FetUndo(); FetMake(3); FetOwn(me); sFetShared = FetCount(sFetHost.SharedFridgeInventory.Inventory) + FetCount(sFetHost.SharedFamilyInventory.Inventory) + 2; Bin.Singleton.StoreHousehold(sFetFamily); return r; }
+            if (what == "make") { FetUndo(); sFetSet = true; FetMake(3); FetOwn(me); sFetShared = FetCount(sFetHost.SharedFridgeInventory.Inventory) + FetCount(sFetHost.SharedFamilyInventory.Inventory) + 2; Bin.Singleton.StoreHousehold(sFetFamily); return r; }
             if (what == "split") { sFetFamily = FetSim(2).Household; FetSplit(me); return r; }
             if (what == "merge") { FetMerge(); return r; }
             if (what != "count") throw new McpException("op do: what is make, split, merge or count");
@@ -205,11 +205,12 @@ namespace Ts3Agent
             Dictionary<string, object> r = Util.Obj();
             if (op == "setup") { FetUndo(); sFetSet = true; FetSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sFetSet; FetUndo(); return r; }
-            if (!sFetSet) throw new McpException(sw + "_force: run op setup first");
+            string what = a.Str("what", null);
+            if (!sFetSet && !(op == "do" && what == "make")) throw new McpException(sw + "_force: run op " + (op == "do" ? "do, what make," : "setup") + " first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 103008) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFetBase = (int[])c.Clone(); FetTrigger(part, r); return r; }
-            if (op == "do") return FetDo(a.Str("what"), r);
+            if (op == "do") return FetDo(what, r);
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|do|read|undo");
             if (sFetBase == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFetWould[part];
@@ -314,7 +315,9 @@ namespace Ts3Agent
                 if (c != null) { Bin.Singleton.RemoveHouseholdFromGameBin(c); }
                 d.Dispose();
             }
-            if (sFetHost != null && !sFetHost.HasBeenDestroyed && sFetHost.RealEstateManager != null) foreach (Sims3.UI.IPropertyData p in sFetHost.RealEstateManager.AllProperties) sFetHost.RealEstateManager.RemoveFromProperties((PropertyData)p);
+            Household host = sFetHostId != 0 ? Household.Find(sFetHostId) : null;  // by id: after a load it is another object
+            if (host != null && host.RealEstateManager != null) foreach (Sims3.UI.IPropertyData p in host.RealEstateManager.AllProperties) host.RealEstateManager.RemoveFromProperties((PropertyData)p);
+            sFetHostId = 0;
             sFetIds.Clear();
             sFetFamily = null; sFetHost = null;
             sFetSet = false; sFetBase = null;

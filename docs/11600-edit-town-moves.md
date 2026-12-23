@@ -48,3 +48,9 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+`edittown-savetest` (queue `edittown-savetest-1222`) is the save test this PR waits for: all three switches on, a family of three in the clipboard is made,
+split, saved, loaded, merged with a household in town, saved and loaded again; every step counts the items of each Sim, of the fridges and the family
+inventories, and the worth of the partnerships. It needs no other repro before it. Expected: `verdict: ALL THERE` five times. r22-sv2-2345 (2026-12-23) says
+nothing about the switches: the repro stopped at its first step, because the agent asked for an op `setup` that this repro does not have, and op `make`
+would have cleared that mark again. Both are corrected. NOT RUN since.
