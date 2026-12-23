@@ -141,7 +141,7 @@ namespace Ts3Agent
                 sFpzSim = s;
                 sFpzProtest = ImprovedProtestSituation.Create(s, far, SimClock.Add(SimClock.CurrentTime(), TimeUnit.Hours, 5f), 0, ImprovedProtestSituationType.StandardProtest, ImprovedProtestCauses.WorldResourcesTooLow);
                 if (sFpzProtest == null) continue;
-                typeof(ImprovedProtestSituation).GetMethod("StartProtestCallback", kFpzAll).Invoke(sFpzProtest, null);
+                ((Sims3.Gameplay.Function)Delegate.CreateDelegate(typeof(Sims3.Gameplay.Function), sFpzProtest, typeof(ImprovedProtestSituation).GetMethod("StartProtestCallback", kFpzAll)))();  // bind-ok: a plain method with a body; a fix hooks it, Invoke would refuse the target
                 sFpzChild = sFpzProtest.Child;
                 r["protest"] = "started, " + (int)best + " m away";
                 return;
