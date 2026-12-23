@@ -25,7 +25,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = FdhBand(30000, new int[] { 5, 10, 20000, 40000, 80, 160000, 1, 1, 1, 2360000 }, FdhShift(new int[] { 2, 3, 5, 9 })) == 1 && FdhBand(200000, new int[] { 5, 10, 20000, 40000, 80, 160000, 1, 1, 1, 2360000 }, FdhShift(new int[] { 2, 3, 5, 9 })) == 3
+            bool rows = sFdData != null && sFdInfos != null && sFdhGone != null && FdhBand(30000, new int[] { 5, 10, 20000, 40000, 80, 160000, 1, 1, 1, 2360000 }, FdhShift(new int[] { 2, 3, 5, 9 })) == 1 && FdhBand(200000, new int[] { 5, 10, 20000, 40000, 80, 160000, 1, 1, 1, 2360000 }, FdhShift(new int[] { 2, 3, 5, 9 })) == 3
                 && FdhBand(200000, new int[] { 5, 10, 20000, 40000, 80, 160000, 1, 1, 1, 2360000 }, new int[] { 2, 3, 5, 9 }) == 2
                 && FdhLeft(true, true, false) && !FdhLeft(true, true, true) && !FdhLeft(true, false, false) && !FdhLeft(false, true, false)
                 && FdhRoll(true, true, false) && FdhRoll(true, false, true) && !FdhRoll(false, true, true) && !FdhRoll(true, false, false);

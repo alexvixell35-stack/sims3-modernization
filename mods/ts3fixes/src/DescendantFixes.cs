@@ -46,9 +46,15 @@ namespace Ts3Fixes
             AppliedLog().Add(sw + ": not found: " + name);
             return false;
         }
+        static FieldInfo FdhGone()
+        {
+            FieldInfo d = typeof(FutureDescendantService).GetField("sPersistableData", kFdhAll);
+            return d == null ? null : d.FieldType.GetField("InvalidDescendantHouseholdsInfo", kFdhAll);
+        }
+
         delegate FutureDescendantService.WealthTypes FdhNextFn(FutureDescendantService.WealthTypes w);
-        static readonly FieldInfo sFdhGone = sFdData == null ? null : sFdData.FieldType.GetField("InvalidDescendantHouseholdsInfo", kFdhAll),
-            sFdhIndices = typeof(FutureDescendantService).GetField("kHouseholdWorthUiIndices", kFdhAll), sFdhBorders = typeof(FutureDescendantService).GetField("kHouseholdWorthUiThresholds", kFdhAll);
+        // By a method: sFdData lies in a file that is compiled after this one, so it is still null when this line runs.
+        static readonly FieldInfo sFdhGone = FdhGone(), sFdhIndices = typeof(FutureDescendantService).GetField("kHouseholdWorthUiIndices", kFdhAll), sFdhBorders = typeof(FutureDescendantService).GetField("kHouseholdWorthUiThresholds", kFdhAll);
         static readonly MethodInfo sFdhNext = typeof(FutureDescendantService).GetMethod("FindNextAvailableLotWealth", kFdhAll), sFdhClass = typeof(FutureDescendantService).GetMethod("CalculateWealthType", kFdhAll);
         static readonly FieldInfo[] sFdhLots = { typeof(FutureDescendantService).GetField("mAvailableUltraPoorLots", kFdhAll), typeof(FutureDescendantService).GetField("mAvailablePoorLots", kFdhAll),
             typeof(FutureDescendantService).GetField("mAvailableMiddleLots", kFdhAll), typeof(FutureDescendantService).GetField("mAvailableRichLots", kFdhAll) };

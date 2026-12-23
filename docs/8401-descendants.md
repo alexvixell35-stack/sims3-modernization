@@ -26,6 +26,7 @@ otherwise.
 - Cause: the almanac runs the clean-up of a trip: each family without an ancestor in the active household is put on the list of families to remove, and in the future the active household is only the travellers.
 - When: One of a couple or of two siblings travels alone and opens the almanac in Oasis Landing. The descendants of those who stayed at home are marked, and the next trip kills them and makes strangers in their place. Friendships and marriages with them are lost.
 - Fix: families that this look at the almanac took off the list go back on it, at home and in the future. A trip from home still does EA's full clean-up. New families that the almanac adds stay, as before.
+- Until 12-23 the hook for `descwealthkeep` and `descalmanacsafe` never went in: a static field was read before the file that fills it had run. The check of both switches now also asks for the three fields.
 
 ## descoccultkeep
 
