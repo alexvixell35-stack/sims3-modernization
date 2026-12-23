@@ -79,6 +79,15 @@ namespace Ts3Fixes
             return keep;
         }
 
+        // Does an order that would run before the answer go to the very Sim who comes? Then both would wait for each other: his action
+        // still runs when the order starts, and EA's SafeToSync ends the order at once.
+        static bool TkoForHim(SocialInteraction a, List<InteractionInstance> keep)
+        {
+            foreach (InteractionInstance i in keep) if (i.Target == a.Actor && TkoRefuse(a.Autonomous, i.GetPriority().CompareTo(a.GetPriority()) > 0)) return true;
+            return false;
+        }
+        internal static bool TkoRefuse(bool byItself, bool orderMoreUrgent) { return byItself || orderMoreUrgent; }
+
         // EA's loop, without the orders of the player.
         static bool TkoClear(SocialInteraction a, Sim s, List<InteractionInstance> keep)
         {
@@ -138,6 +147,7 @@ namespace Ts3Fixes
                 catch (Exception) { PatchCounters()[kTkoOrders + 2]++; }
                 if (keep == null || keep.Count == 0 || !TkoTry("socialorders", kTkoOrders)) return ClearOrig(sim);
                 SocialInteraction a = (SocialInteraction)(object)this;
+                if (TkoForHim(a, keep)) { TkoDone(true, kTkoOrders); return false; }  // EA's "not now": his social ends and he is free for the order
                 if (!TkoClear(a, sim, keep)) return false;
                 try
                 {

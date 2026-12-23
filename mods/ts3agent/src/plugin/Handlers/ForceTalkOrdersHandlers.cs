@@ -95,10 +95,11 @@ namespace Ts3Agent
         static void FtoMeet(Sim a, Sim b) { Relationship.Get(a, b, true).LTR.SetLiking(60f); }
 
         // The social as a click in the pie menu makes it.
-        static SocialInteractionA FtoSocial(string key, Sim a, Sim b)
+        static SocialInteractionA FtoSocial(string key, Sim a, Sim b) { return FtoSocial(key, a, b, false); }
+        static SocialInteractionA FtoSocial(string key, Sim a, Sim b, bool byItself)
         {
             InteractionDefinition d = new SocialInteractionA.Definition(key, new string[0], null, false);
-            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(d, b), a, new InteractionPriority(InteractionPriorityLevel.UserDirected), AutonomySearchType.None, InteractionFlags.UserDirected);
+            InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(d, b), a, new InteractionPriority(byItself ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.UserDirected), AutonomySearchType.None, byItself ? InteractionFlags.Autonomous : InteractionFlags.UserDirected);
             return (SocialInteractionA)d.CreateInstanceFromParameters(ref p);
         }
 
@@ -220,6 +221,17 @@ namespace Ts3Agent
                     sFtoBug = left < 3;
                     sFtoWhat = left + " of 3 orders are left, the answer to the other Sim comes first " + (front == 1);
                     if (left == 3 && front != 1) sFtoBug = true;  // kept, but the other Sim would wait for all of them
+                    if (ModOn(sw) == true)  // b has an order for a, and a comes by his own choice: a has to give up, or both wait for each other
+                    {
+                        InteractionInstance mine = FtoSocial("Chat", b, a);
+                        if (!b.InteractionQueue.Add(mine)) throw new McpException("socialorders_force: the order for the Sim who comes was refused");
+                        SocialInteractionA own = FtoSocial("Chat", a, b, true);
+                        FtoPushFn come = (FtoPushFn)FtoFn(typeof(FtoPushFn), own, typeof(SocialInteraction), "PushSocialB", typeof(InteractionDefinition), typeof(float), typeof(bool));
+                        bool gaveUp = !come(new SocialInteractionB.Definition("Chat", "Chat", false), 1f, false), kept = !mine.Cancelled && b.InteractionQueue.HasInteraction(mine);
+                        if (own.LinkedInteractionInstance != null) b.InteractionQueue.CancelInteraction(own.LinkedInteractionInstance, false);  // EA's cleanup of a social that did not start
+                        if (!gaveUp || !kept) sFtoBug = true;
+                        sFtoWhat += ", a Sim who comes by himself gives up " + gaveUp + " for the order to talk to him, which is kept " + kept;
+                    }
                     r["pushed"] = pushed;
                     break;
                 }
