@@ -28,20 +28,20 @@ namespace Ts3Agent
     {
         static void RegisterForceHomeRepairs()
         {
-            Dispatcher.Register("electricianshock_force", delegate (Args a) { return FhrRun(a, 0); });
-            Dispatcher.Register("bonerepair_force", delegate (Args a) { return FhrRun(a, 1); });
-            Dispatcher.Register("troughleak_force", delegate (Args a) { return FhrRun(a, 2); });
-            Dispatcher.Register("botrepaironce_force", delegate (Args a) { return FhrRun(a, 3); });
-            Dispatcher.Register("handyself_force", delegate (Args a) { return FhrRun(a, 4); });
+            Dispatcher.Register("electricianshock_force", delegate (Args a) { return FhrqRun(a, 0); });
+            Dispatcher.Register("bonerepair_force", delegate (Args a) { return FhrqRun(a, 1); });
+            Dispatcher.Register("troughleak_force", delegate (Args a) { return FhrqRun(a, 2); });
+            Dispatcher.Register("botrepaironce_force", delegate (Args a) { return FhrqRun(a, 3); });
+            Dispatcher.Register("handyself_force", delegate (Args a) { return FhrqRun(a, 4); });
         }
 
-        static readonly string[] kFhrSwitch = { "electricianshock", "bonerepair", "troughleak", "botrepaironce", "handyself" };
-        static readonly int[] kFhrWould = { 112900, 112903, 112906, 112909, 112912 };
-        const BindingFlags kFhrAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sFhrBase;
-        static bool sFhrSet;
+        static readonly string[] kFhrqSwitch = { "electricianshock", "bonerepair", "troughleak", "botrepaironce", "handyself" };
+        static readonly int[] kFhrqWould = { 112900, 112903, 112906, 112909, 112912 };
+        const BindingFlags kFhrqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFhrqBase;
+        static bool sFhrqSet;
         // An idle adult human NPC on a lot who passes the test; his actions are cancelled.
-        static Sim FhrPick(Predicate<Sim> ok)
+        static Sim FhrqPick(Predicate<Sim> ok)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
@@ -54,84 +54,84 @@ namespace Ts3Agent
             throw new McpException("no idle adult NPC on a lot");
         }
 
-        delegate void FhrVoidFn();
-        static object FhrGet(object o, Type t, string f) { return t.GetField(f, kFhrAll).GetValue(o); }
-        static void FhrSet(object o, Type t, string f, object v) { t.GetField(f, kFhrAll).SetValue(o, v); }
-        static Delegate FhrFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFhrAll)); }  // bind-ok: EA's concrete methods
-        static InteractionInstance FhrMake(Type t, IGameObject target, Sim actor)
+        delegate void FhrqVoidFn();
+        static object FhrqGet(object o, Type t, string f) { return t.GetField(f, kFhrqAll).GetValue(o); }
+        static void FhrqSet(object o, Type t, string f, object v) { t.GetField(f, kFhrqAll).SetValue(o, v); }
+        static Delegate FhrqFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFhrqAll)); }  // bind-ok: EA's concrete methods
+        static InteractionInstance FhrqMake(Type t, IGameObject target, Sim actor)
         {
-            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFhrAll | BindingFlags.DeclaredOnly).GetValue(null);
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFhrqAll | BindingFlags.DeclaredOnly).GetValue(null);
             return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
         }
-        delegate void FhrActorFn(IActor a);
-        delegate bool FhrTest<T>(Sim a, T target, bool isAutonomous, ref GreyedOutTooltipCallback tip);
-        static Sim sFhrSim;
-        static TV sFhrTv;
-        static Sink sFhrSink;
-        static WaterTrough sFhrTrough;
-        static Handiness sFhrSkill;
-        static List<LotLocation> sFhrTiles, sFhrMopped;
-        static int sFhrOldDone, sFhrOldBreaks = -1;
-        static bool sFhrHadSkill, sFhrHadBuff, sFhrBug;
-        static Sim sFhrTraitSim;
-        static TraitNames sFhrTrait;
-        static string sFhrWhat;
+        delegate void FhrqActorFn(IActor a);
+        delegate bool FhrqTest<T>(Sim a, T target, bool isAutonomous, ref GreyedOutTooltipCallback tip);
+        static Sim sFhrqSim;
+        static TV sFhrqTv;
+        static Sink sFhrqSink;
+        static WaterTrough sFhrqTrough;
+        static Handiness sFhrqSkill;
+        static List<LotLocation> sFhrqTiles, sFhrqMopped;
+        static int sFhrqOldDone, sFhrqOldBreaks = -1;
+        static bool sFhrqHadSkill, sFhrqHadBuff, sFhrqBug;
+        static Sim sFhrqTraitSim;
+        static TraitNames sFhrqTrait;
+        static string sFhrqWhat;
 
         // An NPC without the Handy trait and without a moodlet that lets him repair; the trait is given to him when asked for.
-        static Sim FhrAlone(TraitNames? trait)
+        static Sim FhrqAlone(TraitNames? trait)
         {
-            Sim s = FhrPick(delegate (Sim x) { return !x.HasTrait(TraitNames.Handy) && !x.SimDescription.IsBonehilda && !x.BuffManager.HasElement(BuffNames.InstantHandiness) && !x.BuffManager.HasElement(BuffNames.Servitude); });
-            if (trait.HasValue) FhrTrait(s, trait.Value);
+            Sim s = FhrqPick(delegate (Sim x) { return !x.HasTrait(TraitNames.Handy) && !x.SimDescription.IsBonehilda && !x.BuffManager.HasElement(BuffNames.InstantHandiness) && !x.BuffManager.HasElement(BuffNames.Servitude); });
+            if (trait.HasValue) FhrqTrait(s, trait.Value);
             return s;
         }
 
-        static void FhrTrait(Sim s, TraitNames t)
+        static void FhrqTrait(Sim s, TraitNames t)
         {
-            sFhrTraitSim = s;
-            sFhrTrait = t;
+            sFhrqTraitSim = s;
+            sFhrqTrait = t;
             if (!s.TraitManager.AddElement(t) || !s.HasTrait(t)) throw new McpException("the trait was refused: " + t);
         }
 
         // A whole TV that nobody uses (the step before buys one).
-        static TV FhrTv()
+        static TV FhrqTv()
         {
             foreach (TV t in Sims3.Gameplay.Queries.GetObjects<TV>())
-                if (t != null && !t.HasBeenDestroyed && t.InWorld && !t.InUse && t.Repairable != null && !t.Repairable.Broken && (float)FhrGet(t.Repairable, typeof(RepairableComponent), "mRepairTime") == -1f) return t;
+                if (t != null && !t.HasBeenDestroyed && t.InWorld && !t.InUse && t.Repairable != null && !t.Repairable.Broken && (float)FhrqGet(t.Repairable, typeof(RepairableComponent), "mRepairTime") == -1f) return t;
             throw new McpException("no whole TV that is free (the step before buys one)");
         }
 
-        static Type FhrAction(Type obj, string action) { return obj.GetNestedType(action, kFhrAll); }
+        static Type FhrqAction(Type obj, string action) { return obj.GetNestedType(action, kFhrqAll); }
 
         // EA's own test of a repair action, met by the hook.
-        static FhrTest<T> FhrTestOf<T>(string action)
+        static FhrqTest<T> FhrqTestOf<T>(string action)
         {
-            object d = FhrAction(typeof(T), action).GetField("Singleton", kFhrAll | BindingFlags.DeclaredOnly).GetValue(null);
-            MethodInfo m = d.GetType().GetMethod("Test", kFhrAll | BindingFlags.DeclaredOnly);
-            return (FhrTest<T>)Delegate.CreateDelegate(typeof(FhrTest<T>), d, m);  // bind-ok: EA's concrete method
+            object d = FhrqAction(typeof(T), action).GetField("Singleton", kFhrqAll | BindingFlags.DeclaredOnly).GetValue(null);
+            MethodInfo m = d.GetType().GetMethod("Test", kFhrqAll | BindingFlags.DeclaredOnly);
+            return (FhrqTest<T>)Delegate.CreateDelegate(typeof(FhrqTest<T>), d, m);  // bind-ok: EA's concrete method
         }
 
-        static bool FhrLeaks(GameObject o)
+        static bool FhrqLeaks(GameObject o)
         {
-            return ((Dictionary<GameObject, AlarmHandle>)FhrGet(o.LotCurrent.PuddleManager, typeof(PuddleManager), "mFlowingPuddleAlarms")).ContainsKey(o);
+            return ((Dictionary<GameObject, AlarmHandle>)FhrqGet(o.LotCurrent.PuddleManager, typeof(PuddleManager), "mFlowingPuddleAlarms")).ContainsKey(o);
         }
 
-        static object FhrRun(Args a, int part)
+        static object FhrqRun(Args a, int part)
         {
             RequireLive();
-            string sw = kFhrSwitch[part], op = a.Str("op", "read");
+            string sw = kFhrqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FhrUndo(); sFhrSet = true; FhrSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sFhrSet; FhrUndo(); return r; }
-            if (!sFhrSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { FhrqUndo(); sFhrqSet = true; FhrqSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFhrqSet; FhrqUndo(); return r; }
+            if (!sFhrqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 112914) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFhrBase = (int[])c.Clone(); FhrTrigger(part, r); return r; }
+            if (op == "trigger") { sFhrqBase = (int[])c.Clone(); FhrqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sFhrBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kFhrWould[part];
-            int would = c[ws] - sFhrBase[ws], fixd = c[ws + 1] - sFhrBase[ws + 1], err = c[ws + 2] - sFhrBase[ws + 2];
+            if (sFhrqBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFhrqWould[part];
+            int would = c[ws] - sFhrqBase[ws], fixd = c[ws + 1] - sFhrqBase[ws + 1], err = c[ws + 2] - sFhrqBase[ws + 2];
             bool bug;
-            string detail = FhrRead(part, out bug);
+            string detail = FhrqRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -139,47 +139,47 @@ namespace Ts3Agent
             return r;
         }
 
-        static void FhrSetup(int part, Dictionary<string, object> r)
+        static void FhrqSetup(int part, Dictionary<string, object> r)
         {
-            string sw = kFhrSwitch[part];
+            string sw = kFhrqSwitch[part];
             switch (sw)
             {
                 case "electricianshock":
                 {
-                    sFhrSim = FhrAlone(null);
-                    sFhrTv = FhrTv();
-                    if (sFhrTv.Repairable == null || sFhrTv.Repairable.ObjectRepairableType != RepairableComponent.RepairableType.Electrical) throw new McpException("the TV is not an electrical object");
-                    sFhrHadSkill = sFhrSim.SkillManager.HasElement(SkillNames.Handiness);
-                    sFhrSkill = sFhrSim.SkillManager.AddElement(SkillNames.Handiness) as Handiness;
-                    if (sFhrSkill == null) throw new McpException("no Handiness skill");
-                    sFhrOldDone = (int)FhrGet(sFhrSkill, typeof(Handiness), "mElectricalObjectsRepaired");
-                    sFhrHadBuff = sFhrSim.BuffManager.HasElement(BuffNames.SingedElectricity);
-                    if (!sFhrHadBuff) sFhrSim.BuffManager.AddElement(BuffNames.SingedElectricity, Origin.None);
-                    if (!sFhrSim.BuffManager.HasElement(BuffNames.SingedElectricity)) throw new McpException("the Singed moodlet was refused");
+                    sFhrqSim = FhrqAlone(null);
+                    sFhrqTv = FhrqTv();
+                    if (sFhrqTv.Repairable == null || sFhrqTv.Repairable.ObjectRepairableType != RepairableComponent.RepairableType.Electrical) throw new McpException("the TV is not an electrical object");
+                    sFhrqHadSkill = sFhrqSim.SkillManager.HasElement(SkillNames.Handiness);
+                    sFhrqSkill = sFhrqSim.SkillManager.AddElement(SkillNames.Handiness) as Handiness;
+                    if (sFhrqSkill == null) throw new McpException("no Handiness skill");
+                    sFhrqOldDone = (int)FhrqGet(sFhrqSkill, typeof(Handiness), "mElectricalObjectsRepaired");
+                    sFhrqHadBuff = sFhrqSim.BuffManager.HasElement(BuffNames.SingedElectricity);
+                    if (!sFhrqHadBuff) sFhrqSim.BuffManager.AddElement(BuffNames.SingedElectricity, Origin.None);
+                    if (!sFhrqSim.BuffManager.HasElement(BuffNames.SingedElectricity)) throw new McpException("the Singed moodlet was refused");
                     break;
                 }
                 case "bonerepair":
                 {
-                    sFhrSim = FhrAlone(null);
-                    sFhrTv = FhrTv();
-                    if (sFhrTv.Repairable == null) throw new McpException("the TV cannot break");
+                    sFhrqSim = FhrqAlone(null);
+                    sFhrqTv = FhrqTv();
+                    if (sFhrqTv.Repairable == null) throw new McpException("the TV cannot break");
                     break;
                 }
                 case "troughleak":
                 {
                     foreach (WaterTrough t in Sims3.Gameplay.Queries.GetObjects<WaterTrough>())
-                        if (t != null && !t.HasBeenDestroyed && t.InWorld && !t.InUse && t.LotCurrent != null && !t.LotCurrent.IsWorldLot && t.Upgradable != null && !t.Upgradable.AutoFillWater && !FhrLeaks(t)) { sFhrTrough = t; break; }
-                    if (sFhrTrough == null) throw new McpException("no water trough on a lot (the step before buys one; Pets must be installed)");
-                    PuddleManager.AddFlowingPuddle(sFhrTrough, sFhrTrough.PuddleTuning);
-                    if (!FhrLeaks(sFhrTrough)) throw new McpException("the leak did not start");
+                        if (t != null && !t.HasBeenDestroyed && t.InWorld && !t.InUse && t.LotCurrent != null && !t.LotCurrent.IsWorldLot && t.Upgradable != null && !t.Upgradable.AutoFillWater && !FhrqLeaks(t)) { sFhrqTrough = t; break; }
+                    if (sFhrqTrough == null) throw new McpException("no water trough on a lot (the step before buys one; Pets must be installed)");
+                    PuddleManager.AddFlowingPuddle(sFhrqTrough, sFhrqTrough.PuddleTuning);
+                    if (!FhrqLeaks(sFhrqTrough)) throw new McpException("the leak did not start");
                     break;
                 }
                 case "botrepaironce":
                 {
-                    sFhrSim = FhrAlone(TraitNames.Handy);
-                    sFhrTv = FhrTv();
-                    if (sFhrTv.Repairable == null) throw new McpException("the TV cannot break");
-                    sFhrOldBreaks = (int)FhrGet(sFhrTv.Repairable, typeof(RepairableComponent), "mNumberOfBreaks");
+                    sFhrqSim = FhrqAlone(TraitNames.Handy);
+                    sFhrqTv = FhrqTv();
+                    if (sFhrqTv.Repairable == null) throw new McpException("the TV cannot break");
+                    sFhrqOldBreaks = (int)FhrqGet(sFhrqTv.Repairable, typeof(RepairableComponent), "mNumberOfBreaks");
                     break;
                 }
                 case "handyself":
@@ -188,148 +188,148 @@ namespace Ts3Agent
                     {
                         if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || !s.SimDescription.YoungAdultOrAbove || s.SimDescription.IsBonehilda || s.Service != null || s.LotHome == null || s.LotCurrent != s.LotHome
                             || s.HasTrait(TraitNames.Handy) || s.BuffManager.HasElement(BuffNames.Servitude)) continue;
-                        foreach (Sink k in s.LotHome.GetObjects<Sink>()) if (k != null && k.Repairable != null && !k.Repairable.Broken && !k.InUse) { sFhrSink = k; break; }
-                        if (sFhrSink == null) continue;
-                        sFhrSim = s;
+                        foreach (Sink k in s.LotHome.GetObjects<Sink>()) if (k != null && k.Repairable != null && !k.Repairable.Broken && !k.InUse) { sFhrqSink = k; break; }
+                        if (sFhrqSink == null) continue;
+                        sFhrqSim = s;
                         break;
                     }
-                    if (sFhrSim == null) throw new McpException("no Sim without the Handy trait who is at home and has a sink");
+                    if (sFhrqSim == null) throw new McpException("no Sim without the Handy trait who is at home and has a sink");
                     r["sims_at_home"] = 1;
                     break;
                 }
             }
         }
 
-        static void FhrTrigger(int part, Dictionary<string, object> r)
+        static void FhrqTrigger(int part, Dictionary<string, object> r)
         {
-            string sw = kFhrSwitch[part];
+            string sw = kFhrqSwitch[part];
             switch (sw)
             {
                 case "electricianshock":
                 {
-                    int need = (int)FhrGet(null, typeof(Handiness), "kElectricalObjectsForLifetimeOpp");
-                    InteractionInstance i = FhrMake(FhrAction(typeof(TV), "RepairTV"), sFhrTv, sFhrSim);
-                    FhrSet(sFhrSkill, typeof(Handiness), "mElectricalObjectsRepaired", 0);
-                    bool plain = sFhrTv.Repairable.StartRepair(i);
-                    FhrSet(sFhrSkill, typeof(Handiness), "mElectricalObjectsRepaired", need);
-                    bool electrician = sFhrTv.Repairable.StartRepair(i);
+                    int need = (int)FhrqGet(null, typeof(Handiness), "kElectricalObjectsForLifetimeOpp");
+                    InteractionInstance i = FhrqMake(FhrqAction(typeof(TV), "RepairTV"), sFhrqTv, sFhrqSim);
+                    FhrqSet(sFhrqSkill, typeof(Handiness), "mElectricalObjectsRepaired", 0);
+                    bool plain = sFhrqTv.Repairable.StartRepair(i);
+                    FhrqSet(sFhrqSkill, typeof(Handiness), "mElectricalObjectsRepaired", need);
+                    bool electrician = sFhrqTv.Repairable.StartRepair(i);
                     if (plain) throw new McpException("control: a singed Sim without the reward was not shocked");
-                    sFhrBug = !electrician;
-                    sFhrWhat = "a singed Sim starts to repair a TV: shock without the Electrician reward " + !plain + ", with it " + !electrician;
+                    sFhrqBug = !electrician;
+                    sFhrqWhat = "a singed Sim starts to repair a TV: shock without the Electrician reward " + !plain + ", with it " + !electrician;
                     break;
                 }
                 case "bonerepair":
                 {
-                    FhrTest<TV> test = FhrTestOf<TV>("RepairTV");
-                    bool own, bone, ordered, was = sFhrTv.Repairable.Broken;
+                    FhrqTest<TV> test = FhrqTestOf<TV>("RepairTV");
+                    bool own, bone, ordered, was = sFhrqTv.Repairable.Broken;
                     GreyedOutTooltipCallback tip = null;
-                    FhrSet(sFhrTv.Repairable, typeof(RepairableComponent), "mBroken", true);
+                    FhrqSet(sFhrqTv.Repairable, typeof(RepairableComponent), "mBroken", true);
                     try
                     {
-                        ordered = test(sFhrSim, sFhrTv, false, ref tip);
-                        own = test(sFhrSim, sFhrTv, true, ref tip);
-                        sFhrSim.SimDescription.IsBonehilda = true;
-                        bone = test(sFhrSim, sFhrTv, true, ref tip);
+                        ordered = test(sFhrqSim, sFhrqTv, false, ref tip);
+                        own = test(sFhrqSim, sFhrqTv, true, ref tip);
+                        sFhrqSim.SimDescription.IsBonehilda = true;
+                        bone = test(sFhrqSim, sFhrqTv, true, ref tip);
                     }
                     finally
                     {
-                        sFhrSim.SimDescription.IsBonehilda = false;
-                        FhrSet(sFhrTv.Repairable, typeof(RepairableComponent), "mBroken", was);
+                        sFhrqSim.SimDescription.IsBonehilda = false;
+                        FhrqSet(sFhrqTv.Repairable, typeof(RepairableComponent), "mBroken", was);
                     }
                     if (!ordered || own) throw new McpException("control: ordered repair allowed " + ordered + " (True expected), own choice of another Sim " + own + " (False expected)");
-                    sFhrBug = !bone;
-                    sFhrWhat = "own choice to repair a broken TV: another Sim " + own + ", Bonehilda " + bone;
+                    sFhrqBug = !bone;
+                    sFhrqWhat = "own choice to repair a broken TV: another Sim " + own + ", Bonehilda " + bone;
                     break;
                 }
                 case "troughleak":
                 {
-                    Type cb = typeof(PuddleManager).GetNestedType("FlowingPuddleCallback", kFhrAll);
-                    int max = sFhrTrough.PuddleTuning.MaxNumPuddles;
-                    object leak = Activator.CreateInstance(cb, new object[] { sFhrTrough, max, null });
-                    FhrVoidFn step = (FhrVoidFn)FhrFn(typeof(FhrVoidFn), leak, cb, "SpreadPuddle");
-                    sFhrTiles = (List<LotLocation>)FhrGet(leak, cb, "mPuddleTiles");
+                    Type cb = typeof(PuddleManager).GetNestedType("FlowingPuddleCallback", kFhrqAll);
+                    int max = sFhrqTrough.PuddleTuning.MaxNumPuddles;
+                    object leak = Activator.CreateInstance(cb, new object[] { sFhrqTrough, max, null });
+                    FhrqVoidFn step = (FhrqVoidFn)FhrqFn(typeof(FhrqVoidFn), leak, cb, "SpreadPuddle");
+                    sFhrqTiles = (List<LotLocation>)FhrqGet(leak, cb, "mPuddleTiles");
                     for (int n = 0; n < max; n++) step();
-                    int full = sFhrTiles.Count;
-                    bool early = !FhrLeaks(sFhrTrough);
-                    sFhrMopped = new List<LotLocation>(sFhrTiles);
-                    foreach (LotLocation l in sFhrMopped) PuddleManager.RemovePuddle(sFhrTrough.LotCurrent.LotId, l);
+                    int full = sFhrqTiles.Count;
+                    bool early = !FhrqLeaks(sFhrqTrough);
+                    sFhrqMopped = new List<LotLocation>(sFhrqTiles);
+                    foreach (LotLocation l in sFhrqMopped) PuddleManager.RemovePuddle(sFhrqTrough.LotCurrent.LotId, l);
                     step();
                     if (early || full != max) throw new McpException("control: the leak ended before EA's maximum (" + full + " of " + max + ")");
-                    sFhrBug = FhrLeaks(sFhrTrough);
-                    sFhrWhat = "all " + max + " puddles of a failed upgrade are made and mopped: the trough still leaks " + sFhrBug;
+                    sFhrqBug = FhrqLeaks(sFhrqTrough);
+                    sFhrqWhat = "all " + max + " puddles of a failed upgrade are made and mopped: the trough still leaks " + sFhrqBug;
                     break;
                 }
                 case "botrepaironce":
                 {
-                    RepairableComponent rep = sFhrTv.Repairable;
-                    FhrActorFn done = (FhrActorFn)FhrFn(typeof(FhrActorFn), rep, typeof(RepairableComponent), "ObjectRepaired");
-                    InteractionQueue q = sFhrSim.InteractionQueue;
-                    List<InteractionInstance> list = (List<InteractionInstance>)FhrGet(q, typeof(InteractionQueue), "mInteractionList");
-                    bool active = (bool)FhrGet(q, typeof(InteractionQueue), "mIsHeadInteractionActive");
-                    InteractionInstance i = FhrMake(typeof(RepairableComponent.ServoBotRepair), sFhrTv, sFhrSim);
-                    FhrSet(rep, typeof(RepairableComponent), "mNumberOfBreaks", 5);
-                    FhrSet(rep, typeof(RepairableComponent), "mBroken", true);
+                    RepairableComponent rep = sFhrqTv.Repairable;
+                    FhrqActorFn done = (FhrqActorFn)FhrqFn(typeof(FhrqActorFn), rep, typeof(RepairableComponent), "ObjectRepaired");
+                    InteractionQueue q = sFhrqSim.InteractionQueue;
+                    List<InteractionInstance> list = (List<InteractionInstance>)FhrqGet(q, typeof(InteractionQueue), "mInteractionList");
+                    bool active = (bool)FhrqGet(q, typeof(InteractionQueue), "mIsHeadInteractionActive");
+                    InteractionInstance i = FhrqMake(typeof(RepairableComponent.ServoBotRepair), sFhrqTv, sFhrqSim);
+                    FhrqSet(rep, typeof(RepairableComponent), "mNumberOfBreaks", 5);
+                    FhrqSet(rep, typeof(RepairableComponent), "mBroken", true);
                     list.Insert(0, i);
-                    FhrSet(q, typeof(InteractionQueue), "mIsHeadInteractionActive", true);
-                    try { rep.ForceRepaired(sFhrSim); done(sFhrSim); }
+                    FhrqSet(q, typeof(InteractionQueue), "mIsHeadInteractionActive", true);
+                    try { rep.ForceRepaired(sFhrqSim); done(sFhrqSim); }
                     finally
                     {
                         list.Remove(i);
-                        FhrSet(q, typeof(InteractionQueue), "mIsHeadInteractionActive", active);
+                        FhrqSet(q, typeof(InteractionQueue), "mIsHeadInteractionActive", active);
                     }
-                    int left = (int)FhrGet(rep, typeof(RepairableComponent), "mNumberOfBreaks");
+                    int left = (int)FhrqGet(rep, typeof(RepairableComponent), "mNumberOfBreaks");
                     if (rep.Broken || (left != 3 && left != 4)) throw new McpException("control: still broken " + rep.Broken + ", breaks 5 -> " + left);
-                    sFhrBug = left == 3;
-                    sFhrWhat = "one HandiBot repair by a bot with the Handy trait: breaks on record 5 -> " + left;
+                    sFhrqBug = left == 3;
+                    sFhrqWhat = "one HandiBot repair by a bot with the Handy trait: breaks on record 5 -> " + left;
                     break;
                 }
                 case "handyself":
                 {
-                    FhrTest<Sink> test = FhrTestOf<Sink>("RepairSink");
-                    bool plain, handy, was = sFhrSink.Repairable.Broken;
+                    FhrqTest<Sink> test = FhrqTestOf<Sink>("RepairSink");
+                    bool plain, handy, was = sFhrqSink.Repairable.Broken;
                     GreyedOutTooltipCallback tip = null;
-                    if (sFhrSim.LotCurrent != sFhrSim.LotHome) throw new McpException("the Sim has left home, run it again");
-                    FhrSet(sFhrSink.Repairable, typeof(RepairableComponent), "mBroken", true);
+                    if (sFhrqSim.LotCurrent != sFhrqSim.LotHome) throw new McpException("the Sim has left home, run it again");
+                    FhrqSet(sFhrqSink.Repairable, typeof(RepairableComponent), "mBroken", true);
                     try
                     {
-                        plain = test(sFhrSim, sFhrSink, true, ref tip);
-                        FhrTrait(sFhrSim, TraitNames.Handy);
-                        handy = test(sFhrSim, sFhrSink, true, ref tip);
+                        plain = test(sFhrqSim, sFhrqSink, true, ref tip);
+                        FhrqTrait(sFhrqSim, TraitNames.Handy);
+                        handy = test(sFhrqSim, sFhrqSink, true, ref tip);
                     }
-                    finally { FhrSet(sFhrSink.Repairable, typeof(RepairableComponent), "mBroken", was); }
+                    finally { FhrqSet(sFhrqSink.Repairable, typeof(RepairableComponent), "mBroken", was); }
                     if (plain) throw new McpException("control: a Sim without the Handy trait may repair by himself");
-                    sFhrBug = !handy;
-                    sFhrWhat = "own choice to repair the broken sink at home: without the Handy trait " + plain + ", with it " + handy;
+                    sFhrqBug = !handy;
+                    sFhrqWhat = "own choice to repair the broken sink at home: without the Handy trait " + plain + ", with it " + handy;
                     break;
                 }
             }
         }
 
-        static string FhrRead(int part, out bool bug)
+        static string FhrqRead(int part, out bool bug)
         {
-            bug = sFhrBug;
-            return sFhrWhat;
+            bug = sFhrqBug;
+            return sFhrqWhat;
         }
 
-        static void FhrUndo()
+        static void FhrqUndo()
         {
-            if (sFhrSkill != null)
+            if (sFhrqSkill != null)
             {
-                FhrSet(sFhrSkill, typeof(Handiness), "mElectricalObjectsRepaired", sFhrOldDone);
-                if (!sFhrHadBuff) sFhrSim.BuffManager.RemoveElement(BuffNames.SingedElectricity);
-                if (!sFhrHadSkill) sFhrSim.SkillManager.RemoveElement(SkillNames.Handiness);
+                FhrqSet(sFhrqSkill, typeof(Handiness), "mElectricalObjectsRepaired", sFhrqOldDone);
+                if (!sFhrqHadBuff) sFhrqSim.BuffManager.RemoveElement(BuffNames.SingedElectricity);
+                if (!sFhrqHadSkill) sFhrqSim.SkillManager.RemoveElement(SkillNames.Handiness);
             }
-            if (sFhrTv != null) FhrSet(sFhrTv.Repairable, typeof(RepairableComponent), "mRepairTime", -1f);
-            if (sFhrTraitSim != null) sFhrTraitSim.TraitManager.RemoveElement(sFhrTrait);
-            if (sFhrOldBreaks >= 0) FhrSet(sFhrTv.Repairable, typeof(RepairableComponent), "mNumberOfBreaks", sFhrOldBreaks);
-            if (sFhrTrough != null)
+            if (sFhrqTv != null) FhrqSet(sFhrqTv.Repairable, typeof(RepairableComponent), "mRepairTime", -1f);
+            if (sFhrqTraitSim != null) sFhrqTraitSim.TraitManager.RemoveElement(sFhrqTrait);
+            if (sFhrqOldBreaks >= 0) FhrqSet(sFhrqTv.Repairable, typeof(RepairableComponent), "mNumberOfBreaks", sFhrqOldBreaks);
+            if (sFhrqTrough != null)
             {
-                PuddleManager.RemoveFlowingPuddle(sFhrTrough);
-                if (sFhrTiles != null) foreach (LotLocation l in sFhrTiles) PuddleManager.RemovePuddle(sFhrTrough.LotCurrent.LotId, l);
+                PuddleManager.RemoveFlowingPuddle(sFhrqTrough);
+                if (sFhrqTiles != null) foreach (LotLocation l in sFhrqTiles) PuddleManager.RemovePuddle(sFhrqTrough.LotCurrent.LotId, l);
             }
-            sFhrSim = null; sFhrTv = null; sFhrSink = null; sFhrTrough = null; sFhrSkill = null; sFhrTiles = null; sFhrMopped = null; sFhrTraitSim = null;
-            sFhrOldBreaks = -1; sFhrHadSkill = false; sFhrHadBuff = false; sFhrBug = false; sFhrWhat = null;
-            sFhrSet = false; sFhrBase = null;
+            sFhrqSim = null; sFhrqTv = null; sFhrqSink = null; sFhrqTrough = null; sFhrqSkill = null; sFhrqTiles = null; sFhrqMopped = null; sFhrqTraitSim = null;
+            sFhrqOldBreaks = -1; sFhrqHadSkill = false; sFhrqHadBuff = false; sFhrqBug = false; sFhrqWhat = null;
+            sFhrqSet = false; sFhrqBase = null;
         }
     }
 }
