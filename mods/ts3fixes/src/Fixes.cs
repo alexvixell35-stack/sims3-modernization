@@ -689,6 +689,7 @@ namespace Ts3Fixes
             ApplyPetRelax();           // docs/686 §11 (PetRelax.cs): petrelax / petrelaxhh, off by default (counts either way); after ApplyShareLanes and ApplyClipWait
             ApplySocialReach();        // docs/686 §17 (SocialReach.cs): socialreach / socialreachhh, off by default (counts either way); its DoRoute step is in ApplyBlockedUse's hook, as unstuck's (§18, Unstuck.cs)
             ApplyOvertimeTone();  // OvertimeTone.cs (docs/2814): overtimetone, ON; swaps Career.RegularWorkDayEndAlarmHandler only when on at load
+            ApplyPtoPayEvent();  // PtoPayEvent.cs (docs/2812): ptopayevent, ON; swaps Occupation.PayOwnerSim / PayPto / RetirementAlarmCallback only when on at load
             ApplyWooHooSnap();         // docs/686 §20 (WooHooSnap.cs): woohoosnap / woohoosnaphh, pairsnap / pairsnaphh, off by default; their steps are in ApplyBlockedUse's, ApplySocialReach's and ApplyShowerShare's hooks
             ApplySlotRetry();          // docs/686 §24 (SlotRetry.cs): slotretry, off by default (counts either way); swaps RoutingComponent.RouteToSlot (Slot[] core) and SimRoutingComponent.RouteToUnusedPart
             ApplyFacilityPlan();       // docs/686 §36 (FacilityPlan.cs): facilityplan / facilityquick / facilitychain and their household switches, off by default (counts either way); swaps GameObject.GetInUseAutonomyMultiplier, InteractionInstance.Begin/EndCommodityUpdates; its wait step is in ApplyLineSwitch's hook
@@ -2068,6 +2069,7 @@ namespace Ts3Fixes
         // [110000-110005] alarmsurvive / agingsteps (AlarmSurvive.cs, docs/12300; block 110000-110029): would / fixed / errors each, in that order.
         // [55060-55071] vampgoinside / vampumbrella / eclipsefog / altarexitwait (VampSun.cs, docs/6603; block 55060-55079): would / fixed / errors each, in that order.
         // [30240-30243] overtimetone (OvertimeTone.cs, docs/2814): would (live tone sum zeroed while at work, runtime switch off) / fixed (sum kept) / errors / spare.
+        // [30220-30223] ptopayevent (PtoPayEvent.cs, docs/2812): would (doubled pay event, runtime switch off) / fixed (inner event dropped) / errors / spare.
         const int kCounterSlots = 111010;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2949,6 +2951,7 @@ namespace Ts3Fixes
                 case "viewlenientlog": return Instantiator.kViewLenientLog;  // ViewLenient.cs (docs/686 §16): one line per act, off
                 case "socialreach": return Instantiator.kSocialReach;  // SocialReach.cs (docs/686 §17): a talk social between NPCs whose route or placement fails is done from where the two stand (3 m, same level, no wall) or after a walk to the nearest place, off
                 case "overtimetone": return Instantiator.kOvertimeTone;  // OvertimeTone.cs (docs/2814): the end-of-shift alarm no longer wipes the live work-tone bonus of a Sim still at work (overtime), ON (restores EA intent)
+                case "ptopayevent": return Instantiator.kPtoPayEvent;  // PtoPayEvent.cs (docs/2812): paid days off and the pension send GotPaidEvent once, not twice, ON (restores EA intent)
                 case "socialreachhh": return Instantiator.kSocialReachHousehold;  // SocialReach.cs: the same for pairs with a household or selected Sim (stands alone), off
                 case "socialreachlog": return Instantiator.kSocialReachLog;  // SocialReach.cs (docs/686 §17): one line per act, off
                 case "unstuck": return Instantiator.kUnstuck;  // Unstuck.cs (docs/686 §18): an NPC or pet that fails 3 plans from one spot over 2.5 sim-minutes and has no normal way out walks out through the objects (walls count), off

@@ -14321,6 +14321,26 @@
       "what": "overtimetone 30240-30243 (would / fixed / errors / spare), 30244-30249 spare; part of the resorts-work-1222 block 30100-30399, written by hand (tool ranges full)",
       "at": "2026-12-22T06:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-2812",
+      "kind": "doc",
+      "from": 2812,
+      "to": 2812,
+      "by": "resorts-work-1222",
+      "what": "ptopayevent: paid days off and the pension send GotPaidEvent once, not twice",
+      "at": "2026-12-22T06:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-30220",
+      "kind": "fixes",
+      "from": 30220,
+      "to": 30229,
+      "by": "resorts-work-1222",
+      "what": "ptopayevent 30220-30223 (would / fixed / errors / spare), 30224-30229 spare; part of the resorts-work-1222 block 30100-30399, written by hand (tool ranges full)",
+      "at": "2026-12-22T06:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
