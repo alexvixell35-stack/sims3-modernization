@@ -339,8 +339,11 @@ namespace Ts3Agent
         }
 
         // The cook lets go of the dish and drops what EA lined up for it.
+        static bool sStwfListLeft;
+
         static void StwfClear(Sim cook, ServingContainer dish)
         {
+            if (dish != null && dish.CookingProcess != null && dish.CookingProcess.ChosenIngredients != null) sStwfListLeft = true;  // read before the dish goes
             if (cook.CarryStateMachine != null) CarrySystem.ExitCarry(cook);
             if (dish != null && !dish.HasBeenDestroyed) { dish.UnParent(); dish.Destroy(); }
         }
@@ -380,7 +383,7 @@ namespace Ts3Agent
             StwfControl("a stove meal counts once", cooked.Count == 1 && burnt.Count == 0);
             foreach (string w in StwfAs("control: the fryer without a dish", a, fryer, delegate { fryer.mFoodContainer = null; fried(a); })) yield return w;
             StwfControl("no dish, no meal", cooked.Count == 1);
-            cooked.Clear(); listed = 0;
+            cooked.Clear(); listed = 0; sStwfListLeft = false;
 
             StwfMark();
             for (int k = 0; k < 2; k++)
@@ -412,10 +415,9 @@ namespace Ts3Agent
                 CookedMealEvent e = cooked[i] as CookedMealEvent;
                 if (e != null && e.Actor == a && object.ReferenceEquals(e.TargetObject, dishes[i + 1]) && object.ReferenceEquals(e.RecipeUsed, r)) right++;
             }
-            bool left = dishes.Exists(delegate (ServingContainer d) { return d.CookingProcess != null && d.CookingProcess.ChosenIngredients != null; });
-            sStwfWhat = "2 meals from the oven (1 burnt) and 1 from the fryer: cooked events " + cooked.Count + ", right cook, dish and recipe " + right + ", burnt events " + burnt.Count + ", safe for wishes about ingredients " + listed + ", list left behind " + left;
+            sStwfWhat = "2 meals from the oven (1 burnt) and 1 from the fryer: cooked events " + cooked.Count + ", right cook, dish and recipe " + right + ", burnt events " + burnt.Count + ", safe for wishes about ingredients " + listed + ", list left behind " + sStwfListLeft;
             sStwfBug = cooked.Count == 0 && burnt.Count == 0;
-            sStwfGood = cooked.Count == 3 && right == 3 && burnt.Count == 1 && listed == 3 && !left;
+            sStwfGood = cooked.Count == 3 && right == 3 && burnt.Count == 1 && listed == 3 && !sStwfListLeft;
         }
 
         // ---- djrequesttip: EA's own tip after a requested song; the booth is EA's class on the body of a toy
