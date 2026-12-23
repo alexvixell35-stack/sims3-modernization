@@ -1,0 +1,83 @@
+{
+  "note": "Forced repro felinefisher-force (2026-12-23): felinefisher off then on (runtime switch, default off, turned on at load for the job): EA's GetCaughtFishType is asked 4000 times without and 4000 times with the challenge complete; off = BROKEN (would 114306), on = FIXED (fixed 114307). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-felinefisher",
+      "note": "[est 8 min] felinefisher off then on (runtime switch, default off, turned on at load for the job): EA's GetCaughtFishType is asked 4000 times without and 4000 times with the challenge complete; off = BROKEN (would 114306), on = FIXED (fixed 114307).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "felinefisher-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFelinefisher(, |$)": 1,
+        "^ts3fixes: felinefisher result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: felinefisher result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: felinefisher result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFelinefisher(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFelinefisher, kZzz",
+            "ts3fixes: settings on: kFelinefisher"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFelinefisherX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: felinefisher result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: felinefisher result (switch off): would 114306=1, fixed 114307=0, errors 114308=0"
+          ],
+          "noMatch": [
+            "ts3fixes: felinefisher result (switch off): would 114306=0, fixed 114307=0, errors 114308=0",
+            "ts3fixes: felinefisher result (switch on): would 114306=1, fixed 114307=1, errors 114308=0",
+            "felinefisher result (switch off): would 114306=1, fixed 114307=0, errors 114308=0"
+          ]
+        },
+        "^ts3fixes: felinefisher result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: felinefisher result (switch on): would 114306=1, fixed 114307=1, errors 114308=0"
+          ],
+          "noMatch": [
+            "ts3fixes: felinefisher result (switch on): would 114306=1, fixed 114307=0, errors 114308=0",
+            "ts3fixes: felinefisher result (switch off): would 114306=1, fixed 114307=0, errors 114308=0",
+            "felinefisher result (switch on): would 114306=1, fixed 114307=1, errors 114308=0"
+          ]
+        },
+        "^ts3fixes: felinefisher result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: felinefisher result (switch on): would 114306=1, fixed 114307=1, errors 114308=2"
+          ],
+          "noMatch": [
+            "ts3fixes: felinefisher result (switch on): would 114306=1, fixed 114307=1, errors 114308=0",
+            "ts3fixes: felinefisher result (switch off): would 114306=1, fixed 114307=0, errors 114308=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "fixesPackage": "game-copy/ts3fixes.package.felinefisher",
+      "pinReason": "felinefisher is off by default and its hooks install only when it is on at load: package built with build-fixes.ts --on kFelinefisher"
+    }
+  ]
+}

@@ -762,6 +762,7 @@ namespace Ts3Fixes
             ApplyMenuTest();           // MenuTest.cs (docs/12225): menutestends, holodiscuser; hooks only when on at load
             ApplyClickCosts();         // ClickCosts.cs (docs/12228): nearstation, phonerefusenote, freegamenote, swipetell; hooks only when on at load
             ApplyEditTownMoves();      // EditTownMoves.cs (docs/11600): binsplitpockets, mergeproperties, mergeguard; hooks only when on at load
+            ApplyChallengeRewards2();  // ChallengeRewards2.cs (docs/12226): progreeter, fireflyall, felinefisher, fireflycatch, neverrefuse; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2163,6 +2164,7 @@ namespace Ts3Fixes
         // [114250-114255] menutestends / holodiscuser (MenuTest.cs, docs/12225; block 114250-114299): would / fixed / errors each, in that order.
         // [114400-114411] nearstation / phonerefusenote / freegamenote / swipetell (ClickCosts.cs, docs/12228; block 114400-114449): would / fixed / errors each, in that order.
         // [103000-103008] binsplitpockets / mergeproperties / mergeguard (EditTownMoves.cs, docs/11600; block 103000-103029): would / fixed / errors each, in that order.
+        // [114300-114314] progreeter / fireflyall / felinefisher / fireflycatch / neverrefuse (ChallengeRewards2.cs, docs/12226; block 114300-114349): would / fixed / errors each, in that order.
         const int kCounterSlots = 114600;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3036,6 +3038,11 @@ namespace Ts3Fixes
                 case "binsplitpockets": return Instantiator.kBinsplitpockets;  // EditTownMoves.cs (docs/11600): a family split or merged from the clipboard of Edit Town keeps what every Sim carries, ON (EA bug fix)
                 case "mergeproperties": return Instantiator.kMergeproperties;  // EditTownMoves.cs (docs/11600): a household that a move empties hands its venues, partnerships and second homes to the household it joins, ON (EA bug fix)
                 case "mergeguard": return Instantiator.kMergeguard;  // EditTownMoves.cs (docs/11600): an Edit Town move that breaks off half way selects a Sim again, sets money and names when all Sims are in place and refreshes the lists, ON (EA bug fix)
+                case "progreeter": return Instantiator.kProgreeter;  // ChallengeRewards2.cs (docs/12226): Professional Greeter: the Excited moodlet for every new Sim met with the Sim Finder app, ON (EA's text names the moodlet, its values are EA's)
+                case "fireflyall": return Instantiator.kFireflyall;  // ChallengeRewards2.cs (docs/12226): Firefly Collector: complete with all kinds of fireflies the game has, ON (EA's text says all, the game's data has 8)
+                case "felinefisher": return Instantiator.kFelinefisher;  // ChallengeRewards2.cs (docs/12226): Feline Fisher: rare fish weigh more in the choice of what the cat catches, off
+                case "fireflycatch": return Instantiator.kFireflycatch;  // ChallengeRewards2.cs (docs/12226): Firefly Collector: catching an insect never fails, off
+                case "neverrefuse": return Instantiator.kNeverrefuse;  // ChallengeRewards2.cs (docs/12226): Frequent Flyer: the horse refuses no jump, off
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

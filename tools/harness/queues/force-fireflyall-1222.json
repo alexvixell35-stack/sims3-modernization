@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro fireflyall-force (2026-12-23): fireflyall off then on (runtime switch, default on): the challenge is asked with every kind of firefly in the game's data caught; off = BROKEN (would 114303), on = FIXED (fixed 114304). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-fireflyall",
+      "note": "[est 8 min] fireflyall off then on (runtime switch, default on): the challenge is asked with every kind of firefly in the game's data caught; off = BROKEN (would 114303), on = FIXED (fixed 114304).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fireflyall-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFireflyall(, |$)": 1,
+        "^ts3fixes: fireflyall result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: fireflyall result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: fireflyall result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFireflyall(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFireflyall, kZzz",
+            "ts3fixes: settings on: kFireflyall"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFireflyallX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: fireflyall result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fireflyall result (switch off): would 114303=1, fixed 114304=0, errors 114305=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fireflyall result (switch off): would 114303=0, fixed 114304=0, errors 114305=0",
+            "ts3fixes: fireflyall result (switch on): would 114303=1, fixed 114304=1, errors 114305=0",
+            "fireflyall result (switch off): would 114303=1, fixed 114304=0, errors 114305=0"
+          ]
+        },
+        "^ts3fixes: fireflyall result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fireflyall result (switch on): would 114303=1, fixed 114304=1, errors 114305=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fireflyall result (switch on): would 114303=1, fixed 114304=0, errors 114305=0",
+            "ts3fixes: fireflyall result (switch off): would 114303=1, fixed 114304=0, errors 114305=0",
+            "fireflyall result (switch on): would 114303=1, fixed 114304=1, errors 114305=0"
+          ]
+        },
+        "^ts3fixes: fireflyall result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fireflyall result (switch on): would 114303=1, fixed 114304=1, errors 114305=2"
+          ],
+          "noMatch": [
+            "ts3fixes: fireflyall result (switch on): would 114303=1, fixed 114304=1, errors 114305=0",
+            "ts3fixes: fireflyall result (switch off): would 114303=1, fixed 114304=0, errors 114305=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

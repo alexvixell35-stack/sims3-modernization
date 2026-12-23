@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro progreeter-force (2026-12-23): progreeter off then on (runtime switch, default on): EA's AddSimsMetViaSimFinderApp is called for one more Sim; off = BROKEN (would 114300), on = FIXED (fixed 114301). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-progreeter",
+      "note": "[est 8 min] progreeter off then on (runtime switch, default on): EA's AddSimsMetViaSimFinderApp is called for one more Sim; off = BROKEN (would 114300), on = FIXED (fixed 114301).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "progreeter-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kProgreeter(, |$)": 1,
+        "^ts3fixes: progreeter result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: progreeter result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: progreeter result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kProgreeter(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kProgreeter, kZzz",
+            "ts3fixes: settings on: kProgreeter"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kProgreeterX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: progreeter result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: progreeter result (switch off): would 114300=1, fixed 114301=0, errors 114302=0"
+          ],
+          "noMatch": [
+            "ts3fixes: progreeter result (switch off): would 114300=0, fixed 114301=0, errors 114302=0",
+            "ts3fixes: progreeter result (switch on): would 114300=1, fixed 114301=1, errors 114302=0",
+            "progreeter result (switch off): would 114300=1, fixed 114301=0, errors 114302=0"
+          ]
+        },
+        "^ts3fixes: progreeter result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: progreeter result (switch on): would 114300=1, fixed 114301=1, errors 114302=0"
+          ],
+          "noMatch": [
+            "ts3fixes: progreeter result (switch on): would 114300=1, fixed 114301=0, errors 114302=0",
+            "ts3fixes: progreeter result (switch off): would 114300=1, fixed 114301=0, errors 114302=0",
+            "progreeter result (switch on): would 114300=1, fixed 114301=1, errors 114302=0"
+          ]
+        },
+        "^ts3fixes: progreeter result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: progreeter result (switch on): would 114300=1, fixed 114301=1, errors 114302=2"
+          ],
+          "noMatch": [
+            "ts3fixes: progreeter result (switch on): would 114300=1, fixed 114301=1, errors 114302=0",
+            "ts3fixes: progreeter result (switch off): would 114300=1, fixed 114301=0, errors 114302=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -161,6 +161,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kBinsplitpockets = true;  // ON by default (EA bug fix); binsplitpockets (docs/11600): a family split or merged from the clipboard of Edit Town keeps what every Sim carries
         [Tunable] public static bool kMergeproperties = true;  // ON by default (EA bug fix); mergeproperties (docs/11600): a household that a move empties hands its venues, partnerships and second homes to the household it joins
         [Tunable] public static bool kMergeguard = true;  // ON by default (EA bug fix); mergeguard (docs/11600): an Edit Town move that breaks off half way selects a Sim again, sets money and names when all Sims are in place and refreshes the lists
+        [Tunable] public static bool kProgreeter = true;  // ON by default (EA's text names the moodlet, its values are EA's); progreeter (docs/12226): Professional Greeter: the Excited moodlet for every new Sim met with the Sim Finder app
+        [Tunable] public static bool kFireflyall = true;  // ON by default (EA's text says all, the game's data has 8); fireflyall (docs/12226): Firefly Collector: complete with all kinds of fireflies the game has
+        [Tunable] public static bool kFelinefisher = false;  // off by default; felinefisher (docs/12226): Feline Fisher: rare fish weigh more in the choice of what the cat catches
+        [Tunable] public static bool kFireflycatch = false;  // off by default; fireflycatch (docs/12226): Firefly Collector: catching an insect never fails
+        [Tunable] public static bool kNeverrefuse = false;  // off by default; neverrefuse (docs/12226): Frequent Flyer: the horse refuses no jump
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

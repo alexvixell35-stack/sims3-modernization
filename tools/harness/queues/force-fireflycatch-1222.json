@@ -1,0 +1,83 @@
+{
+  "note": "Forced repro fireflycatch-force (2026-12-23): fireflycatch off then on (runtime switch, default off, turned on at load for the job): he catches a yellow firefly that EA's roll can never give him; off = BROKEN (would 114309), on = FIXED (fixed 114310). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-fireflycatch",
+      "note": "[est 8 min] fireflycatch off then on (runtime switch, default off, turned on at load for the job): he catches a yellow firefly that EA's roll can never give him; off = BROKEN (would 114309), on = FIXED (fixed 114310).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fireflycatch-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFireflycatch(, |$)": 1,
+        "^ts3fixes: fireflycatch result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: fireflycatch result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: fireflycatch result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFireflycatch(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFireflycatch, kZzz",
+            "ts3fixes: settings on: kFireflycatch"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFireflycatchX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: fireflycatch result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fireflycatch result (switch off): would 114309=1, fixed 114310=0, errors 114311=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fireflycatch result (switch off): would 114309=0, fixed 114310=0, errors 114311=0",
+            "ts3fixes: fireflycatch result (switch on): would 114309=1, fixed 114310=1, errors 114311=0",
+            "fireflycatch result (switch off): would 114309=1, fixed 114310=0, errors 114311=0"
+          ]
+        },
+        "^ts3fixes: fireflycatch result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fireflycatch result (switch on): would 114309=1, fixed 114310=1, errors 114311=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fireflycatch result (switch on): would 114309=1, fixed 114310=0, errors 114311=0",
+            "ts3fixes: fireflycatch result (switch off): would 114309=1, fixed 114310=0, errors 114311=0",
+            "fireflycatch result (switch on): would 114309=1, fixed 114310=1, errors 114311=0"
+          ]
+        },
+        "^ts3fixes: fireflycatch result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: fireflycatch result (switch on): would 114309=1, fixed 114310=1, errors 114311=2"
+          ],
+          "noMatch": [
+            "ts3fixes: fireflycatch result (switch on): would 114309=1, fixed 114310=1, errors 114311=0",
+            "ts3fixes: fireflycatch result (switch off): would 114309=1, fixed 114310=0, errors 114311=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "fixesPackage": "game-copy/ts3fixes.package.fireflycatch",
+      "pinReason": "fireflycatch is off by default and its hooks install only when it is on at load: package built with build-fixes.ts --on kFireflycatch"
+    }
+  ]
+}

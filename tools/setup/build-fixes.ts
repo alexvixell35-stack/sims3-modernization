@@ -178,6 +178,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBinsplitpockets value="True" />
     <kMergeproperties value="True" />
     <kMergeguard value="True" />
+    <kProgreeter value="True" />
+    <kFireflyall value="True" />
+    <kFelinefisher value="False" />
+    <kFireflycatch value="False" />
+    <kNeverrefuse value="False" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
