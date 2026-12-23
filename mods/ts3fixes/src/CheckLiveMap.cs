@@ -10,6 +10,8 @@ namespace Ts3Fixes
         {
             switch (sw)
             {
+                case "tutorwait": return EpJoin(EpJoin(EpLive(typeof(TubrWaitHook), 1, "sTubrTutor", sTubrTutor, null), EpLive(typeof(TubrTutorEndHook), 1)), EpLive(typeof(TubrPupilEndHook), 1, "sTubrLesson", sTubrLesson, null));
+                case "broomtipgone": return EpLive(typeof(TubrTipHook), 1, "sTubrRider", sTubrRider, null);
                 case "actdelay": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(AdFglHook), 1), EpLive(typeof(AdInstHook), 2)), EpLive(typeof(AdOutfitHook), 1)), EpLive(typeof(AdQueueHook), 2)), EpLive(typeof(AdRouteHook), 1)), EpLive(typeof(AdSmcHook), 1)), EpLive(typeof(AdStartSyncHook), 1));
                 case "ageupabort": return EpLive(typeof(AgeUpAbortHook), 1, "sAuTask", sAuTask, null, "sAuDeferred", sAuDeferred, typeof(bool), "sAuDesc", sAuDesc, null);
                 case "ageupdupinst": return EpLive(typeof(AgeUpDupInstHook), 1);

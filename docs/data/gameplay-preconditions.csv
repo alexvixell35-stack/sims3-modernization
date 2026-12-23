@@ -343,3 +343,5 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+tutorwait_force,ForceTutorBroomHandlers,Live,none: two pairs of NPCs are sent to tutor and one side drops out (docs/12254 repro),stress,,handler,none
+broomtipgone_force,ForceTutorBroomHandlers,Live,none: the active Sim watches at a broom arena made for the test and its rider is taken away (docs/12254 repro),stress,,handler,none

@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kTutorwait = true;  // ON by default (EA bug fix); tutorwait (docs/12254): school tutoring: tutor and pupil notice when the other one drops out
+        [Tunable] public static bool kBroomtipgone = true;  // ON by default (EA bug fix); broomtipgone (docs/12254): nobody pays a broom rider who left while the spectator walked to the tip jar
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
