@@ -38,11 +38,11 @@ namespace Ts3Fixes
         // Nothing may leave this step: an exception here would keep every later fix out
         static void ApplyPetOrders()
         {
-            try { PorPatchAll(); }
+            try { ApplyPetOrderHooks(); }
             catch (Exception e) { AppliedLog().Add("petorders: " + e.Message); }
         }
 
-        static void PorPatchAll()
+        static void ApplyPetOrderHooks()
         {
             const BindingFlags nested = BindingFlags.NonPublic | BindingFlags.Public;
             Type ask = typeof(BorrowHorseSituation.AskForPermissionToRideHorse), askDef = ask.GetNestedType("Definition", nested);
