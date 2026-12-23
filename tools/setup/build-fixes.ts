@@ -617,6 +617,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMinifridgeline value="True" />
     <kDeskline value="True" />
     <kFacepainttrip value="True" />
+    <kContestplaces value="True" />
+    <kBakesalecancel value="True" />
+    <kBakesalepoor value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
     <kLotTripShortcut value="True" />

@@ -2784,3 +2784,7 @@ PorBorrowHook.Hook,BorrowHorseSituation,Create,PetOrders.cs,Orig,yes,BorrowHorse
 PorGuardHook.Hook,guard,GetPetsThatCanGuard,PetOrders.cs,Orig,no,"read by hand: loop over the family's pets and their queues; no call that yields",guardasleep (docs/12316): sleepers are not listed,keep
 PorDoorHook.Hook,PetGuardSitutation.GuardTheHouse,RouteToFrontDoor,PetOrders.cs,Orig,yes,PetGuardSitutation+GuardTheHouse::RouteToFrontDoor > PetGuardSitutation::SwitchToStanding > PetSittingOnGroundPosture::Stand > StateMachineClient::RequestState,guardhouseroute (docs/12316): the mark of a broken-off walk is cleared,"keep, stub remap (SavedStacks.cs)"
 PorLureHook.Hook,lure,AddInteractions,PetOrders.cs,Orig,no,"read by hand: loop over the Sims on the lot, adds one menu entry; no call that yields",lureempty (docs/12316): no entry with nobody to lure,keep
+VnoEatHook.PickHook,sVnoEat,PopulatePieMenuPicker,VenueOrders.cs,PickOrig,no,not recomputed (no call graph here),contestplaces (docs/12317),keep
+VnoAppleHook.PickHook,sVnoApple,PopulatePieMenuPicker,VenueOrders.cs,PickOrig,no,not recomputed (no call graph here),contestplaces (docs/12317),keep
+VnoBrowseHook.RunHook,Browse,Run,VenueOrders.cs,RunOrig,no,not recomputed (no call graph here),bakesalecancel/bakesalepoor (docs/12317),keep
+VnoTillHook.TillHook,BakeSaleTable,PurchaseBakedGood,VenueOrders.cs,TillOrig,no,not recomputed (no call graph here),bakesalecancel/bakesalepoor (docs/12317),keep

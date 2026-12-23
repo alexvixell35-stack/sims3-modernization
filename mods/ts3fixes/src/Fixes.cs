@@ -65,6 +65,7 @@ namespace Ts3Fixes
             ApplyAutShadowLocHooks();  // next: any localized string before ApplyAutShadow compiles them (inert while autshadow is off)
             ApplyPetAdoptTeen();  // PetAdoptTeen.cs (docs/12313): petadoptteen, always patched, switch read per call
             ApplyFestLines();  // FestLines.cs (docs/12312): minifridgeline, deskline, facepainttrip (on); switches read per call
+            ApplyVenueOrders();  // VenueOrders.cs (docs/12317): contestplaces, bakesalecancel, bakesalepoor (on); switches read per call
             Patch(typeof(GoHome), "Run", typeof(GoHomeHook), "RunHook", "RunOrig");
             // RabbitHole.RouteNearEntranceAndEnterRabbitHole: one hook, RheEnterHook (ApplyRhEntryRelax), runs RabbitHoleHook.EnterPre first
             // rhoutside (RabbitHoleDirect.cs, docs/806): the 7-argument overload every RouteOutside call ends in
@@ -2359,6 +2360,7 @@ namespace Ts3Fixes
         // [116846-116851] plumbobkeep / gemcutown (Hideouts1223.cs, docs/12319; block 116846-116875): would / fixed / errors each, in that order.
         // [116906-116920] arcadefx / gumballexact / mummybearname / nanitescreen / arcadeseat (ArcadeEffectsFix.cs, docs/12321; block 116906-116935): would / fixed / errors each, in that order.
         // [116783-116812] docs/12316: used: 116783-116789 borrowhorse, 116790-116792 guardasleep, 116795-116798 guardhouseroute, 116800-116802 lureempty (PetOrders.cs)
+        // [116813-116821] contestplaces / bakesalecancel / bakesalepoor (VenueOrders.cs, docs/12317; block 116813-116842): would / fixed / errors each, in that order.
         const int kCounterSlots = 116936;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3692,6 +3694,9 @@ namespace Ts3Fixes
                 case "mummybearname": return Instantiator.kMummybearname;  // ArcadeEffectsFix.cs (docs/12321): the mummy teddy bear from the display case gets its name, ON (EA bug fix)
                 case "nanitescreen": return Instantiator.kNanitescreen;  // ArcadeEffectsFix.cs (docs/12321): the bot station's screen goes off when an order there ends early, ON (EA bug fix)
                 case "arcadeseat": return Instantiator.kArcadeseat;  // ArcadeEffectsFix.cs (docs/12321): at an arcade table the second seat's result shows on the second seat's side, ON (EA bug fix)
+                case "contestplaces": return Instantiator.kContestplaces;  // VenueOrders.cs (docs/12317): an invitation to the eating contest or the apple bobbing tank offers only as many guests as places are free, ON (EA bug fix)
+                case "bakesalecancel": return Instantiator.kBakesalecancel;  // VenueOrders.cs (docs/12317): a bake sale purchase that is cancelled before the money moves sells nothing, ON (EA bug fix)
+                case "bakesalepoor": return Instantiator.kBakesalepoor;  // VenueOrders.cs (docs/12317): a bake sale customer without enough money gets no goods, no "bought" notice and no meal, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

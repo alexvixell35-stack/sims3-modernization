@@ -78,6 +78,8 @@ namespace Ts3Fixes
                 case "badsecretkey": return EpLive(typeof(BSxHook), 1);
                 case "baitremember": return EpJoin(EpJoin(EpLive(typeof(SkrFishHook), 0), EpLive(typeof(SkrQueueHook), 0)), EpLive(typeof(SkrWellHook), 0));
                 case "bakesalereturn": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(YrdArgueHook), 0), EpLive(typeof(YrdCatchHook), 0)), EpLive(typeof(YrdPegPlayHook), 0)), EpLive(typeof(YrdPegWithHook), 0)), EpLive(typeof(YrdTimeHook), 0)), EpLive(typeof(YrdXylPlayHook), 0)), EpLive(typeof(YrdXylWithHook), 0));
+                case "bakesalecancel": return EpLive(typeof(VnoTillHook), 0);
+                case "bakesalepoor": return EpLive(typeof(VnoTillHook), 0);
                 case "bakesaleseller": return EpLive(typeof(BakeSaleHook), 3, "sBstNpc", sBstNpc, null);
                 case "bakesalestay": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(YrdArgueHook), 0), EpLive(typeof(YrdCatchHook), 0)), EpLive(typeof(YrdPegPlayHook), 0)), EpLive(typeof(YrdPegWithHook), 0)), EpLive(typeof(YrdStayHook), 0)), EpLive(typeof(YrdTimeHook), 0)), EpLive(typeof(YrdXylPlayHook), 0)), EpLive(typeof(YrdXylWithHook), 0));
                 case "balloondepth": return EpLive(typeof(BdHook), 1);
@@ -263,6 +265,7 @@ namespace Ts3Fixes
                 case "consoleonline": return EpJoin(EpJoin(EpLive(typeof(RptGameHook), 0), EpLive(typeof(RptGemHook), 0)), EpLive(typeof(RptHuntHook), 0));
                 case "consoletogether": return EpLive(typeof(HgmqConsoleHook), 0, "sHgmqPlayers", sHgmqPlayers, null);
                 case "consignreturnhh": return EpJoin(EpLive(typeof(CnrHook), 3), EpLive(typeof(CnrStandHook), 1));
+                case "contestplaces": return EpLive(typeof(VnoTillHook), 0);
                 case "contextswitchfun": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
                 case "contextswitchfunhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
                 case "convmerge": return EpLive(typeof(CmHook), 1);

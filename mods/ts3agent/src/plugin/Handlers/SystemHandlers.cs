@@ -221,6 +221,7 @@ namespace Ts3Agent
             RegisterForceTubWooHoo(); // ForceTubWooHooHandlers.cs, forced repros docs/12306
             RegisterForceProclaim(); // ForceProclaimHandlers.cs, repros proclaimaway-force, proclaimwait-force, lecturelisten-force (docs/12315)
             RegisterForcePetOrders(); // ForcePetOrdersHandlers.cs, repros for docs/12316
+            RegisterForceVenueOrders(); // ForceVenueOrdersHandlers.cs, repros bakesalecancel-force, bakesalepoor-force, contestplaces-force (docs/12317)
         }
 
         static object Ping(Args a)

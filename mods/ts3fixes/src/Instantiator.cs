@@ -594,6 +594,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kMummybearname = true;  // ON by default (EA bug fix); mummybearname (docs/12321): the mummy teddy bear from the display case gets its name
         [Tunable] public static bool kNanitescreen = true;  // ON by default (EA bug fix); nanitescreen (docs/12321): the bot station's screen goes off when an order there ends early
         [Tunable] public static bool kArcadeseat = true;  // ON by default (EA bug fix); arcadeseat (docs/12321): at an arcade table the second seat's result shows on the second seat's side
+        [Tunable] public static bool kContestplaces = true;  // ON (EA bug fix); contestplaces (docs/12317): an invitation to the eating contest or the apple bobbing tank offers only as many guests as places are free
+        [Tunable] public static bool kBakesalecancel = true;  // ON (EA bug fix); bakesalecancel (docs/12317): a bake sale purchase that is cancelled before the money moves sells nothing
+        [Tunable] public static bool kBakesalepoor = true;  // ON (EA bug fix); bakesalepoor (docs/12317): a bake sale customer without enough money gets no goods, no "bought" notice and no meal
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
