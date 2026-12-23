@@ -75,7 +75,11 @@ namespace Ts3Fixes
                 if (HfxHave("secondtrip", sHfxIgnored, "ServingContainer_CleanUp.mIgnoreList") && HfxHave("secondtrip", sHfxHelper, "ServingContainer_CleanUp.mHelperClass") && HfxHave("secondtrip", sHfxRoomStage, "ServingContainer_CleanUp.mCleanDishesInRoomStage"))
                     Patch(typeof(ServingContainer.ServingContainer_CleanUp), "DoCleanUp", new Type[] { typeof(bool) }, typeof(HfxDishHook), "CleanHook", "CleanOrig");
                 if (HfxHave("secondtrip", sHfxPile, "ClothingPileDry.CleanUp") && HfxHave("secondtrip", sHfxCapacity, "ClothingPileDry.kCapacity") && HfxHave("secondtrip", sHfxIsBag, "ClothingPileDry.mIsBag"))
+                {
+                    World.OnWorldLoadFinishedEventHandler -= HfxWorldLoaded;
+                    World.OnWorldLoadFinishedEventHandler += HfxWorldLoaded;
                     Patch(sHfxPile, "Run", Type.EmptyTypes, typeof(HfxPileHook), "RunHook", "RunOrig");
+                }
             }
             if (ShortcutOn("laundryskip"))
             {
@@ -200,6 +204,19 @@ namespace Ts3Fixes
             public bool CleanOrig(bool fromInventory) { return false; }
         }
 
+        // Piles that this chain of orders has carried already, per Sim, with the order they are for. A hamper that is full or out of reach
+        // makes the Sim put the clothes down again; without this note two such piles would send him to and fro for ever.
+        class HfxChain { public ulong Order; public List<ObjectGuid> Piles; }
+        static readonly Dictionary<ulong, HfxChain> sHfxChains = new Dictionary<ulong, HfxChain>();
+        static void HfxWorldLoaded(object sender, EventArgs e) { sHfxChains.Clear(); }
+        internal static List<ObjectGuid> HfxCarried(ulong sim, ulong order)
+        {
+            HfxChain c;
+            bool ours = sHfxChains.TryGetValue(sim, out c) && c.Order == order;
+            sHfxChains.Remove(sim);
+            return ours ? c.Piles : new List<ObjectGuid>();
+        }
+
         // The first pile is in the Sim's hands with all that fitted. Another one that is too large for the rest of the room in his arms is next.
         static void HfxNextPile(InteractionInstance i, Lot lot, int have)
         {
@@ -208,11 +225,17 @@ namespace Ts3Fixes
                 Sim s = i.InstanceActor;
                 if (s == null || lot == null || s.HasExitReason(ExitReason.Canceled) || HfxGoesOn(s, i.InteractionDefinition)) return;
                 int cap = (int)sHfxCapacity.GetValue(null);
+                ulong who = s.SimDescription.SimDescriptionId;
+                List<ObjectGuid> carried = HfxCarried(who, i.Id);
+                carried.Add(i.Target.ObjectId);
                 ClothingPileDry best = null;
                 foreach (ClothingPileDry p in lot.GetObjects<ClothingPileDry>())
-                    if (p != i.Target && p.InWorld && !p.InUse && p.Parent == null && !(bool)sHfxIsBag.GetValue(p) && have + p.Count > cap && (best == null || s.GetDistanceToObject(p) < s.GetDistanceToObject(best))) best = p;
+                    if (!carried.Contains(p.ObjectId) && p.InWorld && !p.InUse && p.Parent == null && !(bool)sHfxIsBag.GetValue(p) && have + p.Count > cap && (best == null || s.GetDistanceToObject(p) < s.GetDistanceToObject(best))) best = p;
                 if (best == null || !HfxTry("secondtrip", kHfxTrip)) return;
-                HfxDone(s.InteractionQueue.Add(i.InteractionDefinition.CreateInstance(best, s, i.GetPriority(), i.Autonomous, i.CancellableByPlayer)), kHfxTrip);
+                InteractionInstance next = i.InteractionDefinition.CreateInstance(best, s, i.GetPriority(), i.Autonomous, i.CancellableByPlayer);
+                bool added = s.InteractionQueue.Add(next);
+                if (added) sHfxChains[who] = new HfxChain { Order = next.Id, Piles = carried };
+                HfxDone(added, kHfxTrip);
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kHfxTrip + 2]++; }
@@ -239,7 +262,9 @@ namespace Ts3Fixes
         // hands EA takes the same two reasons away and goes on.
         static void HfxFirst(Sim s, bool ok)
         {
-            if (ok || s == null || !(s.CurrentInteraction is WashingMachine.DoLaundry) || s.IsHoldingAnything() || !s.HasExitReason(ExitReason.RouteFailed) && !s.HasExitReason(ExitReason.ObjectInUse) || !HfxTry("laundryskip", kHfxLaundry)) return;
+            if (ok || s == null || !(s.CurrentInteraction is WashingMachine.DoLaundry) || s.IsHoldingAnything() || !s.HasExitReason(ExitReason.RouteFailed) && !s.HasExitReason(ExitReason.ObjectInUse)) return;
+            // Nothing else left to fetch: EA's ending stays. Without the reason the Sim would go to the washer with empty hands, and EA makes a load there out of nothing.
+            if (s.CurrentInteraction.ActiveStage == null || s.CurrentInteraction.ActiveStage.IsComplete(s.CurrentInteraction) || !HfxTry("laundryskip", kHfxLaundry)) return;
             s.RemoveExitReason(ExitReason.RouteFailed | ExitReason.ObjectInUse);
             PatchCounters()[kHfxLaundry + 1]++;
         }

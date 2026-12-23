@@ -31,13 +31,13 @@ otherwise.
 
 - Cause: a stack that does not fit goes to the same list as one that cannot be reached, and the search for the next trip leaves that list out; for clothes there is no second trip at all.
 - When: The Sim carries five plates away and leaves the stack of four on the table. Stacks appear each time somebody is called away while clearing the table.
-- Fix: dishes: when EA's round is over and has not added a trip itself, a stack of two or more from the list of things left out is fetched next (a single plate always fits, so it was out of reach). Clothes: when another pile is left that did not fit with what the Sim carries, the same action follows for it. Both keep the order's priority, and "this room" stays this room. A stack that cannot be reached ends the chain at its first try.
+- Fix: dishes: when EA's round is over and has not added a trip itself, a stack of two or more from the list of things left out is fetched next (a single plate always fits, so it was out of reach). Clothes: when another pile is left that did not fit with what the Sim carries, the same action follows for it. Both keep the order's priority, and "this room" stays this room. A stack that cannot be reached ends the chain at its first try. Each pile of clothes is carried once per chain: with a full hamper and no free washer EA lets the Sim put the clothes down again, and two such piles would otherwise send him to and fro without end. The note of carried piles is cleared when a world is loaded.
 
 ## laundryskip
 
 - Cause: with clothes in his hands a Sim passes over a hamper or pile he cannot reach, but for the first one the reason of the failed walk stays and ends the order.
 - When: The nearest pile lies behind a locked door: nothing is washed.
-- Fix: the same two reasons that EA takes away when the Sim already carries clothes are taken away for the first one too. Any other reason, a cancel above all, still ends the order. Not installed when simler90's core mod is there, because it has its own version of this order.
+- Fix: the same two reasons that EA takes away when the Sim already carries clothes are taken away for the first one too. Any other reason, a cancel above all, still ends the order. When nothing else is left to fetch, the reason stays and the order fails as in EA's game; otherwise the Sim would reach the washer with empty hands, where EA makes a load out of nothing. Not installed when simler90's core mod is there, because it has its own version of this order.
 
 ## toyskip
 

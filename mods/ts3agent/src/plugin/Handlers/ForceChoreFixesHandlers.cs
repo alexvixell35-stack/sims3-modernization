@@ -154,6 +154,9 @@ namespace Ts3Agent
         static int sFhxUnits, sFhxNear;
         static AlarmHandle sFhxAlarm = AlarmHandle.kInvalidHandle;
         static bool sFhxBug;
+        static bool sFhxEnd;  // op setup, case "end": nothing can be fetched (laundryskip), or no hamper takes the clothes (secondtrip)
+        static readonly Dictionary<Hamper, int> sFhxFull = new Dictionary<Hamper, int>();
+        static readonly FieldInfo sFhxLoad = typeof(Hamper).GetField("mCount", kFhxAll);
         static string sFhxWhat;
         delegate void FhxToyFn(PetToy toy);
         delegate bool FhxPayFn(Sims3.Gameplay.Core.Mailbox box, bool fromInventory);
@@ -172,7 +175,7 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFhxSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FhxUndo(); sFhxSet = true; FhxSetup(part, r); return r; }
+            if (op == "setup") { FhxUndo(); sFhxSet = true; sFhxEnd = a.Str("case", "") == "end"; FhxSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sFhxSet; FhxUndo(); return r; }
             if (!sFhxSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
@@ -185,6 +188,15 @@ namespace Ts3Agent
             bool bug;
             string detail = FhxRead(part, out bug);
             bool? on = ModOn(sw);
+            if (sFhxEnd)
+            {
+                // The order has to come to its end: no load made of nothing, and the second pile fetched once at most.
+                bool over = sFhxSims[0].InteractionQueue.Count == 0;
+                bool ok = over && err == 0 && (part == 2 ? fixd == 1 : fixd == 0 && ((WashingMachine)sFhxWasher).IsUsable);
+                r["line"] = sw + " end (switch " + (on == true ? "on" : "off") + "): orders over " + over + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + (ok ? "ENDS" : "RUNSON");
+                r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+                return r;
+            }
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
@@ -225,6 +237,13 @@ namespace Ts3Agent
                 {
                     Hamper h = FhxHome<Hamper>();
                     sFhxSims[0] = FhxGrown(h.Position, false);
+                    if (sFhxEnd)
+                    {
+                        if (sFhxSims[0].HasTrait(Sims3.Gameplay.ActorSystems.TraitNames.Neat)) { sFhxSims[1] = sFhxSims[0]; sFhxSims[0] = FhxGrown(h.Position, false); }  // a neat Sim keeps the clothes in the inventory
+                        if (sFhxSims[0].HasTrait(Sims3.Gameplay.ActorSystems.TraitNames.Neat)) throw new McpException("secondtrip_force: no Sim here who is not neat");
+                        foreach (WashingMachine w in h.LotCurrent.GetObjects<WashingMachine>()) if (w.IsUsable) throw new McpException("secondtrip_force: case end needs a lot without a free washer");
+                        foreach (Hamper o in Sims3.Gameplay.Queries.GetObjects<Hamper>()) { sFhxFull[o] = (int)sFhxLoad.GetValue(o); sFhxLoad.SetValue(o, 16); }  // EA's kCapacity
+                    }
                     for (int n = 0; n < 2; n++)
                     {
                         ClothingPileDry p = GlobalFunctions.CreateObjectOutOfWorld("clothingPileDry") as ClothingPileDry;
@@ -240,7 +259,12 @@ namespace Ts3Agent
                 {
                     WashingMachine w = FhxHome<WashingMachine>();
                     sFhxSims[0] = FhxGrown(Household.ActiveHousehold.LotHome.EntryPoint(), false);
-                    for (int n = 0; n < 2; n++)
+                    if (sFhxEnd)
+                    {
+                        foreach (Hamper o in w.LotCurrent.GetObjects<Hamper>()) if (o.HasClothingPiles()) { sFhxFull[o] = (int)sFhxLoad.GetValue(o); sFhxLoad.SetValue(o, 0); }
+                        if (w.LotCurrent.GetObjects<ClothingPileDry>().Length > 0) throw new McpException("laundryskip_force: case end needs a lot without clothes on the floor");
+                    }
+                    for (int n = 0; n < (sFhxEnd ? 1 : 2); n++)
                     {
                         ClothingPileDry p = GlobalFunctions.CreateObjectOutOfWorld("clothingPileDry") as ClothingPileDry;
                         if (p == null) throw new McpException("laundryskip_force: no clothes");
@@ -381,6 +405,9 @@ namespace Ts3Agent
                 foreach (Sim s in sFhxSims) if (s != null) { s.BuffManager.RemoveElement(BuffNames.FreshClothing); s.BuffManager.RemoveElement(BuffNames.VeryFreshClothing); }
                 FhxSet(Household.ActiveHousehold.LotHome.LaundryManager, typeof(LaundryManager), "mMoodMultiplier", sFhxOld);
             }
+            foreach (KeyValuePair<Hamper, int> f in sFhxFull) if (f.Key != null && !f.Key.HasBeenDestroyed) sFhxLoad.SetValue(f.Key, f.Value);
+            sFhxFull.Clear();
+            sFhxEnd = false;
             FhxLetGo();
             foreach (GameObject o in sFhxMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
             sFhxMade.Clear();
