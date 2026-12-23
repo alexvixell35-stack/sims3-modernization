@@ -8,7 +8,7 @@ Evidence for plantbareripe [verified, decompiled]: the leaf rescue in `Plant.Upd
 
 No second harvest: a stuck plant has never borne the fruit it is ripe for, so nothing was counted towards its lifetime yield. The repair makes no fruit; the plant has to grow through its last stage again. A plant that was picked, or whose fruit was eaten, still has its timer or has moved on, and is not taken. A used-up plant is not taken either, because EA's state change would kill it. `PostHarvest` is not used: it kills a death flower bush and takes the food of an omni plant.
 
-What birthbabyshow does not claim: when the parent is only reset, and stays in the world, EA's Cleanup finds a safe place in nearly every case and shows the baby. Then the only thing missing is the baby's footprint, and other Sims walk through it. That case gets the same two steps.
+What birthbabyshow does not claim: when the parent is only reset, and stays in the world, EA's Cleanup finds a safe place in nearly every case and shows the baby. Then the only thing missing is the baby's footprint, and other Sims walk through it. There `MakeBabyVisible` gives it back.
 
 What the repro of mushroomrevive cannot show: the game gives no way to read which shape an object has. It proves that the shape of the stage is set again, not how the mushroom looks.
 
