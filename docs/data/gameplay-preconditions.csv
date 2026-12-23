@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+surgeryexact_force,ForceMeteorZapHandlers,Live,"none: a test Sim in the played family has the cheap body surgery with the family's money at the price (docs/12322 repro)",stress,,handler,live
+zapself_force,ForceMoodletZapHandlers,Live,"none: a test Sim zaps herself with the Moodlet Manager (docs/12322 repro)",stress,,handler,live
+zapwalkfirst_force,ForceMoodletZapHandlers,Live,"none: a test Sim zaps another one far away with the Moodlet Manager (docs/12322 repro)",stress,,handler,live
+cloudraystay_force,ForceCloudRayHandlers,Live,"none: a test Sim shoots a cloud at another and is reset in the middle (docs/12322 repro)",stress,,handler,live
