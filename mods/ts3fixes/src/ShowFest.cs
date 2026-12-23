@@ -28,7 +28,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         const int kSfsJuice = 73150, kSfsTicket = 73153, kSfsCrowd = 73156, kSfsJobs = 73159;
-        const BindingFlags kSfsAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        const BindingFlags kSfsAll1751 = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). SfsDone counts fixed, or an error when the changed state
         // read back is not there.
@@ -47,9 +47,9 @@ namespace Ts3Fixes
             AppliedLog().Add(sw + ": not found: " + name);
             return false;
         }
-        static readonly Type sSfsGroup = typeof(ShowVenue).GetNestedType("AttendShowWithGroup", kSfsAll);
-        static readonly Type sSfsGroupDef = sSfsGroup != null ? sSfsGroup.GetNestedType("AttendShowWithGroupDefinition", kSfsAll) : null;
-        static readonly FieldInfo sSfsStart = typeof(ShowStage).GetField("mSimFestStartAlarm", kSfsAll);
+        static readonly Type sSfsGroup = typeof(ShowVenue).GetNestedType("AttendShowWithGroup", kSfsAll1751);
+        static readonly Type sSfsGroupDef = sSfsGroup != null ? sSfsGroup.GetNestedType("AttendShowWithGroupDefinition", kSfsAll1751) : null;
+        static readonly FieldInfo sSfsStart = typeof(ShowStage).GetField("mSimFestStartAlarm", kSfsAll1751);
 
         static void ApplyShowFest()
         {
