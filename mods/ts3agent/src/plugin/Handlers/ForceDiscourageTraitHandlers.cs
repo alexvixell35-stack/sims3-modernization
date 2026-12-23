@@ -51,7 +51,7 @@ namespace Ts3Agent
             string op = a.Str("op", "read");
             if (op == "setup")
             {
-                DtfUndo();
+                DtfUndo1281();
                 Sim pick = null, spare = null;
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 {
@@ -71,7 +71,7 @@ namespace Ts3Agent
                 r["sim"] = pick.FullName; r["slob_added"] = sDtfAdded;
                 return r;
             }
-            if (op == "undo") { bool had = sDtfAdded; DtfUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
+            if (op == "undo") { bool had = sDtfAdded; DtfUndo1281(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
             if (sDtfSim == null || sDtfBase == null) throw new McpException("discouragetrait_force: run op setup first");
             if (op == "trigger")
             {
@@ -100,7 +100,7 @@ namespace Ts3Agent
             return res;
         }
 
-        static void DtfUndo()
+        static void DtfUndo1281()
         {
             if (sDtfAdded && sDtfSim != null && !sDtfSim.HasBeenDestroyed && sDtfSim.TraitManager != null) sDtfSim.TraitManager.RemoveElement(TraitNames.Slob);
             sDtfAdded = false;
