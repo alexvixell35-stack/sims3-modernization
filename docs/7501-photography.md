@@ -35,6 +35,12 @@ EA's Photography table] unless marked otherwise. All switches are on by default.
 
 `MagicObjects03` names `OrbOfAnswers`. No class of that name was found, so it is left alone.
 
+**Install order (2026-12-23).** The names are put right from a hook on `PhotographySubjects.GetDefinition`. It used to go in from
+`ApplyTuned`, after EA's start-up had read the opportunities and wishes, which call that method, and `Patch` refused it ("already compiled").
+So up to then only the hidden-subject part worked; the runs of 12-22 and 12-23 say so themselves (switch on: "DropaStones1 asks for
+DropaaStoneC"). The hook now goes in from `Apply` and `ApplyTuned` arms it. The repro's verdict now reads the five names too. Not run in game
+since this change; the applied log must say `PhotographySubjects.GetDefinition: ok`.
+
 Collections that are already finished in a save count once the skill is looked at (see the next section).
 
 ## phototripcount

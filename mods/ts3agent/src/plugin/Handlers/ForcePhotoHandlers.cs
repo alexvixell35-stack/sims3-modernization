@@ -21,7 +21,7 @@ namespace Ts3Agent
     // Forced repros for docs/7501 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
     // All steps work on an NPC's photography skill or on objects made for the test; no camera is opened.
-    //   photocollections_force: every visible subject of Everyday Moments captured; BROKEN = the collection is not complete.
+    //   photocollections_force: every visible subject of Everyday Moments captured, then the five misspelt names read; BROKEN = not complete and names wrong, FIXED = neither.
     //   phototripcount_force:   a skill that comes home with one more finished collection; BROKEN = the count stays.
     //   photoworldname_force:   a photo from China looked at in the home world; BROKEN = it names the home world.
     //   photosubjectgone_force: a photo of a Sim who does not exist; BROKEN = an empty entry.
@@ -91,6 +91,9 @@ namespace Ts3Agent
         }
         static readonly Type sWpfqSk = typeof(Photography), sWpfqSubj = typeof(PhotographySubjects), sWpfqRun = typeof(PhotographySubjects).GetNestedType("ScoreScreenGrabHelper", kWpfqAll);
         static Sim sWpfqSim, sWpfqB;
+        // subject, argument, the key or class that exists (PhotoFixes.cs sWpTypos)
+        static readonly string[][] kWpfqNames = { new string[] { "DropaStones1", "2", "DropaStoneC" }, new string[] { "Decorations", "0", "DecorationsCollectorCount" },
+            new string[] { "MysticArchitecture", "0", "PotionShop" }, new string[] { "MagicObjects02", "1", "JellyBeanBush" }, new string[] { "MagicObjects04", "1", "PhilosopherStone" } };
         static bool sWpfqBug;
         static string sWpfqWhat;
 
@@ -179,9 +182,23 @@ namespace Ts3Agent
                     CollectionDefinition c = PhotographySubjects.GetCollection("EverydayMoments");
                     if (c == null) throw new McpException("photocollections_force: no collection EverydayMoments");
                     WpfqCapture(p, c);
-                    sWpfqBug = !p.HasCompletedCollection("EverydayMoments");
-                    PhotographySubjects.GetDefinition("Nothing");
-                    sWpfqWhat = "every visible everyday moment photographed, collection open " + sWpfqBug + ", DropaStones1 asks for " + PhotographySubjects.GetDefinition("DropaStones1").Arg2;
+                    bool open = !p.HasCompletedCollection("EverydayMoments");
+                    PhotographySubjects.GetDefinition("Nothing");  // every rating starts with it; the names are put right here
+                    int known = 0, wrong = 0;
+                    string first = null;
+                    foreach (string[] t in kWpfqNames)
+                    {
+                        SubjectDefinition d = PhotographySubjects.GetDefinition(t[0]);
+                        if (d == null) continue;  // its pack is not installed
+                        known++;
+                        string asks = t[1] == "0" ? d.Arg0 : t[1] == "1" ? d.Arg1 : d.Arg2;
+                        if (asks != t[2]) wrong++;
+                        if (first == null || asks != t[2]) first = t[0] + " asks for " + asks;
+                    }
+                    if (known == 0) throw new McpException("setup: none of the five subjects with a misspelt name is installed");
+                    // Two separate faults: off must show both, on must show neither.
+                    sWpfqBug = ModOn("photocollections") == true ? open || wrong > 0 : open && wrong > 0;
+                    sWpfqWhat = "every visible everyday moment photographed, collection open " + open + ", wrong names " + wrong + " of " + known + ", " + first;
                     break;
                 }
                 case "phototripcount":

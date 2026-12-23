@@ -52,6 +52,15 @@ namespace Ts3Fixes
             return true;
         }
 
+        static bool sWpNamesArmed;  // photocollections was on at load
+
+        // From Apply, before EA's start-up reads the opportunities and wishes, which ask for subjects (OpportunityManager, ActiveNodeBase); from
+        // ApplyTuned the hook is refused as "already compiled". The tuning is not read yet: EA's names until ApplyPhotoFixes arms it.
+        static void ApplyPhotoNames()
+        {
+            Patch(typeof(PhotographySubjects), "GetDefinition", new Type[] { typeof(string) }, typeof(WpDefHook), "DefHook", "DefOrig");
+        }
+
         static void ApplyPhotoFixes()
         {
             bool coll = ShortcutOn("photocollections"), trip = ShortcutOn("phototripcount") && WpHave("phototripcount", sWpCount), stuck = false;
@@ -59,7 +68,7 @@ namespace Ts3Fixes
             {
                 Patch(typeof(Photography), "HasCompletedCollection", new Type[] { typeof(string) }, typeof(WpHasHook), "HasHook", "HasOrig");
                 Patch(typeof(Photography), "OnNewCollectionDiscovered", new Type[] { typeof(Sim), typeof(CollectionDefinition), typeof(SubjectDefinition), typeof(ICamera) }, typeof(WpNewHook), "NewHook", "NewOrig");
-                Patch(typeof(PhotographySubjects), "GetDefinition", new Type[] { typeof(string) }, typeof(WpDefHook), "DefHook", "DefOrig");
+                sWpNamesArmed = true;
             }
             if (trip) Patch(typeof(Photography), "MergeTravelData", new Type[] { typeof(Skill) }, typeof(WpMergeHook), "MergeHook", "MergeOrig");
             if ((coll || trip) && sWpCount != null) Patch(typeof(Photography), "CheckForCompletedOpportunities", Type.EmptyTypes, typeof(WpCheckHook), "CheckHook", "CheckOrig");
@@ -125,7 +134,7 @@ namespace Ts3Fixes
         {
             public static SubjectDefinition DefHook(string subject)
             {
-                if (!sWpTyposOn || subject == "Nothing") WpTypos();
+                if (sWpNamesArmed && (!sWpTyposOn || subject == "Nothing")) WpTypos();
                 return DefOrig(subject);
             }
             public static SubjectDefinition DefOrig(string subject) { return null; }
