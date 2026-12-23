@@ -270887,7 +270887,7 @@
     "bug": "the time until the next use is a field of the one shared definition of \"Ask followers for help with school\" and of \"Ask followers for more donations\" (docs/8503)",
     "fix": "ts3fixes PhoneFixes.cs: askcooldown (default on, EA bug fix), docs/8503",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Two students in one house: when one has asked, the option is greyed out for the other for one to two hours. Load an earlier save in the same session: it can stay greyed out for days. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Two students in one house: when one has asked, the option is greyed out for the other for one to two hours. Load an earlier save in the same session: it can stay greyed out for days. Built 2026-12-22 from code. No other switch hooks these four methods, so none is turned off (the old followercooldown of #1741 is gone). Not yet run in game in this form; the run of 2026-12-23 (r22-rt2a) had followercooldown in the build and read NOBUG in the off arm because of it.",
     "expect": "off: 'verdict: BROKEN' (would 72093 up). on: 'verdict: FIXED' (fixed 72094 up). errors 72095 = 0.",
     "switches": [
       "askcooldown"
@@ -271033,20 +271033,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"askcooldown force (switch off): a Sim who has not asked must wait because another one has True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"askcooldown force (switch off): a Sim who has not asked must wait because another one has True, he must wait for a time left over from another save True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"askcooldown force (switch on): a Sim who has not asked must wait because another one has True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"askcooldown force (switch off): a Sim who has not asked must wait because another one has True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"askcooldown force (switch on): a Sim who has not asked must wait because another one has True, he must wait for a time left over from another save True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"askcooldown force (switch off): a Sim who has not asked must wait because another one has True, he must wait for a time left over from another save True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"askcooldown force (switch on): a Sim who has not asked must wait because another one has True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"askcooldown force (switch on): a Sim who has not asked must wait because another one has True, he must wait for a time left over from another save True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"askcooldown force (switch off): a Sim who has not asked must wait because another one has True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"askcooldown force (switch on): a Sim who has not asked must wait because another one has True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"askcooldown force (switch off): a Sim who has not asked must wait because another one has True, he must wait for a time left over from another save True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"askcooldown force (switch on): a Sim who has not asked must wait because another one has True, he must wait for a time left over from another save True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"askcooldown\":false": {

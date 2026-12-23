@@ -23,7 +23,8 @@ otherwise.
 
 - Cause: the time until the next use is a field of the one shared definition of "Ask followers for help with school" and of "Ask followers for more donations".
 - When: Two students in one house: when one has asked, the option is greyed out for the other for one to two hours. Load an earlier save in the same session: it can stay greyed out for days.
-- Fix: each Sim has his own waiting time, with EA's length. When a Sim looks at the option, his own time is put where EA's test reads it, so test and text stay EA's. A world load begins with no waiting times; EA does not save them either.
+- Fix: each Sim has his own waiting time, with EA's length. When a Sim looks at the option, his own time is put where EA's test reads it, so test and text stay EA's. A world load begins with no waiting times; EA does not save them either. A time further away than the longest wait of that order (`kMaxMinsBeforeWeCanAskAgain`) can only come from another save and counts as no wait.
+- One switch: #1741 had a second one for the same defect, `followercooldown`. It is taken out there; its rule for a time from another save is the one above.
 
 ## selfphotostuck
 
@@ -51,4 +52,4 @@ otherwise.
 ## Repros
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
-`verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+`verdict: BROKEN`, on `verdict: FIXED`, errors 0. `askcooldown-force` also puts a wait of three days on the Sim himself, as a save with a later clock would leave it (would 2 / fixed 2); it needs no other switch off.

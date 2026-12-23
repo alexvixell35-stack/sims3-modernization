@@ -23,7 +23,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = PhnWrong(100L, 0L, 50L) && !PhnWrong(100L, 100L, 50L) && !PhnWrong(100L, 0L, 150L) && PhnWrong(0L, 100L, 50L) && PhnRenew(1, 9) && PhnRenew(0, 0) && !PhnRenew(0, 4);
+            bool rows = PhnWrong(100L, 0L, 50L) && !PhnWrong(100L, 100L, 50L) && !PhnWrong(100L, 0L, 150L) && PhnWrong(0L, 100L, 50L) && PhnWait(150L, 100L, 120L) == 150L && PhnWait(900L, 100L, 120L) == 0L && PhnWait(0L, 100L, 120L) == 0L && PhnRenew(1, 9) && PhnRenew(0, 0) && !PhnRenew(0, 4);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

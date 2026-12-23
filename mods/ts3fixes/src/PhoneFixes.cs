@@ -44,6 +44,8 @@ namespace Ts3Fixes
         static readonly FieldInfo sPhnType = typeof(SocialNetworkingSkill).GetField("mCurrentBlogType", kPhnAll), sPhnMade = typeof(SocialNetworkingSkill).GetField("mBlogsCreated", kPhnAll);
         static readonly Type sPhnSchool = typeof(Phone.AskFollowersForHelpWithSchool).GetNestedType("Definition", kPhnAll), sPhnMoney = typeof(Phone.AskFollowersForMoreDonations).GetNestedType("Definition", kPhnAll);
         static readonly FieldInfo sPhnSchoolAt = sPhnSchool != null ? sPhnSchool.GetField("mTicksUntilReuse", kPhnAll) : null, sPhnMoneyAt = sPhnMoney != null ? sPhnMoney.GetField("mTicksUntilReuse", kPhnAll) : null;
+        // the longest wait EA draws (tunable, per order)
+        static readonly FieldInfo sPhnSchoolMax = typeof(Phone.AskFollowersForHelpWithSchool).GetField("kMaxMinsBeforeWeCanAskAgain", kPhnAll), sPhnMoneyMax = typeof(Phone.AskFollowersForMoreDonations).GetField("kMaxMinsBeforeWeCanAskAgain", kPhnAll);
         static readonly FieldInfo sPhnLast = typeof(SmartphoneModel).GetField("mLastTicks_MeetOtherMembers_GotNewSims", kPhnAll), sPhnNerds = typeof(SmartphoneModel).GetField("mNerdsToShowInSocialGroupUI", kPhnAll),
             sPhnRebels = typeof(SmartphoneModel).GetField("mRebelsToShowInSocialGroupUI", kPhnAll), sPhnSocial = typeof(SmartphoneModel).GetField("mSocialitesToShowInSocialGroupUI", kPhnAll);
         static readonly uint kPhnMadeKey = ResourceUtils.HashString32("ts3fixes.blogsCreated");
@@ -92,6 +94,8 @@ namespace Ts3Fixes
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
 
         // Does EA's one clock for all Sims give this Sim the wrong answer?
+        // The end of a Sim's own wait. One further away than EA's longest wait was left over from another save: no wait.
+        internal static long PhnWait(long own, long now, long longest) { return own - now > longest ? 0L : own; }
         internal static bool PhnWrong(long shared, long own, long now) { return now < shared != now < own; }
 
         // Do the shown members need a new choice? A name that no longer exists, or nothing chosen yet. An empty place is no reason.
@@ -154,13 +158,14 @@ namespace Ts3Fixes
         // ---- askcooldown -------------------------------------------------------------------------------------------------
 
         // Puts this Sim's own waiting time where EA's test reads it.
-        static void PhnOwn(object definition, FieldInfo at, Dictionary<ulong, long> until, Sim a)
+        static void PhnOwn(object definition, FieldInfo at, FieldInfo max, Dictionary<ulong, long> until, Sim a)
         {
             try
             {
                 if (a == null || a.SimDescription == null) return;
                 long own, shared = (long)at.GetValue(definition);
                 until.TryGetValue(a.SimDescription.SimDescriptionId, out own);
+                if (max != null) own = PhnWait(own, SimClock.CurrentTicks, SimClock.ConvertToTicks(Convert.ToInt32(max.GetValue(null)), TimeUnit.Minutes));
                 if (!PhnWrong(shared, own, SimClock.CurrentTicks) || !PhnTry("askcooldown", kPhnAsk)) return;
                 at.SetValue(definition, own);
                 PhnDone((long)at.GetValue(definition) == own, kPhnAsk);
@@ -183,13 +188,13 @@ namespace Ts3Fixes
 
         public class PhnSchoolTest
         {
-            public bool TestHook(Sim a, PhoneSmart target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { PhnOwn(this, sPhnSchoolAt, sPhnSchoolUntil, a); return TestOrig(a, target, isAutonomous, ref tip); }
+            public bool TestHook(Sim a, PhoneSmart target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { PhnOwn(this, sPhnSchoolAt, sPhnSchoolMax, sPhnSchoolUntil, a); return TestOrig(a, target, isAutonomous, ref tip); }
             public bool TestOrig(Sim a, PhoneSmart target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
 
         public class PhnMoneyTest
         {
-            public bool TestHook(Sim a, PhoneSmart target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { PhnOwn(this, sPhnMoneyAt, sPhnMoneyUntil, a); return TestOrig(a, target, isAutonomous, ref tip); }
+            public bool TestHook(Sim a, PhoneSmart target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { PhnOwn(this, sPhnMoneyAt, sPhnMoneyMax, sPhnMoneyUntil, a); return TestOrig(a, target, isAutonomous, ref tip); }
             public bool TestOrig(Sim a, PhoneSmart target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return false; }
         }
 

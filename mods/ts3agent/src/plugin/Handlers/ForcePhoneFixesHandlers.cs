@@ -182,12 +182,25 @@ namespace Ts3Agent
                     Type t = typeof(Phone.AskFollowersForMoreDonations).GetNestedType("Definition", kFpnAll);
                     object d = typeof(Phone.AskFollowersForMoreDonations).GetField("Singleton", kFpnAll).GetValue(null);
                     FieldInfo at = t.GetField("mTicksUntilReuse", kFpnAll);
+                    Dictionary<ulong, long> own = FpnOwnWaits();
+                    ulong id = sFpnSims[0].SimDescription.SimDescriptionId;
+                    own.Remove(id);
                     at.SetValue(d, SimClock.CurrentTicks + SimClock.ConvertToTicks(1f, TimeUnit.Hours));  // another Sim has just asked
                     GreyedOutTooltipCallback tip = null;
                     ((FpnTestFn)FpnFn(typeof(FpnTestFn), d, t, "Test"))(sFpnSims[0], sFpnPhone, false, ref tip);
-                    sFpnBug = (long)at.GetValue(d) > SimClock.CurrentTicks;
-                    at.SetValue(d, 0L);
-                    sFpnWhat = "a Sim who has not asked must wait because another one has " + sFpnBug;
+                    bool other = (long)at.GetValue(d) > SimClock.CurrentTicks;
+                    // his own wait from another save with a later clock: three days, far more than EA's longest wait
+                    long far = SimClock.CurrentTicks + SimClock.ConvertToTicks(72f, TimeUnit.Hours);
+                    bool old;
+                    try
+                    {
+                        own[id] = far; at.SetValue(d, far);
+                        ((FpnTestFn)FpnFn(typeof(FpnTestFn), d, t, "Test"))(sFpnSims[0], sFpnPhone, false, ref tip);
+                        old = (long)at.GetValue(d) > SimClock.CurrentTicks;
+                    }
+                    finally { own.Remove(id); at.SetValue(d, 0L); }
+                    sFpnBug = other || old;
+                    sFpnWhat = "a Sim who has not asked must wait because another one has " + other + ", he must wait for a time left over from another save " + old;
                     break;
                 }
                 case "selfphotostuck":
@@ -207,6 +220,18 @@ namespace Ts3Agent
                     break;
                 }
             }
+        }
+
+        // ts3fixes' list of who has asked for donations, and until when he waits
+        static Dictionary<ulong, long> FpnOwnWaits()
+        {
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType("Ts3Fixes.Fixes", false);
+                FieldInfo f = t != null ? t.GetField("sPhnMoneyUntil", kFpnAll) : null;
+                if (f != null) return (Dictionary<ulong, long>)f.GetValue(null);
+            }
+            throw new McpException("askcooldown_force: ts3fixes without askcooldown");
         }
 
         static string FpnRead(int part, out bool bug)
