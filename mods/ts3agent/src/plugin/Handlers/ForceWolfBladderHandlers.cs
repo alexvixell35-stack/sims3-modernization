@@ -59,7 +59,16 @@ namespace Ts3Agent
         {
             return s != null && !s.HasBeenDestroyed && s.InWorld && !s.IsSelectable && s.SimDescription != null && s.SimDescription.IsHuman
                 && s.SimDescription.TeenOrAbove && s.Motives != null && s.Motives.GetMotive(CommodityKind.Bladder) != null
-                && (s.Household == null || s.Household != Household.ActiveHousehold);
+                && (s.Household == null || s.Household != Household.ActiveHousehold)
+                && !s.SimInRabbitHolePosture && !WlbDelta(s);  // work and school fill Bladder themselves: EA's delta branch, no decay
+        }
+
+        static bool WlbDelta(Sim s)
+        {
+            InteractionInstance cur = s.CurrentInteraction;
+            if (cur != null && cur.MotiveDeltas != null)
+                foreach (MotiveDelta d in cur.MotiveDeltas) if (d.Motive == CommodityKind.Bladder) return true;
+            return false;
         }
 
         static void WlbUndo()
@@ -126,10 +135,8 @@ namespace Ts3Agent
                 Motive m = sWlbSim.Motives.GetMotive(CommodityKind.Bladder);
                 MethodInfo mi = typeof(Motive).GetMethod("UpdateMotiveWithDecay", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, new Type[] { typeof(float), typeof(float), typeof(Sim) }, null);
                 if (m == null || mi == null) throw new McpException("wolfbladder_force: Bladder motive or Motive.UpdateMotiveWithDecay not found");
-                sWlbDelta = false;
                 InteractionInstance cur = sWlbSim.CurrentInteraction;
-                if (cur != null && cur.MotiveDeltas != null)
-                    foreach (MotiveDelta d in cur.MotiveDeltas) if (d.Motive == CommodityKind.Bladder) sWlbDelta = true;
+                sWlbDelta = WlbDelta(sWlbSim);
                 WlbDecayFn decay = (WlbDecayFn)Delegate.CreateDelegate(typeof(WlbDecayFn), m, mi);  // bind-ok: private concrete method of Motive; MethodInfo.Invoke on the swapped body throws TargetException
                 float v0 = m.Value, d0 = m.Decay, after;
                 sWlbBase = (int[])WlbCounters().Clone();
