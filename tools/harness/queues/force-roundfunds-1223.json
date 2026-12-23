@@ -1,0 +1,60 @@
+{
+  "note": "Forced repro roundfunds-force (2026-12-23): roundfunds off then on (runtime switch, default off): \"Buy A Round\" at a show venue never asks for the money; off = BROKEN (would 117309), on = FIXED (117310). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-roundfunds",
+      "note": "[est 12 min] roundfunds off then on (runtime switch, default off): \"Buy A Round\" at a show venue never asks for the money; off = BROKEN (would 117309), on = FIXED (117310).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "roundfunds-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: roundfunds result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: roundfunds result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: roundfunds result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: roundfunds result (switch off): would 117309=1, fixed 117310=0"
+          ],
+          "noMatch": [
+            "ts3fixes: roundfunds result (switch off): would 117309=0, fixed 117310=0",
+            "ts3fixes: roundfunds result (switch on): would 117309=1, fixed 117310=1",
+            "roundfunds result (switch off): would 117309=1, fixed 117310=0"
+          ]
+        },
+        "^ts3fixes: roundfunds result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: roundfunds result (switch on): would 117309=1, fixed 117310=1"
+          ],
+          "noMatch": [
+            "ts3fixes: roundfunds result (switch on): would 117309=1, fixed 117310=0",
+            "ts3fixes: roundfunds result (switch off): would 117309=1, fixed 117310=1",
+            "roundfunds result (switch on): would 117309=1, fixed 117310=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

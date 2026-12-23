@@ -270679,6 +270679,970 @@
     ]
   },
   {
+    "id": "venuerentprice-force",
+    "bug": "on the map for a party venue \"exclusive\" stays ticked when another venue is picked, but the plain fee is shown and checked (docs/12332)",
+    "fix": "ts3fixes PriceCheck.cs: venuerentprice (default ON: EA bug fix), docs/12332",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs two community lots with a rental fee. The map opens on the screen for a moment. The test: two venues without the tick (control: shown = taken), then a tick and another venue, with money for the plain fee only, then a free lot. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117304 up). on: 'verdict: FIXED' (117305 up).",
+    "switches": [
+      "venuerentprice"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PriceCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuerentprice": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"venuerentprice\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "venuerentprice_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "venuerentprice_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "off arm: the controls and the test (see note)"
+      },
+      {
+        "cmd": "venuerentprice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "venuerentprice force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PriceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "venuerentprice result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "venuerentprice_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuerentprice": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"venuerentprice\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "venuerentprice_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "venuerentprice_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "on arm: the controls and the test (see note)"
+      },
+      {
+        "cmd": "venuerentprice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "venuerentprice force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PriceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "venuerentprice result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "venuerentprice_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "venuerentprice": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "venuerentprice_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "pricecheck: hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "pricecheck: hooks missing: PrcToyHook; verdict: UNEXPECTED"
+        ]
+      },
+      "\"venuerentprice\":false": {
+        "match": [
+          "{\"venuerentprice\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"venuerentprice\":true}"
+        ]
+      },
+      "\"venuerentprice\":true": {
+        "match": [
+          "{\"venuerentprice\":true}"
+        ],
+        "noMatch": [
+          "{\"venuerentprice\":false}"
+        ]
+      },
+      "venuerentprice force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"venuerentprice force (switch off): exclusive ticked, then another venue: shown 'Cost to rent: §250', confirm offered with 251 True, taken 400; then a free lot: confirm offered False; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"venuerentprice force (switch on): exclusive ticked, then another venue: shown 'Cost to rent: §400', confirm offered with 251 False, taken 400; then a free lot: confirm offered True; controls ok; would 0, fixed 2; verdict: FIXED\"}",
+          "{\"line\": \"venuerentprice force (switch off): exclusive ticked, then another venue: shown 'Cost to rent: §400', confirm offered with 251 False, taken 400; then a free lot: confirm offered True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "venuerentprice force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"venuerentprice force (switch on): exclusive ticked, then another venue: shown 'Cost to rent: §400', confirm offered with 251 False, taken 400; then a free lot: confirm offered True; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"venuerentprice force (switch off): exclusive ticked, then another venue: shown 'Cost to rent: §250', confirm offered with 251 True, taken 400; then a free lot: confirm offered False; controls ok; would 2, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"venuerentprice force (switch on): exclusive ticked, then another venue: shown 'Cost to rent: §400', confirm offered with 251 False, taken 400; then a free lot: confirm offered True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "venuerentprice result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"venuerentprice result (switch off): would 117304=1, fixed 117305=0, errors 117306=0, free lot, button off 117307=1, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nbribeexact result (switch on): would 117316=0, fixed 117317=0, errors 117318=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"venuerentprice result (switch off): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nbribeexact result (switch on): would 117316=0, fixed 117317=0, errors 117318=0\"}",
+          "{\"result\": \"venuerentprice result (switch on): would 117304=1, fixed 117305=1, errors 117306=0, free lot, button off 117307=1, free lot, button back 117308=1\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nbribeexact result (switch on): would 117316=0, fixed 117317=0, errors 117318=0\"}"
+        ]
+      },
+      "venuerentprice result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"venuerentprice result (switch on): would 117304=1, fixed 117305=1, errors 117306=0, free lot, button off 117307=1, free lot, button back 117308=1\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nbribeexact result (switch on): would 117316=0, fixed 117317=0, errors 117318=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"venuerentprice result (switch on): would 117304=1, fixed 117305=0, errors 117306=0, free lot, button off 117307=1, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nbribeexact result (switch on): would 117316=0, fixed 117317=0, errors 117318=0\"}",
+          "{\"result\": \"venuerentprice result (switch off): would 117304=1, fixed 117305=1, errors 117306=0, free lot, button off 117307=1, free lot, button back 117308=1\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nbribeexact result (switch on): would 117316=0, fixed 117317=0, errors 117318=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "roundfunds-force",
+    "bug": "\"Buy A Round\" at a show venue never asks for the money (docs/12332)",
+    "fix": "ts3fixes PriceCheck.cs: roundfunds (default OFF, takes something away), docs/12332",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs Showtime and an open community lot. A resident is made its keeper. Only EA's row is asked, no drink is served. The test: the row with exactly the money for the Sims there (control), then with one less. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117309 up). on: 'verdict: FIXED' (117310 up).",
+    "switches": [
+      "roundfunds"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PriceCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roundfunds": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"roundfunds\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "roundfunds_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "roundfunds_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "off arm: the controls and the test (see note)"
+      },
+      {
+        "cmd": "roundfunds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "roundfunds force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PriceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "roundfunds result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "roundfunds_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "roundfunds": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"roundfunds\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "roundfunds_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "roundfunds_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "on arm: the controls and the test (see note)"
+      },
+      {
+        "cmd": "roundfunds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "roundfunds force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PriceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "roundfunds result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "roundfunds_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "roundfunds": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "roundfunds_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "pricecheck: hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "pricecheck: hooks missing: PrcToyHook; verdict: UNEXPECTED"
+        ]
+      },
+      "\"roundfunds\":false": {
+        "match": [
+          "{\"roundfunds\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"roundfunds\":true}"
+        ]
+      },
+      "\"roundfunds\":true": {
+        "match": [
+          "{\"roundfunds\":true}"
+        ],
+        "noMatch": [
+          "{\"roundfunds\":false}"
+        ]
+      },
+      "roundfunds force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"roundfunds force (switch off): a round for 3 Sims costs 15, with 14: row offered True, EA's text False; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"roundfunds force (switch on): a round for 3 Sims costs 15, with 14: row offered False, EA's text True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"roundfunds force (switch off): a round for 3 Sims costs 15, with 14: row offered False, EA's text True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "roundfunds force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"roundfunds force (switch on): a round for 3 Sims costs 15, with 14: row offered False, EA's text True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"roundfunds force (switch off): a round for 3 Sims costs 15, with 14: row offered True, EA's text False; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"roundfunds force (switch on): a round for 3 Sims costs 15, with 14: row offered False, EA's text True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "roundfunds result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=1, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nbribeexact result (switch on): would 117316=0, fixed 117317=0, errors 117318=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nbribeexact result (switch on): would 117316=0, fixed 117317=0, errors 117318=0\"}",
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch on): would 117309=1, fixed 117310=1, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nbribeexact result (switch on): would 117316=0, fixed 117317=0, errors 117318=0\"}"
+        ]
+      },
+      "roundfunds result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch on): would 117309=1, fixed 117310=1, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nbribeexact result (switch on): would 117316=0, fixed 117317=0, errors 117318=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch on): would 117309=1, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nbribeexact result (switch on): would 117316=0, fixed 117317=0, errors 117318=0\"}",
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=1, fixed 117310=1, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nbribeexact result (switch on): would 117316=0, fixed 117317=0, errors 117318=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "toyovenfunds-force",
+    "bug": "a plate from the toy oven shows its price and never asks for the money (docs/12332)",
+    "fix": "ts3fixes PriceCheck.cs: toyovenfunds (default ON: EA bug fix), docs/12332",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs a child nobody plays, at home, and the toy oven in the catalogue. The test: a plate baked and paid with exactly the money (control), then with one less. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117313 up). on: 'verdict: FIXED' (117314 up).",
+    "switches": [
+      "toyovenfunds"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PriceCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toyovenfunds": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"toyovenfunds\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "toyovenfunds_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "toyovenfunds_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "off arm: the controls and the test (see note)"
+      },
+      {
+        "cmd": "toyovenfunds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "toyovenfunds force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PriceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "toyovenfunds result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "toyovenfunds_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toyovenfunds": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"toyovenfunds\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "toyovenfunds_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "toyovenfunds_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "on arm: the controls and the test (see note)"
+      },
+      {
+        "cmd": "toyovenfunds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "toyovenfunds force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PriceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "toyovenfunds result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "toyovenfunds_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "toyovenfunds": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "toyovenfunds_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "pricecheck: hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "pricecheck: hooks missing: PrcToyHook; verdict: UNEXPECTED"
+        ]
+      },
+      "\"toyovenfunds\":false": {
+        "match": [
+          "{\"toyovenfunds\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"toyovenfunds\":true}"
+        ]
+      },
+      "\"toyovenfunds\":true": {
+        "match": [
+          "{\"toyovenfunds\":true}"
+        ],
+        "noMatch": [
+          "{\"toyovenfunds\":false}"
+        ]
+      },
+      "toyovenfunds force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"toyovenfunds force (switch off): a plate for 5 with 4: row offered True, EA's text False, left 0; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"toyovenfunds force (switch on): a plate for 5 with 4: row offered False, EA's text True, left 4; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"toyovenfunds force (switch off): a plate for 5 with 4: row offered False, EA's text True, left 4; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "toyovenfunds force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"toyovenfunds force (switch on): a plate for 5 with 4: row offered False, EA's text True, left 4; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"toyovenfunds force (switch off): a plate for 5 with 4: row offered True, EA's text False, left 0; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"toyovenfunds force (switch on): a plate for 5 with 4: row offered False, EA's text True, left 4; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "toyovenfunds result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch off): would 117313=1, fixed 117314=0, errors 117315=0\\nbribeexact result (switch on): would 117316=0, fixed 117317=0, errors 117318=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch off): would 117313=0, fixed 117314=0, errors 117315=0\\nbribeexact result (switch on): would 117316=0, fixed 117317=0, errors 117318=0\"}",
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=1, fixed 117314=1, errors 117315=0\\nbribeexact result (switch on): would 117316=0, fixed 117317=0, errors 117318=0\"}"
+        ]
+      },
+      "toyovenfunds result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=1, fixed 117314=1, errors 117315=0\\nbribeexact result (switch on): would 117316=0, fixed 117317=0, errors 117318=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=1, fixed 117314=0, errors 117315=0\\nbribeexact result (switch on): would 117316=0, fixed 117317=0, errors 117318=0\"}",
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch off): would 117313=1, fixed 117314=1, errors 117315=0\\nbribeexact result (switch on): would 117316=0, fixed 117317=0, errors 117318=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bribeexact-force",
+    "bug": "the private eye's bribe is missing when the family has exactly its amount (docs/12332)",
+    "fix": "ts3fixes PriceCheck.cs: bribeexact (default ON: EA bug fix), docs/12332",
+    "save": "Baseline-BP-Spring",
+    "note": "Needs Ambitions; the selected Sim must be a grown-up human. He gets the hidden private eye trait for the test. The test: the row with one more than the amount (control), with exactly the amount, with one less. No bribe is paid. A control that goes wrong ends the run with an error. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117316 up). on: 'verdict: FIXED' (117317 up).",
+    "switches": [
+      "bribeexact"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PriceCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bribeexact": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"bribeexact\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bribeexact_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "bribeexact_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "off arm: the controls and the test (see note)"
+      },
+      {
+        "cmd": "bribeexact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "bribeexact force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PriceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "bribeexact result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bribeexact_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bribeexact": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"bribeexact\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bribeexact_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "bribeexact_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 600,
+          "failOn": "error"
+        },
+        "note": "on arm: the controls and the test (see note)"
+      },
+      {
+        "cmd": "bribeexact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "bribeexact force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PriceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "bribeexact result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bribeexact_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bribeexact": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bribeexact_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; verdict: OK": {
+        "match": [
+          "pricecheck: hooks missing: none; verdict: OK"
+        ],
+        "noMatch": [
+          "pricecheck: hooks missing: PrcToyHook; verdict: UNEXPECTED"
+        ]
+      },
+      "\"bribeexact\":false": {
+        "match": [
+          "{\"bribeexact\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bribeexact\":true}"
+        ]
+      },
+      "\"bribeexact\":true": {
+        "match": [
+          "{\"bribeexact\":true}"
+        ],
+        "noMatch": [
+          "{\"bribeexact\":false}"
+        ]
+      },
+      "bribeexact force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bribeexact force (switch off): a bribe of 10: offered with 10 False, with 9 False, amount unchanged True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bribeexact force (switch on): a bribe of 10: offered with 10 True, with 9 False, amount unchanged True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"bribeexact force (switch off): a bribe of 10: offered with 10 True, with 9 False, amount unchanged True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "bribeexact force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bribeexact force (switch on): a bribe of 10: offered with 10 True, with 9 False, amount unchanged True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bribeexact force (switch off): a bribe of 10: offered with 10 False, with 9 False, amount unchanged True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"bribeexact force (switch on): a bribe of 10: offered with 10 True, with 9 False, amount unchanged True; controls ok; would 0, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "bribeexact result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nbribeexact result (switch off): would 117316=1, fixed 117317=0, errors 117318=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nbribeexact result (switch off): would 117316=0, fixed 117317=0, errors 117318=0\"}",
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nbribeexact result (switch on): would 117316=1, fixed 117317=1, errors 117318=0\"}"
+        ]
+      },
+      "bribeexact result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nbribeexact result (switch on): would 117316=1, fixed 117317=1, errors 117318=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nbribeexact result (switch on): would 117316=1, fixed 117317=0, errors 117318=0\"}",
+          "{\"result\": \"venuerentprice result (switch on): would 117304=0, fixed 117305=0, errors 117306=0, free lot, button off 117307=0, free lot, button back 117308=0\\nroundfunds result (switch off): would 117309=0, fixed 117310=0, errors 117311=0, enough for those served 117312=0\\ntoyovenfunds result (switch on): would 117313=0, fixed 117314=0, errors 117315=0\\nbribeexact result (switch off): would 117316=1, fixed 117317=1, errors 117318=0\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
