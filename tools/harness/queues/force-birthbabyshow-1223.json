@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro birthbabyshow-force (2026-12-23): birthbabyshow off then on (runtime switch, default on): the birth order of the first of twins ends the way it does when the mother is removed from the world; off = BROKEN (would 114603), on = FIXED (fixed 114604). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-birthbabyshow",
+      "note": "[est 8 min] birthbabyshow off then on (runtime switch, default on): the birth order of the first of twins ends the way it does when the mother is removed from the world; off = BROKEN (would 114603), on = FIXED (fixed 114604).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "birthbabyshow-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBirthbabyshow(, |$)": 1,
+        "^ts3fixes: birthbabyshow result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: birthbabyshow result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: birthbabyshow result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBirthbabyshow(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBirthbabyshow, kZzz",
+            "ts3fixes: settings on: kBirthbabyshow"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBirthbabyshowX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: birthbabyshow result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: birthbabyshow result (switch off): would 114603=1, fixed 114604=0, errors 114605=0"
+          ],
+          "noMatch": [
+            "ts3fixes: birthbabyshow result (switch off): would 114603=0, fixed 114604=0, errors 114605=0",
+            "ts3fixes: birthbabyshow result (switch on): would 114603=1, fixed 114604=1, errors 114605=0",
+            "birthbabyshow result (switch off): would 114603=1, fixed 114604=0, errors 114605=0"
+          ]
+        },
+        "^ts3fixes: birthbabyshow result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: birthbabyshow result (switch on): would 114603=1, fixed 114604=1, errors 114605=0"
+          ],
+          "noMatch": [
+            "ts3fixes: birthbabyshow result (switch on): would 114603=1, fixed 114604=0, errors 114605=0",
+            "ts3fixes: birthbabyshow result (switch off): would 114603=1, fixed 114604=0, errors 114605=0",
+            "birthbabyshow result (switch on): would 114603=1, fixed 114604=1, errors 114605=0"
+          ]
+        },
+        "^ts3fixes: birthbabyshow result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: birthbabyshow result (switch on): would 114603=1, fixed 114604=1, errors 114605=2"
+          ],
+          "noMatch": [
+            "ts3fixes: birthbabyshow result (switch on): would 114603=1, fixed 114604=1, errors 114605=0",
+            "ts3fixes: birthbabyshow result (switch off): would 114603=1, fixed 114604=0, errors 114605=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

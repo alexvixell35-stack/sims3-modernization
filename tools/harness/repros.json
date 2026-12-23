@@ -273863,5 +273863,821 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "plantbareripe-force",
+    "bug": "the season check marks every plant as bare when the trees lose their leaves, but only the large trees have a bare look, and only they are put back when that happens. HarvestPlant.CreateHarvestables makes no fruit and starts no timer for a plant marked bare, although it has already reached the harvest stage, and growth only moves plants on that are not at that stage (docs/12231)",
+    "fix": "ts3fixes PlantBirth.cs: plantbareripe (default on, EA bug fix), docs/12231",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Seasons, a tomato, grape or lettuce plant outside that reaches its harvest stage on a morning without frost, from about the middle of autumn to the first quarter of spring. It has no fruit, cannot be harvested and does not grow on, also not in summer. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114600 up). on: 'verdict: FIXED' (fixed 114601 up). errors 114602 = 0.",
+    "switches": [
+      "plantbareripe"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantbareripe": false
+        },
+        "mustMatch": "\"plantbareripe\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "plantbareripe_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: five plants made for the test: tomato plants (one ripening, one stuck, one picked with its timer running, one frozen) and an apple tree"
+      },
+      {
+        "cmd": "plantbareripe_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the plants ripen with EA's own SetGrowthState while the trees are bare, then the pass that follows a load is run"
+      },
+      {
+        "cmd": "plantbareripe_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlantbareripeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plantbareripe_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantbareripe": true
+        },
+        "mustMatch": "\"plantbareripe\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "plantbareripe_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: five plants made for the test: tomato plants (one ripening, one stuck, one picked with its timer running, one frozen) and an apple tree"
+      },
+      {
+        "cmd": "plantbareripe_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the plants ripen with EA's own SetGrowthState while the trees are bare, then the pass that follows a load is run"
+      },
+      {
+        "cmd": "plantbareripe_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlantbareripeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "plantbareripe_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plantbareripe": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "plantbareripe": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "plantbareripe_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"plantbareripe force (switch off): a tomato plant ripens while the trees are bare: fruit 0; one that got stuck, after the pass that follows a load: still ripe and empty True; must stay as they are: fruit on a frozen plant 0, on a bare apple tree 0, picked plant with its timer moved on False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plantbareripe force (switch on): a tomato plant ripens while the trees are bare: fruit 0; one that got stuck, after the pass that follows a load: still ripe and empty True; must stay as they are: fruit on a frozen plant 0, on a bare apple tree 0, picked plant with its timer moved on False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"plantbareripe force (switch off): a tomato plant ripens while the trees are bare: fruit 0; one that got stuck, after the pass that follows a load: still ripe and empty True; must stay as they are: fruit on a frozen plant 0, on a bare apple tree 0, picked plant with its timer moved on False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"plantbareripe force (switch on): a tomato plant ripens while the trees are bare: fruit 0; one that got stuck, after the pass that follows a load: still ripe and empty True; must stay as they are: fruit on a frozen plant 0, on a bare apple tree 0, picked plant with its timer moved on False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"plantbareripe force (switch off): a tomato plant ripens while the trees are bare: fruit 0; one that got stuck, after the pass that follows a load: still ripe and empty True; must stay as they are: fruit on a frozen plant 0, on a bare apple tree 0, picked plant with its timer moved on False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"plantbareripe force (switch on): a tomato plant ripens while the trees are bare: fruit 0; one that got stuck, after the pass that follows a load: still ripe and empty True; must stay as they are: fruit on a frozen plant 0, on a bare apple tree 0, picked plant with its timer moved on False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"plantbareripe\":false": {
+        "match": [
+          "{\"plantbareripe\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"plantbareripe\":true}"
+        ]
+      },
+      "\"plantbareripe\":true": {
+        "match": [
+          "{\"plantbareripe\":true}"
+        ],
+        "noMatch": [
+          "{\"plantbareripe\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "plantbareripe result (switch off): would 114600=1, fixed 114601=0, errors 114602=0"
+        ],
+        "noMatch": [
+          "plantbareripe result (switch on): would 114600=1, fixed 114601=1, errors 114602=0",
+          "plantbareripe result (switch off): would 114600=0, fixed 114601=0, errors 114602=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "plantbareripe result (switch on): would 114600=1, fixed 114601=1, errors 114602=0"
+        ],
+        "noMatch": [
+          "plantbareripe result (switch off): would 114600=1, fixed 114601=0, errors 114602=0",
+          "plantbareripe result (switch on): would 114600=1, fixed 114601=1, errors 114602=2",
+          "plantbareripe result (switch on): would 114600=1, fixed 114601=0, errors 114602=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "birthbabyshow-force",
+    "bug": "all newborns of a home birth are made first, taken out of the world and hidden. Each one is shown at the end of its own birth order. The Cleanup of that order puts the baby in a safe place, but not when the parent has no posture any more, which is so when he or she is removed from the world, and not when no safe place is found. The order around it shows nobody when it breaks before the single orders are queued (docs/12231)",
+    "fix": "ts3fixes PlantBirth.cs: birthbabyshow (default on, EA bug fix), docs/12231",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The mother, or the father of an alien baby, is removed from the world during a birth at home. The baby is in the household but nowhere to be seen; with twins that goes for both. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114603 up). on: 'verdict: FIXED' (fixed 114604 up). errors 114605 = 0.",
+    "switches": [
+      "birthbabyshow"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birthbabyshow": false
+        },
+        "mustMatch": "\"birthbabyshow\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "birthbabyshow_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a hidden newborn made for the test in the household of an NPC"
+      },
+      {
+        "cmd": "birthbabyshow_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the birth order of the first of twins ends the way it does when the mother is removed from the world"
+      },
+      {
+        "cmd": "birthbabyshow_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirthbabyshowCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "birthbabyshow_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birthbabyshow": true
+        },
+        "mustMatch": "\"birthbabyshow\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "birthbabyshow_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a hidden newborn made for the test in the household of an NPC"
+      },
+      {
+        "cmd": "birthbabyshow_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the birth order of the first of twins ends the way it does when the mother is removed from the world"
+      },
+      {
+        "cmd": "birthbabyshow_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BirthbabyshowCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "birthbabyshow_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "birthbabyshow": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "birthbabyshow": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "birthbabyshow_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"birthbabyshow force (switch off): the mother goes during the birth of the first of twins: baby in the world False, hidden flags Everything; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"birthbabyshow force (switch on): the mother goes during the birth of the first of twins: baby in the world False, hidden flags Everything; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"birthbabyshow force (switch off): the mother goes during the birth of the first of twins: baby in the world False, hidden flags Everything; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"birthbabyshow force (switch on): the mother goes during the birth of the first of twins: baby in the world False, hidden flags Everything; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"birthbabyshow force (switch off): the mother goes during the birth of the first of twins: baby in the world False, hidden flags Everything; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"birthbabyshow force (switch on): the mother goes during the birth of the first of twins: baby in the world False, hidden flags Everything; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"birthbabyshow\":false": {
+        "match": [
+          "{\"birthbabyshow\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"birthbabyshow\":true}"
+        ]
+      },
+      "\"birthbabyshow\":true": {
+        "match": [
+          "{\"birthbabyshow\":true}"
+        ],
+        "noMatch": [
+          "{\"birthbabyshow\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "birthbabyshow result (switch off): would 114603=1, fixed 114604=0, errors 114605=0"
+        ],
+        "noMatch": [
+          "birthbabyshow result (switch on): would 114603=1, fixed 114604=1, errors 114605=0",
+          "birthbabyshow result (switch off): would 114603=0, fixed 114604=0, errors 114605=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "birthbabyshow result (switch on): would 114603=1, fixed 114604=1, errors 114605=0"
+        ],
+        "noMatch": [
+          "birthbabyshow result (switch off): would 114603=1, fixed 114604=0, errors 114605=0",
+          "birthbabyshow result (switch on): would 114603=1, fixed 114604=1, errors 114605=2",
+          "birthbabyshow result (switch on): would 114603=1, fixed 114604=0, errors 114605=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "piefacefresh-force",
+    "bug": "the look with pie on the face is made from the current clothes only when the Sim has none yet, and nothing ever removes it (docs/12231)",
+    "fix": "ts3fixes PlantBirth.cs: piefacefresh (default on, EA bug fix), docs/12231",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim takes part in a second pie eating contest, days or weeks after the first. When the eating starts he jumps into the clothes and hair of the first one, and keeps them until the next change of clothes. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114606 up). on: 'verdict: FIXED' (fixed 114607 up). errors 114608 = 0.",
+    "switches": [
+      "piefacefresh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "piefacefresh": false
+        },
+        "mustMatch": "\"piefacefresh\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "piefacefresh_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC in everyday clothes who was never in a pie contest"
+      },
+      {
+        "cmd": "piefacefresh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the NPC gets pie on the face in everyday clothes and then again in formal wear, with EA's own CreatePieFace"
+      },
+      {
+        "cmd": "piefacefresh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PiefacefreshCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "piefacefresh_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "piefacefresh": true
+        },
+        "mustMatch": "\"piefacefresh\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "piefacefresh_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC in everyday clothes who was never in a pie contest"
+      },
+      {
+        "cmd": "piefacefresh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the NPC gets pie on the face in everyday clothes and then again in formal wear, with EA's own CreatePieFace"
+      },
+      {
+        "cmd": "piefacefresh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PiefacefreshCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "piefacefresh_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "piefacefresh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "piefacefresh": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "piefacefresh_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"piefacefresh force (switch off): first pie contest in everyday clothes, the second in formal wear: the second one shows the look of the first True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"piefacefresh force (switch on): first pie contest in everyday clothes, the second in formal wear: the second one shows the look of the first True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"piefacefresh force (switch off): first pie contest in everyday clothes, the second in formal wear: the second one shows the look of the first True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"piefacefresh force (switch on): first pie contest in everyday clothes, the second in formal wear: the second one shows the look of the first True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"piefacefresh force (switch off): first pie contest in everyday clothes, the second in formal wear: the second one shows the look of the first True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"piefacefresh force (switch on): first pie contest in everyday clothes, the second in formal wear: the second one shows the look of the first True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"piefacefresh\":false": {
+        "match": [
+          "{\"piefacefresh\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"piefacefresh\":true}"
+        ]
+      },
+      "\"piefacefresh\":true": {
+        "match": [
+          "{\"piefacefresh\":true}"
+        ],
+        "noMatch": [
+          "{\"piefacefresh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "piefacefresh result (switch off): would 114606=1, fixed 114607=0, errors 114608=0"
+        ],
+        "noMatch": [
+          "piefacefresh result (switch on): would 114606=1, fixed 114607=1, errors 114608=0",
+          "piefacefresh result (switch off): would 114606=0, fixed 114607=0, errors 114608=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "piefacefresh result (switch on): would 114606=1, fixed 114607=1, errors 114608=0"
+        ],
+        "noMatch": [
+          "piefacefresh result (switch off): would 114606=1, fixed 114607=0, errors 114608=0",
+          "piefacefresh result (switch on): would 114606=1, fixed 114607=1, errors 114608=2",
+          "piefacefresh result (switch on): would 114606=1, fixed 114607=0, errors 114608=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mushroomrevive-force",
+    "bug": "a dead mushroom gets another shape, all other dead plants another material. SetAlive sets back the material only (docs/12231)",
+    "fix": "ts3fixes PlantBirth.cs: mushroomrevive (default on, EA bug fix), docs/12231",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Supernatural. A dead mushroom is revived by a Green Thumb, a unicorn, or the reviving rain of the climate machine. It lives but looks dead until its next growth stage. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114609 up). on: 'verdict: FIXED' (fixed 114610 up). errors 114611 = 0.",
+    "switches": [
+      "mushroomrevive"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mushroomrevive": false
+        },
+        "mustMatch": "\"mushroomrevive\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mushroomrevive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a full-grown mushroom that is dead"
+      },
+      {
+        "cmd": "mushroomrevive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the mushroom is revived with EA's own SetAlive"
+      },
+      {
+        "cmd": "mushroomrevive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mushroomrevive_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mushroomrevive": true
+        },
+        "mustMatch": "\"mushroomrevive\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mushroomrevive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a full-grown mushroom that is dead"
+      },
+      {
+        "cmd": "mushroomrevive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the mushroom is revived with EA's own SetAlive"
+      },
+      {
+        "cmd": "mushroomrevive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mushroomrevive_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mushroomrevive": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mushroomrevive": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mushroomrevive_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mushroomrevive force (switch off): a dead full-grown mushroom is revived: alive in its old stage, shape set again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mushroomrevive force (switch on): a dead full-grown mushroom is revived: alive in its old stage, shape set again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mushroomrevive force (switch off): a dead full-grown mushroom is revived: alive in its old stage, shape set again False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mushroomrevive force (switch on): a dead full-grown mushroom is revived: alive in its old stage, shape set again False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mushroomrevive force (switch off): a dead full-grown mushroom is revived: alive in its old stage, shape set again False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mushroomrevive force (switch on): a dead full-grown mushroom is revived: alive in its old stage, shape set again False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mushroomrevive\":false": {
+        "match": [
+          "{\"mushroomrevive\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mushroomrevive\":true}"
+        ]
+      },
+      "\"mushroomrevive\":true": {
+        "match": [
+          "{\"mushroomrevive\":true}"
+        ],
+        "noMatch": [
+          "{\"mushroomrevive\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mushroomrevive result (switch off): would 114609=1, fixed 114610=0, errors 114611=0"
+        ],
+        "noMatch": [
+          "mushroomrevive result (switch on): would 114609=1, fixed 114610=1, errors 114611=0",
+          "mushroomrevive result (switch off): would 114609=0, fixed 114610=0, errors 114611=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mushroomrevive result (switch on): would 114609=1, fixed 114610=1, errors 114611=0"
+        ],
+        "noMatch": [
+          "mushroomrevive result (switch off): would 114609=1, fixed 114610=0, errors 114611=0",
+          "mushroomrevive result (switch on): would 114609=1, fixed 114610=1, errors 114611=2",
+          "mushroomrevive result (switch on): would 114609=1, fixed 114610=0, errors 114611=0"
+        ]
+      }
+    }
   }
 ]

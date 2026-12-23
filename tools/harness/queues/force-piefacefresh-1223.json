@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro piefacefresh-force (2026-12-23): piefacefresh off then on (runtime switch, default on): the NPC gets pie on the face in everyday clothes and then again in formal wear, with EA's own CreatePieFace; off = BROKEN (would 114606), on = FIXED (fixed 114607). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-piefacefresh",
+      "note": "[est 8 min] piefacefresh off then on (runtime switch, default on): the NPC gets pie on the face in everyday clothes and then again in formal wear, with EA's own CreatePieFace; off = BROKEN (would 114606), on = FIXED (fixed 114607).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "piefacefresh-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPiefacefresh(, |$)": 1,
+        "^ts3fixes: piefacefresh result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: piefacefresh result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: piefacefresh result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPiefacefresh(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPiefacefresh, kZzz",
+            "ts3fixes: settings on: kPiefacefresh"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPiefacefreshX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: piefacefresh result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: piefacefresh result (switch off): would 114606=1, fixed 114607=0, errors 114608=0"
+          ],
+          "noMatch": [
+            "ts3fixes: piefacefresh result (switch off): would 114606=0, fixed 114607=0, errors 114608=0",
+            "ts3fixes: piefacefresh result (switch on): would 114606=1, fixed 114607=1, errors 114608=0",
+            "piefacefresh result (switch off): would 114606=1, fixed 114607=0, errors 114608=0"
+          ]
+        },
+        "^ts3fixes: piefacefresh result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: piefacefresh result (switch on): would 114606=1, fixed 114607=1, errors 114608=0"
+          ],
+          "noMatch": [
+            "ts3fixes: piefacefresh result (switch on): would 114606=1, fixed 114607=0, errors 114608=0",
+            "ts3fixes: piefacefresh result (switch off): would 114606=1, fixed 114607=0, errors 114608=0",
+            "piefacefresh result (switch on): would 114606=1, fixed 114607=1, errors 114608=0"
+          ]
+        },
+        "^ts3fixes: piefacefresh result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: piefacefresh result (switch on): would 114606=1, fixed 114607=1, errors 114608=2"
+          ],
+          "noMatch": [
+            "ts3fixes: piefacefresh result (switch on): would 114606=1, fixed 114607=1, errors 114608=0",
+            "ts3fixes: piefacefresh result (switch off): would 114606=1, fixed 114607=0, errors 114608=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

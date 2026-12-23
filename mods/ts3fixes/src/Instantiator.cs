@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kPlantbareripe = true;  // ON by default (EA bug fix); plantbareripe (docs/12231): bushes, vines and mushrooms that ripen while the trees are bare bear fruit; one left ripe and empty by it grows again after a load
+        [Tunable] public static bool kBirthbabyshow = true;  // ON by default (EA bug fix); birthbabyshow (docs/12231): a home birth that is broken off shows the baby
+        [Tunable] public static bool kPiefacefresh = true;  // ON by default (EA bug fix); piefacefresh (docs/12231): each pie contest starts from the clothes and hair of that day
+        [Tunable] public static bool kMushroomrevive = true;  // ON by default (EA bug fix); mushroomrevive (docs/12231): a revived mushroom looks alive at once
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

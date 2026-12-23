@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro mushroomrevive-force (2026-12-23): mushroomrevive off then on (runtime switch, default on): the mushroom is revived with EA's own SetAlive; off = BROKEN (would 114609), on = FIXED (fixed 114610). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-mushroomrevive",
+      "note": "[est 8 min] mushroomrevive off then on (runtime switch, default on): the mushroom is revived with EA's own SetAlive; off = BROKEN (would 114609), on = FIXED (fixed 114610).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "mushroomrevive-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMushroomrevive(, |$)": 1,
+        "^ts3fixes: mushroomrevive result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: mushroomrevive result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: mushroomrevive result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMushroomrevive(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMushroomrevive, kZzz",
+            "ts3fixes: settings on: kMushroomrevive"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMushroomreviveX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: mushroomrevive result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mushroomrevive result (switch off): would 114609=1, fixed 114610=0, errors 114611=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mushroomrevive result (switch off): would 114609=0, fixed 114610=0, errors 114611=0",
+            "ts3fixes: mushroomrevive result (switch on): would 114609=1, fixed 114610=1, errors 114611=0",
+            "mushroomrevive result (switch off): would 114609=1, fixed 114610=0, errors 114611=0"
+          ]
+        },
+        "^ts3fixes: mushroomrevive result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mushroomrevive result (switch on): would 114609=1, fixed 114610=1, errors 114611=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mushroomrevive result (switch on): would 114609=1, fixed 114610=0, errors 114611=0",
+            "ts3fixes: mushroomrevive result (switch off): would 114609=1, fixed 114610=0, errors 114611=0",
+            "mushroomrevive result (switch on): would 114609=1, fixed 114610=1, errors 114611=0"
+          ]
+        },
+        "^ts3fixes: mushroomrevive result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: mushroomrevive result (switch on): would 114609=1, fixed 114610=1, errors 114611=2"
+          ],
+          "noMatch": [
+            "ts3fixes: mushroomrevive result (switch on): would 114609=1, fixed 114610=1, errors 114611=0",
+            "ts3fixes: mushroomrevive result (switch off): would 114609=1, fixed 114610=0, errors 114611=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
