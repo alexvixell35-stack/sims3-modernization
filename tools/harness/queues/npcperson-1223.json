@@ -1,0 +1,127 @@
+{
+  "note": "docs/12383 oldenemies, npcskills and npcbirthskill, off then on (runtime switches). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "oldenemies",
+      "note": "[est 3 min] oldenemies off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "oldenemies-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: oldenemies result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: oldenemies result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: oldenemies result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oldenemies result (switch on): would 119031=1, fixed 119032=1, errors 119033=0"
+          ],
+          "noMatch": [
+            "ts3fixes: oldenemies result (switch off): would 119031=1, fixed 119032=0, errors 119033=0",
+            "ts3fixes: oldenemies result (switch on): would 119031=1, fixed 119032=0, errors 119033=0"
+          ]
+        },
+        "^ts3fixes: oldenemies result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: oldenemies result (switch on): would 119031=1, fixed 119032=1, errors 119033=2"
+          ],
+          "noMatch": [
+            "ts3fixes: oldenemies result (switch on): would 119031=1, fixed 119032=1, errors 119033=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "npcskills",
+      "note": "[est 3 min] npcskills off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "npcskills-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: npcskills result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: npcskills result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: npcskills result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: npcskills result (switch on): would 119034=1, fixed 119035=1, errors 119036=0"
+          ],
+          "noMatch": [
+            "ts3fixes: npcskills result (switch off): would 119034=1, fixed 119035=0, errors 119036=0",
+            "ts3fixes: npcskills result (switch on): would 119034=1, fixed 119035=0, errors 119036=0"
+          ]
+        },
+        "^ts3fixes: npcskills result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: npcskills result (switch on): would 119034=1, fixed 119035=1, errors 119036=2"
+          ],
+          "noMatch": [
+            "ts3fixes: npcskills result (switch on): would 119034=1, fixed 119035=1, errors 119036=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "npcbirthskill",
+      "note": "[est 3 min] npcbirthskill off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "npcbirthskill-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: npcbirthskill result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: npcbirthskill result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: npcbirthskill result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: npcbirthskill result (switch on): would 119037=1, fixed 119038=1, errors 119039=0"
+          ],
+          "noMatch": [
+            "ts3fixes: npcbirthskill result (switch off): would 119037=1, fixed 119038=0, errors 119039=0",
+            "ts3fixes: npcbirthskill result (switch on): would 119037=1, fixed 119038=0, errors 119039=0"
+          ]
+        },
+        "^ts3fixes: npcbirthskill result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: npcbirthskill result (switch on): would 119037=1, fixed 119038=1, errors 119039=2"
+          ],
+          "noMatch": [
+            "ts3fixes: npcbirthskill result (switch on): would 119037=1, fixed 119038=1, errors 119039=0"
+          ]
+        }
+      }
+    }
+  ]
+}

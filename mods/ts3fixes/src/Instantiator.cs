@@ -866,6 +866,9 @@ namespace Ts3Fixes
         [Tunable] public static float kWildLotSkipWalkHours = 8f;      // wildlotskip: sim-hours one GoToLot may run before the guard cancels it
         [Tunable] public static bool kMakeBedBothHousehold = false;  // makebedbothhh: makebedboth for household and selected Sims (stands alone)
         [Tunable] public static bool kMakeBedBothLog = false;  // makebedbothlog: one ts3native.log line per act
+        [Tunable] public static bool kOldEnemies = true;  // oldenemies (docs/12383): old enemies count as enemies in the six places that ask for "Enemy" only, ON
+        [Tunable] public static bool kNpcSkills = true;  // npcskills (docs/12383): a grown-up EA makes for the town starts with skills, ON
+        [Tunable] public static bool kNpcBirthSkill = true;  // npcbirthskill (docs/12383): the skill EA gives an NPC at a birthday fits his traits first, ON
         [Tunable] public static bool kBunkMakeBed = true;  // ON in the v0.3.5 RC (Rodney 2026-12-12);  bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots (the container's floor slots), Sims the player does not control; the hook goes in only when this or bunkmakebedhh is on at load
         [Tunable] public static bool kBunkMakeBedHousehold = true;  // ON in the v0.3.5 RC (Rodney 2026-12-12);  bunkmakebedhh: bunkmakebed for household and selected Sims (stands alone)
         [Tunable] public static bool kClipWait = false;  // clipwait (docs/686 §9): a Sim that has stood kClipGraceMinutes in the game's obstacle or destination stand-and-wait with only Sims or pets in its way walks through them (the game's ignore-obstacles timer); never through objects, never into a Sim using the object it goes to, not for socials, not at the end of a player's Go Here

@@ -343,3 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+oldenemies_force,ForceNpcPersonHandlers,Live,"none (forced repro, test set-up): an inhabited lot with an outdoor trash can and a neighbour who knows its owner; the relationship is put back in the same call",stress,,handler,none
+npcskills_force,ForceNpcPersonHandlers,Live,"none (forced repro, test set-up): none; makes eight Sims without a body",stress,,handler,none
+npcbirthskill_force,ForceNpcPersonHandlers,Live,"none (forced repro, test set-up): none; makes sixteen Sims without a body and runs EA's birthday step for skills",stress,,handler,none

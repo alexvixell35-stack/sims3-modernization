@@ -270679,6 +270679,534 @@
     ]
   },
   {
+    "id": "oldenemies-force",
+    "bug": "neighbours who have been enemies for two weeks no longer act as enemies (docs/12383)",
+    "fix": "ts3fixes NpcPerson.cs: oldenemies (default on, EA bug fix), docs/12383",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12383, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119031 up). on: 'verdict: FIXED' (fixed 119032 up). errors 119033 = 0.",
+    "switches": [
+      "oldenemies"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OldenemiesCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oldenemies": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"oldenemies\":false"
+      },
+      {
+        "cmd": "oldenemies_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OldenemiesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "oldenemies": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"oldenemies\":true"
+      },
+      {
+        "cmd": "oldenemies_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OldenemiesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "oldenemies_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "oldenemies": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "oldenemies_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"oldenemies force (switch off): may tip over the trash can: old enemy False, enemy True, friend False; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oldenemies force (switch on): may tip over the trash can: old enemy True, enemy True, friend False; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"oldenemies force (switch off): may tip over the trash can: old enemy True, enemy True, friend False; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"oldenemies force (switch on): may tip over the trash can: old enemy True, enemy True, friend False; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"oldenemies force (switch off): may tip over the trash can: old enemy False, enemy True, friend False; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"oldenemies force (switch off): may tip over the trash can: old enemy True, enemy True, friend False; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "oldenemies result (switch off): would 119031=1, fixed 119032=0, errors 119033=0"
+        ],
+        "noMatch": [
+          "oldenemies result (switch on): would 119031=1, fixed 119032=1, errors 119033=0",
+          "oldenemies result (switch off): would 119031=0, fixed 119032=0, errors 119033=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "oldenemies result (switch on): would 119031=1, fixed 119032=1, errors 119033=0"
+        ],
+        "noMatch": [
+          "oldenemies result (switch off): would 119031=1, fixed 119032=0, errors 119033=0",
+          "oldenemies result (switch on): would 119031=1, fixed 119032=1, errors 119033=2",
+          "oldenemies result (switch on): would 119031=1, fixed 119032=0, errors 119033=0"
+        ]
+      },
+      "\"oldenemies\":false": {
+        "match": [
+          "{\"oldenemies\":false}"
+        ],
+        "noMatch": [
+          "{\"oldenemies\":true}"
+        ]
+      },
+      "\"oldenemies\":true": {
+        "match": [
+          "{\"oldenemies\":true}"
+        ],
+        "noMatch": [
+          "{\"oldenemies\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "oldenemies check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "oldenemies check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "npcskills-force",
+    "bug": "grown-ups made for the town know nothing at all (docs/12383)",
+    "fix": "ts3fixes NpcPerson.cs: npcskills (default on, beyond an EA fault), docs/12383",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12383, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119034 up). on: 'verdict: FIXED' (fixed 119035 up). errors 119036 = 0.",
+    "switches": [
+      "npcskills"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcskillsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcskills": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"npcskills\":false"
+      },
+      {
+        "cmd": "npcskills_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcskillsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcskills": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"npcskills\":true"
+      },
+      {
+        "cmd": "npcskills_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcskillsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "npcskills_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcskills": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "npcskills_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"npcskills force (switch off): skill levels of six new neighbours 0/0/0/0/0/0, new child 0, grown-up made another way 0, played family unchanged True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcskills force (switch on): skill levels of six new neighbours 4/6/7/8/5/9, new child 0, grown-up made another way 0, played family unchanged True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"npcskills force (switch off): skill levels of six new neighbours 4/6/7/8/5/9, new child 0, grown-up made another way 0, played family unchanged True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"npcskills force (switch on): skill levels of six new neighbours 4/6/7/8/5/9, new child 0, grown-up made another way 0, played family unchanged True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcskills force (switch off): skill levels of six new neighbours 0/0/0/0/0/0, new child 0, grown-up made another way 0, played family unchanged True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"npcskills force (switch off): skill levels of six new neighbours 4/6/7/8/5/9, new child 0, grown-up made another way 0, played family unchanged True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "npcskills result (switch off): would 119034=1, fixed 119035=0, errors 119036=0"
+        ],
+        "noMatch": [
+          "npcskills result (switch on): would 119034=1, fixed 119035=1, errors 119036=0",
+          "npcskills result (switch off): would 119034=0, fixed 119035=0, errors 119036=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "npcskills result (switch on): would 119034=1, fixed 119035=1, errors 119036=0"
+        ],
+        "noMatch": [
+          "npcskills result (switch off): would 119034=1, fixed 119035=0, errors 119036=0",
+          "npcskills result (switch on): would 119034=1, fixed 119035=1, errors 119036=2",
+          "npcskills result (switch on): would 119034=1, fixed 119035=0, errors 119036=0"
+        ]
+      },
+      "\"npcskills\":false": {
+        "match": [
+          "{\"npcskills\":false}"
+        ],
+        "noMatch": [
+          "{\"npcskills\":true}"
+        ]
+      },
+      "\"npcskills\":true": {
+        "match": [
+          "{\"npcskills\":true}"
+        ],
+        "noMatch": [
+          "{\"npcskills\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "npcskills check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "npcskills check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "npcbirthskill-force",
+    "bug": "the skill an NPC gets at a birthday has nothing to do with his traits (docs/12383)",
+    "fix": "ts3fixes NpcPerson.cs: npcbirthskill (default on, beyond an EA fault), docs/12383",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12383, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119037 up). on: 'verdict: FIXED' (fixed 119038 up). errors 119039 = 0.",
+    "switches": [
+      "npcbirthskill"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcbirthskillCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcbirthskill": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"npcbirthskill\":false"
+      },
+      {
+        "cmd": "npcbirthskill_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcbirthskillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcbirthskill": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"npcbirthskill\":true"
+      },
+      {
+        "cmd": "npcbirthskill_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcbirthskillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "npcbirthskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcbirthskill": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "npcbirthskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"npcbirthskill force (switch off): handy young adults who got Handiness 1 of 8, skills given 8, to those without a fitting trait 8; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcbirthskill force (switch on): handy young adults who got Handiness 8 of 8, skills given 8, to those without a fitting trait 8; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"npcbirthskill force (switch off): handy young adults who got Handiness 8 of 8, skills given 8, to those without a fitting trait 8; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"npcbirthskill force (switch on): handy young adults who got Handiness 8 of 8, skills given 8, to those without a fitting trait 8; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcbirthskill force (switch off): handy young adults who got Handiness 1 of 8, skills given 8, to those without a fitting trait 8; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"npcbirthskill force (switch off): handy young adults who got Handiness 8 of 8, skills given 8, to those without a fitting trait 8; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "npcbirthskill result (switch off): would 119037=1, fixed 119038=0, errors 119039=0"
+        ],
+        "noMatch": [
+          "npcbirthskill result (switch on): would 119037=1, fixed 119038=1, errors 119039=0",
+          "npcbirthskill result (switch off): would 119037=0, fixed 119038=0, errors 119039=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "npcbirthskill result (switch on): would 119037=1, fixed 119038=1, errors 119039=0"
+        ],
+        "noMatch": [
+          "npcbirthskill result (switch off): would 119037=1, fixed 119038=0, errors 119039=0",
+          "npcbirthskill result (switch on): would 119037=1, fixed 119038=1, errors 119039=2",
+          "npcbirthskill result (switch on): would 119037=1, fixed 119038=0, errors 119039=0"
+        ]
+      },
+      "\"npcbirthskill\":false": {
+        "match": [
+          "{\"npcbirthskill\":false}"
+        ],
+        "noMatch": [
+          "{\"npcbirthskill\":true}"
+        ]
+      },
+      "\"npcbirthskill\":true": {
+        "match": [
+          "{\"npcbirthskill\":true}"
+        ],
+        "noMatch": [
+          "{\"npcbirthskill\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "npcbirthskill check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "npcbirthskill check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

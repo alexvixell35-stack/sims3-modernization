@@ -1529,6 +1529,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMakeBedBoth value="True" />
     <kMakeBedBothHousehold value="False" />
     <kMakeBedBothLog value="False" />
+    <kOldEnemies value="True" />
+    <kNpcSkills value="True" />
+    <kNpcBirthSkill value="True" />
     <kBunkMakeBed value="True" />
     <kBunkMakeBedHousehold value="True" />
     <kBarCloseOrphan value="True" />
