@@ -343,3 +343,4 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+towncouple_force,ForceTownCoupleHandlers,Live,"none (forced repro, test set-up): two partners of the town are made a group for one call and their scores are read; EA's join sets their fun and social needs; nobody is sent anywhere",stress,,handler,none

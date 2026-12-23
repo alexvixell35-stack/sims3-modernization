@@ -645,6 +645,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kWeddingCancel = true;    // weddingcancel (docs/563 §1): wedding stuck after the rings-impatience cancel, jilt insult on the wrong relationship
         [Tunable] public static bool kDateNpcAsk = true;  // datenpcask (docs/2050): a date an NPC asked a selectable Sim on is led by the selectable Sim (EA scores no date an NPC leads: no result, cooldown, date count or liking); never household, selected or unknown-scope Sims
         [Tunable] public static bool kDateNpcAskHh = true;   // datenpcaskhh: datenpcask for household and selected Sims too (with datenpcask)
+        [Tunable] public static bool kTownCouple = true;  // ON by default (EA stops halfway); towncouple (docs/12394): two partners of the town out as a group of two get EA's date factor on romantic actions
         [Tunable] public static bool kJiltBreakUp = true;  // jiltbreakup (docs/2050): Cancel Wedding resets the pair's LTR bits as a break-up does (EA keeps the engagement bit: Fiance(e) without partners); never household, selected or unknown-scope Sims
         [Tunable] public static bool kJiltBreakUpHh = true;   // jiltbreakuphh: jiltbreakup for household and selected Sims too (with jiltbreakup)
         [Tunable] public static bool kDateResult = true;  // dateresult (docs/2050): a date between two selectable Sims gets the Great / Bad Date result (EA returns before it for a selectable Sim); never household, selected or unknown-scope Sims

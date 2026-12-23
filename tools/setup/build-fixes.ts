@@ -862,6 +862,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kWeddingCancel value="True" />
     <kDateNpcAsk value="True" />
     <kDateNpcAskHh value="True" />
+    <kTownCouple value="True" />
     <kJiltBreakUp value="True" />
     <kJiltBreakUpHh value="True" />
     <kDateResult value="True" />
