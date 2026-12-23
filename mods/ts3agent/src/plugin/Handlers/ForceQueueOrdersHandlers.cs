@@ -146,7 +146,12 @@ namespace Ts3Agent
             return n;
         }
 
-        static bool FoqIndoors(Sim s) { return s.LotCurrent != null && s.LotCurrent.IsResidentialLot && !s.IsOutside && !s.IsInPublicResidentialRoom; }
+        // Indoors in a home where EA's reminder stops what the guest does. In the home of the player's own household it leaves his queue alone.
+        static bool FoqIndoors(Sim s)
+        {
+            Lot l = s.LotCurrent;
+            return l != null && l.IsResidentialLot && !s.IsOutside && !s.IsInPublicResidentialRoom && (l.Household == null || !l.Household.IsActive);
+        }
 
         // Two orders with the flag of a menu click: visit a community lot elsewhere. The last one is the one to look for.
         static InteractionInstance FoqOrders(Sim s)
@@ -499,12 +504,20 @@ namespace Ts3Agent
                     object left = Activator.CreateInstance(t, kFoqAll, null, new object[] { v }, null);
                     FoqSet(left, t, "mTimeStarted", SimClock.CurrentTime());
                     s.InteractionQueue.CancelAllInteractions();
-                    InteractionInstance here = new Sim.ClothesSpin.Definition(Sim.ClothesChangeReason.Force, OutfitCategories.Everyday).CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);  // what he does in the house now
-                    s.InteractionQueue.Add(here);
+                    InteractionInstance here = new Sim.ClothesSpin.Definition(Sim.ClothesChangeReason.Force, OutfitCategories.Everyday).CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);  // what he does in the house now; with a lower priority the orders below would throw it out
+                    if (!s.InteractionQueue.Add(here)) throw new McpException("guestorders_force: setup: EA refuses the action in the house");
                     InteractionInstance last = FoqOrders(s);
+                    object active = FoqGet(s.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionActive");
                     FoqSet(s.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionActive", true);
-                    try { ((FoqVoidFn)FoqFn(typeof(FoqVoidFn), left, t, "AddInteractionToGoOutside"))(); }
-                    finally { FoqSet(s.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionActive", false); }
+                    try
+                    {
+                        // EA clears the queue only if the guest is indoors and what he does now belongs to this lot
+                        InteractionInstance now = s.InteractionQueue.GetCurrentInteraction();
+                        if (now == null || now == last || now.GetTargetLot() != s.LotCurrent || !FoqIndoors(s))
+                            throw new McpException("guestorders_force: setup: EA would not clear the queue here (does " + (now != null ? now.GetType().Name : "nothing") + ", indoors in somebody else's home " + FoqIndoors(s) + ")");
+                        ((FoqVoidFn)FoqFn(typeof(FoqVoidFn), left, t, "AddInteractionToGoOutside"))();
+                    }
+                    finally { FoqSet(s.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionActive", active); }
                     FoqJudge(s, last, null);
                     ((Situation)left).Dispose(); v.Dispose();
                     break;

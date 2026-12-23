@@ -24,7 +24,7 @@ All calls of `CancelAllInteractions`, `PurgeInteractions`, `CancelNthInteraction
 | `ordersfirst` | on | 77000 / 77001 / 77002 | a reaction or an urgent action goes in front of the orders in the queue, it does not throw them out |
 | `protestorders` | on | 77003 / 77004 / 77005 | a protest that starts, is broken up or ends keeps the orders the player gave |
 | `venueorders` | on | 77006 / 77007 / 77008 | a bar or venue that closes only cancels what the Sim was going to do there |
-| `guestorders` | on | 77009 / 77010 / 77011 | a guest whose host has left, who may not be in a resort room or who leaves a group keeps his orders for elsewhere |
+| `guestorders` | on | 77009 / 77010 / 77011 | a guest whose host has left, or who may not be in a resort room keeps his orders for elsewhere |
 | `showorders` | on | 77012 / 77013 / 77014 | a performer keeps what the player queued for after the show |
 | `bandorders` | on | 77015 / 77016 / 77017 | a Sim who is asked to a jam session or a gig, or a robot who is called to the arena, keeps the orders |
 | `thieforders` | on | 77018 / 77019 / 77020 | a Sim who catches a laundry thief deals with him first and then goes on with his orders |
@@ -66,9 +66,9 @@ All calls of `CancelAllInteractions`, `PurgeInteractions`, `CancelNthInteraction
 
 ## guestorders
 
-- Cause: GuestLeftAlone.AddInteractionToGoOutside, ResortManager.ForceSimToLeaveInaccessibleRoom, GroupingSituation.ScoreNPCParticipant and ShooNeighborPet cancel everything before they send the Sim or pet away.
-- When: The host goes to work while the guest of the player has a next stop queued: the guest forgets it and goes home. In a resort: a VIP room is given to someone else. A loner of the household drops out of a large group, or two members quarrel.
-- Fix: for the guest and the shooed pet the running action is cancelled as before, and with it the orders for this lot. Orders for other lots stay and take him away; EA's own "go home" waits behind them, with the low priority EA gives it for household Sims. In the resort the way out goes first. Who leaves a group keeps all orders, also the one that runs; "go home" follows after them.
+- Cause: GuestLeftAlone.AddInteractionToGoOutside (when the guest is indoors in a home that is not his household's and his running action belongs to that lot), ResortManager.ForceSimToLeaveInaccessibleRoom and ShooNeighborPet cancel everything before they send the Sim or pet away.
+- When: The host goes to work while the guest of the player has a next stop queued: the guest forgets it and goes home. In a resort: a VIP room is given to someone else. A neighbour turns the household's pet away.
+- Fix: for the guest and the shooed pet the running action is cancelled as before, and with it the orders for this lot. Orders for other lots stay and take him away; EA's own "go home" waits behind them, with the low priority EA gives it for household Sims. In the resort the way out goes first. Not covered: leaving a group. GroupingSituation.ScoreNPCParticipant returns before its cancel for every Sim of the household (`IsNPC` is `!IsSelectable`), so no order of the player is lost there; an earlier version hooked it for nothing.
 
 ## showorders
 

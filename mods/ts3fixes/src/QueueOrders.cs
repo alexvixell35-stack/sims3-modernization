@@ -123,7 +123,6 @@ namespace Ts3Fixes
             {
                 Patch(OrdNested(typeof(VisitSituation), "GuestLeftAlone"), "AddInteractionToGoOutside", Type.EmptyTypes, typeof(OrdGstAlone), "Hook", "Orig");
                 Patch(typeof(ResortManager), "ForceSimToLeaveInaccessibleRoom", new Type[] { typeof(Sim) }, typeof(OrdGstRoom), "Hook", "Orig");
-                Patch(typeof(GroupingSituation), "ScoreNPCParticipant", new Type[] { typeof(Sim), typeof(GroupingSituation.LeavingReasons), typeof(bool) }, typeof(OrdGstGroup), "Hook", "Orig");
                 Patch(typeof(ShooNeighborPet), "PostShoo", Type.EmptyTypes, typeof(OrdGstPet), "Hook", "Orig");
             }
             if (ShortcutOn("showorders") && OrdHave("showorders", sOrdInsert, "InteractionQueue.InsertInteraction") && OrdHave("showorders", sOrdShow, "ShowStage.PerformTheShow"))
@@ -744,17 +743,6 @@ namespace Ts3Fixes
                 finally { OrdOut(f); }
             }
             public void Orig(Sim sim) { }
-        }
-
-        public class OrdGstGroup
-        {
-            public void Hook(Sim participant, GroupingSituation.LeavingReasons reason, bool showGroupResult)
-            {
-                OrdFrame f = OrdIn(kOrdNGuest, kOrdModeEnded, null, typeof(GroupingSituation));
-                try { Orig(participant, reason, showGroupResult); }
-                finally { OrdOut(f); }
-            }
-            public void Orig(Sim participant, GroupingSituation.LeavingReasons reason, bool showGroupResult) { }
         }
 
         public class OrdGstPet
