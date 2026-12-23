@@ -270683,7 +270683,7 @@
     "bug": "Autonomy.ScoreInteractionsForCommodity removes a pair from the shared commodity map at the first scoring exception, so one actor's state takes the ad from every Sim until the map is rebuilt; docs/3204",
     "fix": "ts3fixes ScoreThrowKeep.cs: scorethrowkeep (default on), docs/3204",
     "save": "Baseline-BP-Spring (any save with an active Sim at home)",
-    "note": "Forced on a private CommodityInteractionMap (disposed again) holding the pairs of one object on the active Sim's lot: the keep loop the swap runs (StkLoop) with a scorer that throws once per pass for the first pair, pass 1 as actor A, pass 2 as actor B. Off arm: the pair leaves after A's throw (EA). On arm: it stays after A and leaves after B (two actors). The lot's real maps are not touched.",
+    "note": "Forced on a private CommodityInteractionMap (disposed again) holding the pairs of one object on the active Sim's lot: the keep loop the swap runs (StkqLoop) with a scorer that throws once per pass for the first pair, pass 1 as actor A, pass 2 as actor B. Off arm: the pair leaves after A's throw (EA). On arm: it stays after A and leaves after B (two actors). The lot's real maps are not touched.",
     "expect": "off: 'after A 0 ... verdict: BROKEN' (would 32851). on: 'after A 1, after B 0 ... verdict: FIXED' (kept 32849, removed 32850).",
     "switches": [
       "scorethrowkeep"
