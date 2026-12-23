@@ -270679,6 +270679,155 @@
     ]
   },
   {
+    "id": "evindex-force",
+    "bug": "EventTracker.ProcessEvent tests every listener in the actor and global lists; object-disposed and other targeted listeners pile up in the global list, so each event tests hundreds of listeners that can only match their own target (docs/3404)",
+    "fix": "ts3fixes EvIndex.cs: evindex (default on), docs/3404",
+    "save": "Baseline-BP-Spring (any save)",
+    "note": "Case trace: ProcessEvent loops over the whole list and calls DoesEventApply; the base test needs e.TargetObject == listener target when the listener has one; only ChallengeListener overrides it; GameObject.Dispose sends kEventObjectDisposed with no actor, so all its listeners sit in the global list. The step adds 35 listeners of its own (30 targeted at Sim B, 2 at Sim A, 3 untargeted, one answering Remove) on an unused id and sends the event to A twice; both arms must call the same listeners in the same order.",
+    "expect": "off: 'verdict: BROKEN' (would 34040 +1). on: 'verdict: FIXED' (fixed 34041 +1). errors 34042 = 0.",
+    "switches": [
+      "evindex"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, world live"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "evindex": false
+        },
+        "mustMatch": "\"evindex\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "evindex_force",
+        "args": {
+          "op": "walk"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: 35 own listeners on an unused id (30 on target B, 2 on A, 3 untargeted), two sends to A"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EvIndexCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "evindex result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "evindex": true
+        },
+        "mustMatch": "\"evindex\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "evindex_force",
+        "args": {
+          "op": "walk"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: 35 own listeners on an unused id (30 on target B, 2 on A, 3 untargeted), two sends to A"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EvIndexCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "evindex result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "evindex": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "evindex": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"evindex\":false": {
+        "match": [
+          "{\"evindex\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"evindex\":true,\"counters\":{}}",
+          "{\"evindexhh\":false}"
+        ]
+      },
+      "\"evindex\":true": {
+        "match": [
+          "{\"evindex\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"evindex\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"evindex force (switch off): calls u0 a0 u1 a1 u2 / u0 a0 a1 u2; same as EA yes; would 2, fixed 0, errors 0, skipped 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"evindex force (switch on): calls u0 a0 u1 a1 u2 / u0 a0 a1 u2; same as EA yes; would 0, fixed 2, errors 0, skipped 60; verdict: FIXED\"}",
+          "{\"line\":\"evindex force (switch off): calls u0 a0 u1 a1 u2 / u0 a0 a1 u2; same as EA yes; would 2, fixed 0, errors 0, skipped 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"evindex force (switch on): calls u0 a0 u1 a1 u2 / u0 a0 a1 u2; same as EA yes; would 0, fixed 2, errors 0, skipped 60; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"evindex force (switch off): calls u0 a0 u1 a1 u2 / u0 a0 a1 u2; same as EA yes; would 2, fixed 0, errors 0, skipped 0; verdict: BROKEN\"}",
+          "{\"line\":\"evindex force (switch on): calls u0 a0 u1 a1 u2 / u0 a0 a1 u2; same as EA yes; would 0, fixed 2, errors 0, skipped 60; verdict: NOBUG\"}"
+        ]
+      },
+      "evindex result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "evindex result (switch off): would 34040=1, fixed 34041=0, errors 34042=0"
+        ],
+        "noMatch": [
+          "evindex result (switch on): would 34040=1, fixed 34041=1, errors 34042=0",
+          "evindex result (switch off): would 34040=0, fixed 34041=0, errors 34042=0"
+        ]
+      },
+      "evindex result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "evindex result (switch on): would 34040=1, fixed 34041=1, errors 34042=0"
+        ],
+        "noMatch": [
+          "evindex result (switch off): would 34040=1, fixed 34041=0, errors 34042=0",
+          "evindex result (switch on): would 34040=1, fixed 34041=1, errors 34042=1"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,154 +274012,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "evindex-force",
-    "bug": "EventTracker.ProcessEvent tests every listener in the actor and global lists; object-disposed and other targeted listeners pile up in the global list, so each event tests hundreds of listeners that can only match their own target (docs/3404)",
-    "fix": "ts3fixes EvIndex.cs: evindex (default on), docs/3404",
-    "save": "Baseline-BP-Spring (any save)",
-    "note": "Case trace: ProcessEvent loops over the whole list and calls DoesEventApply; the base test needs e.TargetObject == listener target when the listener has one; only ChallengeListener overrides it; GameObject.Dispose sends kEventObjectDisposed with no actor, so all its listeners sit in the global list. The step adds 35 listeners of its own (30 targeted at Sim B, 2 at Sim A, 3 untargeted, one answering Remove) on an unused id and sends the event to A twice; both arms must call the same listeners in the same order.",
-    "expect": "off: 'verdict: BROKEN' (would 34040 +1). on: 'verdict: FIXED' (fixed 34041 +1). errors 34042 = 0.",
-    "switches": [
-      "evindex"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, world live"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "evindex": false
-        },
-        "mustMatch": "\"evindex\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "evindex_force",
-        "args": {
-          "op": "walk"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm: 35 own listeners on an unused id (30 on target B, 2 on A, 3 untargeted), two sends to A"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.EvIndexCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "evindex result \\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "evindex": true
-        },
-        "mustMatch": "\"evindex\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "evindex_force",
-        "args": {
-          "op": "walk"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm: 35 own listeners on an unused id (30 on target B, 2 on A, 3 untargeted), two sends to A"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.EvIndexCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "evindex result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "evindex": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "evindex": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\"evindex\":false": {
-        "match": [
-          "{\"evindex\":false,\"counters\":{}}"
-        ],
-        "noMatch": [
-          "{\"evindex\":true,\"counters\":{}}",
-          "{\"evindexhh\":false}"
-        ]
-      },
-      "\"evindex\":true": {
-        "match": [
-          "{\"evindex\":true,\"counters\":{}}"
-        ],
-        "noMatch": [
-          "{\"evindex\":false,\"counters\":{}}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"evindex force (switch off): calls u0 a0 u1 a1 u2 / u0 a0 a1 u2; same as EA yes; would 2, fixed 0, errors 0, skipped 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"evindex force (switch on): calls u0 a0 u1 a1 u2 / u0 a0 a1 u2; same as EA yes; would 0, fixed 2, errors 0, skipped 60; verdict: FIXED\"}",
-          "{\"line\":\"evindex force (switch off): calls u0 a0 u1 a1 u2 / u0 a0 a1 u2; same as EA yes; would 2, fixed 0, errors 0, skipped 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"evindex force (switch on): calls u0 a0 u1 a1 u2 / u0 a0 a1 u2; same as EA yes; would 0, fixed 2, errors 0, skipped 60; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"evindex force (switch off): calls u0 a0 u1 a1 u2 / u0 a0 a1 u2; same as EA yes; would 2, fixed 0, errors 0, skipped 0; verdict: BROKEN\"}",
-          "{\"line\":\"evindex force (switch on): calls u0 a0 u1 a1 u2 / u0 a0 a1 u2; same as EA yes; would 0, fixed 2, errors 0, skipped 60; verdict: NOBUG\"}"
-        ]
-      },
-      "evindex result \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "evindex result (switch off): would 34040=1, fixed 34041=0, errors 34042=0"
-        ],
-        "noMatch": [
-          "evindex result (switch on): would 34040=1, fixed 34041=1, errors 34042=0",
-          "evindex result (switch off): would 34040=0, fixed 34041=0, errors 34042=0"
-        ]
-      },
-      "evindex result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
-        "match": [
-          "evindex result (switch on): would 34040=1, fixed 34041=1, errors 34042=0"
-        ],
-        "noMatch": [
-          "evindex result (switch off): would 34040=1, fixed 34041=0, errors 34042=0",
-          "evindex result (switch on): would 34040=1, fixed 34041=1, errors 34042=1"
-        ]
-      }
-    }
   }
 ]
