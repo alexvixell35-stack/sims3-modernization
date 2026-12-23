@@ -15,6 +15,8 @@ using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Objects.Appliances;
 using Sims3.Gameplay.Pools;
+using Sims3.Gameplay.Situations;
+using Sims3.Gameplay.EventSystem;
 using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.StoryProgression;
 using Sims3.Gameplay.Utilities;
@@ -31,7 +33,15 @@ namespace Ts3Agent
         static void RegisterStory()
         {
             Dispatcher.Register("make_occult", MakeOccult);
+            Dispatcher.Register("make_celebrity", MakeCelebrity);
+            Dispatcher.Register("throw_party", ThrowParty);
+            Dispatcher.Register("move_household", MoveHousehold);
+            Dispatcher.Register("story_days", StoryDays);
+            Dispatcher.Register("story_burst", StoryBurst);
+            Dispatcher.Register("story_burst_state", StoryBurstState);
+            Dispatcher.Register("social", Social);
             Dispatcher.Register("start_fire", StartFire);
+            Dispatcher.Register("start_room_fire", StartRoomFire);
             Dispatcher.Register("pregnancy_advance", PregnancyAdvance);
             Dispatcher.Register("set_aging", SetAging);
             Dispatcher.Register("world_census", WorldCensus);
@@ -187,6 +197,278 @@ namespace Ts3Agent
             return r;
         }
 
+        // make_celebrity {sim | all: true, level?: 1} (issue #40 leak stress): CelebrityManager.ForceSetLevel(level), what the
+        // game's cheat forceSetCelebrityLevel (Commands.OnForceSetCelebrityLevel) runs for every human SimDescription that
+        // CanBeCelebrity. all: the same loop, but the active household is never touched; one sim: refused for an active
+        // household member. level 0 = CelebrityManager.RemoveCelebrityStatus. Returns how many descriptions changed.
+        // throw_party {count?: 10, hours?: 1} (issue #40 leak stress): a random townie host (in the world, young adult or older,
+        // household with a home lot, never the active household) throws a house party there, as the phone's Throw Party does
+        // (Phone.CallThrowParty.HaveParty): new HouseParty(home lot, host, guests, Everyday, now + hours) and its
+        // PartyEvent (event 57). Guests: up to count random living human townies, teen or older, of any other household
+        // except the active one (the party brings in ones not in the world). Returns host, lot and guest count.
+        // social {sim, target, name (an EA social: Chat, Insult, Fight!, Tell Joke, Flirt...)}: queues EA's SocialInteractionA
+        // on the actor, the way GoToCommunityLot pushes Chat. For townie pairs the pie menu (list_interactions) offers no
+        // socials at all (al337-al339: 0 enabled), so the stress drip names them. Townies only: never the active household.
+        static object Social(Args a)
+        {
+            RequireLive();
+            Sim actor = Util.FindSim(a, "sim"), target = Util.FindSim(a, "target");
+            if (actor == target) throw new McpException("sim and target are the same Sim");
+            Household act = Household.ActiveHousehold;
+            if (act != null && (actor.Household == act || target.Household == act)) throw new McpException("townies only: the active household stays untouched");
+            string name = a.Str("name");
+            if (Sims3.Gameplay.Socializing.ActionData.Get(name) == null) throw new McpException("no EA social named " + name);
+            InteractionInstance i = new Sims3.Gameplay.Socializing.SocialInteractionA.Definition(name, new string[0], null, false)
+                .CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            Dictionary<string, object> r = Util.Obj();
+            r["queued"] = actor.InteractionQueue.Add(i);
+            r["sim"] = actor.FullName; r["target"] = target.FullName; r["social"] = name;
+            return r;
+        }
+
+        static object ThrowParty(Args a)
+        {
+            RequireLive();
+            int count = (int)a.Long("count", 10);
+            float hours = (float)a.Double("hours", 1);
+            Household act = Household.ActiveHousehold;
+            const Sims3.SimIFace.CAS.CASAgeGenderFlags adult = Sims3.SimIFace.CAS.CASAgeGenderFlags.YoungAdult | Sims3.SimIFace.CAS.CASAgeGenderFlags.Adult | Sims3.SimIFace.CAS.CASAgeGenderFlags.Elder;
+            const Sims3.SimIFace.CAS.CASAgeGenderFlags teenUp = adult | Sims3.SimIFace.CAS.CASAgeGenderFlags.Teen;
+            Random rnd = new Random();
+            List<Sim> hosts = new List<Sim>();
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                SimDescription sd = s.SimDescription;
+                if (sd == null || !sd.IsHuman || (sd.Age & adult) == 0 || s.HasBeenDestroyed) continue;
+                if (s.Household == null || s.Household == act || s.Household.LotHome == null) continue;
+                hosts.Add(s);
+            }
+            if (hosts.Count == 0) throw new McpException("no townie host in the world whose household has a home lot");
+            Sim host = hosts[rnd.Next(hosts.Count)];
+            List<SimDescription> pool = new List<SimDescription>();
+            foreach (SimDescription sd in Household.EveryHumanSimDescription())
+                if (sd != host.SimDescription && !sd.IsDead && (sd.Age & teenUp) != 0 && sd.Household != null && sd.Household != act && sd.Household != host.Household)
+                    pool.Add(sd);
+            List<SimDescription> guests = new List<SimDescription>();
+            while (guests.Count < count && pool.Count > 0)
+            {
+                int i = rnd.Next(pool.Count);
+                guests.Add(pool[i]);
+                pool.RemoveAt(i);
+            }
+            Lot lot = host.Household.LotHome;
+            DateAndTime start = SimClock.CurrentTime() + new DateAndTime(0, DaysOfTheWeek.Sunday, 0, (int)Math.Round(hours * 60), 0);
+            HouseParty party = new HouseParty(lot, host, guests, Sims3.SimIFace.CAS.OutfitCategories.Everyday, start);
+            EventTracker.SendEvent(new PartyEvent((EventTypeId)57, host, host.SimDescription, party));
+            Dictionary<string, object> r = Util.Obj();
+            r["host"] = host.FullName;
+            r["lot"] = lot.Name;
+            r["guests"] = guests.Count;
+            return r;
+        }
+
+        // move_household {} (issue #40 leak stress): a random townie household with a home lot (never the active household)
+        // moves to a random free furnished residential lot (no household, not the player's, not a dorm, apartment or
+        // vacationing family's home, 20+ objects), as EA's story progression MoveToLargerHouse.Execute does: oldLot.MoveOut,
+        // newLot.MoveIn, MidlifeCrisisManager.OnMoved + SendSimHome per member, HouseholdUpdateEvent 73.
+        static object MoveHousehold(Args a)
+        {
+            RequireLive();
+            Household act = Household.ActiveHousehold;
+            Random rnd = new Random();
+            List<Household> movers = new List<Household>();
+            foreach (Household h in Household.sHouseholdList)
+                if (h != null && h != act && h.LotHome != null && h.NumMembers > 0 && !h.LotHome.IsPlayerHomeLot && !h.LotHome.IsHomeLotOfVacationingFamily) movers.Add(h);
+            List<Lot> free = new List<Lot>();
+            foreach (Lot l in LotManager.AllLots)
+                if (l != null && l.IsResidentialLot && l.Household == null && !l.IsWorldLot && !l.IsReservedForPlayer && !l.IsDormitoryLot && !l.IsApartmentLot
+                    && !l.IsPlayerHomeLot && !l.IsHomeLotOfVacationingFamily && l.GetObjects<GameObject>().Length >= 20) free.Add(l);
+            if (movers.Count == 0) throw new McpException("no townie household with a home lot");
+            if (free.Count == 0) throw new McpException("no free furnished residential lot");
+            Household hh = movers[rnd.Next(movers.Count)];
+            Lot from = hh.LotHome, to = free[rnd.Next(free.Count)];
+            from.MoveOut(hh);
+            to.MoveIn(hh);
+            foreach (SimDescription sd in hh.AllSimDescriptions)
+            {
+                MidlifeCrisisManager.OnMoved(sd);
+                sd.SendSimHome();
+            }
+            EventTracker.SendEvent(new HouseholdUpdateEvent((EventTypeId)73, hh));
+            Dictionary<string, object> r = Util.Obj();
+            r["household"] = hh.Name;
+            r["from"] = from.Name;
+            r["to"] = to.Name;
+            r["members"] = hh.NumMembers;
+            return r;
+        }
+
+        // story_days {days?: 1, mode?: "Disabled" | "Enabled" | "Accelerated"} (issue #40 leak stress): EA story progression on
+        // demand. mode: StoryProgressionService.SetMode (Accelerated = EA's delay multiplier 60). days > 0: a OneShotFunctionTask
+        // runs the service's private DoOneDayOfActions that many times (kActionsMin..kActionsMax TryOneAction each; it Sleeps
+        // between actions, so never on the poll task; result in async_log). EA's actions skip the active household (IsActive
+        // checks) except the roommate ones (KillRoommate, RemoveRoommate), so refused while it accepts roommates.
+        static object StoryDays(Args a)
+        {
+            RequireLive();
+            Household act = Household.ActiveHousehold;
+            if (act != null && Household.RoommateManager != null && Household.RoommateManager.AcceptingRoommates)  // static: the active household's
+                throw new McpException("the active household accepts roommates: EA's roommate story actions would touch it");
+            object svc = typeof(StoryProgressionService).GetField("sService", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+            if (svc == null) throw new McpException("EA story progression service not running (NRaas StoryProgression replaces it?)");
+            FieldInfo mf = typeof(StoryProgressionService).GetField("mMode", BindingFlags.Instance | BindingFlags.NonPublic);
+            Dictionary<string, object> r = Util.Obj();
+            r["mode_before"] = mf.GetValue(svc).ToString();
+            string mode = a.Str("mode", "");
+            if (mode != "") StoryProgressionService.SetMode(Util.ParseEnum<StoryProgressionService.Mode>(mode));
+            r["mode"] = mf.GetValue(svc).ToString();
+            // actions: EA's per-day count range (static kActionsMin / kActionsMax, tuning) set to that many, for story spam
+            const BindingFlags sf = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+            FieldInfo amin = typeof(StoryProgressionService).GetField("kActionsMin", sf), amax = typeof(StoryProgressionService).GetField("kActionsMax", sf);
+            if (a.Has("actions"))
+            {
+                int n = (int)a.Long("actions");
+                amin.SetValue(null, n);
+                amax.SetValue(null, n);
+            }
+            r["actions_per_day"] = amin.GetValue(null) + "-" + amax.GetValue(null);
+            int days = (int)a.Long("days", 1);
+            if (sStoryBusy) { r["days_started"] = 0; r["busy"] = true; return r; }  // never two story tasks at once
+            MethodInfo day = typeof(StoryProgressionService).GetMethod("DoOneDayOfActions", BindingFlags.Instance | BindingFlags.NonPublic);
+            // a delegate, not day.Invoke: DoOneDayOfActions sleeps, and the game cannot yield through a reflection call
+            // ("Attempting to yield in a non-yielding context!", al339)
+            Function oneDay = (Function)Delegate.CreateDelegate(typeof(Function), svc, day);  // bind-ok: StoryProgressionService.DoOneDayOfActions is concrete
+            if (days > 0)
+            {
+                sStoryBusy = true;
+                RunAsync("story_days " + days, delegate { try { for (int i = 0; i < days; i++) oneDay(); } finally { sStoryBusy = false; } });
+            }
+            r["days_started"] = days;
+            return r;
+        }
+
+        static bool sStoryBusy;
+
+        // story_burst {actions?: 200, cooldowns?: false, sleep_every?: 5, sleep_ticks?: 10} (issue #40 leak stress, user
+        // 11-09 "crank story progression up"): EA's own story action step without the per-day cap and, by default, without
+        // the per-category cooldowns. Each step is EA's TryOneAction: Demographics.Collect, GenerateActions(ignore =
+        // !cooldowns), ScoreAction (multiplier 1) for every action still IsValid, a weighted pick (RandomUtil, so seed_rng
+        // holds), Execute only if it is still IsValid. EA runs the same with cooldowns off in its travel fix-up
+        // (DoTravelActions). EA's candidate lists skip the active and travel households (StoryAction IsActive checks); refused
+        // while the active household accepts roommates, as story_days. Runs in a task and returns at once;
+        // story_burst_state reads the counts by action type, errors and the demographics error.
+        static object StoryBurst(Args a)
+        {
+            RequireLive();
+            Household act = Household.ActiveHousehold;
+            if (act != null && Household.RoommateManager != null && Household.RoommateManager.AcceptingRoommates)
+                throw new McpException("the active household accepts roommates: EA's roommate story actions would touch it");
+            object svc = typeof(StoryProgressionService).GetField("sService", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+            if (svc == null) throw new McpException("EA story progression service not running (NRaas StoryProgression replaces it?)");
+            Demographics demo = typeof(StoryProgressionService).GetField("mDemographics", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(svc) as Demographics;
+            if (demo == null) throw new McpException("EA story progression has no demographics yet");
+            int n = (int)a.Long("actions", 200), every = Math.Max(1, (int)a.Long("sleep_every", 5));
+            uint ticks = (uint)a.Long("sleep_ticks", 10);
+            bool ignore = !a.Bool("cooldowns", false);
+            Dictionary<string, object> r = Util.Obj();
+            if (sStoryBusy) { r["started"] = 0; r["busy"] = true; return r; }
+            sStoryBusy = true;
+            sBurstDone = 0; sBurstSteps = 0; sBurstNone = 0; sBurstByType.Clear(); sBurstErrors.Clear();
+            RunAsync("story_burst " + n, delegate
+            {
+                try
+                {
+                    for (int i = 0; i < n && !GameStates.IsTravelling; i++)
+                    {
+                        sBurstSteps++;
+                        try
+                        {
+                            demo.Collect();
+                            List<StoryAction> list = demo.GenerateActions(ignore);
+                            float[] w = new float[list.Count];
+                            for (int j = 0; j < list.Count; j++)
+                                if (list[j] != null && list[j].IsValid()) { float sc = demo.ScoreAction(list[j], 1f); if (sc > 0f) w[j] = sc; }
+                            float sum = 0f;
+                            foreach (float x in w) sum += x;
+                            if (sum <= 0f) { sBurstNone++; }
+                            else
+                            {
+                                StoryAction pick = list[RandomUtil.GetWeightedIndex(w)];
+                                if (pick.IsValid())
+                                {
+                                    pick.Execute();
+                                    sBurstDone++;
+                                    string t = pick.GetType().Name;
+                                    int c;
+                                    sBurstByType.TryGetValue(t, out c);
+                                    sBurstByType[t] = c + 1;
+                                }
+                            }
+                        }
+                        catch (ResetException) { throw; }
+                        catch (Exception e)
+                        {
+                            string k = e.GetType().Name + ": " + e.Message;
+                            int c;
+                            sBurstErrors.TryGetValue(k, out c);
+                            sBurstErrors[k] = c + 1;
+                        }
+                        Simulator.Sleep(i % every == every - 1 ? ticks : 0u);
+                    }
+                }
+                finally { sStoryBusy = false; }
+            });
+            r["started"] = n;
+            r["cooldowns"] = !ignore;
+            r["error_before"] = demo.TotalError;
+            return r;
+        }
+
+        static int sBurstDone, sBurstSteps, sBurstNone;
+        static readonly Dictionary<string, int> sBurstByType = new Dictionary<string, int>(), sBurstErrors = new Dictionary<string, int>();
+
+        static object StoryBurstState(Args a)
+        {
+            Dictionary<string, object> r = Util.Obj();
+            r["running"] = sStoryBusy;
+            r["steps"] = sBurstSteps;
+            r["executed"] = sBurstDone;
+            r["no_action"] = sBurstNone;
+            Dictionary<string, object> t = Util.Obj();
+            foreach (KeyValuePair<string, int> kv in sBurstByType) t[kv.Key] = kv.Value;
+            r["by_type"] = t;
+            Dictionary<string, object> e = Util.Obj();
+            foreach (KeyValuePair<string, int> kv in sBurstErrors) e[kv.Key] = kv.Value;
+            r["errors"] = e;
+            return r;
+        }
+
+        static object MakeCelebrity(Args a)
+        {
+            RequireLive();
+            uint level = (uint)a.Long("level", 1);
+            Household act = Household.ActiveHousehold;
+            List<SimDescription> sds = a.Bool("all", false) ? Household.EveryHumanSimDescription() : new List<SimDescription> { Util.FindSimDescription(a, "sim") };
+            int set = 0, skipped = 0;
+            foreach (SimDescription sd in sds)
+            {
+                if (sd == null || sd.CelebrityManager == null || !sd.CanBeCelebrity || (act != null && sd.Household == act))
+                {
+                    if (!a.Bool("all", false)) throw new McpException((sd == null ? "?" : sd.FullName) + ": not a townie that can be a celebrity");
+                    skipped++;
+                    continue;
+                }
+                if (level == 0) sd.CelebrityManager.RemoveCelebrityStatus();
+                else sd.CelebrityManager.ForceSetLevel(level);
+                set++;
+            }
+            Dictionary<string, object> r = Util.Obj();
+            r["set"] = set;
+            r["skipped"] = skipped;
+            r["level"] = level;
+            return r;
+        }
+
         // start_fire {object | sim | x,z}: FireManager.AddFire(pos, allowOffHomeLot: true) -> Fire.CreateFire(lotId,
         // LotLocation): the same spawner stoves, fireplaces and candles use (BurstIntoFlame, spread, "Talk About Fire").
         // Firefighters come only through the lot's smoke detectors (FireManager.CheckForSmokeDetector) or a phone call.
@@ -213,6 +495,254 @@ namespace Ts3Agent
             r["lot_id"] = lot != null ? Util.Id(lot.LotId) : null;
             r["smoke_detectors"] = lot != null ? Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Controllers.SmokeDetector>(lot).Length : 0;
             r["x"] = Util.Round(pos.x); r["z"] = Util.Round(pos.z);
+            return r;
+        }
+
+        // start_room_fire {max?: 34, call?: true, radius?: 6, force?: false, doors?: false, outside?: false, pick?: "next"}
+        // (fireclip repro, docs/629): a room of the active household's home lot on fire, so no put-out spot in it can be
+        // routed to. The room: pick "next" = the next indoor bed's room, round robin over rooms with a bed; "smallest" = the
+        // bed room with the fewest tiles (the game allows FireManager.kMaxFiresPerLot fires at once, 10 in s2702 and in the
+        // player's log, so only a small room fills); else the first indoor object's room. Tiles of that room within `radius`
+        // tiles of the bed, on its level: its doorway tiles first, then nearest the bed (a cluster, as an explosion leaves),
+        // up to `max` and the lot cap, each by Fire.CreateFire (FireManager.AddFire's spawner, with EA's spread test). force:
+        // a tile that test refuses (burned before, a non-burning object on it) gets a fire too, as Fire.CreateFire makes one
+        // past the test (FireManager.CreateFire, then Fire.BurstIntoFlame). doors: the tile on the far side of each door of
+        // the room burns too (the player's case: rooms 2 and 4 both burning, every household Sim outside). outside: every household Sim of
+        // the lot stood by the mailbox first (a repro placement, like place_sim). call: the fire department asked as a smoke
+        // detector asks (Firefighter.Instance.MakeServiceRequest(lot, true, none)). The reply checks itself: room tiles with
+        // a fire after lighting, doorway tiles burning (inside / far side), and why tiles stayed unlit.
+        // {clear: true}: every fire of that lot put out (Fire.ExtinguishFire, the firefighter's path); nothing started.
+        // {status: true}: fires burning on the lot and in the last room, room tiles still burning, fires put out by Sims
+        // since the last start (kFirefighterPutOutFire, sent by every ExtinguishBase put-out), the rest burned out.
+        static int sRfMade, sRfPutOut, sRfRoom = -1, sRfPick;
+        static ulong sRfLot;
+        static List<LotLocation> sRfTiles = new List<LotLocation>();
+        static Sims3.Gameplay.EventSystem.EventListener sRfListener;
+
+        static Sims3.Gameplay.EventSystem.ListenerAction OnRfPutOut(Sims3.Gameplay.EventSystem.Event e)
+        {
+            sRfPutOut++;
+            return Sims3.Gameplay.EventSystem.ListenerAction.Keep;
+        }
+
+        static int RfTilesBurning(Sims3.Gameplay.Controllers.FireManager fm, List<LotLocation> tiles)
+        {
+            int n = 0;
+            foreach (LotLocation t in tiles) if (fm.HasFire(t)) n++;
+            return n;
+        }
+
+        static object StartRoomFire(Args a)
+        {
+            RequireLive();
+            Household h = Household.ActiveHousehold;
+            Lot lot = h != null ? h.LotHome : null;
+            if (lot == null) throw new McpException("start_room_fire needs an active household with a home lot");
+            Sims3.Gameplay.Controllers.FireManager fm = lot.FireManager;
+            if (a.Has("status") && a.Bool("status", false))
+            {
+                int burning = 0, inRoom = 0;
+                foreach (Fire f in lot.GetObjects<Fire>())
+                    if (f != null && !f.HasBeenDestroyed) { burning++; if (f.RoomId == sRfRoom) inRoom++; }
+                Dictionary<string, object> rs = Util.Obj();
+                rs["room"] = sRfRoom;
+                rs["started"] = sRfMade;
+                rs["burning"] = burning;
+                rs["burning_in_room"] = inRoom;
+                rs["room_tiles_burning"] = sRfLot == lot.LotId ? RfTilesBurning(fm, sRfTiles) : 0;
+                rs["room_tiles"] = sRfTiles.Count;
+                rs["room_full"] = sRfLot == lot.LotId && sRfTiles.Count > 0 && RfTilesBurning(fm, sRfTiles) == sRfTiles.Count;
+                rs["put_out_by_sims"] = sRfPutOut;
+                { // docs/1055: fire positions (x, z, at most 24) so the fire watch can measure a Sim's distance to the fire
+                    List<object> fp = new List<object>();
+                    foreach (Fire f in lot.GetObjects<Fire>())
+                        if (f != null && !f.HasBeenDestroyed && fp.Count < 24) { Vector3 q = f.Position; fp.Add(new object[] { Math.Round(q.x, 2), Math.Round(q.z, 2) }); }
+                    rs["fire_pos"] = fp;
+                }
+                rs["burned_out_or_other"] = Math.Max(0, sRfMade - inRoom - sRfPutOut);
+                return rs;
+            }
+            if (a.Has("clear") && a.Bool("clear", false))
+            {
+                int out_ = 0;
+                foreach (Fire f in lot.GetObjects<Fire>())
+                    if (f != null && !f.HasBeenDestroyed) { f.ExtinguishFire(); out_++; }
+                Dictionary<string, object> rc = Util.Obj();
+                rc["lot"] = Util.LotName(lot);
+                rc["fires_put_out"] = out_;
+                return rc;
+            }
+            int max = a.Has("max") ? (int)a.Double("max") : 34, radius = a.Has("radius") ? (int)a.Double("radius") : 6;
+            bool force = a.Has("force") && a.Bool("force", false), doors = a.Has("doors") && a.Bool("doors", false);
+
+            // A fresh room per firing: indoor beds, one per room, round robin.
+            List<GameObject> beds = new List<GameObject>();
+            List<int> bedRooms = new List<int>();
+            foreach (Sims3.Gameplay.Objects.Beds.Bed b in lot.GetObjects<Sims3.Gameplay.Objects.Beds.Bed>())
+            {
+                if (b == null || b.HasBeenDestroyed || LotManager.RoomIdIsOutside(b.RoomId) || bedRooms.Contains(b.RoomId)) continue;
+                beds.Add(b); bedRooms.Add(b.RoomId);
+            }
+            GameObject anchor = beds.Count > 0 ? beds[sRfPick++ % beds.Count] : null;
+            if (beds.Count > 0 && a.Str("pick", "next") == "smallest")
+            {
+                int best = int.MaxValue;
+                foreach (GameObject b in beds)
+                {
+                    LotLocation bl = LotLocation.Invalid;
+                    World.GetLotLocationAtFloor(b.Position, ref bl);
+                    int n = 0;
+                    for (int dx = -radius; dx <= radius; dx++)
+                        for (int dz = -radius; dz <= radius; dz++)
+                            if (World.GetRoomId(lot.LotId, new LotLocation(bl.mX + dx, bl.mZ + dz, bl.mLevel, 0)) == b.RoomId) n++;
+                    if (n < best) { best = n; anchor = b; }
+                }
+            }
+            if (a.Str("pick", "next") == "fits")
+            {
+                // The room the game's fire cap (10 fires on a lot, docs/629 §5) can burn in full: one anchor per indoor room,
+                // the largest room of 2..fit tiles; none fits: the smallest. A bedroom (26+ tiles) never fills.
+                int fit = a.Has("fit") ? (int)a.Double("fit") : 10, bestFit = 0, smallest = int.MaxValue;
+                GameObject small = null;
+                anchor = null;
+                List<int> seen = new List<int>();
+                foreach (GameObject o in lot.GetObjects<GameObject>())
+                {
+                    if (o == null || o.HasBeenDestroyed || o is Sim || o is Door || o is Fire || LotManager.RoomIdIsOutside(o.RoomId) || seen.Contains(o.RoomId)) continue;
+                    seen.Add(o.RoomId);
+                    LotLocation ol = LotLocation.Invalid;
+                    World.GetLotLocationAtFloor(o.Position, ref ol);
+                    int n = 0;
+                    for (int dx = -radius; dx <= radius; dx++)
+                        for (int dz = -radius; dz <= radius; dz++)
+                            if (World.GetRoomId(lot.LotId, new LotLocation(ol.mX + dx, ol.mZ + dz, ol.mLevel, 0)) == o.RoomId) n++;
+                    if (n >= 2 && n <= fit && n > bestFit) { bestFit = n; anchor = o; }
+                    if (n >= 2 && n < smallest) { smallest = n; small = o; }
+                }
+                if (anchor == null) anchor = small;
+            }
+            if (anchor == null)
+                foreach (GameObject o in lot.GetObjects<GameObject>())
+                    if (o != null && !o.HasBeenDestroyed && !(o is Sim) && !LotManager.RoomIdIsOutside(o.RoomId)) { anchor = o; break; }
+            if (anchor == null) throw new McpException("start_room_fire: no indoor room with an object on the home lot");
+
+            int placed = 0;
+            if (a.Has("outside") && a.Bool("outside", false))
+            {
+                GameObject box = null;
+                foreach (GameObject o in lot.GetObjects<GameObject>())
+                    if (o is IMailbox && !o.HasBeenDestroyed) { box = o; break; }
+                if (box != null)
+                    foreach (Sim s in new List<Sim>(lot.GetSims()))
+                    {
+                        if (s == null || s.Household != h || s.HasBeenDestroyed) continue;
+                        Vector3 p = box.Position + box.ForwardVector * 1.5f;
+                        p.x += 0.8f * placed;
+                        p.y = World.GetTerrainHeight(p.x, p.z);
+                        s.InteractionQueue.CancelAllInteractions();
+                        s.SetPosition(p);
+                        placed++;
+                    }
+            }
+
+            if (sRfListener == null)
+                sRfListener = Sims3.Gameplay.EventSystem.EventTracker.AddListener(Sims3.Gameplay.EventSystem.EventTypeId.kFirefighterPutOutFire, OnRfPutOut);
+            sRfPutOut = 0;
+            LotLocation c = LotLocation.Invalid;
+            World.GetLotLocationAtFloor(anchor.Position, ref c);
+            int room = anchor.RoomId;
+
+            // Room tiles, then the doorway tiles: each door of the room, the tile on its room side and on its far side.
+            List<LotLocation> tiles = new List<LotLocation>(), farSide = new List<LotLocation>(), inSide = new List<LotLocation>();
+            for (int dx = -radius; dx <= radius; dx++)
+                for (int dz = -radius; dz <= radius; dz++)
+                {
+                    LotLocation t = new LotLocation(c.mX + dx, c.mZ + dz, c.mLevel, 0);
+                    if (World.GetRoomId(lot.LotId, t) != room) continue;
+                    t.mRoom = (short)room;
+                    tiles.Add(t);
+                }
+            foreach (Door d in lot.GetObjects<Door>())
+            {
+                if (d == null || d.HasBeenDestroyed || d.Level != c.mLevel) continue;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    LotLocation t = LotLocation.Invalid, o = LotLocation.Invalid;
+                    World.GetLotLocationAtFloor(d.Position + d.ForwardVector * (0.5f * side), ref t);
+                    World.GetLotLocationAtFloor(d.Position - d.ForwardVector * (0.5f * side), ref o);
+                    if (World.GetRoomId(lot.LotId, t) != room || World.GetRoomId(lot.LotId, o) == room) continue;
+                    t.mRoom = (short)room;
+                    o.mRoom = (short)World.GetRoomId(lot.LotId, o);
+                    if (!inSide.Contains(t)) inSide.Add(t);
+                    if (!farSide.Contains(o)) farSide.Add(o);
+                }
+            }
+            List<LotLocation> todo = new List<LotLocation>();
+            foreach (LotLocation t in inSide) todo.Add(t);   // doorway tiles first, so the cap never leaves them out
+            if (doors) foreach (LotLocation t in farSide) todo.Add(t);
+            List<LotLocation> rest = new List<LotLocation>(tiles);
+            rest.Sort(delegate(LotLocation x, LotLocation y)
+            {
+                int ex = (x.mX - c.mX) * (x.mX - c.mX) + (x.mZ - c.mZ) * (x.mZ - c.mZ), ey = (y.mX - c.mX) * (y.mX - c.mX) + (y.mZ - c.mZ) * (y.mZ - c.mZ);
+                return ex.CompareTo(ey);
+            });
+            foreach (LotLocation t in rest) if (!todo.Contains(t)) todo.Add(t);
+
+            FieldInfo fLot = typeof(Fire).GetField("mLotId", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            FieldInfo fLoc = typeof(Fire).GetField("mLotLocation", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            MethodInfo burst = typeof(Fire).GetMethod("BurstIntoFlame", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, Type.EmptyTypes, null);
+            int made = 0, forced = 0, had = 0, refused = 0, forceNull = 0, forceErr = 0;
+            string err = null;
+            foreach (LotLocation t in todo)
+            {
+                if (made >= max) break;
+                if (fm.HasFire(t)) { had++; continue; }  // a burning object's fire took the tile already
+                if (Fire.CreateFire(lot.LotId, t) != null) { made++; continue; }
+                if (!force || fLot == null || fLoc == null || burst == null) { refused++; continue; }
+                try
+                {
+                    Fire f = fm.CreateFire(lot.LotId, t);  // EA's spread test refused the tile
+                    if (f == null) { forceNull++; continue; }  // the lot is at the game's fire cap
+                    fLot.SetValue(f, lot.LotId);
+                    fLoc.SetValue(f, t);
+                    burst.Invoke(f, null);
+                    made++; forced++;
+                }
+                catch (Exception e)
+                {
+                    forceErr++;
+                    if (err == null) err = (e.InnerException ?? e).GetType().Name + ": " + (e.InnerException ?? e).Message;
+                }
+            }
+            sRfMade = made; sRfRoom = room; sRfLot = lot.LotId; sRfTiles = tiles;
+            bool call = !a.Has("call") || a.Bool("call", true);
+            if (call && made > 0 && Sims3.Gameplay.Services.Firefighter.Instance != null)
+                Sims3.Gameplay.Services.Firefighter.Instance.MakeServiceRequest(lot, true, ObjectGuid.InvalidObjectGuid);
+            Dictionary<string, object> r = Util.Obj();
+            r["lot"] = Util.LotName(lot);
+            r["room"] = room;
+            r["level"] = (int)c.mLevel;
+            r["anchor"] = anchor.GetType().Name;
+            r["bed_rooms"] = beds.Count;
+            r["room_tiles"] = tiles.Count;
+            r["room_tiles_burning"] = RfTilesBurning(fm, tiles);
+            r["doorway_tiles"] = inSide.Count;
+            r["doorway_burning"] = RfTilesBurning(fm, inSide);
+            r["far_side_tiles"] = farSide.Count;
+            r["far_side_burning"] = RfTilesBurning(fm, farSide);
+            r["fires"] = made;
+            r["forced"] = forced;
+            r["had_fire"] = had;
+            r["refused"] = refused;
+            r["force_null"] = forceNull;
+            r["force_ready"] = fLot != null && fLoc != null && burst != null;
+            r["force_errors"] = forceErr;
+            if (err != null) r["force_error"] = err;
+            r["fires_on_lot"] = fm.FireCount;
+            r["room_full"] = tiles.Count > 0 && RfTilesBurning(fm, tiles) == tiles.Count;
+            r["lot_cap_reached"] = forceNull > 0;
+            r["sims_outside"] = placed;
+            r["fire_department_called"] = call && made > 0;
             return r;
         }
 

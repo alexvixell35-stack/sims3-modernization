@@ -1,0 +1,1294 @@
+{
+ "note": "atlas-knowncases-rerun-1204: correctness rerun of the Boundless Atlas \"slide known cases\" fixes (boundless-atlas main dec7ebe (PR #25, feature/slide-known-cases-1204), docs/022 §8.8.27..§8.8.37): one job per case, each driving it live on AtlasPondSet (Baseline-SV for the forced HoldFallback). Every job: [Rebase] SplitRender=1 HoldMain=0 Offload=4 HoldFallback=1, scriptErrorsMax 0, household-untouched check (slide-check household scope 0, no smaller-step / wait / park-throw line, rebase hhwatch 600 clean), the RESULT REFUSED reasons the fixes replace forbidden where the job drives that case. Asi game-copy/atlas-knowncases3-1204/atlas.asi (sha256 60b07a7c, RB_VERSION 14) and mod set atlas-knowncases-1204 (atlas.package a1fcbfc0, pkg=a72cb03f), boundless-atlas main dec7ebe (PR #25). Correctness only, not a timing queue. Do not arm while another game job runs.",
+ "agentPackage": "game-copy/ts3agent.package.m1203n",
+ "stopQueueOnFail": false,
+ "regexCases": {
+  "^ts3native 0\\.36\\.311-m1203m ": {
+   "match": [
+    "ts3native 0.36.311-m1203m 2026-11-26 10:00:00"
+   ],
+   "noMatch": [
+    "ts3native 0.36.305-m1124d 2026-11-24 13:40:00",
+    "ts3native 0.36.306-m1126 2026-11-26 10:00:00"
+   ]
+  },
+  "^\\[Rewind\\] Park on: ": {
+   "match": [
+    "[Rewind] Park on: the route worker parks in its idle wait when Local\\rewind-ts3n-59840 asks"
+   ],
+   "noMatch": [
+    "[Rewind] PoolPark on: EA thread-pool workers wait for a job without the 500 ms idle end (004E1EEE, test-only)",
+    "FAIL [Rewind] Park: mapping Local\\rewind-ts3n-1 (err 5)"
+   ]
+  },
+  "tuning: broken script mod AtlasMod": {
+   "match": [
+    "ts3fixes: tuning: broken script mod AtlasMod: GetTypes failed, missing assembly Sims3StoreBuilder; skipped, other mods tuned"
+   ],
+   "noMatch": [
+    "ts3fixes: tuning: broken script mod icarusallsorts.WOBakeWithAnyIngredient: GetTypes failed, missing assembly icarusallsorts.CookWithAnyIngredient; skipped"
+   ]
+  },
+  "^atlas 0\\.3\\.21 p1=2 loadA=4 w8192=1 rings=7 fz=3 rebase=14 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=2 lr=1 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}$": {
+   "match": [
+    "atlas 0.3.21 p1=2 loadA=4 w8192=1 rings=7 fz=3 rebase=14 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=2 lr=1 built Dec  4 2026 18:02:11, TS3W.exe link stamp 0x52DEC247"
+   ],
+   "noMatch": [
+    "atlas 0.3.21 p1=2 loadA=4 w8192=1 rings=7 fz=3 rebase=13 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=2 lr=1 built Nov 27 2026 21:21:20, TS3W.exe link stamp 0x52DEC247"
+   ]
+  },
+  "^atlas:script pkg=a72cb03f ": {
+   "match": [
+    "atlas:script pkg=a72cb03f (script half 37)"
+   ],
+   "noMatch": [
+    "atlas:script pkg=3ebc2ddb (script half 36)"
+   ]
+  },
+  "^atlas:rebase script half ready \\(rebase-5\\), native version 14$": {
+   "match": [
+    "atlas:rebase script half ready (rebase-5), native version 14"
+   ],
+   "noMatch": [
+    "atlas:rebase script half ready (rebase-4), native version 13"
+   ]
+  },
+  "^atlas:rebase on \\(Enable=1, SliceMs=8, FallbackMs=200, Verbose=0\\), version \\d+, shape (\\d+)/\\1, \\d+ internal calls registered$": {
+   "match": [
+    "atlas:rebase on (Enable=1, SliceMs=8, FallbackMs=200, Verbose=0), version 13, shape 92/92, 11 internal calls registered"
+   ],
+   "noMatch": [
+    "atlas:rebase on (Enable=1, SliceMs=8, FallbackMs=200, Verbose=0), version 13, shape 91/92, 11 internal calls registered"
+   ]
+  },
+  "^atlas:rebase self-check: PASS \\(\\d+ checks, 0 failed\\)$": {
+   "match": [
+    "atlas:rebase self-check: PASS (307 checks, 0 failed)"
+   ],
+   "noMatch": [
+    "atlas:rebase self-check: FAIL (307 checks, 4 failed)"
+   ]
+  },
+  "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": {
+   "match": [
+    "atlas:icalls ready 3: groups 0x03FE"
+   ],
+   "noMatch": [
+    "atlas:icalls ready 1: groups 0x03FE",
+    "atlas:icalls ready 3: groups 0x3FE"
+   ]
+  },
+  "^atlas:rebase gate: HoldMain=0 Offload=4 SplitRender=1 SplitBudgetMs=\\d+ HoldFallback=1 ForceFallback=0, lists read in one walk each, one cost line per run$": {
+   "match": [
+    "atlas:rebase gate: HoldMain=0 Offload=4 SplitRender=1 SplitBudgetMs=2 HoldFallback=1 ForceFallback=0, lists read in one walk each, one cost line per run"
+   ],
+   "noMatch": [
+    "atlas:rebase gate: HoldMain=0 Offload=4 SplitRender=1 SplitBudgetMs=2, lists read in one walk each, one cost line per run"
+   ]
+  },
+  "^atlas:rebase SplitRender: frame-begin hook at 0x00ECA9B4, R-set budget \\d+ ms per frame$": {
+   "match": [
+    "atlas:rebase SplitRender: frame-begin hook at 0x00ECA9B4, R-set budget 4 ms per frame"
+   ],
+   "noMatch": [
+    "atlas:rebase ERROR SplitRender: frame-begin site 0x00ECA9B4 not as expected: SplitRender off"
+   ]
+  },
+  "^atlas:rebase R-6: whole-graph rebuild 0x8349C0 sites (\\d+)/\\1 \\(a pending rebuild runs before a slide\\)$": {
+   "match": [
+    "atlas:rebase R-6: whole-graph rebuild 0x8349C0 sites 5/5 (a pending rebuild runs before a slide)"
+   ],
+   "noMatch": [
+    "atlas:rebase R-6: whole-graph rebuild 0x8349C0 sites 4/5 (off: a pending rebuild refuses the slide)"
+   ]
+  },
+  "^atlas:rebase ponds: follow-up sites 7/7 \\(clamp, surface buffer and scene entry follow a slide\\)$": {
+   "match": [
+    "atlas:rebase ponds: follow-up sites 7/7 (clamp, surface buffer and scene entry follow a slide)"
+   ],
+   "noMatch": [
+    "atlas:rebase ponds: follow-up sites 6/7 (off: a one-way slide with ponds is refused)"
+   ]
+  },
+  "^atlas:rebase P3: load hook 0xC6CF80 on; G map sites 5/5 \\(GridKeys=1\\)": {
+   "match": [
+    "atlas:rebase P3: load hook 0xC6CF80 on; G map sites 5/5 (GridKeys=1); R-7 key sites 7/7 match (CellKeys=1); InferredSlots=1"
+   ],
+   "noMatch": [
+    "atlas:rebase P3: load hook 0xC6CF80 on; G map sites 5/5 (GridKeys=0); R-7 key sites 7/7 match (CellKeys=1); InferredSlots=1"
+   ]
+  },
+  "^atlas:rebase hub: slide check: window x .*, Sims in the dropped column \\d+ \\(household scope 0\\), position unreadable 0, paging on$": {
+   "match": [
+    "atlas:rebase hub: slide check: window x [0, 2048) z [0, 2048), Sims in the dropped column 0 (household scope 0), position unreadable 0, paging on"
+   ],
+   "noMatch": [
+    "atlas:rebase hub: slide check: window x [0, 2048) z [0, 2048), Sims in the dropped column 2 (household scope 1), position unreadable 0, paging on"
+   ]
+  },
+  "^atlas:rebase RESULT PASS slide step \\(-?\\d+, -?\\d+\\) slots [1-9]\\d* \\(S-set; R-set done on the main thread\\)$": {
+   "match": [
+    "atlas:rebase RESULT PASS slide step (-256, 0) slots 1234 (S-set; R-set done on the main thread)"
+   ],
+   "noMatch": [
+    "atlas:rebase RESULT PASS slide step (-256, 0) slots 1234 (S-set; R-set handed to the main thread)"
+   ]
+  },
+  "^atlas:rebase hub: RESULT PASS rebase slide -?\\d+ -?\\d+, script half: shifted \\d+ of \\d+ recorded holders, .*, parked Sims: restored \\d+, skipped 0, still parked \\d+ \\(total parked \\d+\\), parked objects: (none|restored \\d+, skipped \\d+, still parked \\d+ \\(total parked \\d+\\)), black layer off$": {
+   "match": [
+    "atlas:rebase hub: RESULT PASS rebase slide -256 0, script half: shifted 12 of 12 recorded holders, page-in: none entered, parked Sims: restored 0, skipped 0, still parked 1 (total parked 1), parked objects: restored 0, skipped 0, still parked 37 (total parked 37), black layer off",
+    "atlas:rebase hub: RESULT PASS rebase slide -256 0, script half: shifted 12 of 12 recorded holders, page-in: none entered, parked Sims: restored 0, skipped 0, still parked 0 (total parked 0), parked objects: none, black layer off"
+   ],
+   "noMatch": [
+    "atlas:rebase hub: RESULT PASS rebase slide -256 0, script half: shifted 12 of 12 recorded holders, page-in: none entered, parked Sims: restored 0, skipped 1, still parked 1 (total parked 1), parked objects: none, black layer off",
+    "atlas:rebase hub: RESULT PASS rebase slide -256 0, script half: shifted 12 of 12 recorded holders, page-in: none entered, parked Sims: restored 0, skipped 0, still parked 1 (total parked 1), black layer off",
+    "atlas:rebase hub: RESULT REFUSED native precheck (code -9)"
+   ]
+  },
+  "^atlas:rebase split R done: ok, models \\d+ \\(in view \\d+, frustum (yes|no)\\), chunks [1-9]\\d* over [1-9]\\d* frames, .*, mismatches 0, R from sim 0$": {
+   "match": [
+    "atlas:rebase split R done: ok, models 812 (in view 40, frustum yes), chunks 3 over 3 frames, 2.87 ms (first 1.10 ms, effects + fog 0.20 ms), retried 0, mismatches 0, R from sim 0"
+   ],
+   "noMatch": [
+    "atlas:rebase split R done: ok, models 812, chunks 3 over 3 frames, 2.87 ms (first 1.10 ms), retried 0, mismatches 0, R from sim 0"
+   ]
+  },
+  "^atlas:rebase hub: RESULT PASS rebase hhwatch 600: clean ticks 600, dirty 0$": {
+   "match": [
+    "atlas:rebase hub: RESULT PASS rebase hhwatch 600: clean ticks 600, dirty 0"
+   ],
+   "noMatch": [
+    "atlas:rebase hub: RESULT PASS rebase hhwatch 600: clean ticks 599, dirty 1"
+   ]
+  },
+  "^atlas:rebase hub: slide check: window x .*, Sims in the dropped column [1-9]\\d* \\(household scope 0\\), ": {
+   "match": [
+    "atlas:rebase hub: slide check: window x [0, 2048) z [0, 2048), Sims in the dropped column 1 (household scope 0), position unreadable 0, paging on"
+   ],
+   "noMatch": [
+    "atlas:rebase hub: slide check: window x [0, 2048) z [0, 2048), Sims in the dropped column 0 (household scope 0), position unreadable 0, paging on"
+   ]
+  },
+  "^atlas:rebase hub: parked [1-9]\\d* non-household Sims of the dropped column \\(-256, 0\\); parked now [1-9]\\d*$": {
+   "match": [
+    "atlas:rebase hub: parked 1 non-household Sims of the dropped column (-256, 0); parked now 1"
+   ],
+   "noMatch": [
+    "atlas:rebase hub: parked 1 non-household Sims of the dropped column (256, 0); parked now 1"
+   ]
+  },
+  "^atlas:rebase hub: RESULT PASS rebase slide 256 0, .*, parked Sims: restored [1-9]\\d*, skipped 0, still parked 0 ": {
+   "match": [
+    "atlas:rebase hub: RESULT PASS rebase slide 256 0, script half: shifted 12 of 12 recorded holders, page-in: none entered, parked Sims: restored 1, skipped 0, still parked 0 (total parked 1), parked objects: none, black layer off"
+   ],
+   "noMatch": [
+    "atlas:rebase hub: RESULT PASS rebase slide 256 0, script half: shifted 12 of 12 recorded holders, page-in: none entered, parked Sims: restored 0, skipped 0, still parked 1 (total parked 1), parked objects: none, black layer off"
+   ]
+  },
+  "^atlas:rebase MISMATCH ": {
+   "match": [
+    "atlas:rebase MISMATCH holder object id 0x000000070000040C field +0x28 old 0x44B71000 (1464.5) new 0x44B73000 (1465.5)",
+    "atlas:rebase MISMATCH and 4 more",
+    "atlas:rebase MISMATCH holder scene model id 0x000000070000040C field +0xB8 old 0x44B71000 (1464.5) new 0x44B73000 (1465.5)",
+    "atlas:rebase MISMATCH holder script field Sim.mDest id 0x000000000000ABCD old (1, 2) new (3, 4)",
+    "atlas:rebase MISMATCH holder object id 0x1"
+   ],
+   "noMatch": [
+    "atlas:rebase verify: slots 10, mismatches 0, physics drops 0"
+   ]
+  },
+  "^atlas:rebase (FAULT|ERROR|DAMAGED) ": {
+   "match": [
+    "atlas:rebase FAULT in pass O"
+   ],
+   "noMatch": [
+    "atlas:rebase gate out: 1.00 ms, frames 2, slices 1"
+   ]
+  },
+  "^atlas:rebase (hub: )?RESULT FAIL ": {
+   "match": [
+    "atlas:rebase RESULT FAIL roundtrip step (-32, 0)",
+    "atlas:rebase hub: RESULT FAIL fault (damaged)"
+   ],
+   "noMatch": [
+    "atlas:rebase RESULT PASS identity step (0, 0) slots 9"
+   ]
+  },
+  "^atlas:rebase (SKIP|off) ": {
+   "match": [
+    "atlas:rebase SKIP shape 0x66CE10",
+    "atlas:rebase off (Enable=0)"
+   ],
+   "noMatch": [
+    "atlas:rebase on (Enable=1, SliceMs=8, FallbackMs=200, Verbose=0), version 4, shape 77/77, 9 internal calls registered"
+   ]
+  },
+  "^atlas:icalls rebase SKIP ": {
+   "match": [
+    "atlas:icalls rebase SKIP no script domain in 600 s (host 0x00000000): 9 internal calls not registered"
+   ],
+   "noMatch": [
+    "atlas:icalls rebase: 9 registered 4210 ms after start of wait (domain 0x0A1B2C3D), group 5 flag set"
+   ]
+  },
+  "^atlas: world script load: .* threw": {
+   "match": [
+    "atlas: world script load: rebase boot threw NullReferenceException: Object reference not set to an instance of an object"
+   ],
+   "noMatch": [
+    "atlas: world script load: rebase boot ok"
+   ]
+  },
+  "^atlas:script init failed: ": {
+   "match": [
+    "atlas:script init failed: Instantiator threw TypeInitializationException"
+   ],
+   "noMatch": [
+    "atlas:script pkg=6ca205e2 (script half loadA-4)",
+    "atlas:ready 3 early lines written late (said before the log call was registered)"
+   ]
+  },
+  "^atlas:rebase P3: .*, off: shape\\)": {
+   "match": [
+    "atlas:rebase P3: load hook 0xC6CF80 on; G map sites 3/5 (GridKeys=1, off: shape); R-7 key sites 7/7 match (CellKeys=1); InferredSlots=0"
+   ],
+   "noMatch": [
+    "atlas:rebase P3: load hook 0xC6CF80 on; G map sites 5/5 (GridKeys=1); R-7 key sites 7/7 match (CellKeys=1); InferredSlots=0"
+   ]
+  },
+  "^atlas:rebase hub: (smaller step|waiting: household Sim|park: )": {
+   "match": [
+    "atlas:rebase hub: smaller step (-224, 0) of (-256, 0): the full step would drop a household Sim; the hub asks again after it",
+    "atlas:rebase hub: waiting: household Sim in the dropped column of (-256, 0), checked again every tick",
+    "atlas:rebase hub: park: Kara Case threw NullReferenceException (left in place; the native precheck refuses if it stays in the column)"
+   ],
+   "noMatch": [
+    "atlas:rebase hub: parked 1 non-household Sims of the dropped column (-256, 0); parked now 1"
+   ]
+  },
+  "^atlas:rebase R-7: terrain cells not shifted this run ": {
+   "match": [
+    "atlas:rebase R-7: terrain cells not shifted this run (r7-no-owner, owner 0x00000000)"
+   ],
+   "noMatch": [
+    "atlas:rebase lists R-7: terrain cells 1024 (owner 0x1A2B3C40), side table 1024 entries"
+   ]
+  },
+  "^atlas:rebase R-9 (REFUSED|ERROR|FAIL) ": {
+   "match": [
+    "atlas:rebase R-9 REFUSED r9-grid-quant: grid half not moved, no cell built (step FAIL, rollback)",
+    "atlas:rebase R-9 FAIL strip step"
+   ],
+   "noMatch": [
+    "atlas:rebase R-9 plan: step (-256, 0), entered 8 cells, sources 24/24, lots in the leaving strip 0 (paged shells 0): ready"
+   ]
+  },
+  "^atlas:rebase hold fallback: ": {
+   "match": [
+    "atlas:rebase hold fallback: trigger r-readback, re-run under HoldMain: result 1, hold 3.10 ms (fallbacks 1)"
+   ],
+   "noMatch": [
+    "atlas:rebase gate: HoldMain=0 Offload=4 SplitRender=1 SplitBudgetMs=2 HoldFallback=1 ForceFallback=0, lists read in one walk each, one cost line per run"
+   ]
+  },
+  "^atlas:rebase RESULT REFUSED (dropped-column-occupied|one-way-unmapped): ": {
+   "match": [
+    "atlas:rebase RESULT REFUSED dropped-column-occupied: 37 items, first object id 0xF87500F5F88B72F0; nothing written",
+    "atlas:rebase RESULT REFUSED one-way-unmapped: 1 holders would stay in the old frame; nothing written"
+   ],
+   "noMatch": [
+    "atlas:rebase RESULT REFUSED routing-rebuild-pending: EA's whole-graph rebuild still pending (RW+0x97C set; safety net); nothing written"
+   ]
+  },
+  "^atlas:rebase precheck slide P3: .*; G keys on, in the dropped column \\(erased in pass Rt\\): (shoreline [1-9]|.*blocked [1-9])": {
+   "match": [
+    "atlas:rebase precheck slide P3: seam bounds scan bad 0, aliasing 0; seam stash 0; G keys on, in the dropped column (erased in pass Rt): shoreline 12, reverse shoreline 12, blocked 0",
+    "atlas:rebase precheck slide P3: seam bounds scan bad 0, aliasing 0; seam stash 0; G keys on, in the dropped column (erased in pass Rt): shoreline 0, reverse shoreline 0, blocked 5"
+   ],
+   "noMatch": [
+    "atlas:rebase precheck slide P3: seam bounds scan bad 0, aliasing 0; seam stash 0; G keys on, in the dropped column (erased in pass Rt): shoreline 0, reverse shoreline 0, blocked 0"
+   ]
+  },
+  "^atlas:rebase seam: .*; G entries of the dropped column erased [1-9]\\d*$": {
+   "match": [
+    "atlas:rebase seam: 3 records compacted (1 references into the dropped column stashed), 0 restored, bounds scan bad 0 (before 0), aliasing 0; G entries of the dropped column erased 24"
+   ],
+   "noMatch": [
+    "atlas:rebase seam: 3 records compacted (1 references into the dropped column stashed), 0 restored, bounds scan bad 0 (before 0), aliasing 0; G entries of the dropped column erased 0"
+   ]
+  },
+  "^atlas:rebase RESULT REFUSED (grid-keys-in-dropped-column): ": {
+   "match": [
+    "atlas:rebase RESULT REFUSED grid-keys-in-dropped-column: G map of unexpected shape (walk or size field; safety net); nothing written"
+   ],
+   "noMatch": [
+    "atlas:rebase RESULT REFUSED dropped-column-occupied: 37 items, first object id 0xF87500F5F88B72F0; nothing written"
+   ]
+  },
+  "^atlas:rebase precheck slide P3: .*, map shape BAD$": {
+   "match": [
+    "atlas:rebase precheck slide P3: seam bounds scan bad 0, aliasing 0; seam stash 0; G keys on, in the dropped column (erased in pass Rt): shoreline 1, reverse shoreline 1, blocked 0, map shape BAD"
+   ],
+   "noMatch": [
+    "atlas:rebase precheck slide P3: seam bounds scan bad 0, aliasing 0; seam stash 0; G keys on, in the dropped column (erased in pass Rt): shoreline 1, reverse shoreline 1, blocked 0"
+   ]
+  },
+  "^atlas:rebase rollback: G entries ": {
+   "match": [
+    "atlas:rebase rollback: G entries of the dropped column inserted again 24 of 24"
+   ],
+   "noMatch": [
+    "atlas:rebase seam: 0 records compacted (0 references into the dropped column stashed), 0 restored, bounds scan bad 0 (before 0), aliasing 0; G entries of the dropped column erased 24"
+   ]
+  },
+  "^atlas:rebase routing: whole-graph rebuild pending \\(RW\\+0x97C\\): the slide runs EA's rebuild first$": {
+   "match": [
+    "atlas:rebase routing: whole-graph rebuild pending (RW+0x97C): the slide runs EA's rebuild first"
+   ],
+   "noMatch": [
+    "atlas:rebase routing: whole-graph rebuild pending but its source RW+0x964 is 0"
+   ]
+  },
+  "^atlas:rebase routing: EA whole-graph rebuild before the slide: \\d+ ms$": {
+   "match": [
+    "atlas:rebase routing: EA whole-graph rebuild before the slide: 734 ms"
+   ],
+   "noMatch": [
+    "atlas:rebase routing: WM+0x46 set (dirty lots: EA rebuilds them per lot at the save), whole-graph flag RW+0x97C clear: the slide goes on"
+   ]
+  },
+  "^atlas:rebase RESULT REFUSED (routing-rebuild-pending): ": {
+   "match": [
+    "atlas:rebase RESULT REFUSED routing-rebuild-pending: EA's whole-graph rebuild still pending (RW+0x97C set; safety net); nothing written"
+   ],
+   "noMatch": [
+    "atlas:rebase RESULT REFUSED dropped-column-occupied: 37 items, first object id 0xF87500F5F88B72F0; nothing written"
+   ]
+  },
+  "^atlas:rebase routing: whole-graph rebuild pending(,| but) ": {
+   "match": [
+    "atlas:rebase routing: whole-graph rebuild pending but the rebuild's entry bytes differ",
+    "atlas:rebase routing: whole-graph rebuild pending, routing lock world+0x918 not taken in 2 s"
+   ],
+   "noMatch": [
+    "atlas:rebase routing: whole-graph rebuild pending (RW+0x97C): the slide runs EA's rebuild first"
+   ]
+  },
+  "^p1 in: shift: page frame \\(0, 0\\), window \\(-?[1-9]\\d*, -?\\d+\\): \\d+ objects moved, 0 inexact left in place$": {
+   "match": [
+    "p1 in: shift: page frame (0, 0), window (-256, 0): 41 objects moved, 0 inexact left in place"
+   ],
+   "noMatch": [
+    "p1 in: shift: page frame (0, 0), window (0, 0): 0 objects moved, 0 inexact left in place",
+    "p1 in: shift: page frame (0, 0), window (-256, 0): 41 objects moved, 2 inexact left in place"
+   ]
+  },
+  "^p1 in: shift: object list not readable ": {
+   "match": [
+    "p1 in: shift: object list not readable (-2), lot objects stay in the page frame (0, 0)"
+   ],
+   "noMatch": [
+    "p1 in: shift: page frame (0, 0), window (-256, 0): 41 objects moved, 0 inexact left in place"
+   ]
+  },
+  "^atlas:rebase RESULT PASS slide step \\(0, -256\\) ": {
+   "match": [
+    "atlas:rebase RESULT PASS slide step (0, -256) slots 1234 (S-set; R-set done on the main thread)"
+   ],
+   "noMatch": [
+    "atlas:rebase RESULT PASS slide step (0, 256) slots 1234"
+   ]
+  },
+  "^atlas:rebase RESULT PASS slide step \\(0, 256\\) ": {
+   "match": [
+    "atlas:rebase RESULT PASS slide step (0, 256) slots 1234 (S-set; R-set done on the main thread)"
+   ],
+   "noMatch": [
+    "atlas:rebase RESULT PASS slide step (0, -256) slots 1234"
+   ]
+  },
+  "^atlas:rebase RESULT REFUSED (dropped-column-occupied|one-way-unmapped|pond-buffer-range): ": {
+   "match": [
+    "atlas:rebase RESULT REFUSED dropped-column-occupied: 37 items, first object id 0xF87500F5F88B72F0; nothing written",
+    "atlas:rebase RESULT REFUSED pond-buffer-range: pond 2 would leave int16 quarter metres; nothing written"
+   ],
+   "noMatch": [
+    "atlas:rebase RESULT REFUSED grid-keys-in-dropped-column: G map of unexpected shape (walk or size field; safety net); nothing written"
+   ]
+  },
+  "^atlas:rebase precheck slide: .*\\d+ ponds: ": {
+   "match": [
+    "atlas:rebase precheck slide: dropped column items 37, unmapped holders 1: 4 ponds: lookup +0x8C..+0x9C / +0xB8 and the terrain registration"
+   ],
+   "noMatch": [
+    "atlas:rebase precheck slide: dropped column items 0, unmapped holders 0"
+   ]
+  },
+  "^atlas:rebase hub: parked [1-9]\\d* objects outside lots in the dropped column \\(-256, 0\\), left \\d+ \\(unreadable or kept in the world\\); parked objects now [1-9]\\d*$": {
+   "match": [
+    "atlas:rebase hub: parked 37 objects outside lots in the dropped column (-256, 0), left 0 (unreadable or kept in the world); parked objects now 37"
+   ],
+   "noMatch": [
+    "atlas:rebase hub: parked 0 objects outside lots in the dropped column (-256, 0), left 2 (unreadable or kept in the world); parked objects now 0",
+    "atlas:rebase hub: parked 1 non-household Sims of the dropped column (-256, 0); parked now 1"
+   ]
+  },
+  "^atlas:rebase precheck slide: dropped column items \\d+ \\(parked objects' items leaving with the step \\d+, parked ids [1-9]\\d*\\), unmapped holders 0$": {
+   "match": [
+    "atlas:rebase precheck slide: dropped column items 0 (parked objects' items leaving with the step 37, parked ids 37), unmapped holders 0"
+   ],
+   "noMatch": [
+    "atlas:rebase precheck slide: dropped column items 37 (parked objects' items leaving with the step 0, parked ids 0), unmapped holders 0",
+    "atlas:rebase precheck slide: dropped column items 37, unmapped holders 1: 4 ponds: lookup +0x8C..+0x9C / +0xB8 and the terrain registration"
+   ]
+  },
+  "^atlas:rebase hub: RESULT PASS rebase slide 256 0, .*, parked objects: restored [1-9]\\d*, skipped 0, still parked 0 \\(total parked [1-9]\\d*\\), black layer off$": {
+   "match": [
+    "atlas:rebase hub: RESULT PASS rebase slide 256 0, script half: shifted 12 of 12 recorded holders, page-in: none entered, parked Sims: restored 0, skipped 0, still parked 0 (total parked 0), parked objects: restored 37, skipped 0, still parked 0 (total parked 37), black layer off"
+   ],
+   "noMatch": [
+    "atlas:rebase hub: RESULT PASS rebase slide 256 0, script half: shifted 12 of 12 recorded holders, page-in: none entered, parked Sims: restored 0, skipped 0, still parked 0 (total parked 0), parked objects: restored 0, skipped 0, still parked 37 (total parked 37), black layer off",
+    "atlas:rebase hub: RESULT PASS rebase slide -256 0, script half: shifted 12 of 12 recorded holders, page-in: none entered, parked Sims: restored 0, skipped 0, still parked 0 (total parked 0), parked objects: restored 37, skipped 0, still parked 0 (total parked 37), black layer off"
+   ]
+  },
+  "^atlas:rebase RESULT REFUSED (dropped-column-occupied): ": {
+   "match": [
+    "atlas:rebase RESULT REFUSED dropped-column-occupied: 37 items, first object id 0xF87500F5F88B72F0; nothing written"
+   ],
+   "noMatch": [
+    "atlas:rebase RESULT REFUSED one-way-unmapped: 1 holders would stay in the old frame; nothing written"
+   ]
+  },
+  "^atlas:rebase gate: HoldMain=0 Offload=4 SplitRender=1 SplitBudgetMs=\\d+ HoldFallback=1 ForceFallback=1, lists read in one walk each, one cost line per run$": {
+   "match": [
+    "atlas:rebase gate: HoldMain=0 Offload=4 SplitRender=1 SplitBudgetMs=2 HoldFallback=1 ForceFallback=1, lists read in one walk each, one cost line per run"
+   ],
+   "noMatch": [
+    "atlas:rebase gate: HoldMain=0 Offload=4 SplitRender=1 SplitBudgetMs=2 HoldFallback=1 ForceFallback=0, lists read in one walk each, one cost line per run"
+   ]
+  },
+  "^atlas:rebase fallback: ForceFallback=1 forces r-readback once \\(test only\\)$": {
+   "match": [
+    "atlas:rebase fallback: ForceFallback=1 forces r-readback once (test only)"
+   ],
+   "noMatch": [
+    "atlas:rebase fallback: ForceFallback=2 forces r-from-sim once (test only)"
+   ]
+  },
+  "^atlas:rebase split R: fallback r-readback after \\d+ chunks \\(\\d+ models back to their gate values in the rollback\\)$": {
+   "match": [
+    "atlas:rebase split R: fallback r-readback after 1 chunks (812 models back to their gate values in the rollback)"
+   ],
+   "noMatch": [
+    "atlas:rebase split R: fallback list-changed after 1 chunks (812 models back to their gate values in the rollback)"
+   ]
+  },
+  "^atlas:rebase rollback for the fallback \\(r-readback\\): S and R back at their gate values; the slide runs again under HoldMain$": {
+   "match": [
+    "atlas:rebase rollback for the fallback (r-readback): S and R back at their gate values; the slide runs again under HoldMain"
+   ],
+   "noMatch": [
+    "atlas:rebase rollback for the fallback (cross-thread): S and R back at their gate values; the slide runs again under HoldMain"
+   ]
+  },
+  "^atlas:rebase hold fallback: trigger r-readback, re-run under HoldMain: result 1, hold \\d+\\.\\d\\d ms \\(fallbacks 1\\)$": {
+   "match": [
+    "atlas:rebase hold fallback: trigger r-readback, re-run under HoldMain: result 1, hold 3.10 ms (fallbacks 1)"
+   ],
+   "noMatch": [
+    "atlas:rebase hold fallback: trigger r-readback, re-run under HoldMain: result -6, hold 0.00 ms (fallbacks 1)"
+   ]
+  },
+  "^atlas:rebase RESULT PASS identity step \\(0, 0\\) slots [1-9]\\d*": {
+   "match": [
+    "atlas:rebase RESULT PASS identity step (0, 0) slots 4321 (S-set; R-set done on the main thread)",
+    "atlas:rebase RESULT PASS identity step (0, 0) slots 4321"
+   ],
+   "noMatch": [
+    "atlas:rebase RESULT PASS roundtrip step (-32, 0) slots 4321"
+   ]
+  },
+  "^atlas:rebase RESULT (PASS roundtrip step \\(-32, 0\\)|REFUSED (binade|physics-root))": {
+   "match": [
+    "atlas:rebase RESULT PASS roundtrip step (-32, 0) slots 61234",
+    "atlas:rebase RESULT REFUSED binade: first object id 0x0000000700000400 field +0x20 value 1.5 (inexact 1, caught 0, root 0); nothing written",
+    "atlas:rebase RESULT REFUSED physics-root: 3 shapes would leave [0, 2048]; nothing written",
+    "atlas:rebase RESULT PASS roundtrip step (-32, 0) slots 161234",
+    "atlas:rebase RESULT REFUSED binade: first scene model id 0x0000000700000400 field +0xB0 value 1.5 (inexact 1, caught 0, root 0); nothing written",
+    "atlas:rebase RESULT REFUSED physics-root: 3 shapes would leave [0, 8192]; nothing written"
+   ],
+   "noMatch": [
+    "atlas:rebase RESULT FAIL roundtrip step (-32, 0): 1 mismatches, 0 drops, route worker woke 0",
+    "atlas:rebase RESULT REFUSED busy",
+    "atlas:rebase RESULT FAIL roundtrip step (-32, 0): mismatch, 1 mismatches, 0 drops, rollback clean",
+    "atlas:rebase RESULT PASS slide step (-32, 0) slots 10"
+   ]
+  },
+  "^atlas:rebase RESULT (PASS roundtrip step \\(0, -32\\)|REFUSED (binade|physics-root))": {
+   "match": [
+    "atlas:rebase RESULT PASS roundtrip step (0, -32) slots 61234",
+    "atlas:rebase RESULT REFUSED binade: first lot id 0x0000000000000032 field +0x198 value 30.5 (inexact 0, caught 1, root 0); nothing written",
+    "atlas:rebase RESULT PASS roundtrip step (0, -32) slots 161234"
+   ],
+   "noMatch": [
+    "atlas:rebase RESULT FAIL roundtrip step (0, -32): 1 mismatches, 0 drops, route worker woke 0",
+    "atlas:rebase RESULT REFUSED mono-worker-unknown",
+    "atlas:rebase RESULT FAIL roundtrip step (0, -32): mismatch, 1 mismatches, 0 drops, rollback clean"
+   ]
+  },
+  "^atlas:rebase hold fallback: trigger (?!r-readback)": {
+   "match": [
+    "atlas:rebase hold fallback: trigger list-changed, re-run under HoldMain: result 1, hold 3.10 ms (fallbacks 2)"
+   ],
+   "noMatch": [
+    "atlas:rebase hold fallback: trigger r-readback, re-run under HoldMain: result 1, hold 3.10 ms (fallbacks 1)"
+   ]
+  },
+  "^atlas:rebase hold fallback: .*result (?!1,)": {
+   "match": [
+    "atlas:rebase hold fallback: trigger r-readback, re-run under HoldMain: result -6, hold 0.00 ms (fallbacks 1)"
+   ],
+   "noMatch": [
+    "atlas:rebase hold fallback: trigger r-readback, re-run under HoldMain: result 1, hold 3.10 ms (fallbacks 1)"
+   ]
+  }
+ },
+ "jobs": [
+  {
+   "id": "atlas-kc-park-npc",
+   "note": "[est 35 min] docs/022 §8.8.31 dropped-column parking on AtlasPondSet: a non-household NPC put in the dropped column of (-256, 0) is parked, the slide PASSes, the slide back restores it (restored >= 1). Household-untouched: household scope 0 on every slide check, no smaller step / wait line, hhwatch clean.",
+   "atlasSet": {
+    "world": "game-copy/worlds/p0/AtlasPond_8192.world",
+    "sha256": "a169797b50f32086c890eb9f3ecf3190d686ebb2492c32de6ed0543523896731",
+    "set": "AtlasPondSet",
+    "sea": 5,
+    "stage": "game-copy/worlds/p0/sets/AtlasPondSet"
+   },
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "modSet": "game-copy/mod-sets/atlas-knowncases-1204",
+   "rewind": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "ini": {
+    "Rewind.Park": 1,
+    "IlPatch.Enabled": 1,
+    "IlPatch.ilp_tuneisolate": 1
+   },
+   "pinReason": "Repinned 2026-12-04 (R from sim fix): asi game-copy/atlas-knowncases3-1204/atlas.asi sha256 8c7c7ac4 (53ffe23 + cherry-pick of boundless-atlas PR #39 c72f869, branch bugfix/kc3-rfromsim-1204 722a144: the startup self-check left 2 fake off-main SplitTick calls in the R from sim counter, which failed the from sim 0 rules in atlas-splitrender-rerun2-1204). Before: Repinned 2026-12-04 (self-check fix): asi game-copy/atlas-knowncases3-1204/atlas.asi sha256 54027213 (boundless-atlas dec7ebe + PR #36 self-check fix 53ffe23; mod set atlas-knowncases-1204 unchanged); the old asi SKIPped rebase under SplitRender=1 (startup self-check T failed). Before: Pinned 2026-12-04 to boundless-atlas main dec7ebe (PR #25, feature/slide-known-cases-1204) (docs/022 §8.8.27..§8.8.37): asi game-copy/atlas-knowncases3-1204/atlas.asi, script half mod set atlas-knowncases-1204; sha256 60b07a7c (rebase self-check, RB_VERSION 14), package a1fcbfc0 (pkg=a72cb03f).",
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "timeoutMin": 45,
+   "extraAsi": {
+    "asi": "game-copy/atlas-knowncases3-1204/atlas.asi",
+    "sha256": "8c7c7ac4ea447de44e246ee740e2145c710240cd104333f85fec053952acc158",
+    "ini": {
+     "WorldSize.PhysicsRootM": 0,
+     "PagedLots.Probe": 1,
+     "Rebase.Enable": 1,
+     "Rebase.SliceMs": 8,
+     "Rebase.FallbackMs": 200,
+     "Rebase.Verbose": 0,
+     "Rebase.GridKeys": 1,
+     "Rebase.InferredSlots": 1,
+     "Rebase.CellKeys": 1,
+     "Rebase.TerrainSlide": 1,
+     "Rebase.StripBuild": 1,
+     "Rebase.StripPack": "AtlasPondSet",
+     "Rebase.StripProve": 1,
+     "Rebase.WindowRestore": 1,
+     "Rebase.WorldLotTree": 1,
+     "Rebase.LotEntries": 1,
+     "Rebase.FrameBlock": 1,
+     "Rebase.SceneMaps": 1,
+     "Rebase.Effects": 1,
+     "Rebase.RoutePaths": 1,
+     "Rebase.LooseFootprints": 1,
+     "Rebase.SeaWindow": 1,
+     "Rebase.SeaRange": 1,
+     "Rebase.SeaLocal": 1,
+     "Rebase.HoldMain": 0,
+     "Rebase.Offload": 4,
+     "Rebase.SplitRender": 1,
+     "Rebase.HoldFallback": 1
+    },
+    "logRequire": {
+     "^atlas 0\\.3\\.21 p1=2 loadA=4 w8192=1 rings=7 fz=3 rebase=14 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=2 lr=1 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}$": 1,
+     "^atlas:script pkg=a72cb03f ": 1,
+     "^atlas:rebase script half ready \\(rebase-5\\), native version 14$": 1,
+     "^atlas:rebase on \\(Enable=1, SliceMs=8, FallbackMs=200, Verbose=0\\), version \\d+, shape (\\d+)/\\1, \\d+ internal calls registered$": 1,
+     "^atlas:rebase self-check: PASS \\(\\d+ checks, 0 failed\\)$": 1,
+     "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": 1,
+     "^atlas:rebase gate: HoldMain=0 Offload=4 SplitRender=1 SplitBudgetMs=\\d+ HoldFallback=1 ForceFallback=0, lists read in one walk each, one cost line per run$": 1,
+     "^atlas:rebase SplitRender: frame-begin hook at 0x00ECA9B4, R-set budget \\d+ ms per frame$": 1,
+     "^atlas:rebase R-6: whole-graph rebuild 0x8349C0 sites (\\d+)/\\1 \\(a pending rebuild runs before a slide\\)$": 1,
+     "^atlas:rebase ponds: follow-up sites 7/7 \\(clamp, surface buffer and scene entry follow a slide\\)$": 1,
+     "^atlas:rebase P3: load hook 0xC6CF80 on; G map sites 5/5 \\(GridKeys=1\\)": 1,
+     "^atlas:rebase hub: slide check: window x .*, Sims in the dropped column \\d+ \\(household scope 0\\), position unreadable 0, paging on$": 2,
+     "^atlas:rebase RESULT PASS slide step \\(-?\\d+, -?\\d+\\) slots [1-9]\\d* \\(S-set; R-set done on the main thread\\)$": 2,
+     "^atlas:rebase hub: RESULT PASS rebase slide -?\\d+ -?\\d+, script half: shifted \\d+ of \\d+ recorded holders, .*, parked Sims: restored \\d+, skipped 0, still parked \\d+ \\(total parked \\d+\\), parked objects: (none|restored \\d+, skipped \\d+, still parked \\d+ \\(total parked \\d+\\)), black layer off$": 2,
+     "^atlas:rebase split R done: ok, models \\d+ \\(in view \\d+, frustum (yes|no)\\), chunks [1-9]\\d* over [1-9]\\d* frames, .*, mismatches 0, R from sim 0$": 2,
+     "^atlas:rebase hub: RESULT PASS rebase hhwatch 600: clean ticks 600, dirty 0$": 1,
+     "^atlas:rebase hub: slide check: window x .*, Sims in the dropped column [1-9]\\d* \\(household scope 0\\), ": 1,
+     "^atlas:rebase hub: parked [1-9]\\d* non-household Sims of the dropped column \\(-256, 0\\); parked now [1-9]\\d*$": 1,
+     "^atlas:rebase hub: RESULT PASS rebase slide 256 0, .*, parked Sims: restored [1-9]\\d*, skipped 0, still parked 0 ": 1
+    },
+    "logForbid": {
+     "^atlas:rebase MISMATCH ": 0,
+     "^atlas:rebase (FAULT|ERROR|DAMAGED) ": 0,
+     "^atlas:rebase (hub: )?RESULT FAIL ": 0,
+     "^atlas:rebase (SKIP|off) ": 0,
+     "^atlas:icalls rebase SKIP ": 0,
+     "^atlas: world script load: .* threw": 0,
+     "^atlas:script init failed: ": 0,
+     "^atlas:rebase P3: .*, off: shape\\)": 0,
+     "^atlas:rebase hub: (smaller step|waiting: household Sim|park: )": 0,
+     "^atlas:rebase R-7: terrain cells not shifted this run ": 0,
+     "^atlas:rebase R-9 (REFUSED|ERROR|FAIL) ": 0,
+     "^atlas:rebase hold fallback: ": 0,
+     "^atlas:rebase RESULT REFUSED (dropped-column-occupied|one-way-unmapped): ": 0
+    }
+   },
+   "run": {
+    "repro": "atlas-kc-park-npc"
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.311-m1203m ": 1,
+    "^\\[Rewind\\] Park on: ": 1
+   },
+   "logForbid": {
+    "tuning: broken script mod AtlasMod": 0
+   },
+   "agentPackage": "game-copy/ts3agent.package.m1203n"
+  },
+  {
+   "id": "atlas-kc-gridkeys",
+   "note": "[est 30 min] docs/022 §8.8.32 G entries of the dropped column erased in pass Rt (GridKeys=1) on AtlasPondSet: slide -256 0, slide 256 0 (pond shorelines in the dropped column). Pass: a precheck P3 line with G entries in the dropped column, a seam line with erased >= 1, both slides PASS.",
+   "atlasSet": {
+    "world": "game-copy/worlds/p0/AtlasPond_8192.world",
+    "sha256": "a169797b50f32086c890eb9f3ecf3190d686ebb2492c32de6ed0543523896731",
+    "set": "AtlasPondSet",
+    "sea": 5,
+    "stage": "game-copy/worlds/p0/sets/AtlasPondSet"
+   },
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "modSet": "game-copy/mod-sets/atlas-knowncases-1204",
+   "rewind": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "ini": {
+    "Rewind.Park": 1,
+    "IlPatch.Enabled": 1,
+    "IlPatch.ilp_tuneisolate": 1
+   },
+   "pinReason": "Repinned 2026-12-04 (R from sim fix): asi game-copy/atlas-knowncases3-1204/atlas.asi sha256 8c7c7ac4 (53ffe23 + cherry-pick of boundless-atlas PR #39 c72f869, branch bugfix/kc3-rfromsim-1204 722a144: the startup self-check left 2 fake off-main SplitTick calls in the R from sim counter, which failed the from sim 0 rules in atlas-splitrender-rerun2-1204). Before: Repinned 2026-12-04 (self-check fix): asi game-copy/atlas-knowncases3-1204/atlas.asi sha256 54027213 (boundless-atlas dec7ebe + PR #36 self-check fix 53ffe23; mod set atlas-knowncases-1204 unchanged); the old asi SKIPped rebase under SplitRender=1 (startup self-check T failed). Before: Pinned 2026-12-04 to boundless-atlas main dec7ebe (PR #25, feature/slide-known-cases-1204) (docs/022 §8.8.27..§8.8.37): asi game-copy/atlas-knowncases3-1204/atlas.asi, script half mod set atlas-knowncases-1204; sha256 60b07a7c (rebase self-check, RB_VERSION 14), package a1fcbfc0 (pkg=a72cb03f).",
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "timeoutMin": 45,
+   "extraAsi": {
+    "asi": "game-copy/atlas-knowncases3-1204/atlas.asi",
+    "sha256": "8c7c7ac4ea447de44e246ee740e2145c710240cd104333f85fec053952acc158",
+    "ini": {
+     "WorldSize.PhysicsRootM": 0,
+     "PagedLots.Probe": 1,
+     "Rebase.Enable": 1,
+     "Rebase.SliceMs": 8,
+     "Rebase.FallbackMs": 200,
+     "Rebase.Verbose": 0,
+     "Rebase.GridKeys": 1,
+     "Rebase.InferredSlots": 1,
+     "Rebase.CellKeys": 1,
+     "Rebase.TerrainSlide": 1,
+     "Rebase.StripBuild": 1,
+     "Rebase.StripPack": "AtlasPondSet",
+     "Rebase.StripProve": 1,
+     "Rebase.WindowRestore": 1,
+     "Rebase.WorldLotTree": 1,
+     "Rebase.LotEntries": 1,
+     "Rebase.FrameBlock": 1,
+     "Rebase.SceneMaps": 1,
+     "Rebase.Effects": 1,
+     "Rebase.RoutePaths": 1,
+     "Rebase.LooseFootprints": 1,
+     "Rebase.SeaWindow": 1,
+     "Rebase.SeaRange": 1,
+     "Rebase.SeaLocal": 1,
+     "Rebase.HoldMain": 0,
+     "Rebase.Offload": 4,
+     "Rebase.SplitRender": 1,
+     "Rebase.HoldFallback": 1
+    },
+    "logRequire": {
+     "^atlas 0\\.3\\.21 p1=2 loadA=4 w8192=1 rings=7 fz=3 rebase=14 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=2 lr=1 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}$": 1,
+     "^atlas:script pkg=a72cb03f ": 1,
+     "^atlas:rebase script half ready \\(rebase-5\\), native version 14$": 1,
+     "^atlas:rebase on \\(Enable=1, SliceMs=8, FallbackMs=200, Verbose=0\\), version \\d+, shape (\\d+)/\\1, \\d+ internal calls registered$": 1,
+     "^atlas:rebase self-check: PASS \\(\\d+ checks, 0 failed\\)$": 1,
+     "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": 1,
+     "^atlas:rebase gate: HoldMain=0 Offload=4 SplitRender=1 SplitBudgetMs=\\d+ HoldFallback=1 ForceFallback=0, lists read in one walk each, one cost line per run$": 1,
+     "^atlas:rebase SplitRender: frame-begin hook at 0x00ECA9B4, R-set budget \\d+ ms per frame$": 1,
+     "^atlas:rebase R-6: whole-graph rebuild 0x8349C0 sites (\\d+)/\\1 \\(a pending rebuild runs before a slide\\)$": 1,
+     "^atlas:rebase ponds: follow-up sites 7/7 \\(clamp, surface buffer and scene entry follow a slide\\)$": 1,
+     "^atlas:rebase P3: load hook 0xC6CF80 on; G map sites 5/5 \\(GridKeys=1\\)": 1,
+     "^atlas:rebase hub: slide check: window x .*, Sims in the dropped column \\d+ \\(household scope 0\\), position unreadable 0, paging on$": 2,
+     "^atlas:rebase RESULT PASS slide step \\(-?\\d+, -?\\d+\\) slots [1-9]\\d* \\(S-set; R-set done on the main thread\\)$": 2,
+     "^atlas:rebase hub: RESULT PASS rebase slide -?\\d+ -?\\d+, script half: shifted \\d+ of \\d+ recorded holders, .*, parked Sims: restored \\d+, skipped 0, still parked \\d+ \\(total parked \\d+\\), parked objects: (none|restored \\d+, skipped \\d+, still parked \\d+ \\(total parked \\d+\\)), black layer off$": 2,
+     "^atlas:rebase split R done: ok, models \\d+ \\(in view \\d+, frustum (yes|no)\\), chunks [1-9]\\d* over [1-9]\\d* frames, .*, mismatches 0, R from sim 0$": 2,
+     "^atlas:rebase hub: RESULT PASS rebase hhwatch 600: clean ticks 600, dirty 0$": 1,
+     "^atlas:rebase precheck slide P3: .*; G keys on, in the dropped column \\(erased in pass Rt\\): (shoreline [1-9]|.*blocked [1-9])": 1,
+     "^atlas:rebase seam: .*; G entries of the dropped column erased [1-9]\\d*$": 1
+    },
+    "logForbid": {
+     "^atlas:rebase MISMATCH ": 0,
+     "^atlas:rebase (FAULT|ERROR|DAMAGED) ": 0,
+     "^atlas:rebase (hub: )?RESULT FAIL ": 0,
+     "^atlas:rebase (SKIP|off) ": 0,
+     "^atlas:icalls rebase SKIP ": 0,
+     "^atlas: world script load: .* threw": 0,
+     "^atlas:script init failed: ": 0,
+     "^atlas:rebase P3: .*, off: shape\\)": 0,
+     "^atlas:rebase hub: (smaller step|waiting: household Sim|park: )": 0,
+     "^atlas:rebase R-7: terrain cells not shifted this run ": 0,
+     "^atlas:rebase R-9 (REFUSED|ERROR|FAIL) ": 0,
+     "^atlas:rebase hold fallback: ": 0,
+     "^atlas:rebase RESULT REFUSED (grid-keys-in-dropped-column): ": 0,
+     "^atlas:rebase precheck slide P3: .*, map shape BAD$": 0,
+     "^atlas:rebase rollback: G entries ": 0
+    }
+   },
+   "run": {
+    "repro": "atlas-kc-gridkeys"
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.311-m1203m ": 1,
+    "^\\[Rewind\\] Park on: ": 1
+   },
+   "logForbid": {
+    "tuning: broken script mod AtlasMod": 0
+   },
+   "agentPackage": "game-copy/ts3agent.package.m1203n"
+  },
+  {
+   "id": "atlas-kc-rebuild",
+   "note": "[est 35 min] docs/022 §8.8.33 EA's whole-graph rebuild before the slide on AtlasPondSet: Edit Town place + bulldoze (et_lot_cycle), Play, slidecheck (pending flag logged), slide -256 0 (rebuild line, PASS).",
+   "atlasSet": {
+    "world": "game-copy/worlds/p0/AtlasPond_8192.world",
+    "sha256": "a169797b50f32086c890eb9f3ecf3190d686ebb2492c32de6ed0543523896731",
+    "set": "AtlasPondSet",
+    "sea": 5,
+    "stage": "game-copy/worlds/p0/sets/AtlasPondSet"
+   },
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "modSet": "game-copy/mod-sets/atlas-knowncases-1204",
+   "rewind": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "ini": {
+    "Rewind.Park": 1,
+    "IlPatch.Enabled": 1,
+    "IlPatch.ilp_tuneisolate": 1
+   },
+   "pinReason": "Repinned 2026-12-04 (R from sim fix): asi game-copy/atlas-knowncases3-1204/atlas.asi sha256 8c7c7ac4 (53ffe23 + cherry-pick of boundless-atlas PR #39 c72f869, branch bugfix/kc3-rfromsim-1204 722a144: the startup self-check left 2 fake off-main SplitTick calls in the R from sim counter, which failed the from sim 0 rules in atlas-splitrender-rerun2-1204). Before: Repinned 2026-12-04 (self-check fix): asi game-copy/atlas-knowncases3-1204/atlas.asi sha256 54027213 (boundless-atlas dec7ebe + PR #36 self-check fix 53ffe23; mod set atlas-knowncases-1204 unchanged); the old asi SKIPped rebase under SplitRender=1 (startup self-check T failed). Before: Pinned 2026-12-04 to boundless-atlas main dec7ebe (PR #25, feature/slide-known-cases-1204) (docs/022 §8.8.27..§8.8.37): asi game-copy/atlas-knowncases3-1204/atlas.asi, script half mod set atlas-knowncases-1204; sha256 60b07a7c (rebase self-check, RB_VERSION 14), package a1fcbfc0 (pkg=a72cb03f).",
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "timeoutMin": 45,
+   "extraAsi": {
+    "asi": "game-copy/atlas-knowncases3-1204/atlas.asi",
+    "sha256": "8c7c7ac4ea447de44e246ee740e2145c710240cd104333f85fec053952acc158",
+    "ini": {
+     "WorldSize.PhysicsRootM": 0,
+     "PagedLots.Probe": 1,
+     "Rebase.Enable": 1,
+     "Rebase.SliceMs": 8,
+     "Rebase.FallbackMs": 200,
+     "Rebase.Verbose": 0,
+     "Rebase.GridKeys": 1,
+     "Rebase.InferredSlots": 1,
+     "Rebase.CellKeys": 1,
+     "Rebase.TerrainSlide": 1,
+     "Rebase.StripBuild": 1,
+     "Rebase.StripPack": "AtlasPondSet",
+     "Rebase.StripProve": 1,
+     "Rebase.WindowRestore": 1,
+     "Rebase.WorldLotTree": 1,
+     "Rebase.LotEntries": 1,
+     "Rebase.FrameBlock": 1,
+     "Rebase.SceneMaps": 1,
+     "Rebase.Effects": 1,
+     "Rebase.RoutePaths": 1,
+     "Rebase.LooseFootprints": 1,
+     "Rebase.SeaWindow": 1,
+     "Rebase.SeaRange": 1,
+     "Rebase.SeaLocal": 1,
+     "Rebase.HoldMain": 0,
+     "Rebase.Offload": 4,
+     "Rebase.SplitRender": 1,
+     "Rebase.HoldFallback": 1
+    },
+    "logRequire": {
+     "^atlas 0\\.3\\.21 p1=2 loadA=4 w8192=1 rings=7 fz=3 rebase=14 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=2 lr=1 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}$": 1,
+     "^atlas:script pkg=a72cb03f ": 1,
+     "^atlas:rebase script half ready \\(rebase-5\\), native version 14$": 1,
+     "^atlas:rebase on \\(Enable=1, SliceMs=8, FallbackMs=200, Verbose=0\\), version \\d+, shape (\\d+)/\\1, \\d+ internal calls registered$": 1,
+     "^atlas:rebase self-check: PASS \\(\\d+ checks, 0 failed\\)$": 1,
+     "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": 1,
+     "^atlas:rebase gate: HoldMain=0 Offload=4 SplitRender=1 SplitBudgetMs=\\d+ HoldFallback=1 ForceFallback=0, lists read in one walk each, one cost line per run$": 1,
+     "^atlas:rebase SplitRender: frame-begin hook at 0x00ECA9B4, R-set budget \\d+ ms per frame$": 1,
+     "^atlas:rebase R-6: whole-graph rebuild 0x8349C0 sites (\\d+)/\\1 \\(a pending rebuild runs before a slide\\)$": 1,
+     "^atlas:rebase ponds: follow-up sites 7/7 \\(clamp, surface buffer and scene entry follow a slide\\)$": 1,
+     "^atlas:rebase P3: load hook 0xC6CF80 on; G map sites 5/5 \\(GridKeys=1\\)": 1,
+     "^atlas:rebase hub: slide check: window x .*, Sims in the dropped column \\d+ \\(household scope 0\\), position unreadable 0, paging on$": 1,
+     "^atlas:rebase RESULT PASS slide step \\(-?\\d+, -?\\d+\\) slots [1-9]\\d* \\(S-set; R-set done on the main thread\\)$": 1,
+     "^atlas:rebase hub: RESULT PASS rebase slide -?\\d+ -?\\d+, script half: shifted \\d+ of \\d+ recorded holders, .*, parked Sims: restored \\d+, skipped 0, still parked \\d+ \\(total parked \\d+\\), parked objects: (none|restored \\d+, skipped \\d+, still parked \\d+ \\(total parked \\d+\\)), black layer off$": 1,
+     "^atlas:rebase split R done: ok, models \\d+ \\(in view \\d+, frustum (yes|no)\\), chunks [1-9]\\d* over [1-9]\\d* frames, .*, mismatches 0, R from sim 0$": 1,
+     "^atlas:rebase hub: RESULT PASS rebase hhwatch 600: clean ticks 600, dirty 0$": 1,
+     "^atlas:rebase routing: whole-graph rebuild pending \\(RW\\+0x97C\\): the slide runs EA's rebuild first$": 1,
+     "^atlas:rebase routing: EA whole-graph rebuild before the slide: \\d+ ms$": 1
+    },
+    "logForbid": {
+     "^atlas:rebase MISMATCH ": 0,
+     "^atlas:rebase (FAULT|ERROR|DAMAGED) ": 0,
+     "^atlas:rebase (hub: )?RESULT FAIL ": 0,
+     "^atlas:rebase (SKIP|off) ": 0,
+     "^atlas:icalls rebase SKIP ": 0,
+     "^atlas: world script load: .* threw": 0,
+     "^atlas:script init failed: ": 0,
+     "^atlas:rebase P3: .*, off: shape\\)": 0,
+     "^atlas:rebase hub: (smaller step|waiting: household Sim|park: )": 0,
+     "^atlas:rebase R-7: terrain cells not shifted this run ": 0,
+     "^atlas:rebase R-9 (REFUSED|ERROR|FAIL) ": 0,
+     "^atlas:rebase hold fallback: ": 0,
+     "^atlas:rebase RESULT REFUSED (routing-rebuild-pending): ": 0,
+     "^atlas:rebase routing: whole-graph rebuild pending(,| but) ": 0
+    }
+   },
+   "run": {
+    "repro": "atlas-kc-rebuild"
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.311-m1203m ": 1,
+    "^\\[Rewind\\] Park on: ": 1
+   },
+   "logForbid": {
+    "tuning: broken script mod AtlasMod": 0
+   },
+   "agentPackage": "game-copy/ts3agent.package.m1203n"
+  },
+  {
+   "id": "atlas-kc-pageshift",
+   "note": "[est 35 min] docs/022 §8.8.27 D-set page shift (PR #18) on AtlasPondSet with a made household: PagedLots out small + drop, slide -256 0, in + verify. Pass: the p1 in shift line (page frame (0, 0), window moved, 0 inexact), verify PASS (repro until), slide PASS.",
+   "atlasSet": {
+    "world": "game-copy/worlds/p0/AtlasPond_8192.world",
+    "sha256": "a169797b50f32086c890eb9f3ecf3190d686ebb2492c32de6ed0543523896731",
+    "set": "AtlasPondSet",
+    "sea": 5,
+    "stage": "game-copy/worlds/p0/sets/AtlasPondSet"
+   },
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "modSet": "game-copy/mod-sets/atlas-knowncases-1204",
+   "rewind": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "ini": {
+    "Rewind.Park": 1,
+    "IlPatch.Enabled": 1,
+    "IlPatch.ilp_tuneisolate": 1
+   },
+   "pinReason": "Repinned 2026-12-04 (R from sim fix): asi game-copy/atlas-knowncases3-1204/atlas.asi sha256 8c7c7ac4 (53ffe23 + cherry-pick of boundless-atlas PR #39 c72f869, branch bugfix/kc3-rfromsim-1204 722a144: the startup self-check left 2 fake off-main SplitTick calls in the R from sim counter, which failed the from sim 0 rules in atlas-splitrender-rerun2-1204). Before: Repinned 2026-12-04 (self-check fix): asi game-copy/atlas-knowncases3-1204/atlas.asi sha256 54027213 (boundless-atlas dec7ebe + PR #36 self-check fix 53ffe23; mod set atlas-knowncases-1204 unchanged); the old asi SKIPped rebase under SplitRender=1 (startup self-check T failed). Before: Pinned 2026-12-04 to boundless-atlas main dec7ebe (PR #25, feature/slide-known-cases-1204) (docs/022 §8.8.27..§8.8.37): asi game-copy/atlas-knowncases3-1204/atlas.asi, script half mod set atlas-knowncases-1204; sha256 60b07a7c (rebase self-check, RB_VERSION 14), package a1fcbfc0 (pkg=a72cb03f).",
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "timeoutMin": 45,
+   "extraAsi": {
+    "asi": "game-copy/atlas-knowncases3-1204/atlas.asi",
+    "sha256": "8c7c7ac4ea447de44e246ee740e2145c710240cd104333f85fec053952acc158",
+    "ini": {
+     "WorldSize.PhysicsRootM": 0,
+     "PagedLots.Probe": 1,
+     "Rebase.Enable": 1,
+     "Rebase.SliceMs": 8,
+     "Rebase.FallbackMs": 200,
+     "Rebase.Verbose": 0,
+     "Rebase.GridKeys": 1,
+     "Rebase.InferredSlots": 1,
+     "Rebase.CellKeys": 1,
+     "Rebase.TerrainSlide": 1,
+     "Rebase.StripBuild": 1,
+     "Rebase.StripPack": "AtlasPondSet",
+     "Rebase.StripProve": 1,
+     "Rebase.WindowRestore": 1,
+     "Rebase.WorldLotTree": 1,
+     "Rebase.LotEntries": 1,
+     "Rebase.FrameBlock": 1,
+     "Rebase.SceneMaps": 1,
+     "Rebase.Effects": 1,
+     "Rebase.RoutePaths": 1,
+     "Rebase.LooseFootprints": 1,
+     "Rebase.SeaWindow": 1,
+     "Rebase.SeaRange": 1,
+     "Rebase.SeaLocal": 1,
+     "Rebase.HoldMain": 0,
+     "Rebase.Offload": 4,
+     "Rebase.SplitRender": 1,
+     "Rebase.HoldFallback": 1
+    },
+    "logRequire": {
+     "^atlas 0\\.3\\.21 p1=2 loadA=4 w8192=1 rings=7 fz=3 rebase=14 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=2 lr=1 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}$": 1,
+     "^atlas:script pkg=a72cb03f ": 1,
+     "^atlas:rebase script half ready \\(rebase-5\\), native version 14$": 1,
+     "^atlas:rebase on \\(Enable=1, SliceMs=8, FallbackMs=200, Verbose=0\\), version \\d+, shape (\\d+)/\\1, \\d+ internal calls registered$": 1,
+     "^atlas:rebase self-check: PASS \\(\\d+ checks, 0 failed\\)$": 1,
+     "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": 1,
+     "^atlas:rebase gate: HoldMain=0 Offload=4 SplitRender=1 SplitBudgetMs=\\d+ HoldFallback=1 ForceFallback=0, lists read in one walk each, one cost line per run$": 1,
+     "^atlas:rebase SplitRender: frame-begin hook at 0x00ECA9B4, R-set budget \\d+ ms per frame$": 1,
+     "^atlas:rebase R-6: whole-graph rebuild 0x8349C0 sites (\\d+)/\\1 \\(a pending rebuild runs before a slide\\)$": 1,
+     "^atlas:rebase ponds: follow-up sites 7/7 \\(clamp, surface buffer and scene entry follow a slide\\)$": 1,
+     "^atlas:rebase P3: load hook 0xC6CF80 on; G map sites 5/5 \\(GridKeys=1\\)": 1,
+     "^atlas:rebase hub: slide check: window x .*, Sims in the dropped column \\d+ \\(household scope 0\\), position unreadable 0, paging on$": 1,
+     "^atlas:rebase RESULT PASS slide step \\(-?\\d+, -?\\d+\\) slots [1-9]\\d* \\(S-set; R-set done on the main thread\\)$": 1,
+     "^atlas:rebase hub: RESULT PASS rebase slide -?\\d+ -?\\d+, script half: shifted \\d+ of \\d+ recorded holders, .*, parked Sims: restored \\d+, skipped 0, still parked \\d+ \\(total parked \\d+\\), parked objects: (none|restored \\d+, skipped \\d+, still parked \\d+ \\(total parked \\d+\\)), black layer off$": 1,
+     "^atlas:rebase split R done: ok, models \\d+ \\(in view \\d+, frustum (yes|no)\\), chunks [1-9]\\d* over [1-9]\\d* frames, .*, mismatches 0, R from sim 0$": 1,
+     "^atlas:rebase hub: RESULT PASS rebase hhwatch 600: clean ticks 600, dirty 0$": 1,
+     "^p1 in: shift: page frame \\(0, 0\\), window \\(-?[1-9]\\d*, -?\\d+\\): \\d+ objects moved, 0 inexact left in place$": 1
+    },
+    "logForbid": {
+     "^atlas:rebase MISMATCH ": 0,
+     "^atlas:rebase (FAULT|ERROR|DAMAGED) ": 0,
+     "^atlas:rebase (hub: )?RESULT FAIL ": 0,
+     "^atlas:rebase (SKIP|off) ": 0,
+     "^atlas:icalls rebase SKIP ": 0,
+     "^atlas: world script load: .* threw": 0,
+     "^atlas:script init failed: ": 0,
+     "^atlas:rebase P3: .*, off: shape\\)": 0,
+     "^atlas:rebase hub: (smaller step|waiting: household Sim|park: )": 0,
+     "^atlas:rebase R-7: terrain cells not shifted this run ": 0,
+     "^atlas:rebase R-9 (REFUSED|ERROR|FAIL) ": 0,
+     "^atlas:rebase hold fallback: ": 0,
+     "^p1 in: shift: object list not readable ": 0,
+     "^atlas:rebase RESULT REFUSED (dropped-column-occupied|one-way-unmapped): ": 0
+    }
+   },
+   "run": {
+    "repro": "atlas-kc-pageshift"
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.311-m1203m ": 1,
+    "^\\[Rewind\\] Park on: ": 1
+   },
+   "logForbid": {
+    "tuning: broken script mod AtlasMod": 0
+   },
+   "agentPackage": "game-copy/ts3agent.package.m1203n"
+  },
+  {
+   "id": "atlas-kc-pond-reentry",
+   "note": "[est 35 min] docs/022 §8.8.34 ponds follow a slide, the atlas-pond-rerun4-1204 case: AtlasPondSet, slide 0 -256 (was REFUSED dropped-column-occupied: 37 items, 4 ponds unmapped), then slide 0 256. Pass: both PASS (native and hub), ponds follow-up sites 7/7, no pond in the unmapped list, no pond-buffer-range.",
+   "atlasSet": {
+    "world": "game-copy/worlds/p0/AtlasPond_8192.world",
+    "sha256": "a169797b50f32086c890eb9f3ecf3190d686ebb2492c32de6ed0543523896731",
+    "set": "AtlasPondSet",
+    "sea": 5,
+    "stage": "game-copy/worlds/p0/sets/AtlasPondSet"
+   },
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "modSet": "game-copy/mod-sets/atlas-knowncases-1204",
+   "rewind": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "ini": {
+    "Rewind.Park": 1,
+    "IlPatch.Enabled": 1,
+    "IlPatch.ilp_tuneisolate": 1
+   },
+   "pinReason": "Repinned 2026-12-04 (R from sim fix): asi game-copy/atlas-knowncases3-1204/atlas.asi sha256 8c7c7ac4 (53ffe23 + cherry-pick of boundless-atlas PR #39 c72f869, branch bugfix/kc3-rfromsim-1204 722a144: the startup self-check left 2 fake off-main SplitTick calls in the R from sim counter, which failed the from sim 0 rules in atlas-splitrender-rerun2-1204). Before: Repinned 2026-12-04 (self-check fix): asi game-copy/atlas-knowncases3-1204/atlas.asi sha256 54027213 (boundless-atlas dec7ebe + PR #36 self-check fix 53ffe23; mod set atlas-knowncases-1204 unchanged); the old asi SKIPped rebase under SplitRender=1 (startup self-check T failed). Before: Pinned 2026-12-04 to boundless-atlas main dec7ebe (PR #25, feature/slide-known-cases-1204) (docs/022 §8.8.27..§8.8.37): asi game-copy/atlas-knowncases3-1204/atlas.asi, script half mod set atlas-knowncases-1204; sha256 60b07a7c (rebase self-check, RB_VERSION 14), package a1fcbfc0 (pkg=a72cb03f).",
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "timeoutMin": 45,
+   "extraAsi": {
+    "asi": "game-copy/atlas-knowncases3-1204/atlas.asi",
+    "sha256": "8c7c7ac4ea447de44e246ee740e2145c710240cd104333f85fec053952acc158",
+    "ini": {
+     "WorldSize.PhysicsRootM": 0,
+     "PagedLots.Probe": 1,
+     "Rebase.Enable": 1,
+     "Rebase.SliceMs": 8,
+     "Rebase.FallbackMs": 200,
+     "Rebase.Verbose": 0,
+     "Rebase.GridKeys": 1,
+     "Rebase.InferredSlots": 1,
+     "Rebase.CellKeys": 1,
+     "Rebase.TerrainSlide": 1,
+     "Rebase.StripBuild": 1,
+     "Rebase.StripPack": "AtlasPondSet",
+     "Rebase.StripProve": 1,
+     "Rebase.WindowRestore": 1,
+     "Rebase.WorldLotTree": 1,
+     "Rebase.LotEntries": 1,
+     "Rebase.FrameBlock": 1,
+     "Rebase.SceneMaps": 1,
+     "Rebase.Effects": 1,
+     "Rebase.RoutePaths": 1,
+     "Rebase.LooseFootprints": 1,
+     "Rebase.SeaWindow": 1,
+     "Rebase.SeaRange": 1,
+     "Rebase.SeaLocal": 1,
+     "Rebase.HoldMain": 0,
+     "Rebase.Offload": 4,
+     "Rebase.SplitRender": 1,
+     "Rebase.HoldFallback": 1
+    },
+    "logRequire": {
+     "^atlas 0\\.3\\.21 p1=2 loadA=4 w8192=1 rings=7 fz=3 rebase=14 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=2 lr=1 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}$": 1,
+     "^atlas:script pkg=a72cb03f ": 1,
+     "^atlas:rebase script half ready \\(rebase-5\\), native version 14$": 1,
+     "^atlas:rebase on \\(Enable=1, SliceMs=8, FallbackMs=200, Verbose=0\\), version \\d+, shape (\\d+)/\\1, \\d+ internal calls registered$": 1,
+     "^atlas:rebase self-check: PASS \\(\\d+ checks, 0 failed\\)$": 1,
+     "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": 1,
+     "^atlas:rebase gate: HoldMain=0 Offload=4 SplitRender=1 SplitBudgetMs=\\d+ HoldFallback=1 ForceFallback=0, lists read in one walk each, one cost line per run$": 1,
+     "^atlas:rebase SplitRender: frame-begin hook at 0x00ECA9B4, R-set budget \\d+ ms per frame$": 1,
+     "^atlas:rebase R-6: whole-graph rebuild 0x8349C0 sites (\\d+)/\\1 \\(a pending rebuild runs before a slide\\)$": 1,
+     "^atlas:rebase ponds: follow-up sites 7/7 \\(clamp, surface buffer and scene entry follow a slide\\)$": 1,
+     "^atlas:rebase P3: load hook 0xC6CF80 on; G map sites 5/5 \\(GridKeys=1\\)": 1,
+     "^atlas:rebase hub: slide check: window x .*, Sims in the dropped column \\d+ \\(household scope 0\\), position unreadable 0, paging on$": 2,
+     "^atlas:rebase RESULT PASS slide step \\(-?\\d+, -?\\d+\\) slots [1-9]\\d* \\(S-set; R-set done on the main thread\\)$": 2,
+     "^atlas:rebase hub: RESULT PASS rebase slide -?\\d+ -?\\d+, script half: shifted \\d+ of \\d+ recorded holders, .*, parked Sims: restored \\d+, skipped 0, still parked \\d+ \\(total parked \\d+\\), parked objects: (none|restored \\d+, skipped \\d+, still parked \\d+ \\(total parked \\d+\\)), black layer off$": 2,
+     "^atlas:rebase split R done: ok, models \\d+ \\(in view \\d+, frustum (yes|no)\\), chunks [1-9]\\d* over [1-9]\\d* frames, .*, mismatches 0, R from sim 0$": 2,
+     "^atlas:rebase hub: RESULT PASS rebase hhwatch 600: clean ticks 600, dirty 0$": 1,
+     "^atlas:rebase RESULT PASS slide step \\(0, -256\\) ": 1,
+     "^atlas:rebase RESULT PASS slide step \\(0, 256\\) ": 1
+    },
+    "logForbid": {
+     "^atlas:rebase MISMATCH ": 0,
+     "^atlas:rebase (FAULT|ERROR|DAMAGED) ": 0,
+     "^atlas:rebase (hub: )?RESULT FAIL ": 0,
+     "^atlas:rebase (SKIP|off) ": 0,
+     "^atlas:icalls rebase SKIP ": 0,
+     "^atlas: world script load: .* threw": 0,
+     "^atlas:script init failed: ": 0,
+     "^atlas:rebase P3: .*, off: shape\\)": 0,
+     "^atlas:rebase hub: (smaller step|waiting: household Sim|park: )": 0,
+     "^atlas:rebase R-7: terrain cells not shifted this run ": 0,
+     "^atlas:rebase R-9 (REFUSED|ERROR|FAIL) ": 0,
+     "^atlas:rebase hold fallback: ": 0,
+     "^atlas:rebase RESULT REFUSED (dropped-column-occupied|one-way-unmapped|pond-buffer-range): ": 0,
+     "^atlas:rebase precheck slide: .*\\d+ ponds: ": 0
+    }
+   },
+   "run": {
+    "repro": "atlas-kc-pond-reentry"
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.311-m1203m ": 1,
+    "^\\[Rewind\\] Park on: ": 1
+   },
+   "logForbid": {
+    "tuning: broken script mod AtlasMod": 0
+   },
+   "agentPackage": "game-copy/ts3agent.package.m1203n"
+  },
+  {
+   "id": "atlas-kc-objects-park",
+   "note": "[est 30 min] docs/022 §8.8.37 objects outside lots parked on AtlasPondSet (the 37 items of the rerun-4 refusal): slide -256 0 parks them, slide 256 0 re-creates them. Pass: hub: parked >= 1 objects outside lots in the dropped column (-256, 0), precheck parked ids >= 1, both slides PASS, the slide back restores >= 1 parked objects with 0 skipped and 0 still parked.",
+   "atlasSet": {
+    "world": "game-copy/worlds/p0/AtlasPond_8192.world",
+    "sha256": "a169797b50f32086c890eb9f3ecf3190d686ebb2492c32de6ed0543523896731",
+    "set": "AtlasPondSet",
+    "sea": 5,
+    "stage": "game-copy/worlds/p0/sets/AtlasPondSet"
+   },
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "modSet": "game-copy/mod-sets/atlas-knowncases-1204",
+   "rewind": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "ini": {
+    "Rewind.Park": 1,
+    "IlPatch.Enabled": 1,
+    "IlPatch.ilp_tuneisolate": 1
+   },
+   "pinReason": "Repinned 2026-12-04 (R from sim fix): asi game-copy/atlas-knowncases3-1204/atlas.asi sha256 8c7c7ac4 (53ffe23 + cherry-pick of boundless-atlas PR #39 c72f869, branch bugfix/kc3-rfromsim-1204 722a144: the startup self-check left 2 fake off-main SplitTick calls in the R from sim counter, which failed the from sim 0 rules in atlas-splitrender-rerun2-1204). Before: Repinned 2026-12-04 (self-check fix): asi game-copy/atlas-knowncases3-1204/atlas.asi sha256 54027213 (boundless-atlas dec7ebe + PR #36 self-check fix 53ffe23; mod set atlas-knowncases-1204 unchanged); the old asi SKIPped rebase under SplitRender=1 (startup self-check T failed). Before: Pinned 2026-12-04 to boundless-atlas main dec7ebe (PR #25, feature/slide-known-cases-1204) (docs/022 §8.8.27..§8.8.37): asi game-copy/atlas-knowncases3-1204/atlas.asi, script half mod set atlas-knowncases-1204; sha256 60b07a7c (rebase self-check, RB_VERSION 14), package a1fcbfc0 (pkg=a72cb03f).",
+   "save": "menu",
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "timeoutMin": 45,
+   "extraAsi": {
+    "asi": "game-copy/atlas-knowncases3-1204/atlas.asi",
+    "sha256": "8c7c7ac4ea447de44e246ee740e2145c710240cd104333f85fec053952acc158",
+    "ini": {
+     "WorldSize.PhysicsRootM": 0,
+     "PagedLots.Probe": 1,
+     "Rebase.Enable": 1,
+     "Rebase.SliceMs": 8,
+     "Rebase.FallbackMs": 200,
+     "Rebase.Verbose": 0,
+     "Rebase.GridKeys": 1,
+     "Rebase.InferredSlots": 1,
+     "Rebase.CellKeys": 1,
+     "Rebase.TerrainSlide": 1,
+     "Rebase.StripBuild": 1,
+     "Rebase.StripPack": "AtlasPondSet",
+     "Rebase.StripProve": 1,
+     "Rebase.WindowRestore": 1,
+     "Rebase.WorldLotTree": 1,
+     "Rebase.LotEntries": 1,
+     "Rebase.FrameBlock": 1,
+     "Rebase.SceneMaps": 1,
+     "Rebase.Effects": 1,
+     "Rebase.RoutePaths": 1,
+     "Rebase.LooseFootprints": 1,
+     "Rebase.SeaWindow": 1,
+     "Rebase.SeaRange": 1,
+     "Rebase.SeaLocal": 1,
+     "Rebase.HoldMain": 0,
+     "Rebase.Offload": 4,
+     "Rebase.SplitRender": 1,
+     "Rebase.HoldFallback": 1
+    },
+    "logRequire": {
+     "^atlas 0\\.3\\.21 p1=2 loadA=4 w8192=1 rings=7 fz=3 rebase=14 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=2 lr=1 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}$": 1,
+     "^atlas:script pkg=a72cb03f ": 1,
+     "^atlas:rebase script half ready \\(rebase-5\\), native version 14$": 1,
+     "^atlas:rebase on \\(Enable=1, SliceMs=8, FallbackMs=200, Verbose=0\\), version \\d+, shape (\\d+)/\\1, \\d+ internal calls registered$": 1,
+     "^atlas:rebase self-check: PASS \\(\\d+ checks, 0 failed\\)$": 1,
+     "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": 1,
+     "^atlas:rebase gate: HoldMain=0 Offload=4 SplitRender=1 SplitBudgetMs=\\d+ HoldFallback=1 ForceFallback=0, lists read in one walk each, one cost line per run$": 1,
+     "^atlas:rebase SplitRender: frame-begin hook at 0x00ECA9B4, R-set budget \\d+ ms per frame$": 1,
+     "^atlas:rebase R-6: whole-graph rebuild 0x8349C0 sites (\\d+)/\\1 \\(a pending rebuild runs before a slide\\)$": 1,
+     "^atlas:rebase ponds: follow-up sites 7/7 \\(clamp, surface buffer and scene entry follow a slide\\)$": 1,
+     "^atlas:rebase P3: load hook 0xC6CF80 on; G map sites 5/5 \\(GridKeys=1\\)": 1,
+     "^atlas:rebase hub: slide check: window x .*, Sims in the dropped column \\d+ \\(household scope 0\\), position unreadable 0, paging on$": 2,
+     "^atlas:rebase RESULT PASS slide step \\(-?\\d+, -?\\d+\\) slots [1-9]\\d* \\(S-set; R-set done on the main thread\\)$": 2,
+     "^atlas:rebase hub: RESULT PASS rebase slide -?\\d+ -?\\d+, script half: shifted \\d+ of \\d+ recorded holders, .*, parked Sims: restored \\d+, skipped 0, still parked \\d+ \\(total parked \\d+\\), parked objects: (none|restored \\d+, skipped \\d+, still parked \\d+ \\(total parked \\d+\\)), black layer off$": 2,
+     "^atlas:rebase split R done: ok, models \\d+ \\(in view \\d+, frustum (yes|no)\\), chunks [1-9]\\d* over [1-9]\\d* frames, .*, mismatches 0, R from sim 0$": 2,
+     "^atlas:rebase hub: RESULT PASS rebase hhwatch 600: clean ticks 600, dirty 0$": 1,
+     "^atlas:rebase hub: parked [1-9]\\d* objects outside lots in the dropped column \\(-256, 0\\), left \\d+ \\(unreadable or kept in the world\\); parked objects now [1-9]\\d*$": 1,
+     "^atlas:rebase precheck slide: dropped column items \\d+ \\(parked objects' items leaving with the step \\d+, parked ids [1-9]\\d*\\), unmapped holders 0$": 1,
+     "^atlas:rebase hub: RESULT PASS rebase slide 256 0, .*, parked objects: restored [1-9]\\d*, skipped 0, still parked 0 \\(total parked [1-9]\\d*\\), black layer off$": 1
+    },
+    "logForbid": {
+     "^atlas:rebase MISMATCH ": 0,
+     "^atlas:rebase (FAULT|ERROR|DAMAGED) ": 0,
+     "^atlas:rebase (hub: )?RESULT FAIL ": 0,
+     "^atlas:rebase (SKIP|off) ": 0,
+     "^atlas:icalls rebase SKIP ": 0,
+     "^atlas: world script load: .* threw": 0,
+     "^atlas:script init failed: ": 0,
+     "^atlas:rebase P3: .*, off: shape\\)": 0,
+     "^atlas:rebase hub: (smaller step|waiting: household Sim|park: )": 0,
+     "^atlas:rebase R-7: terrain cells not shifted this run ": 0,
+     "^atlas:rebase R-9 (REFUSED|ERROR|FAIL) ": 0,
+     "^atlas:rebase hold fallback: ": 0,
+     "^atlas:rebase RESULT REFUSED (dropped-column-occupied): ": 0
+    }
+   },
+   "run": {
+    "repro": "atlas-kc-objects-park"
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.311-m1203m ": 1,
+    "^\\[Rewind\\] Park on: ": 1
+   },
+   "logForbid": {
+    "tuning: broken script mod AtlasMod": 0
+   },
+   "agentPackage": "game-copy/ts3agent.package.m1203n"
+  },
+  {
+   "id": "atlas-kc-forcefallback-sv",
+   "note": "[est 25 min] docs/022 §8.8.30 HoldFallback with [Rebase] ForceFallback=1 (r-readback forced once) on Baseline-SV, the steps of atlas-rebase-p1-sv: the first split run rolls back and runs again under HoldMain (result 1); every run PASSes; hhwatch clean.",
+   "asi": "game-copy/ts3native.asi.m1203n",
+   "iniBase": "game-copy/ts3native.ini.m1203n",
+   "fixesPackage": "game-copy/ts3fixes.package.m1203n",
+   "modSet": "game-copy/mod-sets/atlas-knowncases-1204",
+   "rewind": false,
+   "noiseCheck": false,
+   "scriptErrorsMax": 0,
+   "ini": {
+    "Rewind.Park": 1
+   },
+   "pinReason": "Repinned 2026-12-04 (R from sim fix): asi game-copy/atlas-knowncases3-1204/atlas.asi sha256 8c7c7ac4 (53ffe23 + cherry-pick of boundless-atlas PR #39 c72f869, branch bugfix/kc3-rfromsim-1204 722a144: the startup self-check left 2 fake off-main SplitTick calls in the R from sim counter, which failed the from sim 0 rules in atlas-splitrender-rerun2-1204). Before: Repinned 2026-12-04 (self-check fix): asi game-copy/atlas-knowncases3-1204/atlas.asi sha256 54027213 (boundless-atlas dec7ebe + PR #36 self-check fix 53ffe23; mod set atlas-knowncases-1204 unchanged); the old asi SKIPped rebase under SplitRender=1 (startup self-check T failed). Before: Pinned 2026-12-04 to boundless-atlas main dec7ebe (PR #25, feature/slide-known-cases-1204) (docs/022 §8.8.27..§8.8.37): asi game-copy/atlas-knowncases3-1204/atlas.asi, script half mod set atlas-knowncases-1204; sha256 60b07a7c (rebase self-check, RB_VERSION 14), package a1fcbfc0 (pkg=a72cb03f).",
+   "save": "Baseline-SV",
+   "timeoutMin": 30,
+   "extraAsi": {
+    "asi": "game-copy/atlas-knowncases3-1204/atlas.asi",
+    "sha256": "8c7c7ac4ea447de44e246ee740e2145c710240cd104333f85fec053952acc158",
+    "ini": {
+     "WorldSize.PhysicsRootM": 0,
+     "Rebase.Enable": 1,
+     "Rebase.SliceMs": 8,
+     "Rebase.FallbackMs": 200,
+     "Rebase.Verbose": 0,
+     "Rebase.HoldMain": 0,
+     "Rebase.Offload": 4,
+     "Rebase.SplitRender": 1,
+     "Rebase.HoldFallback": 1,
+     "Rebase.ForceFallback": 1
+    },
+    "logRequire": {
+     "^atlas 0\\.3\\.21 p1=2 loadA=4 w8192=1 rings=7 fz=3 rebase=14 oop=4 seed=2 born=4 tiles=1 paint=1 heights=1 fd=2 lr=1 built .*, TS3W\\.exe link stamp 0x[0-9A-F]{8}$": 1,
+     "^atlas:script pkg=a72cb03f ": 1,
+     "^atlas:rebase script half ready \\(rebase-5\\), native version 14$": 1,
+     "^atlas:rebase on \\(Enable=1, SliceMs=8, FallbackMs=200, Verbose=0\\), version \\d+, shape (\\d+)/\\1, \\d+ internal calls registered$": 1,
+     "^atlas:rebase self-check: PASS \\(\\d+ checks, 0 failed\\)$": 1,
+     "^atlas:icalls ready 3: groups 0x[0-9A-F]{4}$": 1,
+     "^atlas:rebase SplitRender: frame-begin hook at 0x00ECA9B4, R-set budget \\d+ ms per frame$": 1,
+     "^atlas:rebase R-6: whole-graph rebuild 0x8349C0 sites (\\d+)/\\1 \\(a pending rebuild runs before a slide\\)$": 1,
+     "^atlas:rebase ponds: follow-up sites 7/7 \\(clamp, surface buffer and scene entry follow a slide\\)$": 1,
+     "^atlas:rebase P3: load hook 0xC6CF80 on; G map sites 5/5 \\(GridKeys=1\\)": 1,
+     "^atlas:rebase gate: HoldMain=0 Offload=4 SplitRender=1 SplitBudgetMs=\\d+ HoldFallback=1 ForceFallback=1, lists read in one walk each, one cost line per run$": 1,
+     "^atlas:rebase fallback: ForceFallback=1 forces r-readback once \\(test only\\)$": 1,
+     "^atlas:rebase split R: fallback r-readback after \\d+ chunks \\(\\d+ models back to their gate values in the rollback\\)$": 1,
+     "^atlas:rebase rollback for the fallback \\(r-readback\\): S and R back at their gate values; the slide runs again under HoldMain$": 1,
+     "^atlas:rebase hold fallback: trigger r-readback, re-run under HoldMain: result 1, hold \\d+\\.\\d\\d ms \\(fallbacks 1\\)$": 1,
+     "^atlas:rebase RESULT PASS identity step \\(0, 0\\) slots [1-9]\\d*": 2,
+     "^atlas:rebase RESULT (PASS roundtrip step \\(-32, 0\\)|REFUSED (binade|physics-root))": 1,
+     "^atlas:rebase RESULT (PASS roundtrip step \\(0, -32\\)|REFUSED (binade|physics-root))": 1,
+     "^atlas:rebase hub: RESULT PASS rebase hhwatch 600: clean ticks 600, dirty 0$": 1
+    },
+    "logForbid": {
+     "^atlas:rebase MISMATCH ": 0,
+     "^atlas:rebase (FAULT|ERROR|DAMAGED) ": 0,
+     "^atlas:rebase (hub: )?RESULT FAIL ": 0,
+     "^atlas:rebase (SKIP|off) ": 0,
+     "^atlas:icalls rebase SKIP ": 0,
+     "^atlas: world script load: .* threw": 0,
+     "^atlas:script init failed: ": 0,
+     "^atlas:rebase P3: .*, off: shape\\)": 0,
+     "^atlas:rebase R-7: terrain cells not shifted this run ": 0,
+     "^atlas:rebase R-9 (REFUSED|ERROR|FAIL) ": 0,
+     "^atlas:rebase hold fallback: trigger (?!r-readback)": 0,
+     "^atlas:rebase hold fallback: .*result (?!1,)": 0
+    }
+   },
+   "run": {
+    "repro": "atlas-kc-forcefallback-sv"
+   },
+   "logRequire": {
+    "^ts3native 0\\.36\\.311-m1203m ": 1,
+    "^\\[Rewind\\] Park on: ": 1
+   },
+   "agentPackage": "game-copy/ts3agent.package.m1203n"
+  }
+ ]
+}

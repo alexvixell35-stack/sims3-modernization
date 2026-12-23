@@ -6,6 +6,7 @@ using Sims3.Gameplay.Academics;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Controllers;
 using Sims3.Gameplay.Core;
@@ -15,6 +16,7 @@ using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.ObjectComponents;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Objects.Elevator;
+using Sims3.Gameplay.Objects.Island;
 using Sims3.Gameplay.Objects.Vehicles;
 using Sims3.Gameplay.PetSystems;
 using Sims3.Gameplay.Pools;
@@ -43,8 +45,11 @@ namespace Ts3Fixes
     // autoffenvapply / autoffbcastapply (the sim uses the answer at the game's own call: docs/208 §8.2, §8.3), autoffnoref
     // (no reference at the cut: answers kept unchecked; timing runs), autoffdry (the live driver at the game's own call
     // against the answer: staleness, and for env what the game or the apply wrote).
-    // Counters 448-465, 481-490 (docs/registry.md); abort reasons by native reason index in AppDomain
-    // ts3fixes.autoffload.reasons (int[48]: env 0-23, bcast 24-47; 23 = a mod type on the worker's path).
+    // docs/208 §9 (audit O7, O13), Mode R only, test switches, off: autofft2 reads the four docs/219 shared tier-2 rows for the
+    // actor and up to kT2Max objects of its lot ([AutShadow] Tier2Rows=1); autofflot picks Camera.GetClosestVisibleLot's lot
+    // on the worker from the request's inputs (autoffdry: against the game's own pick). No apply.
+    // Counters 448-465, 481-490, 763-776, 957-962, 985-987 (docs/registry.md); abort reasons by native reason index in AppDomain
+    // ts3fixes.autoffload.reasons (int[96]: env 0-23, bcast 24-47, t2 48-71, lot 72-95; 23 = a mod type on the worker's path).
     public static partial class Fixes
     {
         const int kEnvMax = 8, kBcMax = 16, kBcSims = 64, kOffRing = 32, kReasonModType = 23, kEnvSeq = 256, kEnvReady = 16;
@@ -55,7 +60,11 @@ namespace Ts3Fixes
         const float kBcObjMoveMax = 0.5f;
         const long kDryTicks = 240;      // a worker answer older than this (Simulator ticks since the request) is not dry-checked or applied
         const long kBcApplyTicks = 15;   // bcast apply: kBcMargin covers about this many ticks of walking [inferred, I-404-4]
-        const int cEnv = 448, cBc = 457, cEnvAp = 481, cBcAp = 486, cTick = 534;
+        const int cEnv = 448, cBc = 457, cEnvAp = 481, cBcAp = 486, cScope = 957, cTick = 534, cT2 = 763, cLot = 769, cIc = 878;
+        const int cEnvLoss = 985;        // docs/208 §11: pick_overdue, asked_expired, never_asked
+        const int cPickScope = 1047;     // docs/208 §12: env Sims, bcast broadcasters left out of the pick by autoffunseen
+        const int kT2Max = 16, kLotSims = 32, kLotHb = 4;
+        const long kLotDryTicks = 15;    // autoffdry: a pick older than this is not compared with the game's call
 
         // docs/206 §15 (autofftick): one Mode R item that reads the sim clock (SimClock.CurrentTicks = Simulator / SimClock
         // sSimTickCnt + start + advanced, Hours24, the day) at the cut. With [AutShadow] Satb=2 the worker runs while the sim
@@ -69,6 +78,45 @@ namespace Ts3Fixes
             r.Ticks = SimClock.CurrentTicks; r.Hours = SimClock.Hours24; r.Day = (int)SimClock.CurrentDayOfWeek;
             r.Done = true;
         }
+
+        // docs/219 §2: one object's answers of the four shared rows
+        sealed class T2Res { public bool Done, Exc, Roof; public int Abort = -1, Height; public Vector3 Fwd; public ulong Pool; }
+        static readonly T2Res[] sT2Ref = NewT2(), sT2Work = NewT2();
+        static readonly GameObject[] sT2Objs = new GameObject[kT2Max];
+        static int sT2N, sT2At;
+        // docs/126 §8 (autofft2ic, with autofft2 and [AutShadow] Tier2IcRows=1): the class-a IC rows for the same objects. Each
+        // group writes its own slots of V (G1 0-5, G2 6-8, G3 9-10, G4 11-14, docs/data/tier2-rows-handoff.md); equal = all slots
+        const int kIcV = 28;  // slots 0-14: IcG1-IcG4; 15-19: IcG5 (E rows); 20-21: IcG6 (E3 rows); 22: IcG7 (P6); 23-24: IcG8 (P5); 25-27: IcG9 (L8)
+        sealed class IcRes { public bool Done, Exc; public int Abort = -1, AbG; public readonly long[] V = new long[kIcV]; }
+        // Group of each slot (IcG1 = 0 .. IcG9 = 8). A group whose read aborted on either side is left out of the compare, so one
+        // early abort (G1's pos rows abort first on ~every BP item) no longer hides the later groups (lane-l8-1115 BP eq=0).
+        static readonly byte[] kIcSlotG = { 0, 0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 5, 5, 6, 7, 7, 8, 8, 8 };
+        const int kIcAllG = (1 << 9) - 1;
+        static readonly IcRes[] sIcRef = NewIc(), sIcWork = NewIc();
+        static int sIcN;
+        static Household sIcHh;  // the active household at the post (sim thread), for IcG5's household rule
+        static bool sIcSlots;    // ts3native 0.36.213+ with [AutShadow] Tier2SlotRows=1 (Config(36)), read at the post: IcG8 asks the P5 rows
+        // World.gWorld is not public; read once on the sim thread (RankRequest), never filled on the worker
+        static IWorld sIcWorld;
+        static IcRes[] NewIc() { IcRes[] a = new IcRes[kT2Max]; for (int i = 0; i < a.Length; i++) a[i] = new IcRes(); return a; }
+        static T2Res[] NewT2() { T2Res[] a = new T2Res[kT2Max]; for (int i = 0; i < a.Length; i++) a[i] = new T2Res(); return a; }
+
+        // docs/208 §9.2: what Camera.GetClosestVisibleLot reads that is not a plain lot field, taken on the sim thread at the
+        // request (a Sim's IsOutside is a position-keyed row that misses for a walking Sim), so both sides score the same input
+        sealed class LotReq
+        {
+            public Vector3 Target; public float Hours; public Lot Active, World; public int N; public Household H;
+            public readonly List<Lot> Base = new List<Lot>();
+            public readonly Lot[] SimLot = new Lot[kLotSims]; public readonly bool[] Inside = new bool[kLotSims], Upper = new bool[kLotSims];
+            // docs/208 §9.5: the household's own houseboats, answered on the sim thread at the cut (LotBoatFill); HbCut false = none taken
+            public int HbN; public bool HbCut;
+            public readonly Lot[] HbLot = new Lot[kLotHb]; public readonly bool[] HbOk = new bool[kLotHb];
+            public readonly Vector3[] HbPos = new Vector3[kLotHb]; public readonly float[] HbPad = new float[kLotHb];
+        }
+        sealed class LotRes { public bool Done, Exc, Used; public int Abort = -1, Best; public Lot Pick, Focus; public long Tick; }
+        static readonly LotReq sLotReq = new LotReq();
+        static readonly LotRes sLotRef = new LotRes(), sLotWork = new LotRes(), sLotReady = new LotRes();
+        static bool sLotPosted, sLotHookOk;
 
         sealed class EnvRes
         {
@@ -100,7 +148,7 @@ namespace Ts3Fixes
         static bool sOffPosted, sOffRefRan;
         static long sOffTick;
         static readonly ReactionBroadcaster[] sBcRing = new ReactionBroadcaster[kOffRing];
-        static readonly int[] sOffReasons = new int[48];
+        static readonly int[] sOffReasons = new int[96];
         static readonly Dictionary<Type, bool> sOffTypes = new Dictionary<Type, bool>();  // filled on the sim thread only
         static FieldInfo fUpdSim, fBcReacting, fEnvTime;
         static MethodInfo mDoSimEnv, mSendObjEnv;
@@ -123,23 +171,28 @@ namespace Ts3Fixes
 
         static void ApplyAutOffload()
         {
-            const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
             try
             {
-                fUpdSim = typeof(SimUpdate).GetField("mSim", all);
-                fEnvTime = typeof(SimUpdate).GetField("mTimePassedEnvironment", all);
-                fBcReacting = typeof(ReactionBroadcaster).GetField("mSimsReacting", all);
-                FieldInfo buf = typeof(ReactionBroadcaster).GetField("kBroadcasterRadiusBuffer", all);
-                mDoSimEnv = typeof(SimUpdate).GetMethod("DoSimEnvironmentUpdateInternal", all);
-                mSendObjEnv = typeof(SimUpdate).GetMethod("SendObjectEnvironmentUpdateEvents", all);
+                fUpdSim = typeof(SimUpdate).GetField("mSim", kAnyAll);
+                fEnvTime = typeof(SimUpdate).GetField("mTimePassedEnvironment", kAnyAll);
+                fBcReacting = typeof(ReactionBroadcaster).GetField("mSimsReacting", kAnyAll);
+                FieldInfo buf = typeof(ReactionBroadcaster).GetField("kBroadcasterRadiusBuffer", kAnyAll);
+                mDoSimEnv = typeof(SimUpdate).GetMethod("DoSimEnvironmentUpdateInternal", kAnyAll);
+                mSendObjEnv = typeof(SimUpdate).GetMethod("SendObjectEnvironmentUpdateEvents", kAnyAll);
                 if (fUpdSim == null || fEnvTime == null || fBcReacting == null || buf == null || mDoSimEnv == null || mSendObjEnv == null)
                     throw new MissingMemberException("private member not found");
                 sBcBuffer = (float)buf.GetValue(null);
             }
             catch (Exception e) { AppliedLog().Add("AutOffload: off: " + e.Message); return; }
             List<string> failed = new List<string>();
+            ExNoteEnvSwap(typeof(SimUpdate).GetMethod("CalculateSimEnvironmentScore", kAnyAll));  // docs/274 §11.8 stand-down: a mod's swap before ours
             sOffHooksOk = Hook(failed, typeof(SimUpdate), "CalculateSimEnvironmentScore", null, typeof(AutEnvHook), "EnvHook", "EnvOrig")
                 & Hook(failed, typeof(ReactionBroadcaster), "GetInRadiusSims", new Type[] { typeof(float) }, typeof(AutBcastHook), "RadiusHook", "RadiusOrig");
+            // docs/274 R1 envlistmemo: object start-up joins a lot with no event; build/buy exit can move rooms and portals
+            sElHooksOk = sOffHooksOk
+                & Hook(failed, typeof(LotManager), "PlaceObjectOnLot", new Type[] { typeof(IGameObject), typeof(ObjectGuid) }, typeof(ElHooks), "PlaceHook", "PlaceOrig")
+                & Hook(failed, typeof(LotManager), "ExitBuildBuyMode", Type.EmptyTypes, typeof(ElHooks), "ExitHook", "ExitOrig");
+            sLotHookOk = Hook(failed, typeof(Camera), "GetClosestVisibleLot", new Type[] { typeof(Lot), typeof(Vector3).MakeByRefType() }, typeof(AutLotHook), "LotHook", "LotOrig");
             if (failed.Count > 0) AppliedLog().Add("AutOffload: not patched: " + string.Join(", ", failed.ToArray()));
             AppDomain.CurrentDomain.SetData("ts3fixes.autoffload.reasons", sOffReasons);
         }
@@ -151,6 +204,7 @@ namespace Ts3Fixes
             sOffPosted = false; sOffRefRan = false; sEnvN = sBcN = 0;
             sTickPosted = ShortcutOn("autofftick");
             if (sTickPosted) { PatchCounters()[cTick]++; sOffPosted = true; sOffTick = Simulator.TicksElapsed(); }
+            RankRequest();
             if (!sOffHooksOk) return;
             bool env = ShortcutOn("autoffenv"), bc = ShortcutOn("autoffbcast");
             if (!env && !bc) return;
@@ -158,6 +212,8 @@ namespace Ts3Fixes
             try
             {
                 if (env) PickDueSims();
+                // docs/208 §12: under autoffunseen apply, a broadcaster the scope gate would send to the game's own set is not asked
+                bool bcScoped = bc && ShortcutOn("autoffbcastapply") && ShortcutOn("autoffunseen");
                 for (int k = 0; bc && k < kOffRing && sBcN < kBcMax; k++)
                 {
                     int at = (sOffBcRing - 1 - k + 2 * kOffRing) % kOffRing;
@@ -166,6 +222,7 @@ namespace Ts3Fixes
                     bool dup = false;
                     for (int j = 0; j < sBcN; j++) dup |= sBcReq[j].B == b;
                     if (dup) continue;
+                    if (bcScoped && BcScopeOf(b, sNoBc, b.GetPulseRadius()) != AutOffloadCore.kScopeApply) { c[cPickScope + 1]++; continue; }
                     BcReq q = sBcReq[sBcN++];
                     q.B = b; q.Obj = b.BroadcastingObject; q.R = b.GetPulseRadius();
                     ReactionBroadcasterParams p = b.BroadcasterParams;
@@ -176,8 +233,83 @@ namespace Ts3Fixes
             }
             catch (Exception e) { c[cEnv + 5]++; AutNote("offload request: " + e.Message); }
             c[cEnv] += sEnvN; c[cBc] += sBcN;
-            sOffPosted = sEnvN + sBcN > 0 || sTickPosted;
+            sOffPosted = sEnvN + sBcN + sT2N > 0 || sTickPosted || sLotPosted;
             sOffTick = Simulator.TicksElapsed();
+        }
+
+        // docs/208 §9: the autofft2 / autofflot items of this batch. Done is cleared here: OffScore can stop before their loops.
+        static void RankRequest()
+        {
+            sT2N = 0; sIcN = 0; sLotPosted = false;
+            sLotRef.Done = sLotWork.Done = false;
+            for (int i = 0; i < kT2Max; i++) sT2Ref[i].Done = sT2Work[i].Done = sIcRef[i].Done = sIcWork[i].Done = false;
+            int[] c = PatchCounters();
+            try
+            {
+                if (ShortcutOn("autofft2")) { T2Pick(sReqs[0].Actor); if (ShortcutOn("autofft2ic") && IcWorld()) { sIcN = sT2N; sIcHh = Household.ActiveHousehold; sIcSlots = AutShadowNative.Config(36) == 1; } }
+                if (ShortcutOn("autofflot")) sLotPosted = LotRequest(sLotReq);
+            }
+            catch (Exception e) { c[cT2 + 5]++; AutNote("offload rank request: " + e.Message); }
+            c[cT2] += sT2N; c[cIc] += sIcN;
+            if (sLotPosted) c[cLot]++;
+            if (sT2N > 0 || sLotPosted) { sOffPosted = true; sOffTick = Simulator.TicksElapsed(); }
+        }
+
+        // the actor (three rows; its pool row is keyed by a moving position, so it is not asked) and kT2Max - 1 objects of its
+        // lot, a different run of them each batch, so the rows cover the lot over a load
+        static void T2Pick(Sim actor)
+        {
+            Lot lot = actor != null ? actor.LotCurrent : null;
+            if (lot == null) return;
+            sT2Objs[sT2N++] = actor;
+            GameObject[] all = lot.GetObjects<GameObject>();
+            for (int i = 0; i < all.Length && sT2N < kT2Max; i++)
+            {
+                GameObject o = all[(sT2At + i) % all.Length];
+                if (o == null || o is Sim || o.HasBeenDestroyed || !o.InWorld || !OffTypeOk(o.GetType(), false)) continue;
+                sT2Objs[sT2N++] = o;
+                AutShadowNative.AddRow(o.ObjectId.Value, 0);
+            }
+            sT2At += kT2Max;
+        }
+
+        // Filled in the order Camera.GetClosestVisibleLot reads them. False: no household selected (the game's method then
+        // only handles the focus change) or more Sims than the arrays hold.
+        static bool LotRequest(LotReq q)
+        {
+            if (!sLotHookOk) return false;
+            IActor sel = PlumbBob.SelectedActor;
+            Household h = sel != null ? sel.Household : null;
+            if (h == null) return false;
+            q.H = h;  // houseboat row: the household's own lots stay refused (docs/208 §9.2) unless answered at the cut (§9.5)
+            q.HbCut = false;
+            Sim active = Sim.ActiveActor;
+            Lot home = active != null ? active.LotHome : null;
+            q.Base.Clear();
+            q.Base.AddRange(h.GreetedLots);
+            if (h.RealEstateManager != null) q.Base.AddRange(h.RealEstateManager.GetPrivateLotMoveToLots());
+            Windows.LookInWindow peep = sel.CurrentInteraction as Windows.LookInWindow;
+            if (peep != null && peep.IsPeeping) q.Base.Add(sel.LotCurrent);
+            if (home != null && !q.Base.Contains(home)) q.Base.Add(home);
+            q.N = 0;
+            foreach (Sim s in h.AllActors) if (!LotAddSim(q, s)) return false;
+            Sims3.Gameplay.Passport.Passport pp = Sims3.Gameplay.Passport.Passport.Instance;
+            Sim hosted = pp != null ? pp.GetHostedSim() : null;
+            if (hosted != null && !LotAddSim(q, hosted)) return false;
+            q.Target = CameraController.GetLODInterestPosition();
+            q.Hours = SimClock.HoursPassedOfDay;
+            q.Active = LotManager.ActiveLot;
+            q.World = LotManager.GetWorldLot();
+            GameUtils.GetCurrentWorldType();  // pre-warm: the lookup's first UserCreated answer adds to a static dictionary (Lot.IsOwned path)
+            return true;
+        }
+
+        static bool LotAddSim(LotReq q, Sim s)
+        {
+            if (q.N >= kLotSims) return false;
+            q.SimLot[q.N] = s.LotCurrent; q.Inside[q.N] = !s.IsOutside; q.Upper[q.N] = s.Level != 0;
+            q.N++;
+            return true;
         }
 
         // docs/208 §8.1: the kEnvMax Sims with the largest share of their own update period passed (>= kEnvDueMin), so
@@ -186,6 +318,9 @@ namespace Ts3Fixes
         {
             long now = Simulator.TicksElapsed();
             sEnvGone.Clear();
+            // docs/208 §12: under autoffunseen apply only Sims the scope gate can apply for take a slot (household, seen and
+            // unknown answers were dropped at the update: 396 of 399 pickups in bp-off3u-env 2026-11-14)
+            bool scoped = ShortcutOn("autoffenvapply") && ShortcutOn("autoffunseen");
             foreach (KeyValuePair<Sim, EnvDue> kv in sEnvDue)
             {
                 Sim s = kv.Key;
@@ -194,6 +329,10 @@ namespace Ts3Fixes
                 if (d.Period <= 0 || s.LotCurrent == null) continue;
                 float f = (float)(now - d.Last) / d.Period;
                 if (f < kEnvDueMin) continue;
+                // docs/208 §11: later than its period by more than an answer lives = its updates stopped (low LOD runs none,
+                // docs/144 §1.1); with the largest share it held a top slot for good and its answers aged out unasked
+                if (now - d.Last - d.Period > kDryTicks) { PatchCounters()[cEnvLoss]++; continue; }
+                if (scoped && AutOffloadCore.Scope(SafeUfWhyCut(s)) != AutOffloadCore.kScopeApply) { PatchCounters()[cPickScope]++; continue; }
                 sEnvN = AutOffloadCore.InsertTop(sEnvPick, sEnvSims, sEnvN, kEnvMax, f, s);
             }
             for (int i = 0; i < sEnvGone.Count; i++) sEnvDue.Remove(sEnvGone[i]);
@@ -239,6 +378,7 @@ namespace Ts3Fixes
             if (!sOffPosted) return;
             if (!worker)
             {
+                if (sLotPosted) { try { LotBoatFill(sLotReq); } catch (Exception) { sLotReq.HbCut = false; } }  // before the noref return: the worker needs it either way
                 if (ShortcutOn("autoffnoref")) return;  // timing runs: no sim-side copy of the work at the cut
                 sOffRefRan = true;
             }
@@ -272,6 +412,40 @@ namespace Ts3Fixes
                 Settle(ref r.Abort);
                 r.Done = !(worker && AutShadowNative.Stopped());
                 if (!r.Done) return;
+            }
+            T2Res[] tr = worker ? sT2Work : sT2Ref;
+            for (int k = 0; k < sT2N; k++)
+            {
+                T2Res r = tr[k];
+                r.Exc = false; r.Abort = -1;
+                if (worker && AutShadowNative.Stopped()) return;
+                try { T2Read(sT2Objs[k], r); }
+                catch (Exception) { r.Exc = true; }
+                Settle(ref r.Abort);
+                r.Done = !(worker && AutShadowNative.Stopped());
+                if (!r.Done) return;
+            }
+            IcRes[] ir = worker ? sIcWork : sIcRef;
+            for (int k = 0; k < sIcN; k++)
+            {
+                IcRes r = ir[k];
+                r.Exc = false; r.Abort = -1;
+                if (worker && AutShadowNative.Stopped()) return;
+                try { IcRead(sT2Objs[k], r); }
+                catch (Exception) { r.Exc = true; }
+                Settle(ref r.Abort);
+                r.Done = !(worker && AutShadowNative.Stopped());
+                if (!r.Done) return;
+            }
+            if (sLotPosted)
+            {
+                LotRes r = worker ? sLotWork : sLotRef;
+                r.Exc = false; r.Abort = -1;
+                if (worker && AutShadowNative.Stopped()) return;
+                try { LotPick(sLotReq, r); }
+                catch (Exception) { r.Exc = true; }
+                Settle(ref r.Abort);
+                r.Done = !(worker && AutShadowNative.Stopped());
             }
         }
 
@@ -325,6 +499,42 @@ namespace Ts3Fixes
                 KeepBc(sBcReq[j].B, w);
                 c[cBcAp]++;
             }
+            for (int k = 0; k < sT2N; k++)
+            {
+                T2Res w = sT2Work[k], r = sT2Ref[k];
+                if (!cmp || !w.Done || !r.Done) { c[cT2 + 4]++; continue; }
+                if (w.Exc || r.Exc) { c[cT2 + 5]++; continue; }
+                if (w.Abort >= 0 || r.Abort >= 0) { c[cT2 + 3]++; Reason(48, w.Abort >= 0 ? w.Abort : r.Abort); continue; }
+                bool eq = w.Roof == r.Roof && w.Height == r.Height && w.Pool == r.Pool && AutShadowCore.Bits(w.Fwd.x) == AutShadowCore.Bits(r.Fwd.x)
+                    && AutShadowCore.Bits(w.Fwd.y) == AutShadowCore.Bits(r.Fwd.y) && AutShadowCore.Bits(w.Fwd.z) == AutShadowCore.Bits(r.Fwd.z);
+                c[eq ? cT2 + 1 : cT2 + 2]++;
+                if (!eq) OffLog("t2", sT2Objs[k], w.Fwd.x, r.Fwd.x, w.Fwd.z, r.Fwd.z, w.Roof ? 1 : 0, r.Roof ? 1 : 0);
+            }
+            for (int k = 0; k < sIcN; k++)
+            {
+                IcRes w = sIcWork[k], r = sIcRef[k];
+                if (!cmp || !w.Done || !r.Done) { c[cIc + 4]++; continue; }
+                if (w.Exc || r.Exc) { c[cIc + 5]++; continue; }
+                int abG = w.AbG | r.AbG;
+                if (abG == kIcAllG) { c[cIc + 3]++; Reason(48, w.Abort >= 0 ? w.Abort : r.Abort); continue; }
+                int d = AutOffloadCore.IcFirstDiff(w.V, r.V, kIcSlotG, abG);
+                c[d == kIcV ? cIc + 1 : cIc + 2]++;
+                if (d < kIcV) OffLog("t2ic", sT2Objs[k], d, 0, 0, 0, (int)w.V[d], (int)r.V[d]);
+            }
+            if (sLotPosted)
+            {
+                LotRes w = sLotWork, r = sLotRef;
+                if (!(cmp || noref) || !w.Done || (cmp && !r.Done)) c[cLot + 4]++;
+                else if (w.Exc || (cmp && r.Exc)) c[cLot + 5]++;
+                else if (w.Abort >= 0 || (cmp && r.Abort >= 0)) { c[cLot + 3]++; Reason(72, w.Abort >= 0 ? w.Abort : r.Abort); }
+                else
+                {
+                    bool eq = !cmp || (w.Pick == r.Pick && w.Focus == r.Focus && w.Best == r.Best);
+                    if (cmp) c[eq ? cLot + 1 : cLot + 2]++;
+                    if (eq) { sLotReady.Pick = w.Pick; sLotReady.Tick = sOffTick; sLotReady.Used = false; sLotReady.Done = true; }
+                    else OffLog("lot", w.Pick, 0f, 0f, 0f, 0f, r.Pick != null ? (int)r.Pick.LotId : 0, 0);
+                }
+            }
         }
 
         static bool EnvEqual(EnvRes w, EnvRes r)
@@ -342,8 +552,19 @@ namespace Ts3Fixes
         static void KeepEnv(EnvRes w)
         {
             EnvRes d = null;
-            for (int i = 0; i < kEnvReady && d == null; i++) if (sEnvReady[i].S == w.S) d = sEnvReady[i];  // a newer cut replaces it
-            if (d == null) { d = sEnvReady[sEnvReadyAt]; sEnvReadyAt = (sEnvReadyAt + 1) % kEnvReady; }
+            int free = -1;
+            for (int i = 0; i < kEnvReady && d == null; i++)
+            {
+                EnvRes e = sEnvReady[i];
+                if (e.S == w.S) d = e;  // a newer cut replaces it
+                else if (free < 0 && (e.S == null || e.Used || sOffTick - e.Tick > kDryTicks)) free = i;  // as KeepBc: never evict a fresh unused answer first
+            }
+            if (d == null)
+            {
+                if (free >= 0) d = sEnvReady[free];
+                else { d = sEnvReady[sEnvReadyAt]; sEnvReadyAt = (sEnvReadyAt + 1) % kEnvReady; }
+                if (d.S != null && d.Done && !d.Used) PatchCounters()[cEnvLoss + 2]++;  // never asked: every ask marks its answer Used (ReadyEnvFor, EnvHook)
+            }
             d.S = w.S; d.Done = true; d.Used = false; d.Tick = sOffTick;
             d.Pos = w.Pos; d.Neg = w.Neg; d.Flags = w.Flags; d.Num = w.Num; d.Puddle = w.Puddle; d.Burnt = w.Burnt; d.Size = w.Size;
             d.Covered = w.Covered; d.Lot = w.Lot; d.Room = w.Room; d.At = w.At; d.SeqOver = w.SeqOver; d.SeqN = w.SeqN;
@@ -395,7 +616,11 @@ namespace Ts3Fixes
         // helpers (CalculateObjectEnvironmentScore, CalculateContributingObjectScore). Skipped, as they write: Sim
         // reactions (DoSimEnvironmentUpdateInternal), environment events, every buff and motive write after the scan; the
         // Sims and objects they apply to are recorded in r.Seq for the apply (docs/208 §8.2).
-        static void EnvScore(Sim s, EnvRes r, bool worker)
+        static void EnvScore(Sim s, EnvRes r, bool worker) { EnvScore(s, r, worker, null, null, 0); }
+
+        // memo != null (docs/274 R1 apply, inside only): the room's GameObject list, the lot's aromainators and the room's
+        // aromainator count come from the env list memo (EnvBcProbes.cs), in the game's order, instead of the three live calls
+        static void EnvScore(Sim s, EnvRes r, bool worker, object[] memoRoom, object[] memoAro, int memoAroRoom)
         {
             r.Pos = r.Neg = 0f; r.Flags = 0; r.Num = 0; r.SeqN = 0; r.SeqOver = false; r.Puddle = r.Burnt = r.Size = 0; r.Covered = 0f;
             Lot lot = s.LotCurrent, home = s.LotHome;
@@ -450,10 +675,21 @@ namespace Ts3Fixes
                     neg += (float)info.roomData.puddleCount * EnvironmentScore.PenaltyPerPuddleInRoom;
                     neg += (float)info.roomData.burntTileCount * EnvironmentScore.PenaltyPerBurntTileInRoom;
                     if (info.roomData.sizeInTileQuadrants == 0) { r.Pos = pos; r.Neg = neg; r.Flags = flags | 8; return; }
-                    List<GameObject> inRoom = lot.GetObjectsInRoom<GameObject>(s.RoomId);
-                    IAromainator[] aro = lot.GetObjects<IAromainator>();
-                    int extra = aro.Length - lot.GetObjectsInRoom<IAromainator>(s.RoomId).Count;
-                    for (int k = 0; k < extra; k++) inRoom.Add((GameObject)aro[k]);
+                    List<GameObject> inRoom;
+                    if (memoRoom == null)
+                    {
+                        inRoom = lot.GetObjectsInRoom<GameObject>(s.RoomId);
+                        IAromainator[] aro = lot.GetObjects<IAromainator>();
+                        int extra = aro.Length - lot.GetObjectsInRoom<IAromainator>(s.RoomId).Count;
+                        for (int k = 0; k < extra; k++) inRoom.Add((GameObject)aro[k]);
+                    }
+                    else
+                    {
+                        int extra = memoAro.Length - memoAroRoom;
+                        inRoom = new List<GameObject>(memoRoom.Length + Math.Max(extra, 0));
+                        foreach (object o in memoRoom) inRoom.Add((GameObject)o);
+                        for (int k = 0; k < extra; k++) inRoom.Add((GameObject)memoAro[k]);
+                    }
                     foreach (GameObject o in inRoom)
                     {
                         Sim so = o as Sim;
@@ -505,16 +741,331 @@ namespace Ts3Fixes
                 Vector3 sp = sim.Position;
                 float dx = sp.x - bp.x, dz = sp.z - bp.z;
                 if (dx * dx + dz * dz > rq2) continue;
-                if (sim.GetType() != typeof(Sim)) { OffAbort(r); return; }  // mod Sim subclasses: their overrides are not checked
-                if (sim.RabbitHoleCurrent != null || sim.SimDescription.IsBonehilda || !HasSpecies(q.Species, sim.SimDescription.Species)) continue;
-                if (TombRoomManager.IsObjectInATombRoom(sim) && sim.LotCurrent == b.LotCurrent && b.RoomId != sim.RoomId) continue;
-                if (q.RoomOnly && !Lot.AreInSameRoom(sim, b)) continue;
-                if (sim == b || !sim.CanReact(q.Level) || sim.Posture is SittingInVehicle) continue;
-                if (r.N >= kBcSims) { OffAbort(r); return; }
+                int k = BcKeep(q, b, sim);
+                if (k == 0) continue;
+                if (k < 0 || r.N >= kBcSims) { OffAbort(r); return; }
                 r.Sims[r.N] = sim;
                 r.Near[r.N++] = b.GetDistanceToObject(sim) <= q.R;
             }
         }
+
+        // GetInRadiusSims's filters except line of sight and could-see (BcRebuild): 1 keep, 0 not a candidate, -1 a mod Sim
+        // subclass (its overrides are not checked). Shared by the worker driver and bcposdry (docs/274 R2).
+        static int BcKeep(BcReq q, IGameObject b, Sim sim)
+        {
+            if (sim.GetType() != typeof(Sim)) return -1;
+            if (sim.RabbitHoleCurrent != null || sim.SimDescription.IsBonehilda || !HasSpecies(q.Species, sim.SimDescription.Species)) return 0;
+            if (TombRoomManager.IsObjectInATombRoom(sim) && sim.LotCurrent == b.LotCurrent && b.RoomId != sim.RoomId) return 0;
+            if (q.RoomOnly && !Lot.AreInSameRoom(sim, b)) return 0;
+            if (sim == b || !sim.CanReact(q.Level) || sim.Posture is SittingInVehicle) return 0;
+            return 1;
+        }
+
+        // docs/219 §2: the four shared rows, through the game's own getters (the paths there end in these calls)
+        static void T2Read(GameObject o, T2Res r)
+        {
+            r.Roof = o.IsOnRoof;
+            r.Height = AutShadowCore.Bits(o.HeightAboveFloor);
+            r.Fwd = o.ForwardVector;
+            r.Pool = o is Sim ? 0UL : Sims3.SimIFace.World.GetPoolObjectIdForPoolBelowPosition(o.Position).Value;
+        }
+
+        // docs/126 §8: the IC rows through the game's own wrappers, one function per group (each lane edits only its own)
+        static bool IcWorld()
+        {
+            if (sIcWorld == null)
+            {
+                FieldInfo f = typeof(Sims3.SimIFace.World).GetField("gWorld", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+                sIcWorld = f != null ? f.GetValue(null) as IWorld : null;
+            }
+            return sIcWorld != null;
+        }
+
+        static void IcRead(GameObject o, IcRes r)
+        {
+            long[] v = r.V;
+            Array.Clear(v, 0, v.Length);
+            r.AbG = 0;
+            IcG1(o, v); IcAb(r, 0); IcG2(o, v); IcAb(r, 1); IcG3(o, v); IcAb(r, 2); IcG4(o, v); IcAb(r, 3); IcG5(o, v); IcAb(r, 4);
+            IcG6(o, v); IcAb(r, 5); IcG7(o, v); IcAb(r, 6); IcG8(o, v); IcAb(r, 7); IcG9(o, v); IcAb(r, 8);
+        }
+        static void IcAb(IcRes r, int g)
+        {
+            int ab = AutShadowNative.Aborted();  // as Settle, per group; the sim thread never aborts
+            if (ab < 0) return;
+            r.AbG |= 1 << g;
+            if (r.Abort < 0) r.Abort = ab;
+            AutShadowNative.ResetAbort();
+        }
+
+        // G1 terrain and floor, slots 0-5 (rows: TerrainHeight, TerrainType, HasFloorFeatures, HasFloorFeaturesWorldPos,
+        // IsCameraRoutable, IsOnPlatform). Flags 4 = RainPuddle (docs/126 §4.1 #6: the only flag WorldPos answers), mask all.
+        static void IcG1(GameObject o, long[] v)
+        {
+            Vector3 p = o.Position;
+            v[0] = AutShadowCore.Bits(Sims3.SimIFace.World.GetTerrainHeight(p.x, p.z, true));
+            v[1] = (long)Sims3.SimIFace.World.GetTerrainType(p.x, p.z, 0);
+            Lot lot = o.LotCurrent;
+            if (lot != null)
+            {
+                LotLocation loc = new LotLocation();
+                Sims3.SimIFace.World.GetLotLocation(p, ref loc);
+                v[2] = sIcWorld.HasFloorFeatures(lot.LotId, loc, (FloorFeatureFlags)4, 0xFFFF) ? 1 : 2;
+            }
+            v[3] = sIcWorld.HasFloorFeaturesWorldPos(p, (FloorFeatureFlags)4, 0xFFFF) ? 1 : 2;
+            v[4] = Sims3.SimIFace.World.IsCameraRoutable(p.x, p.z) ? 1 : 2;
+            v[5] = Sims3.SimIFace.World.IsOnPlatform(p) ? 1 : 2;
+        }
+
+        // G2 pools, slots 6-8 (IsInPool, HasPool, GetPondAtPoint): the lot rows need a lot, the pond row asks the world (lot 0) too.
+        static void IcG2(GameObject o, long[] v)
+        {
+            Vector3 p = o.Position;
+            Lot lot = o.LotCurrent;
+            if (lot != null)
+            {
+                LotLocation loc = new LotLocation();
+                Sims3.SimIFace.World.GetLotLocation(p, ref loc);
+                v[7] = Sims3.SimIFace.World.HasPool(lot.LotId, loc) ? 1 : 2;
+                v[8] = (long)Sims3.SimIFace.World.GetPondAtPoint(lot.LotId, p) + 1;
+            }
+            v[6] = Sims3.SimIFace.World.IsInPool(p) ? 1 : 2;
+        }
+
+        // G3 lot and room, slots 9-10 (GetRoomId, LotIsEntranceFromTargetPoint); the room id is +1 so 0 stays "not asked"
+        static void IcG3(GameObject o, long[] v)
+        {
+            Lot lot = o.LotCurrent;
+            if (lot == null) return;
+            LotLocation loc = new LotLocation();
+            Sims3.SimIFace.World.GetLotLocation(o.Position, ref loc);
+            v[9] = (long)Sims3.SimIFace.World.GetRoomId(lot.LotId, loc, eRoomDefinition.Default) + 0x10001;
+            v[10] = Sims3.SimIFace.World.LotIsEntranceFromTargetPoint(lot.LotId) ? 1 : 2;
+        }
+
+        // G4 object fields and session, slots 11-14 (GetBoundingBox as a hash of the 6 float bits, IsValid, LightGetDimmer bits,
+        // GetWorldFileName length + hash)
+        static void IcG4(GameObject o, long[] v)
+        {
+            BoundingBox b = Sims3.SimIFace.Objects.GetBoundingBox(o.ObjectId);
+            long h = 17;
+            h = h * 31 + AutShadowCore.Bits(b.min.x); h = h * 31 + AutShadowCore.Bits(b.min.y); h = h * 31 + AutShadowCore.Bits(b.min.z);
+            h = h * 31 + AutShadowCore.Bits(b.max.x); h = h * 31 + AutShadowCore.Bits(b.max.y); h = h * 31 + AutShadowCore.Bits(b.max.z);
+            v[11] = h;
+            v[12] = Sims3.SimIFace.Objects.IsValid(o.ObjectId) ? 1 : 2;
+            v[13] = AutShadowCore.Bits(Sims3.SimIFace.World.LightGetDimmer(o.ObjectId));
+            string n = Sims3.SimIFace.World.GetWorldFileName();
+            long w = 7;
+            if (n != null) for (int i = 0; i < n.Length; i++) w = w * 31 + n[i];
+            v[14] = w + (n != null ? n.Length : 0) + 1;
+        }
+
+        // G5 E rows (docs/data/tier2-enablers-handoff.md), slots 15-19: GetTilesWithFloorFeatures (puddles, hash of the tiles),
+        // FindPondRepresentativePositions (hash of the floats, 2 = false), GetLotLocationAtFloor (lot id and the out over a
+        // fixed in-value, so a byte the game leaves must come back as that in-value), WorldToHouseboat and HouseboatToWorld
+        // (out over a fixed in-value; 2 = false). A household-owned lot is not asked (household rule, docs/208 §9.2).
+        static void IcG5(GameObject o, long[] v)
+        {
+            Lot lot = o.LotCurrent;
+            if (lot == null) return;
+            if (lot.Household != null && lot.Household == sIcHh) return;
+            Vector3 p = o.Position;
+            LotLocation[] tiles = sIcWorld.GetTilesWithFloorFeatures(lot.LotId, eRoomDefinition.PlacementBlocking, FloorFeatureFlags.Puddle, 0xFFFF);
+            long h = 19 + (tiles != null ? tiles.Length : -1);
+            if (tiles != null) foreach (LotLocation t in tiles) h = ((h * 31 + t.mX) * 31 + t.mZ) * 31 + t.mLevel * 65536 + t.mRoom;
+            v[15] = h;
+            float[] pond = null;
+            if (sIcWorld.FindPondRepresentativePositions(lot.LotId, ref pond))
+            {
+                h = 23 + (pond != null ? pond.Length : -1);
+                if (pond != null) for (int i = 0; i < pond.Length; i++) h = h * 31 + AutShadowCore.Bits(pond[i]);
+                v[16] = h;
+            }
+            else v[16] = pond == null ? 2 : 3;
+            LotLocation loc = new LotLocation(0x5A5A, 0x6B6B, 0x7C, 0x1D1D);
+            ulong id = sIcWorld.GetLotLocationAtFloor(p, ref loc, eRoomDefinition.Default);
+            v[17] = (long)id * 31 + (((long)loc.mX * 31 + loc.mZ) * 31 + loc.mLevel) * 65536 + loc.mRoom;
+            Vector3 q = new Vector3(-7f, -8f, -9f);
+            v[18] = Sims3.SimIFace.World.GetWorldToHouseboatDisplayPosition(lot.LotId, p, out q) ? AutShadowCore.Bits(q.x) * 31 + AutShadowCore.Bits(q.z) : 2;
+            q = new Vector3(-7f, -8f, -9f);
+            v[19] = Sims3.SimIFace.World.GetHouseboatDisplayToWorldPosition(lot.LotId, p, out q) ? AutShadowCore.Bits(q.x) * 31 + AutShadowCore.Bits(q.z) : 2;
+        }
+
+        // G6 E3 rows (docs/data/tier2-enablers-handoff.md), slots 20-21: GetTerrainSurfaceType (+1) and GetFloorSurfaceType
+        // (null = 2, else a hash of the string). Same household-lot skip as IcG5.
+        static void IcG6(GameObject o, long[] v)
+        {
+            Lot lot = o.LotCurrent;
+            if (lot == null) return;
+            if (lot.Household != null && lot.Household == sIcHh) return;
+            Vector3 p = o.Position;
+            v[20] = (long)Sims3.SimIFace.World.GetTerrainSurfaceType(p) + 1;
+            string s = Sims3.SimIFace.World.GetFloorSurfaceType(lot.LotId, p);
+            long h = 29;
+            if (s != null) for (int i = 0; i < s.Length; i++) h = h * 31 + s[i];
+            v[21] = s == null ? 2 : h + s.Length + 3;
+        }
+
+        // G6 P6 (docs/data/tier2-rows35-handoff.md), slot 22: Query_CountObjectsInRange as Sofa.GetCouchPotatoMultiplier asks it
+        // (TVs within the couch-potato radius of the object's position), + 1 so 0 stays "not asked". Not asked for a household,
+        // selected or unknown request-0 actor: AutWork shuts the native row for it (household rule), both sides leave slot 0.
+        static void IcG7(GameObject o, long[] v)
+        {
+            if (sReqN < 1 || sReqs[0].Hh) return;
+            v[22] = (long)Sims3.Gameplay.Queries.CountObjects<Sims3.Gameplay.Objects.Electronics.TV>(o.Position,
+                Sims3.Gameplay.TuningValues.TraitTuning.CouchPotatoTraitSofaTVDistanceForBonus) + 1;
+        }
+
+        // G8 P5 (docs/data/tier2-rows35-handoff.md, ledger §466), slots 23-24: Slots_GetRoutingSlotNamesImpl (null = 2, else a
+        // hash of the slot hashes) and Slots_IsSlotEnabledImpl for each of those slots (bit i = slot i enabled, first 30, + 1).
+        // Asked only with Tier2SlotRows on and for a request-0 actor that is not household, selected or unknown (the native rows'
+        // actor gate refuses them otherwise, household rule), so both sides leave the slots 0 in every other job.
+        static void IcG8(GameObject o, long[] v)
+        {
+            if (!sIcSlots || sReqN < 1 || sReqs[0].Hh) return;
+            Slot[] names = Slots.GetRoutingSlotNames(o.ObjectId);
+            if (names == null) { v[23] = 2; v[24] = 1; return; }
+            long h = 31 + names.Length, on = 0;
+            for (int i = 0; i < names.Length; i++)
+            {
+                h = h * 31 + (uint)names[i];
+                if (i < 30 && Slots.IsSlotEnabled(o.ObjectId, (uint)names[i])) on |= 1L << i;
+            }
+            v[23] = h;
+            v[24] = on + 1;
+        }
+
+        // G9 lane L8 rows (docs/126 §8 #14, #20), slots 25-27: LotGetDisplayLevelInfo (hash of the 6 ints, over a struct the
+        // game fills itself), GetPondInfo for the pond at the object's position, world path (lot 0) and lot path, each over a
+        // fixed in-value so a byte the game leaves must come back as that in-value (false = 2). Same household-lot skip as IcG5.
+        static void IcG9(GameObject o, long[] v)
+        {
+            Lot lot = o.LotCurrent;
+            if (lot == null) return;
+            if (lot.Household != null && lot.Household == sIcHh) return;
+            LotDisplayLevelInfo d = Sims3.SimIFace.World.LotGetDisplayLevelInfo(lot.LotId);
+            v[25] = ((((((long)d.mCurrent * 31 + d.mMin) * 31 + d.mMax) * 31 + d.mNumLevels) * 31 + d.mInitialDisplayLevel) * 31 + d.mMaxAvailableLevel) * 31 + 1;
+            uint pond = Sims3.SimIFace.World.GetPondAtPoint(lot.LotId, o.Position);
+            v[26] = IcPond(pond, 0UL);
+            v[27] = IcPond(pond, lot.LotId);
+        }
+        static long IcPond(uint pond, ulong lotId)
+        {
+            PondInfo p = new PondInfo();
+            Vector3 s = new Vector3(-7f, -8f, -9f);
+            p.mRepresentativePos = s; p.mBoundCorner0 = s; p.mBoundCorner1 = s; p.mBoundCorner2 = s; p.mBoundCorner3 = s;
+            p.mBestRectCorner0 = s; p.mBestRectCorner1 = s; p.mBestRectCorner2 = s; p.mBestRectCorner3 = s;
+            p.mfWaterHeight = -5f; p.mID = 0x5A5A5A5A; p.mObjectID = 0x6B6B6B6B6B6B6B6BUL;
+            if (!Sims3.SimIFace.World.GetPondInfo(pond, lotId, ref p)) return 2;
+            long h = IcV3(IcV3(IcV3(IcV3(IcV3(37, p.mRepresentativePos), p.mBoundCorner0), p.mBoundCorner1), p.mBoundCorner2), p.mBoundCorner3);
+            h = IcV3(IcV3(IcV3(IcV3(h, p.mBestRectCorner0), p.mBestRectCorner1), p.mBestRectCorner2), p.mBestRectCorner3);
+            return ((h * 31 + AutShadowCore.Bits(p.mfWaterHeight)) * 31 + p.mID) * 31 + (long)p.mObjectID + 3;
+        }
+        static long IcV3(long h, Vector3 q) { return ((h * 31 + AutShadowCore.Bits(q.x)) * 31 + AutShadowCore.Bits(q.y)) * 31 + AutShadowCore.Bits(q.z); }
+
+        // The read part of Camera.GetClosestVisibleLot from the request's inputs, in the game's order: the candidate lots, then
+        // the closest one. Not done: the sCurrentFocusedGreetedLot write and LotFocusChanged, which stay on the sim thread.
+        // No List.Contains here: its EqualityComparer<T>.Default is a lazy static fill.
+        static void LotPick(LotReq q, LotRes r)
+        {
+            List<Lot> list = new List<Lot>(q.Base);
+            foreach (Lot a in LotManager.AllLots)
+            {
+                if (a.IsCommunityLot)
+                {
+                    if (!a.IsOpenVenue(q.Hours) && a.CommercialLotSubType != CommercialLotSubType.kEP6_BigShow) { if (LotHasSim(q, a, false)) list.Add(a); }
+                    else if (a.BuildableShells.Length == 0 || LotHasSim(q, a, true)) list.Add(a);
+                }
+                else if (a.HasVirtualResidentialSlots) { if (LotHasSim(q, a, true)) list.Add(a); }
+                else if (a.IsOwned) list.Add(a);
+            }
+            float best = float.MaxValue;
+            Lot pick = null, focus = q.World;
+            for (int i = 0; i < list.Count; i++)
+            {
+                Lot l = list[i];
+                if (l == null) continue;
+                // household-owned houseboat: the worker never asks the houseboat row for it (household rule, docs/208 §9.2)
+                // docs/208 §9.5: unless the sim thread took that lot's answer at the cut; then the worker reads only the answer
+                int hb = -1;
+                if (l.Household != null && l.Household == q.H && l.IsHouseboatLot() && OnWorker())
+                {
+                    hb = LotBoatAt(q, l);
+                    if (hb < 0) { AutShadowNative.Abort(kReasonModType); return; }
+                }
+                float d;
+                int cell = LotCellOf(l, q.Target, out d, q, hb);
+                int step = AutOffloadCore.LotPickStep(cell, d, l.IsHouseboatLot(), ref best);
+                if (step != 0) pick = l;
+                if (step == 2) focus = l;
+            }
+            r.Pick = pick; r.Focus = focus; r.Best = AutShadowCore.Bits(best);
+        }
+
+        static bool LotHasSim(LotReq q, Lot a, bool loose)
+        {
+            for (int i = 0; i < q.N; i++)
+                if (q.SimLot[i] == a && (q.Inside[i] || (loose && (q.Upper[i] || q.Active == a)))) return true;
+            return false;
+        }
+
+        // the game's quadrant and distance of a camera target to a lot (AutOffloadCore has the game-free part). -1: no corners.
+        // hb >= 0: q's cut answer for that household houseboat (LotBoatFill), so the worker never calls the row or reads the boat
+        static int LotCellOf(Lot l, Vector3 t, out float dist, LotReq q, int hb)
+        {
+            dist = 0f;
+            Corners c = l.Corners;
+            if (c == null) return -1;
+            float pad = 0f;
+            Vector3 boat;
+            if (hb >= 0) { if (q.HbOk[hb]) { t = q.HbPos[hb]; pad = q.HbPad[hb]; } }
+            else if (l.IsHouseboatLot() && LotBoatAnswer(l, t, out boat, out pad)) t = boat;
+            Matrix44 m = l.WorldToLotTransform;
+            Vector3 o = c[Corner.Origin], e = c[Corner.Extent];
+            Vector3 lo = m * new Vector3(o.x, 0f, o.z), hi = m * new Vector3(e.x, 0f, e.z), lt = m * new Vector3(t.x, 0f, t.z);
+            int cell = AutOffloadCore.LotCell(lt.x, lt.z, lo.x, lo.z, hi.x, hi.z, pad);
+            dist = AutOffloadCore.LotCellDist(cell, Math.Abs(lt.x - lo.x), Math.Abs(lt.z - lo.z), Math.Abs(lt.x - hi.x), Math.Abs(lt.z - hi.z),
+                LotCornerSq(t, c[Corner.YAxis]), LotCornerSq(t, c[Corner.Extent]), LotCornerSq(t, c[Corner.Origin]), LotCornerSq(t, c[Corner.XAxis]));
+            return cell;
+        }
+
+        // the game's houseboat display position and pad for a houseboat lot (Camera.GetClosestVisibleLot's own two reads)
+        static bool LotBoatAnswer(Lot l, Vector3 t, out Vector3 boat, out float pad)
+        {
+            pad = 0f;
+            if (!Sims3.SimIFace.World.GetHouseboatDisplayToWorldPosition(l.LotId, t, out boat)) return false;
+            pad = 10f;
+            Houseboat h = l.GetHouseboat();
+            if (h != null && h.LotCurrent.IsDivingLot) pad = 0f;
+            return true;
+        }
+
+        // docs/208 §9.5, sim thread at the cut: the household's own houseboats get the answer the game's own
+        // GetClosestVisibleLot would compute for the request's target at this instant. Read only: the game makes the same
+        // call itself, so no household object changes; the worker then reads these values instead of the boat.
+        static void LotBoatFill(LotReq q)
+        {
+            q.HbCut = false; q.HbN = 0;
+            if (q.H == null) return;
+            foreach (Lot l in LotManager.AllLots)
+            {
+                if (l == null || l.Household != q.H || !l.IsHouseboatLot()) continue;
+                if (q.HbN >= kLotHb) break;  // the rest stay unanswered: the worker aborts on them as before
+                int i = q.HbN++;
+                q.HbLot[i] = l;
+                q.HbOk[i] = LotBoatAnswer(l, q.Target, out q.HbPos[i], out q.HbPad[i]);
+            }
+            q.HbCut = true;
+        }
+
+        static int LotBoatAt(LotReq q, Lot l)
+        {
+            if (!q.HbCut) return -1;
+            for (int i = 0; i < q.HbN; i++) if (q.HbLot[i] == l) return i;
+            return -1;
+        }
+
+        static float LotCornerSq(Vector3 t, Vector3 corner) { return (new Vector2(corner.x, corner.z) - new Vector2(t.x, t.z)).LengthSqr(); }
 
         // no generic Array.IndexOf on the worker: its EqualityComparer<T>.Default is a lazy static fill
         static bool HasSpecies(CASAgeGenderFlags[] a, CASAgeGenderFlags x)
@@ -533,6 +1084,7 @@ namespace Ts3Fixes
         // ---- the game's own call: ready answers (sim thread) ----
 
         static readonly EnvRes sDryEnv = new EnvRes();
+        static readonly BcRes sNoBc = new BcRes();  // no candidates: BcScopeOf's broadcaster-only checks at the pick
 
         static EnvRes ReadyEnvFor(Sim s)
         {
@@ -540,7 +1092,9 @@ namespace Ts3Fixes
             for (int i = 0; i < kEnvReady; i++)
             {
                 EnvRes a = sEnvReady[i];
-                if (a.S == s && a.Done && !a.Used && now - a.Tick <= kDryTicks) return a;
+                if (a.S != s || !a.Done || a.Used) continue;
+                if (now - a.Tick <= kDryTicks) return a;
+                a.Used = true; PatchCounters()[cEnvLoss + 1]++;  // asked too late: the Sim's update came after the answer aged out
             }
             return null;
         }
@@ -588,8 +1142,8 @@ namespace Ts3Fixes
         // list would not have them).
         static void EnvApply(SimUpdate u, Sim s, EnvRes a)
         {
-            DoSimEnvFn doSim = (DoSimEnvFn)Delegate.CreateDelegate(typeof(DoSimEnvFn), u, mDoSimEnv);
-            SendObjEnvFn sendObj = (SendObjEnvFn)Delegate.CreateDelegate(typeof(SendObjEnvFn), u, mSendObjEnv);
+            DoSimEnvFn doSim = (DoSimEnvFn)Fixes.Bind(typeof(DoSimEnvFn), u, mDoSimEnv);
+            SendObjEnvFn sendObj = (SendObjEnvFn)Fixes.Bind(typeof(SendObjEnvFn), u, mSendObjEnv);
             float pos = a.Pos, neg = a.Neg;
             bool outside = false, window = false, foundEnemy = false, foundLover = false, reactionPlayed = false, attracted = false, servo = false;
             Lot lot = s.LotCurrent, home = s.LotHome;
@@ -843,7 +1397,36 @@ namespace Ts3Fixes
         {
             public void EnvHook()
             {
-                if (!sOffHooksOk || !ShortcutOn("autoffenv")) { EnvOrig(); return; }
+                if (!sOffHooksOk) { EnvOrig(); return; }
+                if (ShortcutOn("envscancost"))  // docs/274 §11: time of the whole hook (the game's scan and what is switched on) by scope; counts only
+                {
+                    long ct = EnvCostStart();
+                    try { EnvRun(); } finally { EnvCostEnd((SimUpdate)(object)this, ct); }
+                    return;
+                }
+                EnvRun();
+            }
+
+            // called on a SimUpdate, as EnvHook and EnvOrig are
+            public void EnvRun()
+            {
+                if (ShortcutOn("envlistmemo"))  // docs/274 R1 dry: counts only, before the game's own scan
+                {
+                    Sim ls = null;
+                    try { ls = fUpdSim.GetValue((SimUpdate)(object)this) as Sim; } catch (Exception) { }
+                    if (ls != null) EnvListProbe(ls);
+                }
+                if (!ShortcutOn("autoffenv"))
+                {
+                    if (ShortcutOn("envlistmemoexact"))  // docs/274 §11 R1 exact: every Sim, the game's own method, its room lists from the memo
+                    {
+                        bool armed = EnvListExactBegin((SimUpdate)(object)this);
+                        try { EnvOrig(); } finally { if (armed) EnvListExactEnd(); }
+                        return;
+                    }
+                    if (!ShortcutOn("envlistmemoapply") || !EnvListApply((SimUpdate)(object)this)) EnvOrig();  // docs/274 §9 R1 apply, unseen NPCs only
+                    return;
+                }
                 SimUpdate u = (SimUpdate)(object)this;
                 Sim s = null;
                 EnvRes a = null;
@@ -874,7 +1457,9 @@ namespace Ts3Fixes
                         if (ShortcutOn("autoffenvapply"))
                         {
                             apply = EnvFresh(s, a);
-                            c[apply ? cEnvAp + 1 : cEnvAp + 3]++;
+                            int sc = apply && ShortcutOn("autoffunseen") ? EnvScopeOf(s, a) : AutOffloadCore.kScopeApply;
+                            if (sc != AutOffloadCore.kScopeApply) { c[cScope + sc - 1]++; apply = false; }  // docs/208 §10: the game's own path
+                            else c[apply ? cEnvAp + 1 : cEnvAp + 3]++;
                         }
                     }
                     else if (s != null && ShortcutOn("autoffenvapply")) c[cEnvAp + 2]++;
@@ -907,7 +1492,22 @@ namespace Ts3Fixes
         {
             public Dictionary<ObjectGuid, Sim> RadiusHook(float pulseRadius)
             {
-                if (!sOffHooksOk || !ShortcutOn("autoffbcast")) return RadiusOrig(pulseRadius);
+                if (!sOffHooksOk) return RadiusOrig(pulseRadius);
+                if (!ShortcutOn("autoffbcast"))
+                {
+                    if (!ShortcutOn("bcposdry")) return RadiusOrig(pulseRadius);
+                    // docs/274 R2 dry: the table answer against the game's set; the game's set is returned
+                    int[] pc = PatchCounters();
+                    Dictionary<ObjectGuid, Sim> tab = null;
+                    try { tab = BcPosAnswer((ReactionBroadcaster)(object)this, pulseRadius, pc); }
+                    catch (Exception) { pc[cBp + 6]++; tab = null; }
+                    if (tab == null) return RadiusOrig(pulseRadius);
+                    sBpWatch.Restart();
+                    Dictionary<ObjectGuid, Sim> game = RadiusOrig(pulseRadius);
+                    long gameUs = sBpWatch.GetElapsedTime();
+                    try { BcPosCompare(tab, game, gameUs, pc); } catch (Exception) { pc[cBp + 6]++; }
+                    return game;
+                }
                 ReactionBroadcaster b = (ReactionBroadcaster)(object)this;
                 sBcRing[sOffBcRing] = b; sOffBcRing = (sOffBcRing + 1) % kOffRing;
                 bool apply = ShortcutOn("autoffbcastapply"), dry = ShortcutOn("autoffdry");
@@ -922,6 +1522,8 @@ namespace Ts3Fixes
                     {
                         w.Used = true;
                         if (apply && !BcFresh(b, w)) { c[cBcAp + 3]++; apply = false; }
+                        int sc = apply && ShortcutOn("autoffunseen") ? BcScopeOf(b, w, pulseRadius) : AutOffloadCore.kScopeApply;
+                        if (sc != AutOffloadCore.kScopeApply) { c[cScope + 3 + sc - 1]++; apply = false; }  // docs/208 §10: the game's own set
                         if (apply || dry) mine = BcRebuild(b, w, pulseRadius);  // a stale answer is rebuilt only to be measured
                     }
                     else if (apply) { c[cBcAp + 2]++; apply = false; }
@@ -949,6 +1551,59 @@ namespace Ts3Fixes
                 return apply && mine != null ? mine : d;
             }
             public Dictionary<ObjectGuid, Sim> RadiusOrig(float pulseRadius) { return null; } // receives ReactionBroadcaster.GetInRadiusSims's original header
+        }
+
+        // docs/208 §9.2 dry check: the worker's pick against the game's next own pick. No apply: the game's result is returned.
+        public class AutLotHook
+        {
+            public Lot LotHook(Lot homeLot, ref Vector3 cameraTargetAsVec3)
+            {
+                Lot g = LotOrig(homeLot, ref cameraTargetAsVec3);
+                if (!sLotReady.Done || sLotReady.Used || !ShortcutOn("autofflot") || !ShortcutOn("autoffdry")) return g;
+                int[] c = PatchCounters();
+                try
+                {
+                    sLotReady.Used = true;
+                    if (Simulator.TicksElapsed() - sLotReady.Tick > kLotDryTicks) return g;
+                    c[cLot + 6]++;
+                    if (sLotReady.Pick == g) c[cLot + 7]++;
+                }
+                catch (Exception) { c[cLot + 5]++; }
+                return g;
+            }
+            public Lot LotOrig(Lot homeLot, ref Vector3 cameraTargetAsVec3) { return null; } // receives Camera.GetClosestVisibleLot's original header
+        }
+
+        // docs/208 §10 autoffunseen, env: the actor by the go-live rule (SafeUfWhyCut 0 = unseen, household Sims too (docs/1024 §1),
+        // not on the camera lot; unknown = game path), and no unknown Sim among the other Sims of the stored
+        // scan (their reactions to the actor run in EnvApply).
+        static int EnvScopeOf(Sim s, EnvRes a)
+        {
+            int sc = AutOffloadCore.Scope(SafeUfWhyCut(s));
+            for (int i = 0; i < a.SeqN && sc == AutOffloadCore.kScopeApply; i++)
+            {
+                Sim o = a.Seq[i] as Sim;
+                if (o != null && o != s) sc = AutOffloadCore.OtherScope(SafeUfWhyCut(o));
+            }
+            return sc;
+        }
+
+        // docs/208 §10 autoffunseen, bcast: the reactors are what changes (household Sims near it get the worker answer too, docs/1024),
+        // the broadcaster's lot and query circle unseen (UfLotSeen / UfPosUnseen, the checks inside UfWhy: a seen Sim in range must
+        // get the game's set), a Sim broadcaster and every candidate unseen by SafeUfWhyCut (docs/1024 §1).
+        static int BcScopeOf(ReactionBroadcaster b, BcRes w, float pulseRadius)
+        {
+            IGameObject o = b.BroadcastingObject;
+            if (o == null) return AutOffloadCore.kScopeUnknown;
+            float rq = pulseRadius + sBcBuffer + kBcFoot;
+            Lot lot = o.LotCurrent;
+            if (Sims3.Gameplay.CAS.Household.ActiveHousehold == null) return AutOffloadCore.kScopeUnknown;
+            Sim os = o as Sim;
+            int sc = os != null ? AutOffloadCore.Scope(SafeUfWhyCut(os)) : AutOffloadCore.kScopeApply;
+            if (sc == AutOffloadCore.kScopeApply && (UfLotSeen(lot) || !UfPosUnseen(o.Position, rq))) sc = AutOffloadCore.kScopeSeen;
+            for (int i = 0; i < w.N && sc == AutOffloadCore.kScopeApply; i++)
+                if (w.Sims[i] != null && !w.Sims[i].HasBeenDestroyed) sc = AutOffloadCore.Scope(SafeUfWhyCut(w.Sims[i]));
+            return sc;
         }
 
         // the broadcaster has not moved off its cut position (a broadcaster on a walking Sim moves with it)

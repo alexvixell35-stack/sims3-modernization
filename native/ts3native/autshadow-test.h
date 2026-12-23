@@ -132,11 +132,12 @@ static void* AfSlot(int i) { return g_asFakeTab[i * 2]; }
 
 static DWORD g_afNewArena[1 << 14];
 static DWORD g_afNewAt;
-static void* __cdecl AfNewArray(DWORD vtable, DWORD n) {  // stands for part 2's allocator
-    if (g_afNewAt + 4 + n > (1 << 14)) g_afNewAt = 0;
+static void* __cdecl AfNewArray(DWORD vtable, DWORD n, DWORD elemBytes) {  // stands for part 2's allocator
+    const DWORD w = 4 + n * (elemBytes / 4);
+    if (g_afNewAt + w > (1 << 14)) g_afNewAt = 0;
     DWORD* a = g_afNewArena + g_afNewAt;
     a[0] = vtable, a[2] = n;
-    g_afNewAt += 4 + n;
+    g_afNewAt += w;
     return a;
 }
 
@@ -379,6 +380,676 @@ static void AfT5Request(int id) {
     AsIcPost(id);
     assert(g_asReqId && g_asBatchN == 1);  // a second Begin would join this cut (docs/122 §14.18)
 }
+// docs/219 §2: the four shared rows sit last in kAsDesc, so [AutShadow] Tier2Rows=0 (the default) cuts exactly them from the
+// guard lookup, and their layouts follow the managed externs (ledger §428)
+static void TestAutShadowTier2Rows() {
+    assert(!g_asTier2Rows);
+    const AsDesc* d = kAsDesc + AS_NDESC - AS_NT2IC - AS_NT2;
+    assert(!strcmp(d[0].name, "ScriptCore.World::World_IsOnRoofImpl") && d[0].owner == AO_OBJ && d[0].kind == AK_INT && d[0].nArg == 2 && d[0].sz == 1);
+    assert(!strcmp(d[1].name, "ScriptCore.Objects::Objects_GetHeightAboveFloor") && d[1].owner == AO_OBJ && d[1].kind == AK_FP && d[1].nArg == 2 && d[1].sz == 4);
+    assert(!strcmp(d[2].name, "ScriptCore.Objects::Objects_GetForward") && d[2].owner == AO_OBJ && d[2].kind == AK_STRUCT && d[2].nArg == 2 && d[2].sz == 12);
+    assert(!strcmp(d[3].name, "ScriptCore.World::World_GetPoolObjectIdForPoolBelowPositionImpl") && d[3].owner == AO_WORLD && d[3].kind == AK_INT && d[3].nArg == 3 && d[3].sz == 8);
+    // the float and struct returns need their kind entries (autshadow-kinds.h), the two integer ones must have none
+    assert(AsKindOfName(d[1].name) == 'f' && AsKindOfName(d[2].name) == 's' && AsKindOfName(d[0].name) == 0 && AsKindOfName(d[3].name) == 0);
+}
+
+// docs/126 §8 IC rows (docs/data/tier2-rows-handoff.md). Shared: the gate and the per-row check. Each group's rows get one
+// test function below (G1 here; G2-G4 lanes fill their own). Per row: the descriptor matches the §4.1 stack layout, the kind
+// table agrees (float/struct returns need an entry, the rest none), and a dummy cdecl body with that layout, called the way
+// AsRefresh calls the game's body (AsCallRaw with dummy inputs, never a game address), gives the answer the row would store.
+static const AsDesc* AsT2Ic(int i) { return kAsDesc + AS_NDESC - AS_NT2IC + i; }
+static void AsT2IcRow(int i, const char* name, int owner, int kind, int nArg, int sz, int reason) {
+    const AsDesc& d = *AsT2Ic(i);
+    assert(!strcmp(d.name, name) && d.owner == owner && d.kind == kind && d.nArg == nArg && d.sz == sz && d.reason == reason);
+    assert(!d.nOut && !d.strMask && !d.lotClear && d.nArg <= AS_KEY);
+    assert(AsKindOfName(d.name) == (kind == AK_FP ? 'f' : kind == AK_STRUCT ? 's' : 0));
+}
+// one AsRefresh-style call of a dummy body: args are the stack dwords (hidden result pointer first for struct rows)
+static AsRet AsT2IcCall(int i, void* body, const DWORD* args) {
+    const AsDesc& d = *AsT2Ic(i);
+    AsRet r = {0xEEEEEEEE, 0xEEEEEEEE, 0};
+    AsCallRaw(body, args, d.nArg + (d.kind == AK_STRUCT), &r, d.kind == AK_FP);
+    AsMaskRet(d, &r.lo);
+    return r;
+}
+static void TestAutShadowTier2IcGate() {
+    assert(!g_asTier2Rows && !g_asTier2IcRows && AS_NDESC > AS_NT2 + AS_NT2IC);
+    assert(AsNDescOn() == AS_NDESC - AS_NT2 - AS_NT2IC);
+    g_asTier2IcRows = true;  // IcRows alone (the ini read refuses it) still leaves both sets out
+    assert(AsNDescOn() == AS_NDESC - AS_NT2 - AS_NT2IC);
+    g_asTier2Rows = true;
+    assert(AsNDescOn() == AS_NDESC);
+    g_asTier2IcRows = false;
+    assert(AsNDescOn() == AS_NDESC - AS_NT2IC);
+    g_asTier2Rows = false;
+    for (int i = 0; i < AS_NT2IC; i++)  // no row twice, none of them a v0 / docs/208 / docs/219 row
+        for (int j = 0; j < AS_NDESC; j++) assert(AsT2Ic(i) == kAsDesc + j || strcmp(AsT2Ic(i)->name, kAsDesc[j].name));
+}
+// G1 terrain and floor (rows 0-5): dummy bodies with the §4.1 layouts; junk in the high bytes of bool returns is masked
+static float __cdecl AsT2FakeHeight(float x, float z, DWORD bridges) { return x * 2 + z + (bridges & 0xFF); }
+static DWORD __cdecl AsT2FakeType(float, float, DWORD level) { return level == 1 ? 0x10 : 2; }
+static DWORD __cdecl AsT2FakeFloorFeat(DWORD lotLo, DWORD lotHi, DWORD x, DWORD z, DWORD lvl, DWORD flags, DWORD mask) {
+    return 0xABCD00 | ((lotLo ^ lotHi ^ x ^ z ^ lvl) & flags & mask & 1);
+}
+static DWORD __cdecl AsT2FakePuddle(float, float, float, DWORD flags, DWORD) { return 0x7700u | (flags == 4 ? 1u : 0u); }  // §4.1 #6: mask unread
+static DWORD __cdecl AsT2FakeCamera(float x, float) { return 0x5500u | (x > 0 ? 1u : 0u); }
+static DWORD __cdecl AsT2FakePlatform(float, float y, float) { return 0x3300u | (y > 1 ? 1u : 0u); }
+static void TestAutShadowTier2IcG1() {
+    AsT2IcRow(0, "ScriptCore.World::World_GetTerrainHeightImpl", AO_WORLD, AK_FP, 3, 4, AS_AB_POS);
+    AsT2IcRow(1, "ScriptCore.World::World_GetTerrainTypeImpl", AO_WORLD, AK_INT, 3, 4, AS_AB_POS);
+    AsT2IcRow(2, "ScriptCore.World::World_HasFloorFeaturesImpl", AO_CUT, AK_INT, 7, 1, AS_AB_POS);
+    AsT2IcRow(3, "ScriptCore.World::World_HasFloorFeaturesWorldPosImpl", AO_CUT, AK_INT, 5, 1, AS_AB_POS);
+    AsT2IcRow(4, "ScriptCore.World::World_IsCameraRoutableImpl", AO_WORLD, AK_INT, 2, 1, AS_AB_POS);
+    AsT2IcRow(5, "ScriptCore.World::World_IsOnPlatformImpl", AO_WORLD, AK_INT, 3, 1, AS_AB_POS);
+    auto fl = [](float v) { DWORD w; memcpy(&w, &v, 4); return w; };
+    {
+        const DWORD a[3] = {fl(3.0f), fl(4.0f), 0x12345601};  // bridges: only the low byte is the bool
+        const AsRet r = AsT2IcCall(0, (void*)AsT2FakeHeight, a);
+        assert(r.f == 11.0 && r.hi == 0);
+    }
+    {
+        const DWORD a[3] = {fl(1.0f), fl(2.0f), 1};
+        assert(AsT2IcCall(1, (void*)AsT2FakeType, a).lo == 0x10 && AsT2IcCall(1, (void*)AsT2FakeType, a).hi == 0);
+    }
+    {
+        const DWORD a[7] = {7, 0, 2, 3, 1, 4, 0xFFFFFFFF};  // lot 7, tile (2, 3, level 1), flags 4, mask all
+        assert(AsT2IcCall(2, (void*)AsT2FakeFloorFeat, a).lo == 0);  // 7^2^3^1 = 7, & 4 & 1 = 0, high bytes masked
+        const DWORD b[7] = {7, 0, 2, 3, 1, 5, 0xFFFFFFFF};
+        const AsRet r = AsT2IcCall(2, (void*)AsT2FakeFloorFeat, b);
+        assert(r.lo == 1 && r.hi == 0);
+    }
+    {
+        const DWORD a[5] = {fl(1.0f), fl(0.0f), fl(2.0f), 4, 0};
+        assert(AsT2IcCall(3, (void*)AsT2FakePuddle, a).lo == 1);
+        const DWORD b[5] = {fl(1.0f), fl(0.0f), fl(2.0f), 2, 0};
+        assert(AsT2IcCall(3, (void*)AsT2FakePuddle, b).lo == 0);
+    }
+    {
+        const DWORD a[2] = {fl(5.0f), fl(-1.0f)};
+        assert(AsT2IcCall(4, (void*)AsT2FakeCamera, a).lo == 1);
+        const DWORD b[3] = {fl(0.0f), fl(2.5f), fl(0.0f)};
+        assert(AsT2IcCall(5, (void*)AsT2FakePlatform, b).lo == 1);
+    }
+}
+// G2 pools (rows 6-8): bool returns with junk high bytes, a uint pond index
+static DWORD __cdecl AsT2FakeInPool(float x, float, float z) { return 0x9900u | (x + z > 3 ? 1u : 0u); }
+static DWORD __cdecl AsT2FakeHasPool(DWORD lotLo, DWORD, DWORD x, DWORD z, DWORD lvl) { return 0x4400u | ((lotLo + x + z + (lvl & 0xFF)) == 10 ? 1u : 0u); }
+static DWORD __cdecl AsT2FakePond(DWORD lotLo, DWORD lotHi, float x, float, float) { return lotLo ? 5u + (DWORD)x : lotHi; }
+static void TestAutShadowTier2IcG2() {
+    AsT2IcRow(6, "ScriptCore.World::World_IsInPoolImpl", AO_WORLD, AK_INT, 3, 1, AS_AB_POS);
+    AsT2IcRow(7, "ScriptCore.World::World_HasPoolImpl", AO_WORLD, AK_INT, 5, 1, AS_AB_POS);
+    AsT2IcRow(8, "ScriptCore.World::World_GetPondAtPoint", AO_WORLD, AK_INT, 5, 4, AS_AB_POS);
+    auto fl = [](float v) { DWORD w; memcpy(&w, &v, 4); return w; };
+    const DWORD a[3] = {fl(2.0f), fl(0.0f), fl(2.0f)};
+    const AsRet r = AsT2IcCall(6, (void*)AsT2FakeInPool, a);
+    assert(r.lo == 1 && r.hi == 0);
+    const DWORD b[3] = {fl(0.0f), fl(0.0f), fl(2.0f)};
+    assert(AsT2IcCall(6, (void*)AsT2FakeInPool, b).lo == 0);
+    const DWORD c[5] = {4, 0, 3, 2, 0x11223301};  // level is an sbyte: only the low byte counts
+    assert(AsT2IcCall(7, (void*)AsT2FakeHasPool, c).lo == 1);  // 4+3+2+1 = 10, high bytes masked
+    const DWORD c2[5] = {4, 0, 3, 2, 2};
+    assert(AsT2IcCall(7, (void*)AsT2FakeHasPool, c2).lo == 0);
+    const DWORD d[5] = {1, 0, fl(3.0f), fl(0.0f), fl(0.0f)};
+    assert(AsT2IcCall(8, (void*)AsT2FakePond, d).lo == 8);
+    const DWORD d0[5] = {0, 6, fl(3.0f), fl(0.0f), fl(0.0f)};  // lot 0: the world pond table
+    assert(AsT2IcCall(8, (void*)AsT2FakePond, d0).lo == 6);
+}
+// G3 lot and room (rows 9-10): short return (masked to 2 bytes, 0xFFFF = no room), bool
+static DWORD __cdecl AsT2FakeRoom(DWORD lotLo, DWORD lotHi, DWORD x, DWORD z, DWORD lvl, DWORD def) {
+    return 0xABCD0000u | (lotLo || lotHi ? ((x + z + lvl + def) & 0xFFFF) : 0xFFFFu);
+}
+static DWORD __cdecl AsT2FakeEntrance(DWORD lotLo, DWORD) { return 0x6600u | (lotLo == 9 ? 1u : 0u); }
+static void TestAutShadowTier2IcG3() {
+    AsT2IcRow(9, "ScriptCore.World::World_GetRoomIdImpl", AO_WORLD, AK_INT, 6, 2, AS_AB_POS);
+    AsT2IcRow(10, "ScriptCore.World::World_LotIsEntranceFromTargetPointImpl", AO_CUT, AK_INT, 2, 1, AS_AB_OTHER);
+    const DWORD a[6] = {1, 0, 2, 3, 1, 2};
+    const AsRet r = AsT2IcCall(9, (void*)AsT2FakeRoom, a);
+    assert(r.lo == 8 && r.hi == 0);  // high half masked off the short
+    const DWORD b[6] = {0, 0, 2, 3, 1, 2};
+    assert(AsT2IcCall(9, (void*)AsT2FakeRoom, b).lo == 0xFFFF);
+    const DWORD c[2] = {9, 0};
+    assert(AsT2IcCall(10, (void*)AsT2FakeEntrance, c).lo == 1);
+    const DWORD c2[2] = {8, 0};
+    assert(AsT2IcCall(10, (void*)AsT2FakeEntrance, c2).lo == 0);
+}
+// G4 object fields and session (rows 11-14): struct return through the hidden result pointer (first argument, returned in eax),
+// bool, float, and a string pointer (AK_REF is stored as the 4-byte value, never answered by the worker)
+static DWORD* __cdecl AsT2FakeBBox(DWORD* out, DWORD idLo, DWORD idHi) {
+    for (int i = 0; i < 6; i++) out[i] = idLo * 10 + idHi + i;
+    return out;
+}
+static DWORD __cdecl AsT2FakeValid(DWORD idLo, DWORD) { return 0x1100u | (idLo != 0 ? 1u : 0u); }
+static float __cdecl AsT2FakeDimmer(DWORD idLo, DWORD) { return idLo == 3 ? 0.75f : 0.0f; }
+static const char* __cdecl AsT2FakeWorldName() { return "world"; }
+static void TestAutShadowTier2IcG4() {
+    AsT2IcRow(11, "ScriptCore.Objects::Objects_GetBoundingBox", AO_OBJ, AK_STRUCT, 2, 24, AS_AB_ROW);
+    AsT2IcRow(12, "ScriptCore.Objects::Objects_IsValid", AO_CUT, AK_INT, 2, 1, AS_AB_ROW);
+    AsT2IcRow(13, "ScriptCore.World::World_LightGetDimmerImpl", AO_CUT, AK_FP, 2, 4, AS_AB_ROW);
+    AsT2IcRow(14, "ScriptCore.World::World_GetWorldFileName", AO_WORLD, AK_REF, 0, 4, AS_AB_OTHER);
+    DWORD box[6] = {0};
+    const DWORD a[3] = {(DWORD)(uintptr_t)box, 2, 1};  // nArg + 1 dwords: the result pointer first
+    const AsRet r = AsT2IcCall(11, (void*)AsT2FakeBBox, a);
+    assert(r.lo == 0 && r.hi == 0 && box[0] == 21 && box[5] == 26);  // the result pointer in eax is masked off
+    const DWORD b[2] = {5, 0};
+    assert(AsT2IcCall(12, (void*)AsT2FakeValid, b).lo == 1);
+    const DWORD b0[2] = {0, 0};
+    assert(AsT2IcCall(12, (void*)AsT2FakeValid, b0).lo == 0);
+    const DWORD c[2] = {3, 0};
+    assert(AsT2IcCall(13, (void*)AsT2FakeDimmer, c).f == 0.75);
+    assert(AsT2IcCall(13, (void*)AsT2FakeDimmer, b).f == 0.0);
+    const AsRet n = AsT2IcCall(14, (void*)AsT2FakeWorldName, nullptr);
+    assert(!strcmp((const char*)(uintptr_t)n.lo, "world"));
+}
+
+// E rows (docs/data/tier2-enablers-handoff.md, E1 write mask + E2 ulong[]): rows 15-19 of the docs/126 §8 block. Dummy
+// bodies with the verified layouts go through AsRefresh (a spare guard slot) and the hit's AsOutWrite: a false answer
+// leaves the caller's out as it was, masked or unwritten bytes keep the caller's values, arrays are re-made per hit.
+static DWORD __cdecl AsT2FakeBoat(DWORD lotLo, DWORD, float x, float y, float z, float* out) {
+    if (lotLo != 1) return 0x7700;  // not a houseboat: out untouched, junk in the high bytes
+    out[0] = x + 1, out[1] = y, out[2] = z + 2;
+    return 0x7701;
+}
+static unsigned long long __cdecl AsT2FakeLotLocAt(float, float, float, u8* out, DWORD roomDef) {
+    for (int b = 0; b < 9; b++) out[b] = (u8)(0x40 + b);  // x, z, level always (#16)
+    if (roomDef == 1) out[10] = 0x5A, out[11] = 0x00;    // room short only with room data; byte 9 never
+    return 0x100000002ull;
+}
+static DWORD g_asT2FakeArr[16];
+static DWORD __cdecl AsT2FakePondPos(DWORD lotLo, DWORD, DWORD* ref) {
+    if (lotLo != 3) return 0x6600;  // no pond vertices: ref untouched
+    g_asT2FakeArr[0] = 0xF10A7, g_asT2FakeArr[2] = 2, g_asT2FakeArr[4] = 0x3F800000, g_asT2FakeArr[5] = 0x40000000;
+    *ref = (DWORD)(uintptr_t)g_asT2FakeArr;
+    return 0x6601;
+}
+static DWORD __cdecl AsT2FakeTiles(DWORD lotLo, DWORD, DWORD, DWORD, DWORD) {
+    if (!lotLo) return 0;
+    g_asT2FakeArr[0] = 0xE10A7, g_asT2FakeArr[2] = 2;  // two ulong tiles at +16: 8 bytes each
+    g_asT2FakeArr[4] = 0x11111111, g_asT2FakeArr[5] = 0x22222222, g_asT2FakeArr[6] = 0x33333333, g_asT2FakeArr[7] = 0x44444444;
+    return (DWORD)(uintptr_t)g_asT2FakeArr;
+}
+static void AsT2eRefresh(int i, void* body, const DWORD* key, int nKey, AsEnt& e, DWORD* pool, LONG* poolN) {
+    const int slot = AS_MAXIC - 1;
+    const AsDesc* d0 = g_asDescOf[slot];
+    void* o0 = g_asOrig[slot];
+    g_asDescOf[slot] = AsT2Ic(i), g_asOrig[slot] = body;
+    memset(&e, 0x5C, sizeof(e));  // stale bytes everywhere: the refresh must not let them through
+    memcpy(e.key, key, nKey * 4);
+    AsRefresh(slot, e, pool, poolN);
+    g_asDescOf[slot] = d0, g_asOrig[slot] = o0;
+}
+static void TestAutShadowTier2IcE() {
+    assert(AS_NT2E == 12 && AS_NT2IC == 15 + AS_NT2E);  // bits 10-11 L8 (TestAutShadowL8), bits 5-6 E3 (TestAutShadowTier2IcE3), bit 7 P6 (TestAutShadowTier2CountRange), bits 8-9 P5 (TestAutShadowTier2Slots)
+    const char* nm[5] = {"ScriptCore.World::World_GetTilesWithFloorFeaturesImpl", "ScriptCore.World::World_FindPondRepresentativePositions",
+                         "ScriptCore.World::World_GetLotLocationAtFloorImpl", "ScriptCore.World::World_GetWorldToHouseboatDisplayPositionImpl",
+                         "ScriptCore.World::World_GetHouseboatDisplayToWorldPositionImpl"};
+    for (int i = 0; i < 5; i++) {
+        const AsDesc& d = *AsT2Ic(15 + i);
+        assert(!strcmp(d.name, nm[i]) && d.reason == AS_AB_POS && AsKindOfName(d.name) == 0 && d.nArg <= AS_KEY);
+        assert(d.owner != AO_OBJ && d.owner != AO_LIST && d.owner != AO_MEMO);  // e.om shares the union with lp / lastRead
+    }
+    assert(AsT2Ic(15)->kind == AK_ARRAY && AsT2Ic(15)->sz == 8 && AsT2Ic(15)->nArg == 5 && !AsT2Ic(15)->nOut && AsT2Ic(15)->owner == AO_CUT);
+    assert(AsT2Ic(16)->nArg == 3 && AsT2Ic(16)->nOut == 1 && AsT2Ic(16)->outIdx[0] == 2 && AsT2Ic(16)->of == (AS_OF_TRUE | AS_OF_ARR));
+    assert(AsT2Ic(17)->nArg == 5 && AsT2Ic(17)->sz == 8 && AsT2Ic(17)->outIdx[0] == 3 && AsT2Ic(17)->outSz[0] == 12 &&
+           AsT2Ic(17)->of == AS_OF_DIFF && AsT2Ic(17)->outMask == 0xDFF);
+    for (int i = 18; i < 20; i++)
+        assert(AsT2Ic(i)->nArg == 6 && AsT2Ic(i)->sz == 1 && AsT2Ic(i)->outIdx[0] == 5 && AsT2Ic(i)->outSz[0] == 12 &&
+               AsT2Ic(i)->of == AS_OF_TRUE && AsT2Ic(i)->owner == AO_CUT);
+    // gate: every E row needs Tier2Rows, Tier2IcRows and its own bit; the 15 older IC rows ignore the bits
+    const int e0 = AS_NDESC - AS_NT2E;
+    g_asTier2Rows = g_asTier2IcRows = true, g_asT2eBits = 0;
+    for (int i = 0; i < AS_NT2E; i++) assert(!AsDescOn(e0 + i));
+    assert(AsDescOn(e0 - 1));
+    g_asT2eBits = 16;  // Tier2HouseboatRow alone
+    assert(AsDescOn(e0 + 4) && !AsDescOn(e0) && !AsDescOn(e0 + 5) && !AsDescOn(e0 + 6) && !AsDescOn(e0 + 7));
+    g_asTier2IcRows = false;
+    assert(!AsDescOn(e0 + 4));
+    g_asTier2Rows = false, g_asT2eBits = 0;
+
+    static DWORD pool[256];
+    LONG poolN = 0;
+    AsEnt e;
+    auto fl = [](float v) { DWORD w; memcpy(&w, &v, 4); return w; };
+    // houseboat (row 19) and #21 (row 18): true -> 12 B out; false -> caller's out untouched (ledger §459 I-459-3)
+    for (int i = 18; i < 20; i++) {
+        const DWORD kT[5] = {1, 0, fl(1.0f), fl(2.0f), fl(3.0f)};
+        AsT2eRefresh(i, (void*)AsT2FakeBoat, kT, 5, e, pool, &poolN);
+        assert(e.r[0] == 1 && e.r[1] == 0);
+        float out[4] = {9, 9, 9, 9};
+        DWORD a[6] = {1, 0, kT[2], kT[3], kT[4], (DWORD)(uintptr_t)out};
+        assert(AsOutWrite(*AsT2Ic(i), e, pool, a) && out[0] == 2 && out[1] == 2 && out[2] == 5 && out[3] == 9);
+        const DWORD kF[5] = {2, 0, fl(1.0f), fl(2.0f), fl(3.0f)};
+        AsT2eRefresh(i, (void*)AsT2FakeBoat, kF, 5, e, pool, &poolN);
+        assert(e.r[0] == 0);
+        float keep[3] = {7, 8, 9};
+        a[5] = (DWORD)(uintptr_t)keep;
+        assert(AsOutWrite(*AsT2Ic(i), e, pool, a) && keep[0] == 7 && keep[1] == 8 && keep[2] == 9);
+    }
+    // #16 (row 17): bytes outside the static mask (9) and bytes this input did not write (10-11 without room data) keep
+    // the caller's values; the lot id comes back whole
+    {
+        const DWORD kR[4] = {fl(1.0f), fl(0.0f), fl(1.0f), 1};  // Vector3, roomDef 1: room short written
+        AsT2eRefresh(17, (void*)AsT2FakeLotLocAt, kR, 4, e, pool, &poolN);
+        assert(e.r[0] == 2 && e.r[1] == 1 && e.om == 0xDFF);
+        u8 out[12];
+        memset(out, 0xCC, sizeof(out));
+        DWORD a[5] = {kR[0], kR[1], kR[2], (DWORD)(uintptr_t)out, 1};
+        assert(AsOutWrite(*AsT2Ic(17), e, pool, a));
+        assert(out[0] == 0x40 && out[8] == 0x48 && out[9] == 0xCC && out[10] == 0x5A && out[11] == 0);
+        const DWORD kN[4] = {fl(1.0f), fl(0.0f), fl(1.0f), 0};  // no room data: room short untouched
+        AsT2eRefresh(17, (void*)AsT2FakeLotLocAt, kN, 4, e, pool, &poolN);
+        assert(e.om == 0x1FF);
+        memset(out, 0xCC, sizeof(out));
+        assert(AsOutWrite(*AsT2Ic(17), e, pool, a) && out[8] == 0x48 && out[9] == 0xCC && out[10] == 0xCC && out[11] == 0xCC);
+    }
+    // #15 (row 16): the game's array is copied to the pool at the cut (pointer not kept); a hit makes a fresh one
+    {
+        const AsGcMallocFn g0 = g_asGcMalloc;
+        AsNewArrayFn n0 = g_asNewArray;
+        g_asGcMalloc = AfT5Malloc, g_asNewArray = AsNewArrayGc;
+        const DWORD kP[2] = {3, 0};
+        AsT2eRefresh(16, (void*)AsT2FakePondPos, kP, 2, e, pool, &poolN);
+        assert(e.r[0] == 1 && e.payN == 4 && pool[e.pay] == 0xF10A7 && pool[e.pay + 1] == 2 && pool[e.pay + 3] == 0x40000000);
+        DWORD* got = NULL;
+        DWORD a[3] = {3, 0, (DWORD)(uintptr_t)&got};
+        assert(AsOutWrite(*AsT2Ic(16), e, pool, a) && got && got != g_asT2FakeArr && got[0] == 0xF10A7 && got[2] == 2 && got[5] == 0x40000000);
+        free(got);
+        const DWORD kQ[2] = {4, 0};
+        AsT2eRefresh(16, (void*)AsT2FakePondPos, kQ, 2, e, pool, &poolN);
+        DWORD* keep = (DWORD*)(uintptr_t)0x1234;
+        a[2] = (DWORD)(uintptr_t)&keep;
+        assert(e.r[0] == 0 && !e.payN && AsOutWrite(*AsT2Ic(16), e, pool, a) && keep == (DWORD*)(uintptr_t)0x1234);
+        // #7 (row 15): ulong[] payload = 2 dwords per element; the hit's 8-byte allocation holds them all
+        const DWORD kA[5] = {9, 0, 0, 4, 0xFFFFFFFF};
+        AsT2eRefresh(15, (void*)AsT2FakeTiles, kA, 5, e, pool, &poolN);
+        assert(e.payN == 2 + 2 * 2 && pool[e.pay] == 0xE10A7 && pool[e.pay + 1] == 2 && pool[e.pay + 5] == 0x44444444);
+        DWORD* arr = (DWORD*)g_asNewArray(pool[e.pay], pool[e.pay + 1], AsT2Ic(15)->sz);
+        memcpy(arr + 4, pool + e.pay + 2, (e.payN - 2) * 4);  // as the AK_ARRAY hit
+        assert(arr[2] == 2 && arr[4] == 0x11111111 && arr[7] == 0x44444444);
+        free(arr);
+        const DWORD kZ[5] = {0, 0, 0, 4, 0xFFFFFFFF};
+        AsT2eRefresh(15, (void*)AsT2FakeTiles, kZ, 5, e, pool, &poolN);
+        assert(e.r[0] == 0 && !e.payN);
+        g_asGcMalloc = g0, g_asNewArray = n0;
+    }
+}
+
+// P6 (docs/data/tier2-rows35-handoff.md, ledger §462): Query_CountObjectsInRange (row 22; the P5 slot rows follow it), behind Tier2CountRange (bit 7 since E3; was bit
+// 5) on top of Tier2Rows + Tier2IcRows; the same layout as Query_GetObjectsInRange; a dummy body with that cdecl layout gives
+// the stored count; the worker gate refuses the row (no lookup, no learn) unless ts3fixes cleared it for this request.
+static DWORD __cdecl AsT2FakeCount(DWORD type, float x, float y, float z, float r) {
+    return 0xAB000000u | (type & 0xFF) | (x * x + y * y + z * z < r * r ? 0x100u : 0u);
+}
+static void TestAutShadowTier2CountRange() {
+    const AsDesc& d = *AsT2Ic(22);
+    const int p6 = AS_NDESC - AS_NT2IC + 22;
+    assert(d.of == AS_OF_HH);
+    AsT2IcRow(22, "ScriptCore.Queries::Query_CountObjectsInRange", AO_CUT, AK_INT, 5, 4, AS_AB_QUERY);
+    const AsDesc* g = NULL;
+    for (int i = 0; i < AS_NDESC; i++) if (!strcmp(kAsDesc[i].name, "ScriptCore.Queries::Query_GetObjectsInRange")) g = &kAsDesc[i];
+    assert(g && g->nArg == d.nArg && g->at == d.at && g->owner == d.owner && !g->strMask);  // 0x7496E0 / 0x749770 [verified]
+    g_asTier2Rows = g_asTier2IcRows = true, g_asT2eBits = 0x7F;  // every other E bit (E3 included): still off
+    assert(!AsDescOn(p6) && AsDescOn(p6 - 1));
+    g_asT2eBits = 0x80;
+    assert(AsDescOn(p6) && !AsDescOn(p6 - 1) && !AsDescOn(p6 + 1) && !AsDescOn(p6 + 2));
+    g_asTier2IcRows = false;
+    assert(!AsDescOn(p6));
+    g_asTier2Rows = false, g_asT2eBits = 0;
+    static DWORD pool[64];
+    LONG poolN = 0;
+    AsEnt e;
+    auto fl = [](float v) { DWORD w; memcpy(&w, &v, 4); return w; };
+    const DWORD kIn[5] = {0x12345677, fl(1.0f), fl(0.0f), fl(1.0f), fl(2.0f)}, kOut[5] = {0x12345677, fl(3.0f), fl(0.0f), fl(3.0f), fl(2.0f)};
+    AsT2eRefresh(22, (void*)AsT2FakeCount, kIn, 5, e, pool, &poolN);
+    assert(e.r[0] == 0xAB000177u && e.r[1] == 0);
+    AsT2eRefresh(22, (void*)AsT2FakeCount, kOut, 5, e, pool, &poolN);
+    assert(e.r[0] == 0xAB000077u);
+    // actor gate: shut by default and at every run start; ActorScope works only on the worker
+    const int slot = AS_MAXIC - 2;
+    const AsDesc* d0 = g_asDescOf[slot];
+    const char k0 = g_asKind[slot];
+    const DWORD tid0 = g_asWorkerTid;
+    const LONG held0 = g_asHeld;
+    g_asHeld = -1;
+    g_asDescOf[slot] = &d, g_asKind[slot] = 0;
+    assert(g_asActorHh == 1);
+    g_asWorkerTid = 0;
+    AsIcActorScope(0);  // sim thread: no-op
+    assert(g_asActorHh == 1);
+    g_asWorkerTid = GetCurrentThreadId(), g_asStop = 0;
+    DWORD args[5];
+    memcpy(args, kIn, sizeof(args));
+    AsRet r;
+    const LONG h0 = g_asActorHhAborts, ring0 = g_asRingHead;
+    AsResetAbort();
+    AsWorkerAnswer(slot, args, &r);
+    assert(AsAborted() == AS_AB_OTHER && g_asActorHhAborts == h0 + 1 && g_asRingHead == ring0);  // no learn
+    AsResetAbort();
+    AsIcActorScope(0);
+    assert(g_asActorHh == 0);
+    AsWorkerAnswer(slot, args, &r);  // past the gate: no published version held here, so the next check aborts
+    assert(g_asActorHhAborts == h0 + 1 && AsAborted() == AS_AB_OTHER);
+    AsResetAbort();
+    AsIcActorScope(1);
+    assert(g_asActorHh == 1);
+    AsIcActorScope(0);
+    AsWorkerBegin();
+    assert(g_asActorHh == 1);
+    AsWorkerEnd();
+    g_asDescOf[slot] = d0, g_asKind[slot] = k0, g_asWorkerTid = tid0, g_asHeld = held0;
+}
+
+// P5 (docs/data/tier2-rows35-handoff.md, ledger §466): Slots_IsSlotEnabledImpl and Slots_GetRoutingSlotNamesImpl, rows 23-24
+// after P6, behind Tier2SlotRows (E bits 8-9) and the AS_OF_HH actor gate. Dummy bodies with the verified cdecl layouts: a bool
+// with junk high bytes, a uint[] (4-byte elements, the GetContainmentSlotNames shape) or null.
+static DWORD __cdecl AsT2FakeSlotOn(DWORD idLo, DWORD idHi, DWORD slot) { return 0x5500u | (idLo == 7 && !idHi && slot == 0xA1B2C3D4 ? 1u : 0u); }
+static DWORD g_asT2FakeSlots[8];
+static DWORD __cdecl AsT2FakeRouteSlots(DWORD idLo, DWORD) {
+    if (idLo != 7) return 0;  // no object or no slot component: null
+    g_asT2FakeSlots[0] = 0x5107, g_asT2FakeSlots[2] = 2, g_asT2FakeSlots[4] = 0xA1B2C3D4, g_asT2FakeSlots[5] = 0x31A7E;
+    return (DWORD)(uintptr_t)g_asT2FakeSlots;
+}
+static void TestAutShadowTier2Slots() {
+    const AsDesc& s = *AsT2Ic(23);
+    const AsDesc& n = *AsT2Ic(24);
+    assert(AsT2Ic(24) == kAsDesc + AS_NDESC - 3);  // the two lane L8 rows follow
+    assert(!strcmp(s.name, "ScriptCore.Slots::Slots_IsSlotEnabledImpl") && s.owner == AO_CUT && s.kind == AK_INT && s.nArg == 3 &&
+           s.sz == 1 && !s.nOut && s.of == AS_OF_HH && AsKindOfName(s.name) == 0);
+    assert(!strcmp(n.name, "ScriptCore.Slots::Slots_GetRoutingSlotNamesImpl") && n.kind == AK_ARRAY && n.of == AS_OF_HH && !n.nOut);
+    const AsDesc* c = NULL;  // the containment-slot row (0x76F990): same lookups, same uint[] answer
+    for (int i = 0; i < AS_NDESC; i++) if (!strcmp(kAsDesc[i].name, "ScriptCore.Slots::Slots_GetContainmentSlotNamesImpl")) c = &kAsDesc[i];
+    assert(c && c->owner == n.owner && c->kind == n.kind && c->nArg == n.nArg && c->sz == n.sz && c->at == n.at && !c->of);
+    // gate: Tier2SlotRows = both bits, on top of Tier2Rows + Tier2IcRows; every other E bit leaves them off
+    const int e0 = AS_NDESC - AS_NT2E;
+    g_asTier2Rows = g_asTier2IcRows = true, g_asT2eBits = 0xFF;
+    assert(!AsDescOn(e0 + 8) && !AsDescOn(e0 + 9) && AsDescOn(e0 + 7));
+    g_asT2eBits = 0x300;
+    assert(AsDescOn(e0 + 8) && AsDescOn(e0 + 9) && !AsDescOn(e0 + 7) && !AsDescOn(e0));
+    g_asTier2IcRows = false;
+    assert(!AsDescOn(e0 + 8) && !AsDescOn(e0 + 9));
+    g_asTier2Rows = false, g_asT2eBits = 0;
+    // the stored answers: bool masked to its byte; the array copied to the pool (vtable, count, elements), null = no payload
+    static DWORD pool[64];
+    LONG poolN = 0;
+    AsEnt e;
+    const DWORD kOn[3] = {7, 0, 0xA1B2C3D4}, kOff[3] = {7, 0, 0x31A7E}, kNo[3] = {8, 0, 0xA1B2C3D4};
+    AsT2eRefresh(23, (void*)AsT2FakeSlotOn, kOn, 3, e, pool, &poolN);
+    assert(e.r[0] == 1 && e.r[1] == 0);
+    AsT2eRefresh(23, (void*)AsT2FakeSlotOn, kOff, 3, e, pool, &poolN);
+    assert(e.r[0] == 0);
+    AsT2eRefresh(23, (void*)AsT2FakeSlotOn, kNo, 3, e, pool, &poolN);
+    assert(e.r[0] == 0);
+    const DWORD kObj[2] = {7, 0}, kNone[2] = {9, 0};
+    AsT2eRefresh(24, (void*)AsT2FakeRouteSlots, kObj, 2, e, pool, &poolN);
+    assert(e.payN == 2 + 2 && pool[e.pay] == 0x5107 && pool[e.pay + 1] == 2 && pool[e.pay + 2] == 0xA1B2C3D4 && pool[e.pay + 3] == 0x31A7E);
+    AsT2eRefresh(24, (void*)AsT2FakeRouteSlots, kNone, 2, e, pool, &poolN);
+    assert(e.r[0] == 0 && !e.payN);
+    // actor gate: both rows refused (no lookup, no learn) while the actor is household, selected or unknown
+    const int slot = AS_MAXIC - 2;
+    const AsDesc* d0 = g_asDescOf[slot];
+    const char k0 = g_asKind[slot];
+    const DWORD tid0 = g_asWorkerTid;
+    const LONG held0 = g_asHeld;
+    g_asHeld = -1;
+    g_asWorkerTid = GetCurrentThreadId(), g_asStop = 0;
+    for (int i = 23; i < 25; i++) {
+        g_asDescOf[slot] = AsT2Ic(i), g_asKind[slot] = 0;
+        DWORD args[3] = {7, 0, 0xA1B2C3D4};
+        AsRet r;
+        AsIcActorScope(1);
+        const LONG h0 = g_asActorHhAborts, ring0 = g_asRingHead;
+        AsResetAbort();
+        AsWorkerAnswer(slot, args, &r);
+        assert(AsAborted() == AS_AB_OTHER && g_asActorHhAborts == h0 + 1 && g_asRingHead == ring0);
+        AsResetAbort();
+        AsIcActorScope(0);
+        AsWorkerAnswer(slot, args, &r);  // past the gate: no published version held here, so the next check aborts
+        assert(g_asActorHhAborts == h0 + 1 && AsAborted() == AS_AB_OTHER);
+        AsResetAbort();
+    }
+    AsWorkerBegin();
+    assert(g_asActorHh == 1);
+    AsWorkerEnd();
+    // the other rows carry no gate
+    for (int i = 0; i < AS_NDESC; i++) assert(!(kAsDesc[i].of & AS_OF_HH) || &kAsDesc[i] == AsT2Ic(22) || &kAsDesc[i] == AsT2Ic(23) || &kAsDesc[i] == AsT2Ic(24));
+    g_asDescOf[slot] = d0, g_asKind[slot] = k0, g_asWorkerTid = tid0, g_asHeld = held0;
+}
+
+// E3 (ledger §463): fake WM, lot, routing world and lot-table entry in the layout AsLevelGate reads; the body counts calls
+static u8 g_asLvFakeLot[0x420], g_asLvFakeRw[0x980], g_asLvFakeEnt[0x170], g_asLvFakeWmObj[4];
+static u8* g_asLvFakeWm, *g_asLvFakeRwP;
+static int g_asLvGipN, g_asLvBodyN;
+static bool g_asLvNoLot, g_asLvNoEnt;
+static u8* __fastcall AsLvFakeLotAt(u8* wm, void*, float, float) { return wm == g_asLvFakeWmObj && !g_asLvNoLot ? g_asLvFakeLot : NULL; }
+static u8* __fastcall AsLvFakeGip(u8* p, void*, DWORD lo, DWORD hi) {
+    g_asLvGipN++;
+    assert(p == (u8*)(uintptr_t)0x95C0 && lo == 0x10 && hi == 0x20);
+    return g_asLvNoEnt ? NULL : g_asLvFakeEnt;
+}
+static DWORD __cdecl AsLvFakeBody3(DWORD, DWORD, DWORD level) { g_asLvBodyN++; return 0x40 + level; }
+static DWORD __cdecl AsLvFakeBody5(DWORD, DWORD, DWORD, DWORD, DWORD) { g_asLvBodyN++; return 0x57A0; }
+static void TestAutShadowTier2IcE3() {
+    const AsDesc& d2 = *AsT2Ic(20);
+    const AsDesc& d4 = *AsT2Ic(21);
+    assert(!strcmp(d2.name, "ScriptCore.World::World_GetTerrainSurfaceTypeImpl") && d2.kind == AK_INT && d2.nArg == 3 && d2.sz == 4 &&
+           d2.of == AS_OF_LVL1 && d2.owner == AO_CUT && !d2.nOut && d2.reason == AS_AB_POS);
+    assert(!strcmp(d4.name, "ScriptCore.World::World_GetFloorSurfaceTypeImpl") && d4.kind == AK_REF && d4.nArg == 5 &&
+           d4.of == AS_OF_LVLA && d4.owner == AO_CUT && !d4.nOut && AsKindOfName(d4.name) == 0);
+    // gate: Tier2IcNew bit 4 = both rows (e bits 5, 6), nothing else
+    const int e0 = AS_NDESC - AS_NT2E;
+    g_asTier2Rows = g_asTier2IcRows = true, g_asT2eBits = 0x60;
+    assert(AsDescOn(e0 + 5) && AsDescOn(e0 + 6) && !AsDescOn(e0) && !AsDescOn(e0 + 4));
+    g_asTier2Rows = g_asTier2IcRows = false, g_asT2eBits = 0;
+
+    const AsLvLotAtFn l0 = g_asLvLotAt;
+    const AsLvGipFn gp0 = g_asLvGip;
+    u8* const* w0 = g_asLvWm;
+    u8* const* r0 = g_asLvRw;
+    volatile LONG* j0 = g_asJobState;
+    static volatile LONG job;
+    g_asLvFakeWm = g_asLvFakeWmObj, g_asLvFakeRwP = g_asLvFakeRw;
+    g_asLvLotAt = AsLvFakeLotAt, g_asLvGip = AsLvFakeGip, g_asLvWm = &g_asLvFakeWm, g_asLvRw = &g_asLvFakeRwP, g_asJobState = &job;
+    auto put = [](u8* b, int o, LONG v) { memcpy(b + o, &v, 4); };
+    put(g_asLvFakeLot, 0x48, 0x10), put(g_asLvFakeLot, 0x4C, 0x20), put(g_asLvFakeLot, 0x17C, -1), put(g_asLvFakeLot, 0x180, 2);
+    put(g_asLvFakeRw, 0x95C, 0x95C0), g_asLvFakeRw[0x974] = 1;
+    put(g_asLvFakeEnt, 0x40, -1);  // bit i = level i - 1
+    static DWORD pool[64];
+    LONG poolN = 0;
+    AsEnt e;
+    auto fl = [](float v) { DWORD w; memcpy(&w, &v, 4); return w; };
+    auto run2 = [&](DWORD level) {
+        const DWORD k[3] = {fl(3.0f), fl(4.0f), level};
+        g_asLvGipN = g_asLvBodyN = 0;
+        AsT2eRefresh(20, (void*)AsLvFakeBody3, k, 3, e, pool, &poolN);
+    };
+    // #2: level 1 = bit 2. Set -> filled; clear -> skipped (no body call, no answer kept, no payload)
+    put(g_asLvFakeEnt, 0x168, 1u << 2);
+    run2(1);
+    assert(g_asLvGipN == 1 && g_asLvBodyN == 1 && e.r[0] == 0x41 && !(e.flags & AE_NOPAY));
+    put(g_asLvFakeEnt, 0x168, ~(1u << 2));
+    run2(1);
+    assert(g_asLvGipN == 1 && g_asLvBodyN == 0 && (e.flags & AE_NOPAY) && e.r[0] == 0 && e.r[1] == 0 && !e.payN);
+    // level from the low byte, signed (0xAF9770 / 0xAF9B60): 0x1FF = -1 = bit 0
+    put(g_asLvFakeEnt, 0x168, 1);
+    run2(0x1FF);
+    assert(g_asLvBodyN == 1);
+    // level outside [lot+0x17C, lot+0x180]: 0x834B80 returns before the check -> filled without the lookup
+    put(g_asLvFakeEnt, 0x168, 0);
+    run2(3);
+    assert(g_asLvGipN == 0 && g_asLvBodyN == 1);
+    // a job running: no lookup (gate 12 would wait), skipped; a lot-table miss: filled
+    job = 1;
+    run2(1);
+    assert(g_asLvGipN == 0 && g_asLvBodyN == 0 && (e.flags & AE_NOPAY));
+    job = 0, g_asLvNoEnt = true;
+    run2(1);
+    assert(g_asLvGipN == 1 && g_asLvBodyN == 1);
+    g_asLvNoEnt = false;
+    // the 0x408 / 0x40C lot kind, no routing flag +0x974, no lot by position, no WM: the body never checks -> filled
+    put(g_asLvFakeLot, 0x408, 1), put(g_asLvFakeLot, 0x40C, 0x50);
+    run2(1);
+    assert(g_asLvGipN == 0 && g_asLvBodyN == 1);
+    put(g_asLvFakeLot, 0x408, 0), g_asLvFakeRw[0x974] = 0;
+    run2(1);
+    assert(g_asLvGipN == 0 && g_asLvBodyN == 1);
+    g_asLvFakeRw[0x974] = 1, g_asLvNoLot = true;
+    run2(1);
+    assert(g_asLvGipN == 0 && g_asLvBodyN == 1);
+    g_asLvNoLot = false, g_asLvFakeWm = NULL;
+    run2(1);
+    assert(g_asLvGipN == 0 && g_asLvBodyN == 1);
+    g_asLvFakeWm = g_asLvFakeWmObj;
+    // #4 (LVLA): every level -1..2 (bits 0-3) must be set; one clear -> skipped
+    const DWORD k4[5] = {0x10, 0x20, fl(3.0f), fl(1.0f), fl(4.0f)};
+    put(g_asLvFakeEnt, 0x168, 0xF);
+    g_asLvGipN = g_asLvBodyN = 0;
+    AsT2eRefresh(21, (void*)AsLvFakeBody5, k4, 5, e, pool, &poolN);
+    assert(g_asLvGipN == 1 && g_asLvBodyN == 1 && e.r[0] == 0x57A0 && !(e.flags & AE_NOPAY));
+    put(g_asLvFakeEnt, 0x168, 0xB);  // level 1 clear
+    g_asLvGipN = g_asLvBodyN = 0;
+    AsT2eRefresh(21, (void*)AsLvFakeBody5, k4, 5, e, pool, &poolN);
+    assert(g_asLvGipN == 1 && g_asLvBodyN == 0 && (e.flags & AE_NOPAY) && e.r[0] == 0);
+    g_asLvLotAt = l0, g_asLvGip = gp0, g_asLvWm = w0, g_asLvRw = r0, g_asJobState = j0;
+}
+
+// lane L8 (docs/126 §8 #14, #20, #18 retro; docs/122 §5.1 dump). Fake bodies with the verified cdecl layouts.
+// #14 (pond, lotLo, lotHi, PondInfo*): pond 1 = world path bytes (+0xC..+0x3B, +0x6C..+0x73), pond 2 = lot path (+0x0..+0x73,
+// +0x78..+0x7F), else false and the out untouched; junk in the high bytes of the bool
+static DWORD __cdecl AsL8FakePond(DWORD pond, DWORD lo, DWORD, u8* out) {
+    if (pond == 1 && !lo) { for (int b = 0xC; b < 0x3C; b++) out[b] = (u8)b; for (int b = 0x6C; b < 0x74; b++) out[b] = 0x66; return 0xAB01; }
+    if (pond == 2 && lo) { for (int b = 0; b < 0x74; b++) out[b] = (u8)(b + 1); for (int b = 0x78; b < 0x80; b++) out[b] = 0x77; return 1; }
+    return 0xAB00;
+}
+// #20 (result, lotLo, lotHi): dwords 0-3 zeroed, no lot (lo 0) -> dwords 4-5 untouched, else all 6 written
+static DWORD* __cdecl AsL8FakeLevels(DWORD* r, DWORD lo, DWORD) {
+    r[0] = r[1] = r[2] = r[3] = 0;
+    if (lo) for (int i = 0; i < 6; i++) r[i] = 0x100 * lo + i;
+    return r;
+}
+// #18 (result, lotLo, lotHi, room, def): counts calls
+static DWORD* __cdecl AsL8FakeRoom(DWORD* r, DWORD, DWORD, DWORD room, DWORD) { g_asLvBodyN++; for (int i = 0; i < 6; i++) r[i] = room + i; return r; }
+static int g_asL8LotIdN;
+static u8* __fastcall AsL8FakeLotId(u8* wm, void*, DWORD lo, DWORD hi, DWORD z) {
+    g_asL8LotIdN++;
+    assert(wm == g_asLvFakeWmObj && lo == 0x10 && hi == 0x20 && z == 0);
+    return g_asLvNoLot ? NULL : g_asLvFakeLot;
+}
+static void AsL8Refresh(const AsDesc* d, void* body, const DWORD* key, int nKey, AsEnt& e, DWORD* pool, LONG* poolN) {
+    const int slot = AS_MAXIC - 1;
+    const AsDesc* d0 = g_asDescOf[slot];
+    void* o0 = g_asOrig[slot];
+    g_asDescOf[slot] = d, g_asOrig[slot] = body;
+    memset(&e, 0x5C, sizeof(e));
+    memcpy(e.key, key, nKey * 4);
+    AsRefresh(slot, e, pool, poolN);
+    g_asDescOf[slot] = d0, g_asOrig[slot] = o0;
+}
+static void TestAutShadowL8() {
+    const AsDesc& p = *AsT2Ic(25);
+    const AsDesc& l = *AsT2Ic(26);
+    assert(AS_NT2E == 12 && AS_NT2IC == 27 && AS_NDESC - AS_NT2IC + 26 == AS_NDESC - 1);
+    assert(!strcmp(p.name, "ScriptCore.World::World_GetPondInfo") && p.owner == AO_CUT && p.kind == AK_INT && p.nArg == 4 && p.sz == 1 &&
+           p.nOut == 1 && p.outIdx[0] == 3 && p.outSz[0] == AS_BIG && p.of == (AS_OF_TRUE | AS_OF_BIG) && AsKindOfName(p.name) == 0);
+    assert(!strcmp(l.name, "ScriptCore.World::World_LotGetDisplayLevelInfoImpl") && l.owner == AO_CUT && l.kind == AK_STRUCT && l.nArg == 2 &&
+           l.sz == 24 && !l.nOut && l.of == AS_OF_DIFF && l.outMask == 0xFF && AsKindOfName(l.name) == 's');
+    assert(AS_BIG % 32 == 0 && AS_BIG <= 255);
+    // gate: Tier2IcNew bits 5-6 = E bits 10-11, each its own; every older E bit leaves them off
+    const int e0 = AS_NDESC - AS_NT2E;
+    g_asTier2Rows = g_asTier2IcRows = true, g_asT2eBits = 0x3FF;
+    assert(!AsDescOn(e0 + 10) && !AsDescOn(e0 + 11) && AsDescOn(e0 + 9));
+    g_asT2eBits = 0x400;
+    assert(AsDescOn(e0 + 10) && !AsDescOn(e0 + 11) && !AsDescOn(e0 + 9));
+    g_asT2eBits = 0x800;
+    assert(!AsDescOn(e0 + 10) && AsDescOn(e0 + 11));
+    g_asTier2IcRows = false;
+    assert(!AsDescOn(e0 + 11));
+    g_asTier2Rows = false, g_asT2eBits = 0;
+
+    static DWORD pool[256];
+    LONG poolN = 0;
+    AsEnt e, x;
+    // #14 world path: only the written bytes reach the caller; payload = 32 dwords after-image + 4 dwords mask
+    const DWORD kW[3] = {1, 0, 0};
+    AsL8Refresh(&p, (void*)AsL8FakePond, kW, 3, e, pool, &poolN);
+    assert(e.r[0] == 1 && e.r[1] == 0 && e.payN == AS_BIG / 4 + AS_BIG / 32 && !(e.flags & AE_NOPAY));
+    u8 out[AS_BIG];
+    memset(out, 0xCC, sizeof(out));
+    DWORD a[4] = {1, 0, 0, (DWORD)(uintptr_t)out};
+    assert(AsOutWrite(p, e, pool, a));
+    assert(out[0xB] == 0xCC && out[0xC] == 0xC && out[0x3B] == 0x3B && out[0x3C] == 0xCC && out[0x6C] == 0x66 && out[0x73] == 0x66 && out[0x74] == 0xCC && out[0x7F] == 0xCC);
+    // the same input twice: the same entry (AsSame compares the payload); another after-image: not the same
+    AsL8Refresh(&p, (void*)AsL8FakePond, kW, 3, x, pool, &poolN);
+    assert(AsSame(p, e, pool, x, pool));
+    // #14 lot path: +0x74..+0x77 never written
+    const DWORD kL[3] = {2, 0x10, 0x20};
+    AsL8Refresh(&p, (void*)AsL8FakePond, kL, 3, x, pool, &poolN);
+    assert(!AsSame(p, e, pool, x, pool));
+    memset(out, 0xCC, sizeof(out));
+    assert(AsOutWrite(p, x, pool, a) && out[0] == 1 && out[0x73] == 0x74 && out[0x74] == 0xCC && out[0x77] == 0xCC && out[0x78] == 0x77 && out[0x7F] == 0x77);
+    // false: no payload, out untouched
+    const DWORD kF[3] = {3, 0, 0};
+    AsL8Refresh(&p, (void*)AsL8FakePond, kF, 3, e, pool, &poolN);
+    assert(e.r[0] == 0 && !e.payN);
+    memset(out, 0xCC, sizeof(out));
+    assert(AsOutWrite(p, e, pool, a) && out[0] == 0xCC && out[0x70] == 0xCC);
+    // pool full: no answer
+    LONG full = AS_POOL - 3;
+    AsL8Refresh(&p, (void*)AsL8FakePond, kW, 3, e, pool, &full);
+    assert((e.flags & AE_NOPAY) && full == AS_POOL - 3);
+
+    // #20: lot found -> all 24 B; no lot -> dwords 0-3 zero, the caller's dwords 4-5 kept
+    const DWORD kLot[2] = {3, 0}, kNo[2] = {0, 0};
+    AsL8Refresh(&l, (void*)AsL8FakeLevels, kLot, 2, e, pool, &poolN);
+    assert(e.om == 0xFF);
+    DWORD r[6] = {9, 9, 9, 9, 9, 9};
+    AsStructWrite(l, e, (u8*)r);
+    assert(r[0] == 0x300 && r[3] == 0x303 && r[4] == 0x304 && r[5] == 0x305);
+    AsL8Refresh(&l, (void*)AsL8FakeLevels, kNo, 2, e, pool, &poolN);
+    assert(e.om == 0);
+    for (int i = 0; i < 6; i++) r[i] = 9;
+    AsStructWrite(l, e, (u8*)r);
+    assert(r[0] == 0 && r[3] == 0 && r[4] == 9 && r[5] == 9);
+
+    // #18 retro (AS_OF_LVLID): off -> no gate (no lot lookup); on -> every level of the lot by id; one clear -> no answer
+    const AsDesc* rm = NULL;
+    for (int i = 0; i < AS_NDESC; i++) if (!strcmp(kAsDesc[i].name, "ScriptCore.World::World_GetInformationAboutRoomImpl")) rm = &kAsDesc[i];
+    assert(rm && rm->of == AS_OF_LVLID && rm->kind == AK_STRUCT && rm->nArg == 4 && rm->owner == AO_CUT && !rm->nOut);
+    const AsLvLotIdFn li0 = g_asLvLotId;
+    const AsLvGipFn gp0 = g_asLvGip;
+    u8* const* w0 = g_asLvWm;
+    u8* const* r0 = g_asLvRw;
+    g_asLvFakeWm = g_asLvFakeWmObj, g_asLvFakeRwP = g_asLvFakeRw;
+    g_asLvLotId = AsL8FakeLotId, g_asLvGip = AsLvFakeGip, g_asLvWm = &g_asLvFakeWm, g_asLvRw = &g_asLvFakeRwP;
+    auto put = [](u8* b, int o, LONG v) { memcpy(b + o, &v, 4); };
+    put(g_asLvFakeLot, 0x48, 0x10), put(g_asLvFakeLot, 0x4C, 0x20), put(g_asLvFakeLot, 0x17C, -1), put(g_asLvFakeLot, 0x180, 2);
+    put(g_asLvFakeLot, 0x408, 0), put(g_asLvFakeRw, 0x95C, 0x95C0), g_asLvFakeRw[0x974] = 1, put(g_asLvFakeEnt, 0x40, -1);
+    const DWORD kR[4] = {0x10, 0x20, 5, 0};
+    put(g_asLvFakeEnt, 0x168, 0xB);  // level 1 clear
+    g_asRoomGate = false, g_asLvBodyN = g_asLvGipN = g_asL8LotIdN = 0;
+    AsL8Refresh(rm, (void*)AsL8FakeRoom, kR, 4, e, pool, &poolN);
+    assert(g_asL8LotIdN == 0 && g_asLvBodyN == 1 && !(e.flags & AE_NOPAY) && e.st[0] == 5);
+    g_asRoomGate = true, g_asLvBodyN = 0;
+    AsL8Refresh(rm, (void*)AsL8FakeRoom, kR, 4, e, pool, &poolN);
+    assert(g_asL8LotIdN == 1 && g_asLvGipN == 1 && g_asLvBodyN == 0 && (e.flags & AE_NOPAY));
+    put(g_asLvFakeEnt, 0x168, 0xF);  // levels -1..2 set
+    g_asLvBodyN = 0;
+    AsL8Refresh(rm, (void*)AsL8FakeRoom, kR, 4, e, pool, &poolN);
+    assert(g_asL8LotIdN == 2 && g_asLvBodyN == 1 && !(e.flags & AE_NOPAY) && e.st[4] == 6);
+    g_asLvNoLot = true, g_asLvBodyN = 0;  // no lot: the body never reaches the footprint path -> filled
+    AsL8Refresh(rm, (void*)AsL8FakeRoom, kR, 4, e, pool, &poolN);
+    assert(g_asLvBodyN == 1);
+    g_asLvNoLot = false, g_asRoomGate = false;
+    g_asLvLotId = li0, g_asLvGip = gp0, g_asLvWm = w0, g_asLvRw = r0;
+
+    // dump (DumpOnMismatch): one row line fits the buffer; a short buffer drops the line (-1), never a cut line
+    static AsTab t;
+    t.n = 1, t.used[0] = 1, t.e[0] = e, t.e[0].ic = 0, t.e[0].nKey = 4, t.e[0].payN = 0;
+    char b[1024];
+    const int n = AsDumpRow(b, sizeof(b) - 1, 1, 0, t);
+    assert(n > 0 && n < 1000 && !strncmp(b, "{\"t\":\"row\",\"n\":1,\"i\":0,", 23) && b[n - 1] == '}');
+    assert(AsDumpRow(b, 40, 1, 0, t) == -1);
+    assert(AsIcConfig(37) == 1);
+}
+
 static void TestAutShadowRun() {
     Ts3nAutShadow& k = ts3native_autshadow;
     Ts3nMtProbe& m = ts3native_mtprobe;
@@ -401,7 +1072,18 @@ static void TestAutShadowRun() {
     assert(g_mtOnEnter == AsSimEnter && g_mtOnLeave == AsSimLeaveLoop && g_mtJobHook == AsJobHook && g_asMode == 0 && g_sppN == 0);
     // ICs register at the first Simulate entry; Begin refuses until the methods are set
     AsSimEnter();
-    assert(g_t5Ics == 34 && k.icRegistered == 34 && AsIcVersion() == 11 && AsIcConfig(1) == 4 && AsIcConfig(2) == 20);
+    assert(g_t5Ics == 39 && k.icRegistered == 39 && AsIcConfig(35) == 1 && AsIcConfig(37) == 1 && AsIcConfig(38) == 1 && AsIcVersion() == 11 && AsIcConfig(1) == 4 && AsIcConfig(2) == 20);
+    {   // docs/362 IsSimThread: 1 only on the thread in the game's sim thread id slot, 0 while the slot is empty
+        static DWORD st;
+        const DWORD* savedSt = g_rtSimTidSlot;
+        g_rtSimTidSlot = &st;
+        assert(!AsIcIsSimThread());
+        st = GetCurrentThreadId();
+        assert(AsIcIsSimThread() == 1);
+        st++;
+        assert(!AsIcIsSimThread());
+        g_rtSimTidSlot = savedSt;
+    }
     {   // ImageSha (docs/218 §5): a fake MonoImage {.., raw_data +8, raw_data_len +0xC} over "MZ" + 510 zero bytes
         static u8 img[0x200] = { 'M', 'Z' };
         DWORD mi[16] = {}, arr[4 + 8] = {}, small[4 + 8] = {};
@@ -415,6 +1097,34 @@ static void TestAutShadowRun() {
         assert(AsIcImageSha((const u8*)mi, (u8*)arr) == 0);  // no "MZ": not an image
         img[0] = 'M';
         assert(AsIcImageSha(nullptr, (u8*)arr) == 0);
+        // docs/712 ImageShaAsync: pending (0) while the worker hashes, then the same bytes and hash as ImageSha; a second
+        // image in parallel; a bad image fails (-1) on the worker; a short array is refused at once
+        static u8 img2[0x400] = { 'M', 'Z', 1 };
+        static u8 bad[0x200] = { 'X', 'Z' };
+        DWORD mi2[16] = {}, mib[16] = {}, arr2[4 + 8] = {}, want2[4 + 8] = {};
+        mi2[2] = (DWORD)(uintptr_t)img2; mi2[3] = sizeof(img2);
+        mib[2] = (DWORD)(uintptr_t)bad; mib[3] = sizeof(bad);
+        arr2[2] = 32; want2[2] = 32;
+        assert(AsIcImageSha((const u8*)mi2, (u8*)want2) == 0x400);
+        memset(arr, 0, sizeof(arr)); arr[2] = 32;
+        assert(AsIcConfig(38) == 1);
+        assert(AsIcImageShaAsync((const u8*)mi, (u8*)small) == -1);
+        int r1 = AsIcImageShaAsync((const u8*)mi, (u8*)arr), r2 = AsIcImageShaAsync((const u8*)mi2, (u8*)arr2), rb = AsIcImageShaAsync((const u8*)mib, (u8*)arr2);
+        assert(r1 == 0 && r2 == 0 && rb == 0);  // queued
+        for (int w = 0; w < 500 && (r1 == 0 || r2 == 0 || rb == 0); w++) {
+            Sleep(10);
+            if (r1 == 0) r1 = AsIcImageShaAsync((const u8*)mi, (u8*)arr);
+            if (r2 == 0) r2 = AsIcImageShaAsync((const u8*)mi2, (u8*)arr2);
+            if (rb == 0) rb = AsIcImageShaAsync((const u8*)mib, (u8*)arr2);  // a failed image never writes the array
+        }
+        assert(r1 == 0x200 && memcmp((const u8*)arr + 16, want, 32) == 0);
+        assert(r2 == 0x400 && memcmp((const u8*)arr2 + 16, (const u8*)want2 + 16, 32) == 0);
+        assert(rb == -1);
+        assert(AsIcImageShaAsync((const u8*)mi, (u8*)arr) == 0x200);  // answered again from its slot
+        assert(AsIcImageShaAsync(nullptr, (u8*)arr) == -1);
+        for (int w = 0; w < 500 && g_asShaRunning; w++) Sleep(10);
+        assert(!g_asShaRunning);  // the worker exits when none is queued
+        memset(g_asShaSlot, 0, sizeof(g_asShaSlot));
     }
     // docs/124 §17.10 cost-guard keys: marker, then the counters as they stand
     assert(AsIcConfig(24) == 1 && AsIcConfig(25) == k.cutUs && AsIcConfig(26) == k.cuts && AsIcConfig(29) == k.refUs && AsIcConfig(30) == k.refRuns);
@@ -429,7 +1139,7 @@ static void TestAutShadowRun() {
     g_mtInvoke = AfT5Invoke;
     AfT5Request(40);
     AsSimLeave();
-    assert(g_t5Ics == 34 && g_t5Roots == 4 && (k.rooted & 3) == 3 && g_asRefsRooted);
+    assert(g_t5Ics == 39 && g_t5Roots == 4 && (k.rooted & 3) == 3 && g_asRefsRooted);
     assert(k.cutReq == 1 && k.refRuns == 0 && k.noWorker == 1 && g_t5Finish == 1 && g_t5Last == AS_LAST_NOWORKER && g_asRun == AS_RUN_IDLE);
     assert(k.batchReqs == 1 && k.batchCuts == 0 && k.simTicks == 1);
     {  // shared cut (docs/122 §14.18): requests posted before the cut join it, one cut and one finish; a full batch is busy
@@ -613,8 +1323,11 @@ static void TestAutShadowRun() {
     DeleteFileW(g_asJsonlPath);
     assert(got == 16 && !strcmp(buf, "{\"a\":1}\n{\"a\":1}\n") && k.logLines == 2);
     // the GC_malloc array allocator: MonoArray header (vtable, max_length), zeroed elements
-    DWORD* arr = (DWORD*)AsNewArrayGc(0xA0001, 3);
+    DWORD* arr = (DWORD*)AsNewArrayGc(0xA0001, 3, 4);
     assert(arr && arr[0] == 0xA0001 && arr[2] == 3 && arr[4] == 0 && arr[6] == 0);
+    free(arr);
+    arr = (DWORD*)AsNewArrayGc(0xA0002, 3, 8);  // ulong[] (docs/126 #7): 16 + 3 * 8 bytes, all zero
+    assert(arr && arr[0] == 0xA0002 && arr[2] == 3 && arr[4] == 0 && arr[9] == 0 && !AsNewArrayGc(0xA0002, 3, 2));
     free(arr);
     g_mtOnEnter = NULL, g_mtOnLeave = NULL, g_mtJobHook = NULL, g_asMode = -1, g_asWorkerTid = 0, g_afRandMt = 0;
     printf("autshadow run: %ld requests, %ld cuts for them, %ld reference runs (%ld RNG restores), %ld worker runs, %ld overrun, %ld epoch drop\n",
@@ -644,11 +1357,12 @@ static void TestAutLedger() {
     Ts3nAutShadow& k = ts3native_autshadow;
     assert(offsetof(Ts3nAutShadow, lgOn) == 0x13C && offsetof(Ts3nAutShadow, lgIn) == 0x158 && offsetof(Ts3nAutShadow, lgSleep) == 0x17C &&
            offsetof(Ts3nAutShadow, lgCls) == 0x1A0 && offsetof(Ts3nAutShadow, lgCall) == 0x260 && offsetof(Ts3nAutShadow, abort2) == 0x760 && offsetof(Ts3nAutShadow, rngPauseDraws) == 0x76C && offsetof(Ts3nAutShadow, abortRoute) == 0x770 &&
-           offsetof(Ts3nAutShadow, overrunIdle) == 0x778 && offsetof(Ts3nAutShadow, windowWaitUs) == 0x780 && k.version == 21 && offsetof(Ts3nAutShadow, satbMode) == 0x9C0 && offsetof(Ts3nAutShadow, satbWGiveUpOp) == 0xA5C &&
+           offsetof(Ts3nAutShadow, overrunIdle) == 0x778 && offsetof(Ts3nAutShadow, windowWaitUs) == 0x780 && k.version == 23 && offsetof(Ts3nAutShadow, satbMode) == 0x9C0 && offsetof(Ts3nAutShadow, satbWGiveUpOp) == 0xA5C &&
            offsetof(Ts3nAutShadow, satbIcLogged) == 0xA60 && offsetof(Ts3nAutShadow, refPassA4) == 0xA84 && offsetof(Ts3nAutShadow, pairT) == 0xA88 && offsetof(Ts3nAutShadow, pairN) == 0xA98 &&
            offsetof(Ts3nAutShadow, transOn) == 0xAA8 && offsetof(Ts3nAutShadow, runNo) == 0xAE4 && offsetof(Ts3nAutShadow, clsGoneSkip) == 0xAF8 &&
            offsetof(Ts3nAutShadow, seOn) == 0xAFC && offsetof(Ts3nAutShadow, tmOn) == 0xB10 && offsetof(Ts3nAutShadow, gdOn) == 0xB20 && offsetof(Ts3nAutShadow, gdOver) == 0xB40 &&
-           offsetof(Ts3nAutShadow, idOn) == 0xB44 && offsetof(Ts3nAutShadow, seLearnOn) == 0xB64 && offsetof(Ts3nAutShadow, gdWhy) == 0xB7C);  // registry v3-v6 (v7, v8: TestAutShadowFull), v15 Satb, v16, v17 mono-cost15, v18 mono-cost16, v19 mono-cost17
+           offsetof(Ts3nAutShadow, idOn) == 0xB44 && offsetof(Ts3nAutShadow, seLearnOn) == 0xB64 && offsetof(Ts3nAutShadow, gdWhy) == 0xB7C &&
+           offsetof(Ts3nAutShadow, r2First) == 0xCC4 && offsetof(Ts3nAutShadow, wiOn) == 0xCC8 && offsetof(Ts3nAutShadow, wiMis) == 0xCE4);  // registry v3-v6 (v7, v8: TestAutShadowFull), v15 Satb, v16, v17 mono-cost15, v18 mono-cost16, v19 mono-cost17
     assert(AsIcConfig(5) == 0 && AsIcConfig(7) == 0 && AsLgWatchOf("ScriptCore.Queries::Query_GetObjects") < 0);  // Ledger=0: inert
     g_asLedger = true;
     const u8* base = (const u8*)GetModuleHandleW(NULL);
@@ -742,7 +1456,7 @@ static void TestAutShadowFull() {
     Ts3nAutShadow& k = ts3native_autshadow;
     assert(offsetof(Ts3nAutShadow, evicted) == 0x784 && offsetof(Ts3nAutShadow, learnBacklog) == 0x7A4 && offsetof(Ts3nAutShadow, cutLearnUs) == 0x7A8 &&
            offsetof(Ts3nAutShadow, bodyN) == 0x7C0 && offsetof(Ts3nAutShadow, coldSkips) == 0x7E0 && offsetof(Ts3nAutShadow, workCsr) == 0x7F8 &&
-           sizeof(Ts3nAutShadow) == 0xC98 && offsetof(Ts3nAutShadow, alOn) == 0xB8C && k.version == 21);
+           sizeof(Ts3nAutShadow) == 0xCE8 && offsetof(Ts3nAutShadow, alOn) == 0xB8C && k.version == 23);
     const LONG full0 = k.full, ev0 = k.evicted;
     const int audit0 = g_asAudit;
     g_asAudit = 0;  // the timed cut below is the production cut (Audit=50 adds a bounded 1,024-row slice every 50th)
@@ -2004,6 +2718,8 @@ static DWORD AfLwAnswer(bool get, DWORD type, AsU64 lot, DWORD room, const AsU64
     if (g_afLwLie > 0 && --g_afLwLie == 0) r = get ? (DWORD)(uintptr_t)AfOnLot(type ^ 1, (DWORD)lot, 0, room) : r + 16;
     return r;
 }
+// lots 0x700000001-3 share the fake lot vector (their world parts differ)
+static void* __fastcall AfGFind3(void* mgr, void*, DWORD lo, DWORD hi, DWORD) { return mgr == g_agMgr && hi == 7 && lo >= 1 && lo <= 3 ? &g_agLot[0] : NULL; }
 static void TestAutShadowLwGame() {  // (a) AsLwWalkGame + AsLwIds on fake EA structures
     for (int i = 0; i < 8; i++) g_agObj[i].idLo = 100 + i, g_agObj[i].idHi = 5, g_agObj[i].comp = &g_agComp[i], g_agComp[i].lot = 0;
     const AsU64 L = 0x700000001ull;
@@ -2019,29 +2735,102 @@ static void TestAutShadowLwGame() {  // (a) AsLwWalkGame + AsLwIds on fake EA st
     void* const* wm = g_asWmPP; const AsFindLotFn fl = g_asFindLot; const AsCompFn cf = g_asComp; const DWORD* cb = g_asCompBit;
     g_asWmPP = &g_agMgrP, g_asFindLot = AfGFind, g_asComp = AfGCompFn, g_asCompBit = &g_agBit;
     auto ids = [&](AsU64 lot, DWORD room, const char* want) {  // want: the low id digits after 100, e.g. "0124"
-        g_asLwN = g_asLwUsed = 0;
+        AsLwReset();
         const int n = AsLwIds(lot, room);
         assert(n == (int)strlen(want));
         for (int j = 0; j < n; j++) assert(g_asLwTmp[j] == (0x500000000ull | (100u + (DWORD)(want[j] - '0'))));
     };
-    ids(L, 0xFFFFFFFFu, "012457");  // lot part in order, then the world objects whose component names L
-    ids(L, 3, "02");       // lot part by room; world part: (room == 3) is 0 or 1, never 3
-    ids(L, 1, "4");        // world part: (room == 1) == 1 only for component room 1
-    ids(L, 0, "47");       // world part: (room == 0) == 0 for component rooms != 0
-    ids(0x700000003ull, 0xFFFFFFFFu, "");  // no such lot: no ids (the IC answers 0)
-    g_agObj[1].comp = NULL;  // a lot object with no component: room rows go to the body (EA's walk faults), room -1 does not
-    g_asLwN = g_asLwUsed = 0;
-    assert(AsLwIds(L, 3) == -1);
-    ids(L, 0xFFFFFFFFu, "012457");
-    g_agObj[1].comp = &g_agComp[1];
-    g_agVec[0][1] = NULL;  // a null object in the lot vector: the body (EA's walk faults)
-    g_asLwN = g_asLwUsed = 0;
-    assert(AsLwIds(L, 0xFFFFFFFFu) == -1);
-    g_agVec[0][1] = &g_agObj[1];
+    // the same answers per lot walk (WorldIndex 0), from the index (docs/122 §14.29), and from the index checked at every walk
+    Ts3nAutShadow& k = ts3native_autshadow;
+    const int wi0 = g_asWorldIndex, wic0 = g_asWorldIndexCheck;
+    const LONG mis0 = k.wiMis;
+    for (int arm = 0; arm < 3; arm++) {
+        g_asWorldIndex = arm > 0, g_asWorldIndexCheck = arm == 2 ? 1 : 0;
+        const LONG lots0 = k.wiLots, chk0 = k.wiChecks;
+        ids(L, 0xFFFFFFFFu, "012457");  // lot part in order, then the world objects whose component names L
+        ids(L, 3, "02");       // lot part by room; world part: (room == 3) is 0 or 1, never 3
+        ids(L, 1, "4");        // world part: (room == 1) == 1 only for component room 1
+        ids(L, 0, "47");       // world part: (room == 0) == 0 for component rooms != 0
+        ids(0x700000003ull, 0xFFFFFFFFu, "");  // no such lot: no ids (the IC answers 0)
+        g_agObj[1].comp = NULL;  // a lot object with no component: room rows go to the body (EA's walk faults), room -1 does not
+        AsLwReset();
+        assert(AsLwIds(L, 3) == -1);
+        ids(L, 0xFFFFFFFFu, "012457");
+        g_agObj[1].comp = &g_agComp[1];
+        g_agVec[0][1] = NULL;  // a null object in the lot vector: the body (EA's walk faults)
+        AsLwReset();
+        assert(AsLwIds(L, 0xFFFFFFFFu) == -1);
+        g_agVec[0][1] = &g_agObj[1];
+        g_agVec[1][1] = NULL;  // a null object in the world vector: skipped by both
+        ids(L, 0xFFFFFFFFu, "01247");
+        g_agVec[1][1] = &g_agObj[5];
+        g_agObj[5].comp = NULL;  // a world object with no component: skipped by both
+        ids(L, 0xFFFFFFFFu, "01247");
+        g_agObj[5].comp = &g_agComp[5];
+        assert(arm == 0 ? k.wiLots == lots0 : k.wiLots == lots0 + 8);
+        assert(k.wiChecks == chk0 + (arm == 2 ? 8 : 0) && k.wiMis == mis0);
+    }
+    // a world object whose component faults: the index is not built, the per-lot walk faults too: the body (as without it)
+    g_asWorldIndex = 1, g_asWorldIndexCheck = 0;
+    g_agObj[5].comp = (AfGComp*)(uintptr_t)0x10;
+    LONG fall0 = k.wiFall;
+    AsLwReset();
+    assert(AsLwIds(L, 0xFFFFFFFFu) == -1 && k.wiFall == fall0 + 1);
+    g_agObj[5].comp = &g_agComp[5];
+    // a check that differs (the world changed after the index was built): the walk's ids are kept, WorldIndex off
+    g_asWorldIndexCheck = 1;
+    AsLwReset();
+    assert(AsLwIds(0x700000003ull, 0xFFFFFFFFu) == 0);  // not found: no world part, no index yet
+    {
+        AsLwLot w = {L, g_asLwUsed, 0, 0, false, false};
+        assert(AsLwWalkGame(w) && w.nWorld == 3);  // builds the index (objects 4, 5, 7 on L) and checks it: the same
+        g_agComp[6].lot = L;  // object 6 moves to L after the index was built
+        AsLwLot v = {L, g_asLwUsed, 0, 0, false, false};
+        assert(AsLwWalkGame(v) && v.nWorld == 4 && k.wiMis == mis0 + 1 && g_asWorldIndex == -1 && k.wiOn == -1);
+        assert(g_asLwId[v.at + v.nLot + 2] == (0x500000000ull | 106u));  // the walk's ids: 4, 5, 6, 7 (6 moved in)
+        g_agComp[6].lot = 0x700000002ull;
+    }
+    // 300 random worlds: several lots walked per cut, the index's answer equals the per-lot walk's for every (lot, room)
+    {
+        static AfGObj ro[64];
+        static AfGComp rc[64];
+        static AfGObj* rv[64];
+        AfGObj** const vb = g_agLot[1].b, ** const ve = g_agLot[1].e;
+        unsigned x = 12345;
+        auto rnd = [&](unsigned m) { x = x * 1103515245u + 12345u; return (x >> 16) % m; };
+        g_asFindLot = AfGFind3;
+        for (int t = 0; t < 300; t++) {
+            const int n = (int)rnd(64);
+            for (int i = 0; i < n; i++) {
+                ro[i].idLo = 200 + (DWORD)i, ro[i].idHi = 5, ro[i].comp = rnd(10) ? &rc[i] : NULL;
+                rc[i].lot = 0x700000000ull | (1 + rnd(4)), rc[i].room = rnd(4);
+                rv[i] = rnd(12) ? &ro[i] : NULL;
+            }
+            g_agLot[1].b = rv, g_agLot[1].e = rv + n;
+            AsU64 want[4][5][64];
+            int wn[4][5];
+            for (int arm = 0; arm < 2; arm++) {
+                g_asWorldIndex = arm, g_asWorldIndexCheck = arm ? (int)rnd(3) : 0;
+                AsLwReset();
+                for (DWORD lo = 1; lo <= 3; lo++)
+                    for (DWORD r = 0; r < 5; r++) {
+                        const int m = AsLwIds(0x700000000ull | lo, r == 4 ? 0xFFFFFFFFu : r);
+                        if (!arm) { wn[lo][r] = m; for (int j = 0; j < m; j++) want[lo][r][j] = g_asLwTmp[j]; continue; }
+                        assert(m == wn[lo][r]);
+                        for (int j = 0; j < m; j++) assert(g_asLwTmp[j] == want[lo][r][j]);
+                    }
+            }
+            assert(k.wiMis == mis0 + 1);
+        }
+        g_agLot[1].b = vb, g_agLot[1].e = ve;
+        g_asFindLot = AfGFind;
+    }
+    g_asWorldIndex = 0;
     *(void**)(g_agMgr + 0xB0) = NULL;  // no world lot: the lot part only
     ids(L, 0xFFFFFFFFu, "012");
+    g_asWorldIndex = wi0, g_asWorldIndexCheck = wic0, k.wiOn = wi0;
     g_asWmPP = wm, g_asFindLot = fl, g_asComp = cf, g_asCompBit = cb;
-    g_asLwN = g_asLwUsed = 0;
+    AsLwReset();
 }
 static void TestAutShadowCost15() {
     Ts3nAutShadow& k = ts3native_autshadow;
@@ -2716,6 +3505,40 @@ static void TestAutShadowLive() {
            k.alStaleQ, k.alStaleHit, k.alWatchResets);
 }
 
+// docs/321 M2 lane C: the object-lot map's own table (the test's rows only, the run's table is put back)
+static void TestAsOlGrow() {
+    assert(AsAlloc());
+    AsOl* const ol0 = g_as->ol;
+    const LONG cap0 = g_as->olCap, n0 = g_as->olN, t0 = g_as->touchN;
+    static int touch0[AS_TOUCH];
+    memcpy(touch0, g_as->touch, sizeof(touch0));
+    g_as->ol = (AsOl*)VirtualAlloc(NULL, sizeof(AsOl) * AS_OL, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    g_as->olCap = AS_OL, g_as->olN = 0, g_as->touchN = 0;
+    const LONG full0 = ts3native_caps.r[CAP_ASOL].full;
+    auto id = [](LONG i) { return (AsU64)i * 0x100000001ull + 77; };
+    // under the cap: the 65,536-row table, 49,152 rows usable, then full (the old path)
+    for (LONG i = 1; i <= 49152; i++) { AsOl* o = AsOlSlot(id(i), true); assert(o); o->lot = (AsU64)i; if (i % 997 == 0) o->touched = 1, g_as->touch[g_as->touchN++] = (int)(o - g_as->ol); }
+    assert(g_as->olCap == AS_OL && !AsOlSlot(id(49153), true) && ts3native_caps.r[CAP_ASOL].full == full0 + 1);
+    // compaction keeps the size: destroyed untouched rows go, touched ones stay with their touch
+    for (LONG i = 1; i <= 1000; i++) AsOlSlot(id(i), false)->gone = 1;
+    AsOlCompact();
+    assert(g_as->olCap == AS_OL && g_as->olN == 49152 - 1000 + 1 && AsOlSlot(id(997), false) && !AsOlSlot(id(998), false));
+    // grow: every row and touch kept, room for more
+    const LONG tn = g_as->touchN;
+    assert(AsOlGrow() && g_as->olCap == 2 * AS_OL && g_as->olN == 48153 && g_as->touchN == tn);
+    for (LONG i = 0; i < g_as->touchN; i++) assert(g_as->ol[g_as->touch[i]].touched && g_as->ol[g_as->touch[i]].lot % 997 == 0);
+    for (LONG i = 1001; i <= 49152; i++) { const AsOl* o = AsOlSlot(id(i), false); assert(o && o->lot == (AsU64)i); }
+    for (LONG i = 49153; i <= 90000; i++) assert(AsOlSlot(id(i), true));
+    // ceiling
+    g_asOlCeil = 2 * AS_OL;
+    assert(!AsOlGrow() && g_as->olCap == 2 * AS_OL);
+    g_asOlCeil = AS_OL_CEIL;
+    VirtualFree(g_as->ol, 0, MEM_RELEASE);
+    g_as->ol = ol0, g_as->olCap = cap0, g_as->olN = n0, g_as->touchN = t0;
+    memcpy(g_as->touch, touch0, sizeof(touch0));
+    printf("AutShadow object-lot map (docs/321 M2): 49,152 rows then full under the 65,536 table, compaction in place, "
+           "grow x2 keeps rows + touches, ceiling ok\n");
+}
 static void TestAutShadow() {
     Ts3nAutShadow& k = ts3native_autshadow;
     assert(offsetof(Ts3nAutShadow, abort) == 0x7C && offsetof(Ts3nAutShadow, mode) == 0xCC && offsetof(Ts3nAutShadow, lgOn) == 0x13C);
@@ -2914,6 +3737,14 @@ static void TestAutShadow() {
     assert(k.learnDropped > dropped);
     printf("autshadow: %ld IC slots, %ld cuts (max %ld us), %ld entries, %ld audits, %ld aborts\n", k.guardSlots, k.cuts,
            k.cutMaxUs, k.entries, k.auditN, k.abortTotal);
+    TestAutShadowTier2Rows();
+    TestAutShadowTier2IcGate();
+    TestAutShadowTier2IcG1();
+    TestAutShadowTier2IcG2();
+    TestAutShadowTier2IcG3();
+    TestAutShadowTier2IcG4();
+    TestAutShadowTier2IcE();
+    TestAutShadowTier2IcE3();
     TestAutShadowRun();
     TestAutLedger();
     TestAutShadowFull();
@@ -2928,4 +3759,7 @@ static void TestAutShadow() {
     TestAutShadowCost16();
     TestAutShadowCost17();
     TestAutShadowLive();
+    TestAutShadowTier2CountRange();
+    TestAutShadowTier2Slots();
+    TestAutShadowL8();
 }

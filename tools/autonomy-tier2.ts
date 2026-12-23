@@ -4,11 +4,12 @@
 // (docs/data/autonomy-proxy-ics.csv), new managed writes against the pilot union, verdict ready / new-rows / blocked.
 // Usage: node tools/autonomy-tier2.ts --asm <repo>/game-copy/assemblies [--index game-copy/analysis/callgraph/index.json] > docs/data/autonomy-tier2.csv
 //        (summary to stderr). Static only: reads the call-graph index, the assemblies' metadata and docs/data CSVs.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { defRoots, ownTags, icVerdicts, subtypes, virtualTargets, familyTargets, onChain, receiverTypes, type Recv } from './managed-callgraph.ts';
 
 const arg = (n: string, d: string) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
 type Rec = { k: string; a: number; ic?: string; c: number[]; fw: number[] };
+if (process.argv.includes('--self-check') && !existsSync(arg('--index', 'game-copy/analysis/callgraph/index.json'))) { console.log('autonomy-tier2 self-check: no call-graph index (game-copy), skipped'); process.exit(0); }
 export const ix: { asms: { name: string }[]; kinds: string[]; methods: Rec[]; fields: string[] } =
   JSON.parse(readFileSync(arg('--index', 'game-copy/analysis/callgraph/index.json'), 'utf8'));
 const DEPTH = 12;
@@ -29,14 +30,42 @@ export const CUT = ['Sims3.Gameplay.Seasons.SeasonsManager::LazyAllocateManager(
   'Sims3.Gameplay.Utilities.Localization::LocalizeString(', 'Sims3.Gameplay.Utilities.OnlineDatingManager::DidSimsMeetOnline(',
   'Sims3.Gameplay.Autonomy.MetaAutonomyTuning::GetSimCountForVenueWithCustomDesireFunction(',
   'Sims3.Gameplay.ChildAndTeenUpdates.Punishment::GetPunishmentManagerFromSim('];
-// docs/126 §3 tier-2 worker hooks (design, not built): H7 top dragged object from the cut snapshot (both getters),
+// docs/126 §3 tier-2 worker hooks (built 2026-11-08 in ts3fixes AutShadow.cs, switches autt2drag/autt2cache/autt2tuning/autt2lod, not run): H7 top dragged object from the cut snapshot (both getters),
 // H8 the actor's search cache must already be active, H9 tuning caches read-only (miss = abort), H10 autonomy LOD flag
 // read without the 60-tick recompute. --no-tier2-hooks gives the counts before them.
 if (!process.argv.includes('--no-tier2-hooks')) CUT.push('Sims3.Gameplay.UI.LiveDragHelperModel::get_CachedTopDraggedObject(',
   'Sims3.Gameplay.UI.LiveDragHelperModel::get_TopDraggedObject(', 'Sims3.Gameplay.Autonomy.Autonomy::UpdateCacheIfNeeded(',
   'Sims3.Gameplay.Autonomy.InteractionObjectPair::AddTuning(', 'Sims3.Gameplay.Autonomy.Autonomy::get_IsSufficientlyOnScreenForHighLODSimulation(');
+// docs/219 §3.1 tier-2 P1 (built 2026-11-08, ts3fixes AutInUseHook / AutFireHook, switches autt2inuse / autt2fire, not run):
+// the six get_InUse overrides that can destroy their prop and the leaf-pile fire check abort on the worker.
+// --no-tier2-p1 gives the counts before them.
+if (!process.argv.includes('--no-tier2-hooks') && !process.argv.includes('--no-tier2-p1')) CUT.push(
+  ...['Sims3.Gameplay.Objects.Gardening.Soil', 'Sims3.Store.Objects.BBallHoop+BBallHoopBall', 'Sims3.Store.Objects.BBallArcade+BBallArcadeBall',
+    'Sims3.Store.Objects.ChocolateFountain+ChocolateFountainSkewer', 'Sims3.Store.Objects.IceCreamMaker+IceCreamCone',
+    'Sims3.Store.Objects.GardenStation+GardenStationProp'].map((t) => `${t}::get_InUse(`),
+  'Sims3.Gameplay.Controllers.FireManager::HasOnlyLeafPileFires(');
+// docs/data/tier2-rows35-handoff.md P2 (built 2026-11-12, ts3fixes AutCeHook / AutFrontDoorHook / AutSuiteHook, switches
+// autt2cewarm / autt2frontdoor / autt2suite, not run): CauseEffectService's lazy data (pre-warmed at the request, the worker
+// aborts while null), Lot.FindFrontDoor (answered from a read-only memo taken at the request, else abort) and the four lazy
+// BuyModeSuite getters (abort while null). --no-tier2-p2 gives the counts before them.
+if (!process.argv.includes('--no-tier2-hooks') && !process.argv.includes('--no-tier2-p2')) CUT.push(
+  'Sims3.Gameplay.TimeTravel.CauseEffectService::IfNecessaryAllocatePersistableData(', 'Sims3.Gameplay.Core.Lot::FindFrontDoor(',
+  ...['Sims3.Gameplay.Objects.Counters.Cabinetry', 'Sims3.Gameplay.Objects.Environment.SwingSet', 'Sims3.Gameplay.Objects.Pets.BoxStall',
+    'Sims3.Gameplay.Objects.Seating.ChairSectional'].map((t) => `${t}::get_BuyModeSuite(`));
+// Reviewed rule false positives (tier-2 P2, docs/51 §473), read in the IL: [method prefix, field]. STATIC_COLL: the method only
+// reads the static collection, its mutator calls go to locals (GetMiniRelationships: ContainsKey / get_Item / get_Keys on
+// sAllRelationships, Add on its own List and Dictionary). Own-field: the write goes to a Definition the method just made with
+// newobj, never the shared one (YouShould: `new SocialInteractionA.Definition(..)` then `.ChecksToSkip =`). Handled by a worker
+// hook (tier-2 P3, ts3fixes AutCallPetHook, switch autt2callpet, built 2026-11-12, not run): CallPet's Test writes mSimPickerList
+// on the shared definition; the worker saves the field before the game's Test and puts it back after. --no-tier2-p3 counts it.
+export const REVIEWED = new Set([
+  ...(process.argv.includes('--no-tier2-hooks') || process.argv.includes('--no-tier2-p3') ? [] : ['Sims3.Gameplay.Actors.Sim+CallPet+Definition::Test|Sims3.Gameplay.Actors.Sim+CallPet+Definition::mSimPickerList']),'Sims3.Gameplay.Socializing.Relationship::GetMiniRelationships|Sims3.Gameplay.Socializing.Relationship::sAllRelationships',
+  'Sims3.Gameplay.Situations.YouShould+Definition::GetYouShouldTargets|Sims3.Gameplay.Socializing.SocialInteractionA+Definition::ChecksToSkip',
+  'Sims3.Gameplay.Situations.YouShould+Definition::GetPushDefintion|Sims3.Gameplay.Socializing.SocialInteractionA+Definition::ChecksToSkip']);
+const reviewed = (k: string, field: string) => REVIEWED.has(`${k.replace(/\(.*$/s, '')}|${field}`);
 // Lazy fills of a fixed value (docs/126 §3 pre-warm list, read in the decompiled source): one sim-thread call per load, then reads.
-export const PREWARM = /::(sRoommateManager|sMaxHunger|mCachedCuriousDewRecipe|cjk\w+|utf8EncodingWithoutMarkers|cache)$/;
+// LiveDragHelperModel::gSingleton: tier-2 P1 drag pre-warm (switch autt2dragwarm).
+export const PREWARM = /::(sRoommateManager|sMaxHunger|mCachedCuriousDewRecipe|cjk\w+|utf8EncodingWithoutMarkers|cache)$|LiveDragHelperModel::gSingleton$/;
 const ics = icVerdicts();
 const icRow = new Map(csv('docs/data/ic-safety.csv').map((r) => [r.ic, r]));
 export const snap = new Map(csv('docs/data/autonomy-proxy-ics.csv').map((r) => [r.ic.slice(r.ic.indexOf('::')), r.class]));
@@ -64,8 +93,9 @@ export function closure(roots: number[], ownType?: string, ovHops = 0, self = ow
     for (const [n, fam] of q) {
       const m = ix.methods[n];
       if (m.ic && ix.asms[m.a]?.name !== 'mscorlib' && !icsHit.has(m.ic)) { icsHit.set(m.ic, d); at.set(m.ic, n); }
-      for (const [tag, det] of ownTags(ix as never, n, ics)) if (/^(YIELD|EVENT|STATIC_WRITE|STATIC_COLL)$/.test(tag)) { const key = `${tag} ${det}`; if (!tags.has(key)) { tags.set(key, m.k.replace(/\(.*$/s, '')); at.set(key, n); } }
-      if (ownType) for (const f of m.fw ?? []) if (ix.fields[f].startsWith(ownType + '::') && !own.has(ix.fields[f])) { own.add(ix.fields[f]); at.set(ix.fields[f], n); }
+      for (const [tag, det] of ownTags(ix as never, n, ics)) if (/^(YIELD|EVENT|STATIC_WRITE|STATIC_COLL)$/.test(tag) && !(tag === 'STATIC_COLL' && reviewed(m.k, det))) { const key = `${tag} ${det}`; if (!tags.has(key)) { tags.set(key, m.k.replace(/\(.*$/s, '')); at.set(key, n); } }
+      // a .ctor writes only the object it is building, never the shared definition (tier-2 P2)
+      if (ownType && !m.k.includes('::.ctor(')) for (const f of m.fw ?? []) if (ix.fields[f].startsWith(ownType + '::') && !own.has(ix.fields[f]) && !reviewed(m.k, ix.fields[f])) { own.add(ix.fields[f]); at.set(ix.fields[f], n); }
       for (let k = 0; k < m.c.length; k += 2) {
         const t = m.c[k], kind = ix.kinds[m.c[k + 1]];
         if (kind === 'dlg') continue;
@@ -114,9 +144,32 @@ const TIER2_ROW = new Set(['World_GetTerrainHeightImpl', 'World_GetTerrainSurfac
 // docs/126 §4.1 + docs/131 §9 [verified: direct calls to 0x831710 at hop 5]: rows whose fill runs the lazy terrain
 // footprint update under the steering lock +0x918 when the lot level bit +0x168 is clear: fill at the cut only when the bit is set.
 const TIER2_CUT = new Set(['World_GetTerrainSurfaceTypeImpl', 'World_GetFloorSurfaceTypeImpl', 'World_GetInformationAboutRoomImpl']);
+// docs/126 §8 / docs/219 §2 [verified: host selftest per row; Mode R dry compare pending]: rows built behind [AutShadow]
+// Tier2Rows (+ Tier2IcRows): class `row`, no longer a new row. Each lane adds its group here once its selftest passes.
+export const TIER2_BUILT = new Set(['World_GetPoolObjectIdForPoolBelowPositionImpl', 'Objects_GetForward',
+  // G1 terrain and floor (docs/data/tier2-rows-handoff.md)
+  'World_GetTerrainHeightImpl', 'World_GetTerrainTypeImpl', 'World_HasFloorFeaturesImpl', 'World_HasFloorFeaturesWorldPosImpl',
+  'World_IsCameraRoutableImpl', 'World_IsOnPlatformImpl',
+  // G2 pools, G3 lot and room, G4 object fields and session
+  'World_IsInPoolImpl', 'World_HasPoolImpl', 'World_GetPondAtPoint', 'World_GetRoomIdImpl', 'World_LotIsEntranceFromTargetPointImpl',
+  'Objects_GetBoundingBox', 'Objects_IsValid', 'World_LightGetDimmerImpl', 'World_GetWorldFileName',
+  // E rows: write mask (E1) and ulong[] copy (E2), docs/data/tier2-enablers-handoff.md
+  'World_GetTilesWithFloorFeaturesImpl', 'World_FindPondRepresentativePositions', 'World_GetLotLocationAtFloorImpl',
+  'World_GetWorldToHouseboatDisplayPositionImpl', 'World_GetHouseboatDisplayToWorldPositionImpl',
+  // E3 rows: level-bit gate (docs/51 §463)
+  'World_GetTerrainSurfaceTypeImpl', 'World_GetFloorSurfaceTypeImpl',
+  // P6 (docs/data/tier2-rows35-handoff.md): AO_CUT, household/selected/unknown actors refused at the worker
+  'Query_CountObjectsInRange',
+  // docs/219 §2 shared rows built 2026-11-06 behind [AutShadow] Tier2Rows (autofft2 Mode R item); listed here 2026-11-08 with P5
+  'World_IsOnRoofImpl', 'Objects_GetHeightAboveFloor',
+  // P5 slot rows (docs/data/tier2-rows35-handoff.md, ledger §466): Tier2SlotRows, actor gate
+  'Slots_IsSlotEnabledImpl', 'Slots_GetRoutingSlotNamesImpl',
+  // lane L8 (2026-11-15): #14 pool-backed out (AS_OF_BIG), #20 masked struct (AS_OF_DIFF), Tier2IcNew bits 5-6
+  'World_GetPondInfo', 'World_LotGetDisplayLevelInfoImpl']);
 export function icClass(name: string): string {
   const meth = name.slice(name.indexOf('::'));
   if (snap.has(meth)) return snap.get(meth)!;
+  if (TIER2_BUILT.has(meth.slice(2))) return 'row';
   if (TIER2_CUT.has(meth.slice(2))) return 'a-cut';
   if (TIER2_ROW.has(meth.slice(2))) return 'a-row';
   if (/::Random_/.test(name)) return 'b';
@@ -181,7 +234,13 @@ for (const e of entries) {
   if (e.kind === 'base') { const b = d.replace(/^base path: /, ''); if (!PILOT_BASE.includes(b) && BASE[b]) cands.push({ group: 'base-local', rank: e.rank, samples: e.samples, share: e.share_of_scoring, ctx: e.context, name: d, asm: '', roots: starts(BASE[b]) }); continue; }
   if (e.kind === 'scoring-function') { const m = d.match(/^scoring function (\w+)\.(\w+)$/)!; cands.push({ group: 'scoring-function', rank: e.rank, samples: e.samples, share: e.share_of_scoring, ctx: e.context, name: d, asm: '', roots: ix.methods.flatMap((x, i) => (x.k.includes(`.${m[1]}::${m[2]}(`) ? [i] : [])) }); continue; }
   if (/unresolved|MetaInteractionScoredByVenue/.test(d)) continue;
-  for (const t of d.split(' | ')) if (!inV0.has(t) && !metaSet.has(t) && !cands.some((c) => c.name === t)) defCand('local-sampled', e, t, e.assembly);
+  for (const t of d.split(' | ')) if (!inV0.has(t) && !metaSet.has(t) && !cands.some((c) => c.name === t)) {
+    // docs/219 P4: a sampled abstract base (Phone+Call+CallDefinition`1, 63 subclasses) stands for its concrete subclasses; one candidate per
+    // subclass, so its roots get the subclass family and only that subclass's Test is reached (the base row's samples split evenly [inferred]).
+    const all = subtypes(t) ?? [], conc = all.filter((x) => !x.abstract);
+    if (all.some((x) => x.full === t && x.abstract) && conc.length) { for (const x of conc) if (!inV0.has(x.full) && !metaSet.has(x.full) && !cands.some((c) => c.name === x.full)) defCand('local-sampled', e, x.full, x.asm); }
+    else defCand('local-sampled', e, t, e.assembly);
+  }
 }
 // Row 5: definitions named "Definition" outside meta whose own Test calls a generic base Test (docs/75 §2 resolution rule).
 const row5 = entries.find((e) => /unresolved: \d+ candidates; callee base Test; commodity/.test(e.definition_type))!;
@@ -205,10 +264,21 @@ export function classify(c: Cand, r: Clo) {
   for (const f of r.own) { keys.push(f); blockers.push(`OWN_FIELD_WRITE ${f.replace(/^.*::/, '')}`); }
   const hooked = c.roots.every((i) => CUT.some((x) => ix.methods[i].k.startsWith(x)));
   const verdict = hooked ? 'hooked' : blockers.length ? 'blocked' : newIcs.some(([, cl]) => /^a/.test(cl)) ? 'new-rows' : 'ready';
-  const reason = hooked ? 'root is a worker hook site (docs/126 §3): the worker answers there' : blockers[0] ?? (verdict === 'new-rows' ? `new IC ${newIcs.find(([, cl]) => /^a/.test(cl))![0].replace(/^.*::/, '')}` : 'no IC or managed write outside the pilot');
+  const reason = hooked ? 'root is a worker hook site (docs/126 §3): the worker answers there' : blockers[0] ?? (verdict === 'new-rows' ? `new IC ${newIcs.find(([, cl]) => /^a/.test(cl))![0].replace(/^.*::/, '')}` : newIcs.some(([, cl]) => cl === 'row') ? `built rows only (docs/126 §8, Mode R dry compare pending): ${newIcs.filter(([, cl]) => cl === 'row').map(([n]) => n.replace(/^.*::/, '')).join(' ')}` : 'no IC or managed write outside the pilot');
   return { newIcs, abortB, blockers, keys, warm, verdict, reason };
 }
 
+if (/autonomy-tier2\.ts$/.test(process.argv[1] ?? '') && process.argv.includes('--self-check')) {
+  // docs/219 P4: the sampled abstract Phone base is split into its concrete subclasses, each with its own roots; no candidate is an abstract base.
+  const fail = (m: string) => { throw new Error('autonomy-tier2 self-check: ' + m); };
+  const base = 'Sims3.Gameplay.Objects.Electronics.Phone+Call+CallDefinition`1';
+  const phone = cands.filter((c) => c.group === 'local-sampled' && c.name.startsWith('Sims3.Gameplay.Objects.Electronics.Phone+'));
+  if (cands.some((c) => c.name === base)) fail('the abstract CallDefinition base is still a candidate');
+  if (phone.length < 50 || phone.some((c) => !c.roots.length)) fail(`Phone subclasses: ${phone.length} candidates, ${phone.filter((c) => !c.roots.length).length} without roots`);
+  if (!phone.some((c) => c.name.endsWith('Phone+CallBandToLocation+Definition'))) fail('CallBandToLocation is not a candidate');
+  if (new Set(cands.map((c) => c.name)).size !== cands.length) fail('duplicate candidate names');
+  console.log(`autonomy-tier2 self-check ok: ${cands.length} candidates, ${phone.length} Phone subclasses split from the base row`); process.exit(0);
+}
 if (/autonomy-tier2\.ts$/.test(process.argv[1] ?? '')) {
 const out = ['group,entry_rank,definition_type,assembly,row_samples,row_share,context,closure_methods,ea_ics,new_ics,abort_branch_ics,blockers,prewarm,verdict,first_reason,first_blocker_path'];
 const esc = (s: string) => (/[",]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);

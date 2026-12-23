@@ -20,6 +20,7 @@ namespace Ts3Agent
             Dispatcher.Register("crowd_go", CrowdGo);
             Dispatcher.Register("crowd_do", CrowdDo);
             Dispatcher.Register("crowd_visit_lot", CrowdVisitLot);
+            Dispatcher.Register("houseboat_leave", HouseboatLeave);
             Dispatcher.Register("kill_sim", KillSim);
             Dispatcher.Register("zombies", Zombies);
             Dispatcher.Register("spawn_traffic", SpawnTraffic);
@@ -35,6 +36,7 @@ namespace Ts3Agent
             Dispatcher.Register("mem_gc", MemGc);                // MemHandlers.cs (docs/191 module 2)
             Dispatcher.Register("catalog_loop", CatalogLoop);
             Dispatcher.Register("buy_sell_loop", BuySellLoop);
+            Dispatcher.Register("place_cancel_loop", PlaceCancelLoop);  // MemHandlers.cs (docs/192 #1)
             Dispatcher.Register("bb_cc_cycle", BbCcCycle);       // MemStressHandlers.cs (docs/200)
             Dispatcher.Register("et_lot_cycle", EtLotCycle);
             Dispatcher.Register("build_cc_cycle", BuildCcCycle);  // BuildCcHandlers.cs (docs/200 §6)
@@ -89,11 +91,12 @@ namespace Ts3Agent
         // for Sims out of view (more than 100 m from the camera and its target, not on screen): the most at once in a
         // vehicle or boat (Parent set, not a horse), in water deeper than 0.5 m (swimming or routing), and mounted on a horse
         // (Parent is a horse Sim); and every "stranded" sample (in water deeper than 0.5 m, no vehicle, not routing, not in a
-        // swim / boat / taxi interaction). {result, require} throws unless no Sim was stranded and the maxima reached
+        // swim / boat / taxi interaction; not on a non-world lot: Port Pyre's lot ground
+        // lies ~2 m below sea level and GetTerrainType says WorldSea there, release-verify-1111 + rerun 1111b). {result, require} throws unless no Sim was stranded and the maxima reached
         // min_engaged (vehicle + water) and min_mounted: a run where nobody rode or swam unseen proves nothing and fails
         // as "not exercised".
-        static int sWaterGen, sWaterSamples, sWaterMaxEngaged, sWaterMaxVehicle, sWaterMaxWater, sWaterMaxMounted;
-        static List<object> sWaterStranded = new List<object>();
+        static int sWaterGen, sWaterSamples, sWaterMaxEngaged, sWaterMaxVehicle, sWaterMaxWater, sWaterMaxMounted, sWaterLotGround;
+        static List<object> sWaterStranded = new List<object>(), sWaterLotGroundSeen = new List<object>();
         static object UnseenWaterWatch(Args a)
         {
             RequireLive();
@@ -101,8 +104,8 @@ namespace Ts3Agent
             if (a.Has("start"))
             {
                 int gen = ++sWaterGen;
-                sWaterSamples = sWaterMaxEngaged = sWaterMaxVehicle = sWaterMaxWater = sWaterMaxMounted = 0;
-                sWaterStranded = new List<object>();
+                sWaterSamples = sWaterMaxEngaged = sWaterMaxVehicle = sWaterMaxWater = sWaterMaxMounted = sWaterLotGround = 0;
+                sWaterStranded = new List<object>(); sWaterLotGroundSeen = new List<object>();
                 Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
                 {
                     while (gen == sWaterGen)
@@ -121,16 +124,18 @@ namespace Ts3Agent
             r["max_in_water"] = sWaterMaxWater;
             r["max_mounted"] = sWaterMaxMounted;
             r["stranded"] = sWaterStranded;
+            r["lot_ground_skipped"] = sWaterLotGround;  // below-sea samples on a non-world lot's dry ground (not stranded)
+            r["lot_ground_seen"] = sWaterLotGroundSeen;
             int minE = (int)a.Long("min_engaged", 0), minM = (int)a.Long("min_mounted", 0);
             bool ok = sWaterStranded.Count == 0 && sWaterMaxEngaged >= minE && sWaterMaxMounted >= minM && sWaterSamples > 0;
             r["check_ok"] = ok;
             if (a.Bool("require", false) && !ok)
-                throw new McpException(sWaterStranded.Count > 0 ? "unseen_water_watch: " + sWaterStranded.Count + " stranded sample(s): " + StrandedSummary(3)
+                throw new McpException(sWaterStranded.Count > 0 ? "unseen_water_watch: " + sWaterStranded.Count + " stranded sample(s): " + StrandedSummary(sWaterStranded.Count)
                     : "unseen_water_watch: not exercised (max engaged " + sWaterMaxEngaged + " < " + minE + " or max mounted " + sWaterMaxMounted + " < " + minM + ", samples " + sWaterSamples + ")");
             return r;
         }
 
-        // first n stranded samples as "name depth/above-sea interaction lot", so a failed check names its Sims in the log
+        // first n stranded samples as "name at x,z depth/above-sea terrain interaction lot", so a failed check names its Sims and spots in the log
         static string StrandedSummary(int n)
         {
             List<string> parts = new List<string>();
@@ -138,7 +143,7 @@ namespace Ts3Agent
             {
                 Dictionary<string, object> o = sWaterStranded[i] as Dictionary<string, object>;
                 if (o == null) continue;
-                parts.Add(o["name"] + " depth " + o["depth_m"] + " m, " + o["y_above_sea_m"] + " m above sea, '" + o["interaction"] + "', lot " + (o["lot"] ?? "none"));
+                parts.Add(o["name"] + " at " + o["x"] + "," + o["z"] + " depth " + o["depth_m"] + " m, " + o["y_above_sea_m"] + " m above sea, terrain " + o["terrain"] + ", '" + o["interaction"] + "', lot " + (o["lot"] ?? "none"));
             }
             return string.Join("; ", parts.ToArray());
         }
@@ -151,6 +156,7 @@ namespace Ts3Agent
             foreach (Sim s in SpawnedInWorld())
             {
                 Vector3 p = s.Position;
+                if (p.x == 0f && p.y == 0f && p.z == 0f) continue;  // exactly (0,0,0): unplaced or resetting Sim, no world position (release-verify-1113g false positive)
                 if ((p - cam).Length() < 100f || (p - tgt).Length() < 100f || World.IsObjectOnScreen(s)) continue;  // seen: not this check's case
                 object parent = s.Parent;
                 Sim horse = parent as Sim;
@@ -167,6 +173,11 @@ namespace Ts3Agent
                 else if (parent != null) vehicle++;
                 else if (depth > 0.5f && !aboveWater)
                 {
+                    TerrainType tt = World.GetTerrainType(p);
+                    // v2: World.GetTerrainType says WorldSea on Port Pyre's lot ground (rerun 11-10), so it cannot tell lot ground from water.
+                    // A Sim on a non-world lot that is not swimming / in a boat / routing (checked above) is in a lot interaction: not stranded.
+                    // shortcut: a Sim standing in sea water inside a community lot's bounds is missed; upgrade if such strands show up.
+                    bool lotGround = s.LotCurrent != null && !s.LotCurrent.IsWorldLot;
                     if (routing || swimOrBoat) water++;
                     else
                     {
@@ -174,8 +185,10 @@ namespace Ts3Agent
                         o["name"] = s.FullName; o["x"] = Math.Round(p.x, 1); o["z"] = Math.Round(p.z, 1);
                         o["depth_m"] = Math.Round(depth, 2); o["interaction"] = inter;
                         o["y_above_sea_m"] = Math.Round(p.y - sea, 2);
+                        o["terrain"] = tt.ToString();
                         o["lot"] = s.LotCurrent != null ? s.LotCurrent.Name : null;
-                        if (sWaterStranded.Count < 50) sWaterStranded.Add(o);
+                        if (lotGround) { sWaterLotGround++; if (sWaterLotGroundSeen.Count < 10) sWaterLotGroundSeen.Add(o); }
+                        else if (sWaterStranded.Count < 50) sWaterStranded.Add(o);
                     }
                 }
             }
@@ -287,7 +300,7 @@ namespace Ts3Agent
         // the in-game camera onto the Sim and keeps it on the Sim every tick (CameraController only; the game window is
         // never moved or focused) until ts3native reports the class flip and for 10 ticks after it, then reads the record.
         // Verdict per Sim: "fail" = it did not run the flip pass, a part skipped it while it was classed visible (code 10),
-        // or the position jump over the flip tick passed its normal per-tick step + 4 m/s x (Rate owed time + [UnseenAnim] owed
+        // or the position jump over the flip tick passed max(normal per-tick step, 4 m/s x flip tick wall time) + 4 m/s x (Rate owed time + [UnseenAnim] owed
         // pose time, code 24) + 0.25 m; the normal step is the median over 8-tick windows of the 32 ticks before the camera moves
         // (whole Rate cycles: a throttled Sim moves every Every-th tick, so per-tick steps after the flip were ~0 and a Stray Dog
         // failed with 0.623 m over a 0.25 m bound, 2026-11-02); species per row (pets walk and run faster); "pass" =
@@ -430,17 +443,20 @@ namespace Ts3Agent
             Vector3 before = s.Position;
             int tick = 0, flipTick = -1, tries = 1;
             float jump = -1f, camAtFlip = -1f, camMax = 0f;
+            int flipTickMs = -1;
             List<float> steps = new List<float>();
             Vector3 prev = s.Position, offset = new Vector3(-8f, 10f, -8f);
             CameraController.SetPositionAndTarget(prev + offset, prev);
             while (true)
             {
+                int tickStart = System.Environment.TickCount;
                 Simulator.Sleep(0);
+                int tickMs = System.Environment.TickCount - tickStart;
                 tick++;
                 if (s.HasBeenDestroyed) { o["error"] = "Sim destroyed"; o["verdict"] = "not tested"; SnapMsg(11, 0); return o; }
                 Vector3 now = s.Position;
                 float step = (now - prev).Length(), cam = (CameraController.GetTarget() - now).Length();
-                if (flipTick < 0 && SnapMsg(8, 1)) { flipTick = tick; jump = step; camAtFlip = cam; }
+                if (flipTick < 0 && SnapMsg(8, 1)) { flipTick = tick; jump = step; camAtFlip = cam; flipTickMs = tickMs; }
                 else if (flipTick >= 0) { steps.Add(step); camMax = Math.Max(camMax, cam); }
                 prev = now;
                 if (flipTick >= 0 && tick - flipTick >= 10) break;
@@ -457,7 +473,10 @@ namespace Ts3Agent
             int animOwedMs = flipTick >= 0 ? SnapAtLeast(24, 1000) : 0;  // 0 without [UnseenAnim] (or an older asi)
             steps.Sort();
             float postMedian = steps.Count > 0 ? steps[steps.Count / 2] : 0f;
-            float bound = median + 4f * (owedMs + animOwedMs) / 1000f + 0.25f;
+            // the flip pass steps dt + owed (unseen.cpp UtRateStep); a Sim standing before the flip has median 0, so its own
+            // tick's walk (4 m/s x the flip tick's wall time, at most 1 s) stands in (2026-11-16 Brandy Collins: median 0, 0.576 m vs 0.514 m)
+            float tickWalk = flipTickMs > 0 ? 4f * Math.Min(flipTickMs, 1000) / 1000f : 0f;
+            float bound = Math.Max(median, tickWalk) + 4f * (owedMs + animOwedMs) / 1000f + 0.25f;
             bool ran = SnapMsg(8, 2);
             int skipsVis = SnapAtLeast(10, 1000), skipsUnseen = SnapAtLeast(16, 1000), unseenAfter = SnapAtLeast(17, 1000);
             o["flipped"] = flipTick >= 0;
@@ -481,6 +500,7 @@ namespace Ts3Agent
             o["step_median_m"] = Math.Round(median, 3);  // before the flip, whole passes (the bound's term)
             o["step_median_post_m"] = Math.Round(postMedian, 3);
             o["jump_bound_m"] = Math.Round(bound, 3);
+            o["flip_tick_ms"] = flipTickMs;
             o["still_routing"] = s.SimRoutingComponent != null && s.SimRoutingComponent.IsRouting;
             string verdict;
             if (flipTick < 0) verdict = "not tested";  // no flip: the camera never made it visible (or it stopped walking)
@@ -565,16 +585,42 @@ namespace Ts3Agent
             if (to == "far2") return FindLotByName("far2").GetCenterPosition();  // docs/202 §3.4.2: a second unseen lot, never the household's
             if (to == "island")
             {
-                Lot isl = IslandLot(s);
+                Lot isl = IslandLot(s, false);
                 return isl != null ? isl.GetCenterPosition() : pos;
             }
-            throw new McpException("to must be pond, ocean, far, far2 or island");
+            if (to == "home")  // the active household's lot (docs/197 §7 goalhhexempt repro)
+            {
+                Lot home = Household.ActiveHouseholdLot;
+                return home != null ? home.GetCenterPosition() : pos;
+            }
+            if (to == "sealed") return SealedPoint(s);
+            throw new McpException("to must be pond, ocean, far, far2, island, home or sealed");
+        }
+
+        // "sealed" (docs/264 §3, issue #338 forcing repro): a spot nobody can reach, so a plan to it floods the start's whole
+        // area. The first spot failing Sim.IsPointInLotSafelyRoutable (enclosed room, fenced corner; no pool tiles) on the
+        // nearest non-world lot that is not the active household's, as sim_strand samples; found once per lot (UnroutableSpots).
+        // Callers must not pass it through WalkableClick, which would swap it for a reachable spot.
+        static bool IsSealed(Args a) { return a.Has("to") && string.Equals(a.Str("to").Trim(), "sealed", StringComparison.OrdinalIgnoreCase); }
+
+        static Vector3 SealedPoint(Sim s)
+        {
+            List<Lot> lots = new List<Lot>();
+            foreach (Lot l in LotManager.AllLots) if (l != null && !l.IsWorldLot && l != Household.ActiveHouseholdLot) lots.Add(l);
+            Vector3 from = s.Position;
+            lots.Sort(delegate(Lot x, Lot y) { return (x.GetCenterPosition() - from).LengthSqr().CompareTo((y.GetCenterPosition() - from).LengthSqr()); });
+            for (int i = 0; i < lots.Count && i < 8; i++)
+            {
+                List<Vector3> spots = UnroutableSpots(s, lots[i], 60, 1);
+                if (spots.Count > 0) return spots[0];
+            }
+            return Vector3.Invalid;
         }
 
         // "island": the community lot whose straight line from the Sim crosses the most sea (samples every 10 m, at least
         // 100 m of sea), so a walk there needs a boat, a water taxi or a swim (the unseen-boats repro, docs/143 §8.10);
-        // null when no lot is that far over water (a world without sea or islands).
-        static Lot IslandLot(Sim s)
+        // null when no lot is that far over water (a world without sea or islands). land: no dive lot or resort (crowd_visit_lot "island").
+        static Lot IslandLot(Sim s, bool land)
         {
             Lot best = null;
             float bestSea = 99f;
@@ -582,6 +628,7 @@ namespace Ts3Agent
             foreach (Lot l in LotManager.AllLots)
             {
                 if (l == null || !l.IsCommunityLot || l.IsWorldLot) continue;
+                if (land && (l.CommercialLotSubType == CommercialLotSubType.kEP10_Diving || l.CommercialLotSubType == CommercialLotSubType.kEP10_Resort)) continue;
                 Vector3 b = l.GetCenterPosition(), d = b - a;
                 float len = d.Length(), sea = 0f;
                 for (float t = 0f; t < len; t += 10f)
@@ -656,12 +703,14 @@ namespace Ts3Agent
         // focus_sim {pick?: "far" | "near", index?: 0}: the portrait click's path (HudModel.MoveCameraToSim -> Camera.FocusOnSim
         // -> CameraController.RequestLerpToTarget, plus FollowSim for a routing Sim) onto a spawn_sims Sim; pick far (default)
         // = the index-th farthest from the camera target (an unseen Sim, so Mode 2's camera-IC hold is what keeps it exact),
-        // near = nearest. found false: no spawn_sims Sim in the world.
+        // near = nearest; active = the selected Sim (outfit_change changes the active household first). found false: no such
+        // Sim in the world.
         static object FocusSim(Args a)
         {
             RequireLive();
             Dictionary<string, object> r = Util.Obj();
-            List<Sim> sims = SpawnedInWorld();
+            Sim act = PlumbBob.SelectedActor;
+            List<Sim> sims = a.Str("pick", "far") != "active" ? SpawnedInWorld() : act != null && act.InWorld ? new List<Sim> { act } : new List<Sim>();
             Vector3 t = CameraController.GetTarget();
             bool near = a.Str("pick", "far") == "near";
             sims.Sort(delegate (Sim x, Sim y) { int c = (x.Position - t).Length().CompareTo((y.Position - t).Length()); return near ? c : -c; });
@@ -696,6 +745,9 @@ namespace Ts3Agent
             Sim me = Util.ActiveSim();
             Vector3 pos = WalkGoal(a, me);
             if (pos == Vector3.Invalid) throw new McpException("give target, to or x,z");
+            // a lot centre can be sea or a building, as go_here: 2026-11-18 etl14e, every Go Here to "island" (Port Pyre's centre, 2 m
+            // under sea level on Isla Paradiso) failed FailedBecauseNoDestinationSpecified, so no Sim ever boarded a boat
+            if (a.Has("to") && !IsSealed(a)) pos = WalkableClick(me, pos);
             List<Sim> crowd = SpawnedInWorld();
             if (a.Bool("household", false) && Household.ActiveHousehold != null)
                 foreach (Sim s in Household.ActiveHousehold.AllActors) if (!crowd.Contains(s)) crowd.Add(s);
@@ -719,11 +771,14 @@ namespace Ts3Agent
             return r;
         }
 
-        // crowd_visit_lot {lot, how?: "visit", autonomous?: false, cancel?: false, max?: 50} (docs/202 §3.6.4): every spawn_sims Sim
+        // crowd_visit_lot {lot, how?: "visit", autonomous?: false, cancel?: false, max?: 50, min?: 0} (docs/202 §3.6.4): every spawn_sims Sim
         // queues the game's own lot trip to `lot` (FindLotByName: "far", "far2", "home" or a name), as sim_visit_lot does for one
         // Sim: VisitCommunityLot.Singleton / VisitLot.Singleton, or with how "goto" GoToCommunityLot / GoToLot. With LynMods
         // University More Shell Entries installed, VisitCommunityLot.Singleton is its VisitCommunityLotLabLecture (the trip kind the
-        // shortcuts miss, unseenfbtrip). autonomous false = player-directed (skips the autonomous-only visit gates).
+        // shortcuts miss, unseenfbtrip). autonomous false = player-directed (skips the autonomous-only visit gates). A refused Sim's entry
+        // says which Test gate refused ("not queued (Def_TestFailed: <tooltip>)"); min: fewer queued than that throws (smoke gate).
+        // docs/222 §11.12: VisitLot onto a household's home fails Lot.CommonVisitTest at 0-5 h, when nobody is home, or when greeted;
+        // how "goto" (GoToLot: front door or mailbox, outside) has none of those gates.
         static object CrowdVisitLot(Args a)
         {
             RequireLive();
@@ -743,7 +798,8 @@ namespace Ts3Agent
                     if (a.Bool("cancel", false)) s.InteractionQueue.CancelAllInteractions();
                     bool q = s.InteractionQueue.Add(def.CreateInstance(lot, s, pri, auto, true));
                     if (q) queued++;
-                    sent.Add(q ? s.FullName : s.FullName + ": not queued");
+                    string why = null;
+                    sent.Add(q ? s.FullName : s.FullName + ": not queued (" + VisitTestResult(def, lot, s, pri, auto, out why) + (why != null ? ": " + why : "") + ")");
                 }
                 catch (Exception e) { sent.Add(s.FullName + ": " + e.Message); }
             }
@@ -753,6 +809,38 @@ namespace Ts3Agent
             r["queued"] = queued;
             r["lot"] = lot.Name;
             r["interaction"] = def.GetType().DeclaringType != null ? def.GetType().DeclaringType.FullName : def.GetType().FullName;
+            if (queued < (int)a.Long("min", 0)) throw new McpException("crowd_visit_lot: only " + queued + " of " + sent.Count + " queued: " + string.Join(", ", sent.ConvertAll(o => (string)o).ToArray()));
+            return r;
+        }
+
+        // houseboat_leave {lot, max?: 20} (docs/248 §10): every townie standing on a houseboat lot queues the game's own lot trip to `lot`, so unseenboatstart gets
+        // its case at once; {check: true}: a Sim a houseboat lot still lists that stands off that lot is an error (the boat kept a Sim that left it).
+        static object HouseboatLeave(Args a)
+        {
+            RequireLive();
+            Dictionary<string, object> r = Util.Obj();
+            List<object> sent = new List<object>(), stale = new List<object>();
+            bool check = a.Bool("check", false);
+            Lot lot = check ? null : FindLotByName(a.Str("lot"));
+            InteractionDefinition def = check ? null : lot.IsCommunityLot ? VisitCommunityLot.Singleton : VisitLot.Singleton;
+            int max = (int)a.Long("max", 20), boats = 0;
+            InteractionPriority pri = new InteractionPriority(InteractionPriorityLevel.UserDirected);
+            foreach (Lot l in LotManager.AllLots)
+            {
+                if (l == null || !l.IsHouseboatLot()) continue;
+                boats++;
+                foreach (Sim s in new List<Sim>(l.GetSims()))
+                {
+                    if (check) { if (LotManager.GetLotAtPoint(s.Position) != l) stale.Add(s.FullName + " on " + l.Name); continue; }
+                    if (sent.Count >= max || s.Household == Household.ActiveHousehold || s.IsPet) continue;
+                    try { sent.Add(s.InteractionQueue.Add(def.CreateInstance(lot, s, pri, false, true)) ? s.FullName : s.FullName + ": not queued"); }
+                    catch (Exception e) { sent.Add(s.FullName + ": " + e.Message); }
+                }
+            }
+            if (stale.Count > 0) throw new McpException("houseboat lots still list Sims that left: " + string.Join(", ", stale.ConvertAll(o => (string)o).ToArray()));
+            r["houseboats"] = boats;
+            r["sent"] = sent;
+            if (lot != null) r["lot"] = lot.Name;
             return r;
         }
 
@@ -779,6 +867,20 @@ namespace Ts3Agent
             r["sim"] = victim.FullName;
             r["routing"] = routing;
             r["death"] = dt.ToString();
+            // home: true (spawned Sims only): EA's CanBeKilled lets a non-selectable Sim die only on a lot where a
+            // selectable Sim is, so the victim is first stood next to the active Sim.
+            if (a.Bool("home", false) && !a.Has("sim") && !victim.CanBeKilled())
+            {
+                Sim act = Sim.ActiveActor;
+                if (act != null && !act.HasBeenDestroyed && act.LotCurrent != null && !act.LotCurrent.IsWorldLot)
+                {
+                    Vector3 p = act.Position + new Vector3(1.5f, 0f, 1.5f);
+                    victim.SetPosition(p);
+                    victim.InteractionQueue.CancelAllInteractions();
+                    r["moved_home"] = true;
+                }
+            }
+            r["can_be_killed"] = victim.CanBeKilled();
             r["killed"] = victim.Kill(dt);
             return r;
         }
@@ -911,7 +1013,7 @@ namespace Ts3Agent
             if (a.Has("target"))
             {
                 GameObject t = FindTarget(a, "target");
-                return t is Lot ? ((Lot)t).GetCenterPosition() : t.Position;
+                return t is Lot ? LotViewPoint((Lot)t) : t.Position;
             }
             if (a.Has("to")) return RequireRarePoint(me, a.Str("to"));
             if (a.Has("x")) return new Vector3((float)a.Double("x"), (float)a.Double("y", 0), (float)a.Double("z"));

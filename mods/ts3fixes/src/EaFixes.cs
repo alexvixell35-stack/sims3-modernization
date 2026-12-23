@@ -30,9 +30,9 @@ namespace Ts3Fixes
     //     [380] extra entries removed, [381] stale entries re-picked, [382] entries swept at save.
     //   socialworkeronlot (#87): the four social worker situations (child abuse, adoption, pet adoption, pet put-up) go
     //     WaitToRoute.Init -> RouteToLot.Init at once when the worker is already on the lot, inside the situation's
-    //     constructor, and the visit then sleeps (child abuse: ShiftKidsToNewHouseholds) where Mono cannot yield. Fix: that
-    //     on-lot RouteToLot.Init runs 1 sim-minute later from a yielding alarm, if the situation is still in that state.
-    //     [383] visits deferred, [384] deferred visits dropped (situation moved on or ended).
+    //     constructor, and the visit then sleeps (child abuse: ShiftKidsToNewHouseholds) where Mono cannot yield. Fix: the
+    //     on-lot visit waits 1 sim-minute in WaitToRoute on EA's own saved alarm, marked as yielding (SwOnLot.cs).
+    //     [383] visits that waited, [384] not used since v0.3.5 (EA's CleanUp removes the alarm of an ended visit).
     //   eanullguards (#88, four of five): VelvetRopes.ChargeSimForBribe with no bribe table (NightlyCleanUp nulls it) = false;
     //     ActiveTopic.AddToSim(null Sim, ...) returns like the first overload does without a SocialComponent; Motives.
     //     CreateMotives for a householdless pet swallows the NRE of its last statement (Household.UpdateMotivesToLookAfterPets);
@@ -54,13 +54,11 @@ namespace Ts3Fixes
     //     [392] descriptions with no Naked and no Everyday outfit at the last count (no safe source to rebuild: counted, logged).
     public static partial class Fixes
     {
-        const BindingFlags kInstAll = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly FieldInfo sPrefNpc = typeof(Service).GetField("mPreferredServiceNpc", kInstAll);
         static readonly FieldInfo sSvcPool = typeof(Service).GetField("mPool", kInstAll);
         static readonly FieldInfo sBribeTable = typeof(VelvetRopes).GetField("mBribeDictionary", kInstAll);
         static readonly FieldInfo sTestChair = typeof(FirePit).GetField("mTestChair", kInstAll);
         static List<IGameObject> sThrowMade;  // non-null while a throwables call runs
-        static bool sSwRunning;               // our deferred RouteToLot.Init: the hook passes it to the game
         static readonly FieldInfo sSbtFailed = typeof(SimBuilderTask).GetField("Failed", kInstAll);
         static readonly FieldInfo sSbtFailure = typeof(SimBuilderTask).GetField("FailureException", kInstAll);
         static readonly FieldInfo sSbtDesc = typeof(SimBuilderTask).GetField("SimDescription", kInstAll);
@@ -70,10 +68,7 @@ namespace Ts3Fixes
         {
             Patch(typeof(Service), "RemovePreferredSim", typeof(PreferredServiceHook), "RemoveHook", "RemoveOrig");
             // v0.2.6: not patched. The swap drops the virtual flag, so a callvirt naming Service.FindSimForAssignment skips every override (docs/67 §33).
-            Patch(typeof(SocialWorkerChildAbuseSituation.RouteToLot), "Init", typeof(SwAbuseHook), "InitHook", "InitOrig");
-            Patch(typeof(SocialWorkerAdoptionSituation.RouteToLot), "Init", typeof(SwAdoptHook), "InitHook", "InitOrig");
-            Patch(typeof(SocialWorkerPetAdoptionSituation.RouteToLot), "Init", typeof(SwPetAdoptHook), "InitHook", "InitOrig");
-            Patch(typeof(SocialWorkerPetPutUpSituation.RouteToLot), "Init", typeof(SwPutUpHook), "InitHook", "InitOrig");
+            ApplySocialWorkerOnLot();
             Patch(typeof(VelvetRopes), "ChargeSimForBribe", typeof(BribeHook), "ChargeHook", "ChargeOrig");
             Patch(typeof(ActiveTopic), "AddToSim", new Type[] { typeof(Sim), typeof(string) }, typeof(TopicHook), "Add2Hook", "Add2Orig");
             Patch(typeof(ActiveTopic), "AddToSim", new Type[] { typeof(Sim), typeof(string), typeof(SimDescription) }, typeof(TopicHook), "Add3Hook", "Add3Orig");
@@ -101,8 +96,8 @@ namespace Ts3Fixes
             Patch(typeof(Sims3.Gameplay.Utilities.GreetingCardTakePhotoHelper), "SimDoneWithPhoto", typeof(PhotoSessionHook), "SimDoneHook", "SimDoneOrig");
             Patch(typeof(Sims3.Gameplay.Utilities.GreetingCardTakePhotoHelper), "SimMadeItInside", typeof(PhotoSessionHook), "MadeInsideHook", "MadeInsideOrig");
             Patch(typeof(Sims3.Gameplay.Objects.EggHuntController), "IsValidEggPosition", typeof(EggSpotHook), "ValidHook", "ValidOrig");
-            Patch(typeof(Sims3.Gameplay.Careers.School.GraduateInCityHall), "WaitingLoopDel", typeof(GraduationTableHook), "CityHallWaitHook", "CityHallWaitOrig");
-            Patch(typeof(Sims3.Gameplay.Careers.School.AttendGraduation), "WaitingLoopDel", typeof(GraduationTableHook), "AttendWaitHook", "AttendWaitOrig");
+            Patch(typeof(Sims3.Gameplay.Careers.School.GraduateInCityHall), "WaitingLoopDel", typeof(GraduationCityHallHook), "CityHallWaitHook", "CityHallWaitOrig");
+            Patch(typeof(Sims3.Gameplay.Careers.School.AttendGraduation), "WaitingLoopDel", typeof(GraduationAttendHook), "AttendWaitHook", "AttendWaitOrig");
             Patch(typeof(Sim), "UpdateJazzParameter", new Type[] { typeof(string), typeof(bool) }, typeof(JazzParamHook), "UpdateHook", "UpdateOrig");
             Patch(typeof(BuffManager), "UpdateBuffs", new Type[] { typeof(float) }, typeof(BuffUpdateHook), "UpdateHook", "UpdateOrig");
             Patch(typeof(Sims3.Gameplay.Objects.Vehicles.CarNpcManager), "DriveFromPointToMatrix", new Type[] { typeof(Sims3.Gameplay.Objects.Vehicles.Car), typeof(Vector3), typeof(Matrix44) }, typeof(CarNoRouteHook), "DriveHook", "DriveOrig");
@@ -110,9 +105,45 @@ namespace Ts3Fixes
             Patch(typeof(Sims3.Gameplay.Objects.Vehicles.NpcDriversManager), "CreateNpcDriver", new Type[] { typeof(Sims3.Gameplay.Objects.Vehicles.NpcDriversManager.NpcDrivers) }, typeof(NpcDriverPoolHook), "CreateHook", "CreateOrig");
             Patch(typeof(Sims3.Gameplay.Objects.Book), "StopUsingBook", typeof(BookCarryHook), "StopHook", "StopOrig");
             Patch(typeof(AgingState), "PreInstantiateSim", new Type[] { typeof(ResourceKey).MakeByRefType() }, typeof(AgeUpAbortHook), "PreHook", "PreOrig");
+            Patch(typeof(SimDescription), "Instantiate", new Type[] { typeof(Vector3), typeof(ResourceKey), typeof(bool), typeof(bool) }, typeof(AgeUpDupInstHook), "InstHook", "InstOrig");  // AgeUpDupInst.cs, #553
             Patch(typeof(GameObject), "SetRewardGiver", typeof(RewardGiverHook), "GiverHook", "GiverOrig");  // RewardGiver.cs, docs/525
             Patch(typeof(OnlineDatingManager), "SimHasProfile", typeof(DatingProfileHook), "HasHook", "HasOrig");  // DatingProfile.cs, docs/528
             Patch(typeof(Sims3.Gameplay.Careers.Career), "LeaveJob", new Type[] { typeof(bool), typeof(Sims3.Gameplay.Careers.Career.LeaveJobReason) }, typeof(LeaveJobDisposeHook), "LeaveHook", "LeaveOrig");  // LeaveJobDispose.cs, docs/529
+            Patch(typeof(Sim), "TryAddObjectToInventory", new Type[] { typeof(IGameObject) }, typeof(InvNotYetHook), "AddHook", "AddOrig");  // InvNotYet.cs, docs/531
+            Patch(typeof(Sims3.Gameplay.Careers.MetricSkillX), "FindMetricValue", typeof(MetricSkillMissingHook), "ValueHook", "ValueOrig");  // MetricSkillMissing.cs, docs/532
+            Patch(typeof(Sims3.Gameplay.Careers.MetricSkillX), "MetricTitle", typeof(MetricSkillMissingHook), "TitleHook", "TitleOrig");  // MetricSkillMissing.cs, docs/532
+            Patch(typeof(Sims3.Gameplay.Careers.MetricSkillX), "MetricDescription", typeof(MetricSkillMissingHook), "DescHook", "DescOrig");  // MetricSkillMissing.cs, docs/532
+            ApplyViewerRideHooks();  // UnseenViewers.cs, docs/335 viewerridehooks
+            ApplyFarHold();  // FarHold.cs + FarHub.cs, docs/358 (farhold, off)
+            ApplyFarObj();   // FarObj.cs, docs/358 (farobj / farobjlight, off): after doorprivacynull, so a skipped door update skips its copy too
+            ApplyPoolNoLane();  // PoolNoLane.cs
+            ApplyAutonomyFailCooldown();  // AutonomyFailCooldown.cs
+            ApplyVenuePickTime();  // VenuePickTime.cs
+            if (sFwWatch != null) Patch(sFwWatch, "LoopDel", typeof(FireworksFizzleHook), "LoopHook", "LoopOrig");  // FireworksFizzle.cs, docs/533
+            Patch(typeof(Sims3.Gameplay.Objects.Vehicles.Boat), "RouteBoatToLandOnWayToPosition", typeof(BoatRouteNullHook), "RouteHook", "RouteOrig");  // BoatRouteNull.cs
+            Patch(typeof(Sim.SwitchOutfitHelper), "Init", new Type[] { typeof(Sim), typeof(OutfitCategories), typeof(int) }, typeof(OutfitMissingHook), "InitHook", "InitOrig");  // OutfitMissing.cs
+            Patch(typeof(Sim), "SetObjectToReset", typeof(OverwatchResetGoneHook), "ResetHook", "ResetOrig");  // OneOffGuards.cs (Sim's own override, DeclaredOnly)
+            if (sFwWatch != null) Patch(sFwWatch, "Run", Type.EmptyTypes, typeof(FireworksWatchLateHook), "RunHook", "RunOrig");  // FireworksWatchLate.cs
+            Patch(typeof(Sims3.Gameplay.Roles.RoleManager), "VerifyRoleGivingObjectRoles", typeof(RoleNullPurgeHook), "VerifyHook", "VerifyOrig");  // RoleNullPurge.cs
+            Patch(typeof(Sims3.Gameplay.Objects.Misc.FrontStageKit), "GetOwner", typeof(FrontStageOwnerHook), "GetOwnerHook", "GetOwnerOrig");  // EaNullGuards.cs, frontstageowner
+            Patch(typeof(Sims3.Gameplay.Careers.Career), "GiveCareerLevelSkills", typeof(CareerSkillNullHook), "GiveHook", "GiveOrig");  // EaNullGuards.cs, careerskillnull
+            Patch(typeof(ScriptCore.ScriptProxy), "OnScriptError", typeof(ErrorTrapLoopHook), "ErrHook", "ErrOrig");  // ErrorTrapLoop.cs
+            Patch(typeof(Sims3.Gameplay.Socializing.SocialInteractionA), "GetStateMachine", Type.EmptyTypes, typeof(SocialNoEffectHook), "GsmHook", "GsmOrig");  // SocialNoEffectGuard.cs
+            Patch(typeof(Sims3.Gameplay.Objects.SnowWaterFight), "ControllerCallback", typeof(FightStayCapHook), "ControllerHook", "ControllerOrig");  // FightStayCap.cs
+            sLoopIdleSwapped = Patch(typeof(Sims3.Gameplay.Actors.Sim), "LoopIdle", Type.EmptyTypes, typeof(LoopIdleHook), "IdleHook", "IdleOrig");  // LoopIdleHook.cs: loopidlebridge, nextplan, queuewake, readwalk
+            Patch(typeof(Sims3.Gameplay.Objects.Vehicles.SittingInVehicle), "Idle", new Type[] { typeof(bool) }, typeof(BridgeGuardHook), "IdleHook", "IdleOrig");  // BridgeGuard.cs
+            Patch(typeof(Sims3.Gameplay.Socializing.SocialComponent), "GoToStance", new Type[] { typeof(bool), typeof(string) }, typeof(BridgeGuardStanceHook), "GoToStanceHook", "GoToStanceOrig");  // BridgeGuard.cs
+            Patch(typeof(CarrySystem), "PutDown", new Type[] { typeof(Sim), typeof(Sims3.Gameplay.ObjectComponents.SurfaceType), typeof(bool) }, typeof(BookHandPutDownHook), "PutDownHook", "PutDownOrig");  // BookHand.cs, docs/251
+            Patch(typeof(InteractionQueue), "PutDownCarriedObjects", typeof(BookHandQueueHook), "PdcoHook", "PdcoOrig");  // BookHand.cs, docs/251
+            Patch(typeof(Sims3.Gameplay.PetSystems.PetPool), "RandomRemovePet", typeof(PetPoolOrphanHook), "RandomHook", "RandomOrig");  // PetPoolOrphan.cs, docs/534
+            Patch(typeof(Sims3.Gameplay.PetSystems.PetPool), "ClearAllPets", typeof(PetPoolOrphanHook), "ClearHook", "ClearOrig");  // PetPoolOrphan.cs, docs/534
+            Patch(typeof(Sims3.Gameplay.Socializing.Relationship), "GetInternal", new Type[] { typeof(SimDescription), typeof(SimDescription), typeof(bool), typeof(bool) }, typeof(RelTablesApartHook), "GetHook", "GetOrig");  // RelTablesApart.cs, docs/535
+            Patch(typeof(Sims3.Gameplay.Objects.Decorations.DanceFloor), "FindAndRouteOntoADanceFloorWithFollower", typeof(DanceFloorDiagHook), "FindHook", "FindOrig");  // DanceFloorDiag.cs, docs/253
+            Patch(typeof(Sims3.Gameplay.Objects.Vehicles.BoatOwnable), "Park", new Type[] { typeof(Lot), typeof(Sim), typeof(bool) }, typeof(BoatParkGoneHook), "ParkHook", "ParkOrig");  // BoatParkGone.cs, docs/254
+            Patch(typeof(Sims3.Gameplay.Objects.Vehicles.Boat), "GetOut", new Type[] { typeof(Sim), typeof(Vector3), typeof(bool), typeof(bool), typeof(Sims3.Gameplay.Objects.Island.Houseboat), typeof(Vector3), typeof(bool), typeof(bool) }, typeof(BoatGetOutDiagHook), "GetOutHook", "GetOutOrig");  // BoatGetOutDiag.cs, docs/257 §7
+            Patch(typeof(Household), "SetLot", new Type[] { typeof(Lot) }, typeof(MiniHomeLotHook), "SetLotHook", "SetLotOrig");  // MiniHomeLot.cs, docs/266
+            ApplyVehicleLeaks();  // VehicleLeaks.cs, docs/544
+            ApplyBoatLandStuck();  // BoatLandStuck.cs (default off)
         }
 
         // ---- ageupkeepoutfits (#100) ----
@@ -173,7 +204,7 @@ namespace Ts3Fixes
                     foreach (SimDescription d in Household.EverySimDescription())
                     {
                         if (d == null || !d.IsValidDescription || d.CreatedSim != null || d.AgingState == null || !d.AgingEnabled || d.Elder) continue;
-                        if (d.Household == null || d.Household == Household.ActiveHousehold || d.Household.IsSpecialHousehold) continue;
+                        if (IsPlayerDesc(d) || d.Household.IsSpecialHousehold) continue;  // townies only (PlayerSims.cs)
                         if (d.GetOutfitCount(OutfitCategories.Everyday) == 0) continue;
                         sAgeUpTarget = d;
                         int before = OutfitTotal(d);
@@ -253,7 +284,7 @@ namespace Ts3Fixes
 
             public SimDescription FindHook(Lot lot)
             {
-                Service s = (object)this as Service;
+                Service s = (object)this as Service; // `this` is really a Service
                 if (s != null && lot != null && lot.Household != null && sPrefNpc != null && sSvcPool != null && ShortcutOn("preferredservice"))
                 {
                     Dictionary<ulong, SimDescription> d = sPrefNpc.GetValue(s) as Dictionary<ulong, SimDescription>;
@@ -267,49 +298,6 @@ namespace Ts3Fixes
                 return FindOrig(lot);
             }
             public SimDescription FindOrig(Lot lot) { return null; } // receives Service.FindSimForAssignment's original header
-        }
-
-        // ---- socialworkeronlot (#87) ----
-
-        // True when the on-lot RouteToLot.Init was moved to a yielding alarm; false = run it now. init runs the hook's InitOrig:
-        // reflection cannot invoke the swapped Init (Mono's InternalInvoke checks the target against the hook class: "Unable
-        // to invoke an invalid target", RefTable.cs), so the hook hands over a compiled call.
-        static bool SwDefer(Situation child, Situation parent, Sim worker, AlarmTimerCallback init)
-        {
-            if (sSwRunning || worker == null || child.Lot == null || worker.LotCurrent != child.Lot || !ShortcutOn("socialworkeronlot")) return false;
-            AlarmManager am = AlarmManager.Global;
-            AlarmTimerCallback later = delegate
-            {
-                if (parent.SituationExited || child.SituationExited || parent.Child != child) { PatchCounters()[384]++; return; }
-                sSwRunning = true;
-                try { init(); }
-                finally { sSwRunning = false; }
-            };
-            AlarmHandle h = am.AddAlarm(1f, TimeUnit.Minutes, later, "Ts3Fixes socialworkeronlot", AlarmType.DeleteOnReset, worker);
-            am.AlarmWillYield(h);
-            PatchCounters()[383]++;
-            return true;
-        }
-
-        public class SwAbuseHook
-        {
-            public void InitHook(SocialWorkerChildAbuseSituation parent) { if (!SwDefer((object)this as Situation, parent, parent.Worker, delegate { InitOrig(parent); })) InitOrig(parent); }
-            public void InitOrig(SocialWorkerChildAbuseSituation parent) { } // receives RouteToLot.Init's original header
-        }
-        public class SwAdoptHook
-        {
-            public void InitHook(SocialWorkerAdoptionSituation parent) { if (!SwDefer((object)this as Situation, parent, parent.Worker, delegate { InitOrig(parent); })) InitOrig(parent); }
-            public void InitOrig(SocialWorkerAdoptionSituation parent) { }
-        }
-        public class SwPetAdoptHook
-        {
-            public void InitHook(SocialWorkerPetAdoptionSituation parent) { if (!SwDefer((object)this as Situation, parent, parent.Worker, delegate { InitOrig(parent); })) InitOrig(parent); }
-            public void InitOrig(SocialWorkerPetAdoptionSituation parent) { }
-        }
-        public class SwPutUpHook
-        {
-            public void InitHook(SocialWorkerPetPutUpSituation parent) { if (!SwDefer((object)this as Situation, parent, parent.Worker, delegate { InitOrig(parent); })) InitOrig(parent); }
-            public void InitOrig(SocialWorkerPetPutUpSituation parent) { }
         }
 
         // ---- eanullguards (#88) ----
@@ -348,6 +336,16 @@ namespace Ts3Fixes
         {
             public void CreateHook(Sim sim, InteractionScorer scorer)
             {
+                if (MnhApplies(sim))  // motivesnohousehold (OneOffGuards.cs): a human with no household
+                {
+                    if (!ShortcutOn("motivesnohousehold")) { PatchCounters()[3997]++; CreateOrig(sim, scorer); return; }
+                    SimDescription sd = sim.SimDescription;
+                    sMnhHousehold.SetValue(sd, Household.NpcHousehold);
+                    PatchCounters()[3996]++;
+                    try { CreateOrig(sim, scorer); }
+                    finally { if (sd.Household == Household.NpcHousehold) sMnhHousehold.SetValue(sd, null); }
+                    return;
+                }
                 // the pet branch's last statement is mSim.Household.UpdateMotivesToLookAfterPets(): no household, no pets to tend
                 if (sim == null || sim.Household != null || sim.SimDescription == null || !sim.SimDescription.IsPet || !ShortcutOn("eanullguards")) { CreateOrig(sim, scorer); return; }
                 try { CreateOrig(sim, scorer); }
@@ -496,7 +494,7 @@ namespace Ts3Fixes
                         int after = 0;
                         d[ulong.MaxValue - 1] = sim;
                         d[ulong.MaxValue - 2] = sim;
-                        try { ((PrefRemoveFn)Delegate.CreateDelegate(typeof(PrefRemoveFn), s, remove))(sim); } // swapped: see PrefRemoveFn
+                        try { ((PrefRemoveFn)Fixes.Bind(typeof(PrefRemoveFn), s, remove))(sim); } // swapped: see PrefRemoveFn
                         finally
                         {
                             foreach (SimDescription v in d.Values) if (v == sim) after++;

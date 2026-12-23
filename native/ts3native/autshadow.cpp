@@ -356,10 +356,34 @@ struct Ts3nAutShadow {
     LONG rainArm;         // +0xC8C, rain/hail outdoor pairs the worker armed (RainArm with a definition)
     LONG rainSkip;        // +0xC90, of those, CreateInstance calls not made (null result)
     LONG rainMiss;        // +0xC94, armed but the call never came (disarmed with no skip: ts3fixes aborts the pair `rain`)
+    // v22: races R1b pre-warm + R2b/R3a witness ([AutShadow] Races, autraces.cpp, docs/data/races-handoff.md)
+    LONG r1On;            // +0xC98, Races in force (bit 0 R1, bit 1 R2)
+    LONG r1Calls;         // +0xC9C, lazy getters called by the pre-warm (their done flag was clear)
+    LONG r1Fills;         // +0xCA0, host converter class caches filled by the pre-warm
+    LONG r1Guard;         // +0xCA4, converter guard bits 0x11EE588 after the last pre-warm (0x7FFF = all 15)
+    LONG r1Clear;         // +0xCA8, guards still clear after the last pre-warm (the worker aborts while > 0)
+    LONG r1Aborts;        // +0xCAC, worker answers aborted by a clear guard
+    LONG r2Rows;          // +0xCB0, witness rows (37 R2 + 6 R3)
+    LONG r2Bases;         // +0xCB4, baselines taken (first cut after each world event 7)
+    LONG r2Cuts;          // +0xCB8, cuts compared
+    LONG r2Unexp;         // +0xCBC, changes of rows that must not change after load (must be 0)
+    LONG r2Runtime;       // +0xCC0, changes of rows R2a lists as runtime-written (logged)
+    LONG r2First;         // +0xCC4, witness row index + 1 of the first unexpected change
+    // v23: ListWalk world part from one per-cut index of the world-lot vector ([AutShadow] WorldIndex, docs/122 §14.29)
+    LONG wiOn;            // +0xCC8, WorldIndex in force (1 on, -1 tripped by a check miss or no memory)
+    LONG wiBuilds;        // +0xCCC, index builds (one world-lot vector walk, at the first lot walk of a cut)
+    LONG wiEntries;       // +0xCD0, entries indexed (sum over builds)
+    LONG wiUs;            // +0xCD4, build time (sum, us)
+    LONG wiLots;          // +0xCD8, lot walks whose world part came from the index
+    LONG wiFall;          // +0xCDC, lot walks that fell back to the full world walk (build fault or index full)
+    LONG wiChecks;        // +0xCE0, WorldIndexCheck: world parts also walked the old way and compared
+    LONG wiMis;           // +0xCE4, of those, different (WorldIndex off for the session, the old walk's ids kept; must be 0)
 };
-extern "C" __declspec(dllexport) Ts3nAutShadow ts3native_autshadow = {21};
+extern "C" __declspec(dllexport) Ts3nAutShadow ts3native_autshadow = {23};
 static_assert(offsetof(Ts3nAutShadow, alOn) == 0xB8C && offsetof(Ts3nAutShadow, al) == 0xBAC, "autshadow v20 layout");
-static_assert(offsetof(Ts3nAutShadow, rainArm) == 0xC8C && sizeof(Ts3nAutShadow) == 0xC98, "autshadow v21 layout");
+static_assert(offsetof(Ts3nAutShadow, rainArm) == 0xC8C && offsetof(Ts3nAutShadow, r1On) == 0xC98, "autshadow v21 layout");
+static_assert(offsetof(Ts3nAutShadow, r2First) == 0xCC4, "autshadow v22 layout");
+static_assert(offsetof(Ts3nAutShadow, wiOn) == 0xCC8 && sizeof(Ts3nAutShadow) == 0xCE8, "autshadow v23 layout");
 
 enum { AO_OBJ, AO_LIST, AO_CUT, AO_WORLD, AO_MEMO, AO_STUB, AO_ABORT, AO_RNG };  // AO_RNG: per-unit MT streams (docs/125 §2)
 enum { AK_INT, AK_FP, AK_STRUCT, AK_REF, AK_ARRAY };
@@ -373,11 +397,28 @@ static const char* const kAsAbortName[AS_AB_N] = {"row", "pos", "memo", "rng", "
 // bytes or struct size; at = the key dword where the owner id (u64) starts; strMask = input dwords that are MonoString*
 // (keyed by content); outs = (argument dword, bytes) of the out parameters. Signatures: managed externs (methods.csv);
 // the cdecl layout (hidden struct pointer first) is verified in the disassembly for rows 0-24 and the 7 memo rows
-// (docs/122 §14.8, §14.9); stub and abort rows never call the body.
+// (docs/122 §14.8, §14.9); stub and abort rows never call the body. AK_ARRAY: sz = element bytes (4 or 8, docs/126 #7).
+// of/outMask (docs/data/tier2-enablers-handoff.md E1): how the worker's hit writes the outs, so the caller's bytes the game
+// would leave survive. AS_OF_TRUE: outs only when the stored bool (low byte of r[0]) is set; outMask: bit i = byte i of
+// e.out the game may write (0 = all), from the disassembly; AS_OF_DIFF: the cut fills twice (out bytes 00, then FF) and
+// the entry keeps the bytes that came out equal (written on this input; the body must not read the out); AS_OF_ARR: out 0
+// is a ref the game sets to a fresh managed array of 4-byte elements, kept as a pool payload and re-made on each hit.
+// AS_OF_LVL1 / AS_OF_LVLA (E3, docs/126 §4.1 correction, ledger §463): the cut fills the row only when the level bit the
+// body's footprint check would test is set (AsLevelGate); LVL1 = the level is the third argument, LVLA = every level of the lot.
+// AS_OF_HH (P6, P5): the actor gate: the worker refuses the row (abort `other`, no lookup, no learn) while the request's actor
+// is household, selected or unknown (g_asActorHh, AutShadowNative.ActorScope); a flag, so the rows need no fixed position.
+// AS_OF_LVLID (lane L8, docs/126 §8 #18 retro): the E3 gate for a row keyed by lot id (args 0-1 after the hidden result),
+// every level of that lot, only with [AutShadow] Tier2RoomGate=1. AS_OF_BIG (lane L8, #14): out 0 is larger than e.out
+// (outSz up to AS_BIG): the cut fills it twice in a local buffer (00, then FF) and keeps the after-image plus the
+// written-byte mask in the pool (outSz/4 + outSz/32 dwords); the hit writes only the masked bytes.
+enum { AS_OF_TRUE = 1, AS_OF_DIFF = 2, AS_OF_ARR = 4, AS_OF_LVL1 = 8, AS_OF_LVLA = 16, AS_OF_HH = 32, AS_OF_LVLID = 64, AS_OF_BIG = 128 };
+static const int AS_BIG = 128;  // largest AS_OF_BIG out (bytes, a multiple of 32)
 struct AsDesc {
     const char* name;
     u8 owner, kind, nArg, sz, at, reason, strMask, lotClear, nOut;
     u8 outIdx[5], outSz[5];
+    u8 of;
+    DWORD outMask;
 };
 #define AS_D(n, o, k, a, s, at, r) {n, o, k, a, s, at, r, 0, 0, 0, {0}, {0}}
 static const AsDesc kAsDesc[] = {
@@ -434,10 +475,101 @@ static const AsDesc kAsDesc[] = {
     // RoomInfo (6 dwords, 24 B: st[16] runs on into out[24], unused by an IC without out parameters; static_assert below).
     // docs/131 §9: the body may run the lazy terrain footprint update under +0x918, so it is filled at the cut (sim thread)
     // only, never by the worker. (ulong obj, Vector3, float) -> uint tree count.
-    AS_D("ScriptCore.World::World_GetInformationAboutRoomImpl", AO_CUT, AK_STRUCT, 4, 24, 0, AS_AB_OTHER),
+    // lane L8: AS_OF_LVLID = the E3 level-bit gate (docs/126 §8 #18 retro), active only with [AutShadow] Tier2RoomGate=1
+    {"ScriptCore.World::World_GetInformationAboutRoomImpl", AO_CUT, AK_STRUCT, 4, 24, 0, AS_AB_OTHER, 0, 0, 0, {0}, {0}, AS_OF_LVLID, 0},
     AS_D("ScriptCore.World::World_TreesWithinRadialRangeImpl", AO_CUT, AK_INT, 6, 4, 0, AS_AB_OTHER),
+    // docs/219 §2 four shared tier-2 rows, last so [AutShadow] Tier2Rows=0 leaves them out of the guard lookup (the worker
+    // then aborts `ic` as before). (ulong obj) -> bool (the extern takes the object id, not a position as docs/219 said),
+    // float, Vector3; (Vector3 pos) -> ulong pool id, build-time data keyed like IsPositionOutside. Filled on the sim thread
+    // only; layouts [inferred, I-428-1], Audit=50 and the autofft2 Mode R item compare them (ledger §428).
+    AS_D("ScriptCore.World::World_IsOnRoofImpl", AO_OBJ, AK_INT, 2, 1, 0, AS_AB_ROW),
+    AS_D("ScriptCore.Objects::Objects_GetHeightAboveFloor", AO_OBJ, AK_FP, 2, 4, 0, AS_AB_ROW),
+    AS_D("ScriptCore.Objects::Objects_GetForward", AO_OBJ, AK_STRUCT, 2, 12, 0, AS_AB_ROW),
+    AS_D("ScriptCore.World::World_GetPoolObjectIdForPoolBelowPositionImpl", AO_WORLD, AK_INT, 3, 8, 0, AS_AB_POS),
+    // docs/126 §8: the class-a IC rows of docs/126 §4.1 that fit the row pattern (15 of the 23 not built before), last so
+    // [AutShadow] Tier2IcRows=0 (default; needs Tier2Rows=1) cuts exactly them. Stack layouts from §4.1 [verified]. Filled by
+    // the game's body on the sim thread at the cut, never called by the worker (copy-never-call, §4.1). AO_WORLD = build-time
+    // data keyed by position like IsPositionOutside; AO_CUT = state that changes in live mode (puddles, planner flag, dimmer,
+    // object set), re-asked at every cut. Groups (docs/data/tier2-rows-handoff.md): G1 terrain/floor, G2 pools, G3 lot/room,
+    // G4 object fields + session. Not here, refused in docs/126 §8: #2, #4 (a-cut, level-bit gate not built), #7 (ulong[]),
+    // #14, #15, #16, #21 (partial outs need a write mask), #20 (no-lot answer keeps caller bytes).
+    // G1: (x, z, considerBridges) -> float; (x, z, level) -> int flag; (lot, LotLocation, flags, mask) -> bool;
+    // (Vector3, flags, mask) -> bool; (x, z) -> bool; (Vector3) -> bool
+    AS_D("ScriptCore.World::World_GetTerrainHeightImpl", AO_WORLD, AK_FP, 3, 4, 0, AS_AB_POS),
+    AS_D("ScriptCore.World::World_GetTerrainTypeImpl", AO_WORLD, AK_INT, 3, 4, 0, AS_AB_POS),
+    AS_D("ScriptCore.World::World_HasFloorFeaturesImpl", AO_CUT, AK_INT, 7, 1, 0, AS_AB_POS),
+    AS_D("ScriptCore.World::World_HasFloorFeaturesWorldPosImpl", AO_CUT, AK_INT, 5, 1, 0, AS_AB_POS),
+    AS_D("ScriptCore.World::World_IsCameraRoutableImpl", AO_WORLD, AK_INT, 2, 1, 0, AS_AB_POS),
+    AS_D("ScriptCore.World::World_IsOnPlatformImpl", AO_WORLD, AK_INT, 3, 1, 0, AS_AB_POS),
+    // G2: (Vector3) -> bool; (lot, LotLocation) -> bool; (lot, Vector3) -> uint pond
+    AS_D("ScriptCore.World::World_IsInPoolImpl", AO_WORLD, AK_INT, 3, 1, 0, AS_AB_POS),
+    AS_D("ScriptCore.World::World_HasPoolImpl", AO_WORLD, AK_INT, 5, 1, 0, AS_AB_POS),
+    AS_D("ScriptCore.World::World_GetPondAtPoint", AO_WORLD, AK_INT, 5, 4, 0, AS_AB_POS),
+    // G3: (lot, LotLocation, roomDef) -> short; (lot) -> bool (gate sites 13/0 at the cut, no insert)
+    AS_D("ScriptCore.World::World_GetRoomIdImpl", AO_WORLD, AK_INT, 6, 2, 0, AS_AB_POS),
+    AS_D("ScriptCore.World::World_LotIsEntranceFromTargetPointImpl", AO_CUT, AK_INT, 2, 1, 0, AS_AB_OTHER),
+    // G4: (obj) -> BoundingBox 24 B; (obj) -> bool; (obj) -> float (refcount on the sim thread only); () -> string
+    AS_D("ScriptCore.Objects::Objects_GetBoundingBox", AO_OBJ, AK_STRUCT, 2, 24, 0, AS_AB_ROW),
+    AS_D("ScriptCore.Objects::Objects_IsValid", AO_CUT, AK_INT, 2, 1, 0, AS_AB_ROW),
+    AS_D("ScriptCore.World::World_LightGetDimmerImpl", AO_CUT, AK_FP, 2, 4, 0, AS_AB_ROW),
+    AS_D("ScriptCore.World::World_GetWorldFileName", AO_WORLD, AK_REF, 0, 4, 0, AS_AB_OTHER),
+    // E rows (docs/data/tier2-enablers-handoff.md, ledger §460): the refused rows the write mask and the 8-byte array copy
+    // open, each also behind its own bit (AsDescOn): [AutShadow] Tier2IcNew bits 0-3 = these four, Tier2HouseboatRow = the
+    // last. Layouts [verified] in the disassembly. #7 (lot, roomDef, flags, mask) -> ulong[] (puddle bit: AO_CUT as #6);
+    // #15 (lot, ref float[]) -> bool, ref set only on true; #16 (Vector3, ref LotLocation, roomDef) -> ulong lot id, out x/z/
+    // level always, room short only with room data (diff mask; byte 9 never); #21 and the houseboat row (lot, Vector3, out
+    // Vector3) -> bool, out only on true, the boat's transform moves while it sails (AO_CUT, ledger §459 I-459-4).
+    AS_D("ScriptCore.World::World_GetTilesWithFloorFeaturesImpl", AO_CUT, AK_ARRAY, 5, 8, 0, AS_AB_POS),
+    {"ScriptCore.World::World_FindPondRepresentativePositions", AO_WORLD, AK_INT, 3, 1, 0, AS_AB_POS, 0, 0, 1, {2}, {4},
+     AS_OF_TRUE | AS_OF_ARR, 0},
+    {"ScriptCore.World::World_GetLotLocationAtFloorImpl", AO_WORLD, AK_INT, 5, 8, 0, AS_AB_POS, 0, 0, 1, {3}, {12},
+     AS_OF_DIFF, 0xDFF},  // bytes 0-8 and 10-11
+    {"ScriptCore.World::World_GetWorldToHouseboatDisplayPositionImpl", AO_CUT, AK_INT, 6, 1, 0, AS_AB_POS, 0, 0, 1, {5}, {12},
+     AS_OF_TRUE, 0},
+    {"ScriptCore.World::World_GetHouseboatDisplayToWorldPositionImpl", AO_CUT, AK_INT, 6, 1, 0, AS_AB_POS, 0, 0, 1, {5}, {12},
+     AS_OF_TRUE, 0},
+    // E3 rows (ledger §463), both behind Tier2IcNew bit 4: #2 (x, z, int level) -> int; #4 (lot, Vector3) -> string (an
+    // immutable reference, as #26). AO_CUT: the level bits only go from clear to set between lot graph builds, so a skipped
+    // row is asked again at the next cut. Layouts [verified]: both reach the footprint check only through 0xC6C0C0.
+    {"ScriptCore.World::World_GetTerrainSurfaceTypeImpl", AO_CUT, AK_INT, 3, 4, 0, AS_AB_POS, 0, 0, 0, {0}, {0}, AS_OF_LVL1, 0},
+    {"ScriptCore.World::World_GetFloorSurfaceTypeImpl", AO_CUT, AK_REF, 5, 4, 0, AS_AB_POS, 0, 0, 0, {0}, {0}, AS_OF_LVLA, 0},
+    // P6 (docs/data/tier2-rows35-handoff.md, ledger §462): (Type, Vector3 center, float radius) -> uint, the same cdecl
+    // layout as Query_GetObjectsInRange (0x749770 vs 0x7496E0 differ only in the host slot, +0xC4 count vs +0xC0 array)
+    // [verified]. The answer moves with every object of the type in range (a Sim type moves each tick), so it is AO_CUT:
+    // re-asked through the game's body at every cut, never carried over a cut. Its own bit ([AutShadow] Tier2CountRange,
+    // g_asT2eBits bit 7) and the actor gate (AS_OF_HH: household, selected or unknown actors abort, no learn).
+    {"ScriptCore.Queries::Query_CountObjectsInRange", AO_CUT, AK_INT, 5, 4, 0, AS_AB_QUERY, 0, 0, 0, {0}, {0}, AS_OF_HH, 0},
+    // P5 slot rows (docs/data/tier2-rows35-handoff.md, ledger §466), both behind [AutShadow] Tier2SlotRows (E bits 8-9) and the
+    // actor gate. Layouts [verified, Steam 1.67]: 0x76F000 is cdecl (ulong id, uint slot hash) -> bool: object lookup 0x939560,
+    // refcount +1, slot component 0x935770, 0x951940 = linear scan of the component's slot lists (0x951750) and flag bit 0 at
+    // entry +8, refcount -1 (deleting call at 0); no lock, no +0x918 (docs/90 holds; docs/219's +0x918 note was wrong). The
+    // enabled bit is live state (portals, pools turn slots on and off), so AO_CUT. 0x76FAE0 is cdecl (ulong id) -> uint[]: the
+    // same lookups, the slot hashes (entry +4) into a local vector, host +0x84 / +0x9C make and fill the managed array, null when
+    // the object or component is missing: the shape of Slots_GetContainmentSlotNamesImpl (row 9, AO_OBJ, 4-byte elements).
+    {"ScriptCore.Slots::Slots_IsSlotEnabledImpl", AO_CUT, AK_INT, 3, 1, 0, AS_AB_ROW, 0, 0, 0, {0}, {0}, AS_OF_HH, 0},
+    {"ScriptCore.Slots::Slots_GetRoutingSlotNamesImpl", AO_OBJ, AK_ARRAY, 2, 4, 0, AS_AB_ROW, 0, 0, 0, {0}, {0}, AS_OF_HH, 0},
+    // lane L8 (docs/126 §8 #14, #20; tier2-enablers-handoff Rows), E bits 10-11 = [AutShadow] Tier2IcNew bits 5-6. Layouts
+    // [verified, Steam 1.67]. #14 0x78BC70 cdecl (uint pond, ulong lot, ref PondInfo) -> bool: WM null, pond 0 or over the
+    // count, no record, lot miss or no lot pond data -> false, out untouched; world path (lot 0) writes +0xC..+0x3B, +0x6C,
+    // +0x70; lot path (0xB64E00 -> 0xB64620, the lot's pond list +0x2C8 by short id) writes +0x0..+0x73 and +0x78..+0x7F.
+    // Neither path reads the out, so AS_OF_BIG's two fills give the written mask. AO_CUT: lot ponds follow the lot transform.
+    // #20 0x7869F0 cdecl (result 24 B, ulong lot) -> LotDisplayLevelInfo: dwords 0-3 zeroed first; no WM or no lot -> dwords
+    // 4-5 untouched (the caller's bytes), else all 6 written. The hidden result is e.st and runs on into e.out (as #18), so
+    // AS_OF_DIFF with mask 0xFF = struct bytes 16-23. AO_CUT: the display level moves with the camera floor buttons.
+    {"ScriptCore.World::World_GetPondInfo", AO_CUT, AK_INT, 4, 1, 0, AS_AB_POS, 0, 0, 1, {3}, {AS_BIG}, AS_OF_TRUE | AS_OF_BIG, 0},
+    {"ScriptCore.World::World_LotGetDisplayLevelInfoImpl", AO_CUT, AK_STRUCT, 2, 24, 0, AS_AB_OTHER, 0, 0, 0, {0}, {0}, AS_OF_DIFF, 0xFF},
 };
 static const int AS_NDESC = sizeof(kAsDesc) / sizeof(kAsDesc[0]);
+static const int AS_NT2 = 4;     // the docs/219 rows, just before the docs/126 §8 rows
+static const int AS_NT2IC = 27;  // the docs/126 §8 rows + E3 + P6 + P5 + L8 at the end of kAsDesc (the last AS_NT2E also need their bit)
+static const int AS_NT2E = 12;   // the E rows: Tier2IcNew bits 0-3, bit 4 = Tier2HouseboatRow, bits 5-6 = Tier2IcNew bit 4 (E3), bit 7 = Tier2CountRange (P6), bits 8-9 = Tier2SlotRows (P5), bits 10-11 = Tier2IcNew bits 5-6 (L8 #14, #20); P6 and P5 also carry AS_OF_HH (actor gate)
+static bool g_asTier2Rows;       // [AutShadow] Tier2Rows
+static bool g_asTier2IcRows;     // [AutShadow] Tier2IcRows (only with Tier2Rows)
+static DWORD g_asT2eBits;        // per E row, default 0 (all off)
+static bool g_asRoomGate;        // [AutShadow] Tier2RoomGate (lane L8): AS_OF_LVLID rows (#18) take the E3 level-bit gate
+// descriptors the guard lookup sees: the docs/219 rows only with Tier2Rows, the docs/126 §8 rows only with both keys
+static int AsNDescOn() { return !g_asTier2Rows ? AS_NDESC - AS_NT2IC - AS_NT2 : !g_asTier2IcRows ? AS_NDESC - AS_NT2IC : AS_NDESC; }
+static bool AsDescOn(int i) { const int e = i - (AS_NDESC - AS_NT2E); return i < AsNDescOn() && (e < 0 || ((g_asT2eBits >> e) & 1)); }
 
 // guard state
 static const int AS_MAXIC = 2048;
@@ -454,7 +586,7 @@ static volatile LONG g_asStop;             // set by the sim when the window clo
 static volatile LONG g_asAbortReason = -1; // first abort of the current meta object wins (docs/122 §3.3)
 static bool g_asRefsRooted;                // part 2: managed answers are in a rooted column, safe to hand out
 static void* g_asEmptyStr;                 // part 2: the rooted empty string of the a-stub ICs
-typedef void*(__cdecl* AsNewArrayFn)(DWORD vtable, DWORD n);  // part 2: mono_array_new_specific under the P3 lock
+typedef void*(__cdecl* AsNewArrayFn)(DWORD vtable, DWORD n, DWORD elemBytes);  // part 2: array new under the P3 lock
 static AsNewArrayFn g_asNewArray;
 static int g_asAudit;                      // [AutShadow] Audit=N (0 = off)
 static bool g_asTracked;                   // routesnap's World_FireEvent detour feeds the epoch and object events
@@ -568,6 +700,7 @@ struct AsEnt {
     union {
         AsU64 lp;       // list rows (CutLean=1): the lot input print at the refresh (AsLotPrint)
         LONG lastRead;  // object rows (RowHot, docs/122 §14.19): cut of the last worker read of this row (not request adds)
+        DWORD om;       // AS_OF_DIFF rows (never object or list rows: selftest): bit i = out byte i written on this input
     };
 };
 // docs/208: World_GetInformationAboutRoomImpl's 24-byte RoomInfo is written through e.st and runs on into e.out
@@ -594,7 +727,11 @@ static bool AsSetAdd(AsSet& s, AsU64 id);
 // trans (docs/122 §14.26): created and destroyed since the last cut (Transient=1): the cut drops it without a mark
 struct AsOl { AsU64 id, lot; const void* obj; DWORD room; LONG placedCut; u8 seen : 1, gone : 1, touched : 1, unpl : 1, clsQ : 1, trans : 1; u8 clsN; WORD ev; DWORD cls; };
 // 65,536 rows (2 MB): the seeded rows of every list lot (docs/122 §14.19) come on top of mono-cost10 BP's 17,655 touched rows
-static const int AS_OL = 65536, AS_OL_MAX = 49152, AS_TOUCH = 4096;
+// docs/321 M2 (lane C): IP reached 35,644 of the 49,152 rows usable (3/4 of the table), so the table now doubles at a cut (and
+// while seeding) once it passes the old compaction mark, up to AS_OL_CEIL rows (10 MB): a 4x world fits. Below that mark the
+// table, its probe order and its compaction are the 65,536-row ones.
+static const int AS_OL = 65536, AS_OL_CEIL = 262144, AS_TOUCH = 4096;
+static int g_asOlCeil = AS_OL_CEIL;  // a test lowers it
 enum { AS_EV_ADD = 1, AS_EV_GONE = 2 };  // bit i = kAsObjIds[i]
 // dirtying causes (docs/122 §14.19, counters markBy/rowWhy)
 enum { AS_MC_FIRST, AS_MC_NEW, AS_MC_LOT, AS_MC_ROOM, AS_MC_GONE, AS_MC_LOST, AS_MC_LITE, AS_MC_KID, AS_MC_N };
@@ -620,14 +757,23 @@ struct AsMem {
     // Sims on a root non-Sim parent with no event on either; objects whose parent answer is a refreshed 0
     AsSet newIds, simSeat, par0;
     AsSet reqLots;  // 0.36.147 TierReqLots/PreLearn: the batch's scored lots (LotId, AddRow kind 3), cleared at each new batch
-    AsOl ol[AS_OL];
+    AsOl* ol;                // olCap rows (AsAlloc: AS_OL; AsOlRehash doubles it)
+    LONG olCap;
     LONG olN, touchN;        // map rows used; touched rows since the last cut (under g_asDirtyLock)
     int touch[AS_TOUCH];
     bool olOver;             // a touch was lost (touch list or map full): the next cut resyncs
     bool olFull;             // of those, the map was full
 };
 static AsMem* g_as;  // ~3.9 MB (docs/122 §14.14), allocated only with [AutShadow] Enabled=1
-static bool AsAlloc() { return g_as || (g_as = (AsMem*)VirtualAlloc(NULL, sizeof(AsMem), MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE)) != NULL; }
+static bool AsAlloc() {
+    if (g_as) return true;
+    AsMem* m = (AsMem*)VirtualAlloc(NULL, sizeof(AsMem), MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    AsOl* ol = (AsOl*)VirtualAlloc(NULL, sizeof(AsOl) * AS_OL, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    if (!m || !ol) { if (m) VirtualFree(m, 0, MEM_RELEASE); if (ol) VirtualFree(ol, 0, MEM_RELEASE); return false; }
+    m->ol = ol, m->olCap = AS_OL;
+    return (g_as = m) != NULL;
+}
+static inline LONG AsOlMax() { return g_as->olCap - g_as->olCap / 4; }  // rows usable (probe chains stay short)
 static volatile LONG g_asPub = -1, g_asHeld = -1;
 static LONG g_asCut;              // cuts so far (sim)
 static AsU64 g_asActor;           // the current request's actor (TierMs: always tier 1); cleared by Begin
@@ -746,6 +892,54 @@ static void AsMaskRet(const AsDesc& d, DWORD* r) {
     else if (d.kind != AK_INT) r[1] = 0;
 }
 
+// E3 level-bit gate (docs/126 §4.1 correction, ledger §463) [verified disassembly, Steam 1.67]: #2 0x7862A0 and #4 0x793A30
+// reach the terrain footprint update only through WM 0xC6C0C0 (thiscall, (x, z, level, mask) ret 0x10): lot by position
+// 0xC68990 (x, z) -> lot->World_SurfaceTypeAtPoint 0xAB9580 (point {lx, lz, level}) -> (routing world [0x11D9128] via
+// 0x8292D0) RoutingWorld_SurfaceAtPoint 0x834B80 (needs rw+0x974; level = (s8) of the level dword through 0xAF9770/0xAF9B60,
+// in [lot+0x17C, lot+0x180]) -> EnsureTerrainFootprints 0x8341D0 (lot, level): no update when lot+0x408 == 1 and
+// lot+0x40C == 0x50, or LotTable_GetIfPresent 0x62FB60 ([rw+0x95C], lot key +0x48/+0x4C) misses, or bit (level -
+// entry+0x40) & 31 of entry+0x168 is set; else UpdateTerrainFootprints 0x831710 (+0x918). True = the body cannot reach the
+// update: fill. #4's level comes from its floor lookup, so LVLA asks every level of the lot. While an async job runs, the
+// lookup itself would wait at gate 12 (docs/195): skip. Sim thread (the cut) only.
+typedef u8*(__fastcall* AsLvLotAtFn)(u8* wm, void* edx, float x, float z);   // 0xC68990, ret 8
+typedef u8*(__fastcall* AsLvGipFn)(u8* p, void* edx, DWORD lo, DWORD hi);     // 0x62FB60, ret 8
+static AsLvLotAtFn g_asLvLotAt = (AsLvLotAtFn)(uintptr_t)TS3A(0x00C68990);
+static AsLvGipFn g_asLvGip = (AsLvGipFn)(uintptr_t)TS3A(0x0062FB60);
+static u8* const* g_asLvWm = (u8* const*)(uintptr_t)TS3A(0x011ECBC4);
+static u8* const* g_asLvRw = (u8* const*)(uintptr_t)TS3A(0x011D9128);
+static volatile LONG* g_asJobState;  // &g_async.state (ts3native.cpp; A_IDLE = 0); NULL in the host
+static LONG g_asLvFill, g_asLvSkip;  // logged: Mode R's skip count (I-131-8)
+// AS_OF_LVLID (lane L8, #18 0x7933A0) [verified disassembly]: the body finds the lot by id (0xC62D40, thiscall(WM; lo, hi, 0),
+// ret 0xC), hands it to the room summary 0xB01B50 as arg 0, which calls lot->World_SurfaceTypeAtPoint 0xAB9580 (ecx = that
+// lot, at 0xB01CF2) at a level it derives from the room's tiles: the same 0xAB9580 path as #2 and #4, so every level of the
+// lot is asked, as LVLA. a[0] = the hidden result, a[1..2] = the lot id.
+typedef u8*(__fastcall* AsLvLotIdFn)(u8* wm, void* edx, DWORD lo, DWORD hi, DWORD z);  // 0xC62D40, ret 0xC
+static AsLvLotIdFn g_asLvLotId = (AsLvLotIdFn)(uintptr_t)TS3A(0x00C62D40);
+static bool AsLevelGate(const AsDesc& d, const DWORD* a) {
+    const bool one = (d.of & AS_OF_LVL1) != 0, byId = (d.of & AS_OF_LVLID) != 0;
+    float x = 0, z = 0;
+    if (!byId) memcpy(&x, &a[one ? 0 : 2], 4), memcpy(&z, &a[one ? 1 : 4], 4);
+    bool ok = true;
+    u8* const wm = *g_asLvWm;
+    u8* const lot = !wm ? NULL : byId ? g_asLvLotId(wm, NULL, a[1], a[2], 0) : g_asLvLotAt(wm, NULL, x, z);
+    u8* const rw = *g_asLvRw;
+    if (lot && !(*(const LONG*)(lot + 0x408) == 1 && *(const LONG*)(lot + 0x40C) == 0x50) && rw && rw[0x974]) {
+        const LONG lo = one ? (signed char)a[2] : *(const LONG*)(lot + 0x17C), hi = one ? lo : *(const LONG*)(lot + 0x180);
+        if (one && (lo < *(const LONG*)(lot + 0x17C) || lo > *(const LONG*)(lot + 0x180))) {
+            // level outside the lot: 0x834B80 returns before the check
+        } else if (g_asJobState && *g_asJobState != 0) ok = false;
+        else if (hi < lo || hi - lo > 31) ok = false;
+        else if (const u8* ent = g_asLvGip(*(u8**)(rw + 0x95C), NULL, *(const DWORD*)(lot + 0x48), *(const DWORD*)(lot + 0x4C))) {
+            const LONG base = *(const LONG*)(ent + 0x40);
+            const DWORD bits = *(const DWORD*)(ent + 0x168);
+            for (LONG l = lo; l <= hi && ok; l++) ok = ((bits >> ((l - base) & 31)) & 1) != 0;
+        }
+    }
+    const LONG n = InterlockedIncrement(ok ? &g_asLvFill : &g_asLvSkip);
+    if (!ok && (n <= 8 || !(n & 1023))) Log("autshadow level gate: %s skipped (%ld skipped, %ld filled)", d.name, g_asLvSkip, g_asLvFill);
+    return ok;
+}
+
 // the body's answer for entry e, into e itself; payload appended to pool (AE_NOPAY when it does not fit)
 static void AsStoreAnswer(const AsDesc& d, AsEnt& e, const AsRet& r, DWORD* pool, LONG* poolN);
 static void AsRefresh(int idx, AsEnt& e, DWORD* pool, LONG* poolN) {
@@ -759,8 +953,59 @@ static void AsRefresh(int idx, AsEnt& e, DWORD* pool, LONG* poolN) {
         a[n++] = j < d.nOut ? (DWORD)(uintptr_t)(e.out + AsOutOff(d, j)) : e.key[k++];
     }
     AsRet r = {0, 0, 0};
+    if (((d.of & (AS_OF_LVL1 | AS_OF_LVLA)) || ((d.of & AS_OF_LVLID) && g_asRoomGate)) && !AsLevelGate(d, a)) {  // E3: the body would build footprints (and may wait on +0x918)
+        e.r[0] = e.r[1] = 0, e.f = 0, e.flags |= AE_NOPAY;  // no answer this cut (the worker aborts pos); no stale reference kept
+        e.pay = e.payN = 0;
+        return;
+    }
+    if (d.of) memset(e.out, 0, sizeof(e.out));  // E1: bytes the game leaves are not a stale answer's
+    if (d.of & AS_OF_BIG) {  // lane L8: out 0 in a local buffer, filled over 00 then FF; after-image + written mask to the pool
+        const int ai = (d.kind == AK_STRUCT) + d.outIdx[0], sz = d.outSz[0], w = sz / 4 + sz / 32;
+        u8 b0[AS_BIG], b1[AS_BIG];
+        memset(b0, 0, sz), memset(b1, 0xFF, sz);
+        a[ai] = (DWORD)(uintptr_t)b0;
+        AsCallRaw(g_asOrig[idx], a, n, &r, d.kind == AK_FP);
+        AsRet r1 = {0, 0, 0};
+        a[ai] = (DWORD)(uintptr_t)b1;
+        AsCallRaw(g_asOrig[idx], a, n, &r1, d.kind == AK_FP);
+        AsStoreAnswer(d, e, r1, pool, poolN);
+        if ((r.lo & 0xFF) != (r1.lo & 0xFF)) { e.flags |= AE_NOPAY; return; }  // two answers for one input: no answer
+        if (!(d.of & AS_OF_TRUE) || (r1.lo & 0xFF)) {
+            if (*poolN + w > AS_POOL) { e.flags |= AE_NOPAY; ts3native_autshadow.full++; return; }
+            DWORD* dst = pool + *poolN;
+            memcpy(dst, b1, sz);
+            memset(dst + sz / 4, 0, sz / 8);
+            for (int b = 0; b < sz; b++) if (b0[b] == b1[b]) dst[sz / 4 + b / 32] |= 1u << (b & 31);
+            e.pay = *poolN, e.payN = w, *poolN += w;
+        }
+        return;
+    }
     AsCallRaw(g_asOrig[idx], a, n, &r, d.kind == AK_FP);
+    if (d.of & AS_OF_DIFF) {  // second fill over FF: a byte the body wrote comes out the same both times
+        u8 o0[sizeof(e.out)];
+        memcpy(o0, e.out, sizeof(o0));
+        memset(e.out, 0xFF, sizeof(e.out));
+        AsCallRaw(g_asOrig[idx], a, n, &r, d.kind == AK_FP);
+        DWORD om = 0;
+        for (int b = 0; b < (int)sizeof(o0); b++) if (o0[b] == e.out[b]) om |= 1u << b;
+        AsStoreAnswer(d, e, r, pool, poolN);
+        e.om = om & (d.outMask ? d.outMask : ~0u);
+        return;
+    }
     AsStoreAnswer(d, e, r, pool, poolN);
+}
+// MonoArray {vtable, sync, max_length, bounds, data at +16} [verified in monohost, docs/122 §14.4] into the pool as
+// (vtable, length, elements); ew = element dwords (1, or 2 for ulong[], docs/126 #7)
+static bool AsPoolArray(const AsDesc& d, AsEnt& e, DWORD at, int ew, DWORD* pool, LONG* poolN) {
+    const DWORD* arr = (const DWORD*)(uintptr_t)at;
+    const LONG len = (LONG)arr[2];
+    if (d.reason == AS_AB_QUERY && len > AS_QUERY_MAX) { e.flags |= AE_NOPAY; return false; }  // world-wide type: abort query
+    if (len < 0 || len > AS_POOL || *poolN + 2 + len * ew > AS_POOL) { e.flags |= AE_NOPAY; ts3native_autshadow.full++; return false; }
+    e.pay = *poolN, e.payN = 2 + len * ew;
+    pool[*poolN] = arr[0], pool[*poolN + 1] = (DWORD)len;
+    memcpy(pool + *poolN + 2, arr + 4, len * ew * 4);
+    *poolN += 2 + len * ew;
+    return true;
 }
 // the body's (or the shared list walk's, docs/122 §14.26) result r into entry e
 static void AsStoreAnswer(const AsDesc& d, AsEnt& e, const AsRet& r, DWORD* pool, LONG* poolN) {
@@ -770,17 +1015,51 @@ static void AsStoreAnswer(const AsDesc& d, AsEnt& e, const AsRet& r, DWORD* pool
     e.flags &= ~(AE_FRESH | AE_NOPAY | AE_DISTRUST);
     e.gen = g_asListGen;
     e.pay = e.payN = 0;
-    if (d.kind == AK_ARRAY && r.lo) {  // MonoArray {vtable, sync, max_length, bounds, data at +16} [verified in monohost, docs/122 §14.4]
-        const DWORD* arr = (const DWORD*)(uintptr_t)r.lo;
-        const LONG len = (LONG)arr[2];
-        if (d.reason == AS_AB_QUERY && len > AS_QUERY_MAX) { e.flags |= AE_NOPAY; return; }  // world-wide type: abort query
-        if (len < 0 || *poolN + 2 + len > AS_POOL) { e.flags |= AE_NOPAY; ts3native_autshadow.full++; return; }
-        e.pay = *poolN, e.payN = 2 + len;
-        pool[*poolN] = arr[0], pool[*poolN + 1] = (DWORD)len;
-        memcpy(pool + *poolN + 2, arr + 4, len * 4);
-        *poolN += 2 + len;
+    if (d.kind == AK_ARRAY && r.lo && !AsPoolArray(d, e, r.lo, d.sz / 4, pool, poolN)) return;
+    if (d.of & AS_OF_ARR) {  // the ref the game set (fresh, not rooted): copied out now, the pointer itself never kept
+        DWORD at;
+        memcpy(&at, e.out, 4);
+        memset(e.out, 0, sizeof(e.out));
+        if ((e.r[0] & 0xFF) && at && !AsPoolArray(d, e, at, 1, pool, poolN)) return;
     }
     ts3native_autshadow.refreshed++;
+}
+// a hit's outs into the caller's (a = the managed arguments), as the game's own call would leave them (E1). False: the
+// array of an AS_OF_ARR out could not be made (nothing written; the caller aborts `ref`).
+static bool AsOutWrite(const AsDesc& d, const AsEnt& e, const DWORD* pool, const DWORD* a) {
+    if ((d.of & AS_OF_TRUE) && !(e.r[0] & 0xFF)) return true;  // false answer: the game writes no out
+    if (d.of & AS_OF_BIG) {  // lane L8: the bytes the game wrote on this input, from the pool
+        if (!e.payN) return false;
+        const int sz = d.outSz[0];
+        const u8* v = (const u8*)(pool + e.pay);
+        const DWORD* m = pool + e.pay + sz / 4;
+        u8* dst = (u8*)(uintptr_t)a[d.outIdx[0]];
+        for (int b = 0; b < sz; b++) if ((m[b / 32] >> (b & 31)) & 1) dst[b] = v[b];
+        return true;
+    }
+    if (d.of & AS_OF_ARR) {
+        if (!e.payN || !g_asNewArray) return false;
+        DWORD* arr = (DWORD*)g_asNewArray(pool[e.pay], pool[e.pay + 1], 4);
+        if (!arr) return false;
+        memcpy(arr + 4, pool + e.pay + 2, (e.payN - 2) * 4);
+        *(DWORD*)(uintptr_t)a[d.outIdx[0]] = (DWORD)(uintptr_t)arr;
+        return true;
+    }
+    const DWORD m = (d.of & AS_OF_DIFF ? e.om : ~0u) & (d.outMask ? d.outMask : ~0u);
+    for (int j = 0, o = 0; j < d.nOut; o += d.outSz[j++]) {
+        u8* dst = (u8*)(uintptr_t)a[d.outIdx[j]];
+        if (!(d.of & AS_OF_DIFF) && !d.outMask) { memcpy(dst, e.out + o, d.outSz[j]); continue; }
+        for (int b = 0; b < d.outSz[j]; b++) if ((m >> (o + b)) & 1) dst[b] = e.out[o + b];
+    }
+    return true;
+}
+
+// a struct row's hit into the caller's result. AS_OF_DIFF (lane L8 #20): the bytes past e.st (they run on into e.out) only
+// where the game wrote them on this input, so a no-lot answer leaves the caller's dwords 4-5 as the game's own call does.
+static void AsStructWrite(const AsDesc& d, const AsEnt& e, u8* dst) {
+    if (!(d.of & AS_OF_DIFF)) { memcpy(dst, e.st, d.sz); return; }
+    memcpy(dst, e.st, min((int)d.sz, (int)sizeof(e.st)));
+    for (int b = 0; b + (int)sizeof(e.st) < d.sz; b++) if ((e.om >> b) & 1) dst[sizeof(e.st) + b] = e.out[b];
 }
 
 // LRU eviction (docs/122 §14.14): drops the eighth of the rows least recently used by the sim or the worker (memo rows
@@ -863,10 +1142,17 @@ static bool AsSetAdd(AsSet& s, AsU64 id) {
     for (DWORD h = (DWORD)(id ^ id >> 29) * 0x9E3779B1u, i = 0; i < 4096; i++) {
         AsU64& v = s.k[(h + i) & 4095];
         if (v == id) return true;
-        if (!v) { if (s.n >= 3072) return false; v = id; s.at[s.n++] = (WORD)((h + i) & 4095); return true; }
+        if (!v) {
+            if (s.n >= 3072) { CapFull(CAP_ASSET); return false; }
+            v = id, s.at[s.n++] = (WORD)((h + i) & 4095);
+            CapSee(CAP_ASSET, s.n, 3072);  // docs/321 lane 0: the fullest of all sets
+            return true;
+        }
     }
+    CapFull(CAP_ASSET);
     return false;
 }
+static void LaAsApply();  // lanea.cpp (included later)
 static void AsSetClear(AsSet& s) {
     for (LONG i = 0; i < s.n; i++) s.k[s.at[i]] = 0;
     s.n = 0;
@@ -898,12 +1184,13 @@ static int g_asLean;
 static bool AsObjLotGame(const void* obj, AsU64* lot, DWORD* room);
 static bool (*g_asObjLot)(const void*, AsU64*, DWORD*) = AsObjLotGame;  // selftest: fake objects
 static AsOl* AsOlSlot(AsU64 id, bool add) {
-    for (DWORD h = (DWORD)(id ^ id >> 29) * 0x9E3779B1u, i = 0; i < (DWORD)AS_OL; i++) {
-        AsOl& o = g_as->ol[(h + i) & (AS_OL - 1)];
+    for (DWORD h = (DWORD)(id ^ id >> 29) * 0x9E3779B1u, i = 0, m = (DWORD)g_as->olCap - 1; i <= m; i++) {
+        AsOl& o = g_as->ol[(h + i) & m];
         if (o.id == id) return &o;
         if (!o.id) {
-            if (!add || g_as->olN >= AS_OL_MAX) return NULL;
-            g_as->olN++;
+            if (!add) return NULL;
+            if (g_as->olN >= AsOlMax()) { CapFull(CAP_ASOL); return NULL; }
+            CapSee(CAP_ASOL, ++g_as->olN, (LONG)g_asOlCeil - g_asOlCeil / 4);
             memset(&o, 0, sizeof(o));
             o.id = id;
             return &o;
@@ -947,7 +1234,7 @@ static int g_asTransient;
 // map (+0x1678): those stay unknown, as do ids with no handle [verified disassembly]. [inferred, I-403-2: an id's handle and
 // class do not change while the object lives and the handle outlives event 5; the typed ListAudit rows and Mode R check it]
 static int g_asHostCls;
-static const DWORD* const g_asHostPP = (const DWORD*)(uintptr_t)0x011D4BBC;  // MonoScriptHost* (the getter 0x7692B0 reads it)
+static const DWORD* const g_asHostPP = (const DWORD*)(uintptr_t)TS3A(0x011D4BBC);  // MonoScriptHost* (the getter 0x7692B0 reads it)
 typedef DWORD(__fastcall* AsHostListFn)(void* host, void* edx, DWORD type, const AsU64* ids, DWORD n);  // thiscall, ret 0xC
 // the host's id -> handle maps (0xD726F0): {?, buckets +4, bucket count +8}; node {id lo, id hi, ?, handle +0xC, next +0x10}
 static const u8* AsHostNode(const u8* map, AsU64 id) {
@@ -1159,11 +1446,14 @@ static void AsObjRegister() {
     }
 }
 
+#include "autraces.cpp"  // [AutShadow] Races: R1b pre-warm, R2b/R3a witness (docs/data/races-handoff.md)
+
 // routesnap's World_FireEvent detour, sim thread (docs/76 §2): world events 2, 3, 5, 7, 9, 0x0A and lot events 0x0D-0x10,
 // 0x46 force a full rebuild; 0x11 (OnObjectLotUpdate) moves objects between lot lists
 static void AsWorldEvent(DWORD id) {
     if (!g_as) return;
     if (id == 7) { g_asTracked = true; ts3native_autshadow.ready |= 4; AsObjRegister(); }
+    ArWorldEvent(id);
     if (id == 2 || id == 3 || id == 5 || id == 7 || id == 9 || id == 0x0A || (id >= 0x0D && id <= 0x10) || id == 0x46) AsEpochBump();
     else if (id == 0x11) InterlockedIncrement(&g_asListGen);
 }
@@ -1192,7 +1482,11 @@ static void AsLearn(DWORD idx, const DWORD* key, int n) {
 
 // worker run bounds (part 2): only inside the sim's quiescent window, so never during a cut; a run that overruns keeps
 // its version held and the next cut writes the other one
-void AsWorkerBegin() { InterlockedExchange(&g_asHeld, g_asPub); InterlockedExchange(&g_asStop, 0); }
+// P6/P5 actor gate (AS_OF_HH rows): 1 = the request the worker is scoring has a household, selected or unknown actor. ts3fixes sets it per
+// request (AutShadowNative.ActorScope, worker only); every run starts at 1, so a ts3fixes without the call keeps it shut
+static volatile LONG g_asActorHh = 1;
+static LONG g_asActorHhAborts;  // AS_OF_HH row reads (P6 CountObjectsInRange, P5 slot rows) refused by the gate (selftest; runs: the abortic line)
+void AsWorkerBegin() { InterlockedExchange(&g_asHeld, g_asPub); InterlockedExchange(&g_asStop, 0); InterlockedExchange(&g_asActorHh, 1); }
 void AsWorkerEnd() { InterlockedExchange(&g_asHeld, -1); }
 
 static int AsRngWorker(DWORD idx, AsRet* r);  // autshadow-run.cpp (docs/125 §2)
@@ -1205,9 +1499,13 @@ static int AsWorkerAnswer(DWORD idx, DWORD* args, AsRet* r) {
     const int fp = kind == 'f' || kind == 'd';
     r->lo = kind == 's' ? args[0] : 0, r->hi = 0, r->f = 0;
     const AsDesc* d = g_asDescOf[idx];
+    if (g_arGate) { InterlockedIncrement(&ts3native_counters.r2cGateAborts); AsAbort(AS_AB_STOP, idx); return fp; }  // races R2c
     if (g_asStop) { AsAbort(AS_AB_STOP, idx); return fp; }
+    if (g_arR1Bad && (g_arOn & 1)) { InterlockedIncrement(&k.r1Aborts); AsAbort(AS_AB_OTHER, idx); return fp; }  // races R1b
     if (!d) { AsAbort(g_asNoDesc[idx], idx); return fp; }  // never the body: H12 route ICs would answer for handle 0
     if (d->owner == AO_ABORT) { AsAbort(d->reason, idx); return fp; }
+    // P6, P5: household Sims never get these rows' answers (CLAUDE.md household rule): no lookup, no learn, the game scores it
+    if ((d->of & AS_OF_HH) && g_asActorHh) { InterlockedIncrement(&g_asActorHhAborts); AsAbort(AS_AB_OTHER, idx); return fp; }
     if (d->owner == AO_RNG) return AsRngWorker(idx, r);
     if (d->owner == AO_STUB) {
         if (!g_asEmptyStr) AsAbort(AS_AB_REF, idx); else r->lo = (DWORD)(uintptr_t)g_asEmptyStr;
@@ -1252,18 +1550,17 @@ static int AsWorkerAnswer(DWORD idx, DWORD* args, AsRet* r) {
         AsAbort(AS_AB_SIMSTALE, idx);
         return fp;
     }
-    if ((d->kind == AK_REF || d->kind == AK_ARRAY) && !g_asRefsRooted) { AsAbort(AS_AB_REF, idx); return fp; }
-    const DWORD* a = args + (d->kind == AK_STRUCT);
-    for (int j = 0; j < d->nOut; j++) memcpy((void*)(uintptr_t)a[d->outIdx[j]], e.out + AsOutOff(*d, j), d->outSz[j]);
+    if ((d->kind == AK_REF || d->kind == AK_ARRAY || (d->of & AS_OF_ARR)) && !g_asRefsRooted) { AsAbort(AS_AB_REF, idx); return fp; }
+    if (!AsOutWrite(*d, e, t.pool, args + (d->kind == AK_STRUCT))) { AsAbort(AS_AB_REF, idx); return fp; }
     InterlockedIncrement(&k.workerHits);
     switch (d->kind) {
         case AK_FP: r->f = e.f; return 1;
-        case AK_STRUCT: memcpy((void*)(uintptr_t)args[0], e.st, d->sz); return 0;
+        case AK_STRUCT: AsStructWrite(*d, e, (u8*)(uintptr_t)args[0]); return 0;
         case AK_ARRAY:
             if (!e.payN) return 0;
             if (!g_asNewArray) { AsAbort(AS_AB_REF, idx); return 0; }
             {
-                DWORD* arr = (DWORD*)g_asNewArray(t.pool[e.pay], t.pool[e.pay + 1]);
+                DWORD* arr = (DWORD*)g_asNewArray(t.pool[e.pay], t.pool[e.pay + 1], d->sz);
                 if (!arr) { AsAbort(AS_AB_REF, idx); return 0; }
                 memcpy(arr + 4, t.pool + e.pay + 2, (e.payN - 2) * 4);
                 r->lo = (DWORD)(uintptr_t)arr;
@@ -1367,12 +1664,12 @@ static __declspec(naked) void AsGuardEntry() {
 // [0x11F2D84] (non-atomic ++/--). cdecl, arg 2 = MonoObject** exception out; the body's error exit stores the exception
 // there and returns [verified: 0xDA9F94..0xDAA08A]. Worker: abort `fmt` and leave through the same contract with an
 // exception, never touching the counter.
-static const DWORD AS_FMT_AT = 0x00DA9790;
+static const DWORD AS_FMT_AT = TS3A(0x00DA9790);
 static const u8 kAsFmtPro[6] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8};  // push ebp; mov ebp,esp; and esp,-8
 static void* g_asFmtTramp;
 static void* g_asFmtExc;  // part 2: a preallocated, rooted exception; else one is made on the worker (P3 lock)
 typedef void*(__cdecl* AsNewExcFn)();
-static AsNewExcFn g_asNewExc = (AsNewExcFn)(uintptr_t)0x00E770E0;  // mono_get_exception_null_reference (docs/118 §2)
+static AsNewExcFn g_asNewExc = (AsNewExcFn)(uintptr_t)TS3A(0x00E770E0);  // mono_get_exception_null_reference (docs/118 §2)
 static void __cdecl AsFmtAbort(void** exc) {
     AsAbort(AS_AB_FMT, (DWORD)-1);
     if (exc) *exc = g_asFmtExc ? g_asFmtExc : g_asNewExc();
@@ -1427,10 +1724,11 @@ static void AsFoldUsed(AsTab& t, bool clear) {
 // arrays are fresh objects per call: compared by contents, not identity
 static bool AsSame(const AsDesc& d, const AsEnt& a, const DWORD* poolA, const AsEnt& b, const DWORD* poolB) {
     if (memcmp(&a.f, &b.f, 8) || memcmp(a.st, b.st, sizeof(a.st)) || memcmp(a.out, b.out, sizeof(a.out)) ||
-        ((a.flags ^ b.flags) & AE_NOPAY))
+        ((a.flags ^ b.flags) & AE_NOPAY) || ((d.of & AS_OF_DIFF) && a.om != b.om))
         return false;
-    if (d.kind != AK_ARRAY) return a.r[0] == b.r[0] && a.r[1] == b.r[1];
-    return !a.r[0] == !b.r[0] && a.payN == b.payN && !memcmp(poolA + a.pay, poolB + b.pay, a.payN * 4);
+    const bool same = d.kind == AK_ARRAY ? !a.r[0] == !b.r[0] : a.r[0] == b.r[0] && a.r[1] == b.r[1];
+    if (d.kind != AK_ARRAY && !(d.of & (AS_OF_ARR | AS_OF_BIG))) return same;
+    return same && a.payN == b.payN && !memcmp(poolA + a.pay, poolB + b.pay, a.payN * 4);
 }
 
 static int g_asIcRng = -1;     // guard index of Random_NextDoubleImpl (the reference's draws, docs/125 §2)
@@ -1488,7 +1786,7 @@ void AsAddRowKind(AsU64 id, int kind) {
         }
     }
     if (sim) AsSetAdd(g_as->always, id);
-    if (kind) AsSetAdd(g_as->simIds, id);  // docs/122 §14.18: its moves mark the Sim sets
+    if (kind) AsSetAdd(g_as->simIds, id), CapSee(CAP_ASSIMIDS, g_as->simIds.n, 3072);  // docs/122 §14.18: its moves mark the Sim sets
     // the request's first reachable Sim is its actor (ts3fixes adds it first); a shared cut has one per request
     if (sim && (!g_asActor || g_asNextActor)) {
         if (!g_asActor) g_asActor = id, g_asActorN = 0;  // a new batch
@@ -1516,10 +1814,10 @@ static bool AsIsActor(AsU64 id) {
 // walk across lots if listPrintUs shows it
 typedef void*(__fastcall* AsFindLotFn)(void* mgr, void* edx, DWORD lo, DWORD hi, DWORD z);
 typedef const u8*(__fastcall* AsCompFn)(const void* obj, void* edx, DWORD bit);
-static void* const* g_asWmPP = (void* const*)(uintptr_t)0x011ECBC4;
-static AsFindLotFn g_asFindLot = (AsFindLotFn)(uintptr_t)0x00C62D40;
-static AsCompFn g_asComp = (AsCompFn)(uintptr_t)0x00935770;
-static const DWORD* g_asCompBit = (const DWORD*)(uintptr_t)0x011ECF08;
+static void* const* g_asWmPP = (void* const*)(uintptr_t)TS3A(0x011ECBC4);
+static AsFindLotFn g_asFindLot = (AsFindLotFn)(uintptr_t)TS3A(0x00C62D40);
+static AsCompFn g_asComp = (AsCompFn)(uintptr_t)TS3A(0x00935770);
+static const DWORD* g_asCompBit = (const DWORD*)(uintptr_t)TS3A(0x011ECF08);
 static const LONG AS_AGE_EVERY = 8;  // CutLean=1: aging and its reindex every 8th cut (unused rows live up to 7 cuts longer)
 static void AsMix(AsU64& h, DWORD v) { h ^= v; h *= 0x100000001B3ull; }
 static void AsMixVec(const u8* owner, AsU64 lot, bool world, AsU64* p) {
@@ -1591,6 +1889,97 @@ static int g_asLwN, g_asLwUsed;
 static AsU64 g_asLwId[AS_LW_IDS];
 static DWORD g_asLwRoom[AS_LW_IDS];  // lot part: the component's room, 0xFFFFFFFE = no component (room rows go to the body)
 static AsU64 g_asLwTmp[AS_LW_IDS];
+// WorldIndex=1 (docs/122 §14.29): the world part of every lot walked at a cut comes from one walk of the world-lot vector
+// at that cut (the first lot walk), kept as (component lot, id, room) in vector order; a lot's world part is the entries
+// naming it, in order: the same reads at the same cut as the per-lot walk, so the same ids. mono-cost17 BP: 3.3 lot walks a
+// cut, 101 us, mostly the world part's component call per object [measured]. A fault or a full index sends the cut back
+// to the per-lot walk (wiFall); WorldIndexCheck=N: every Nth world part is also walked the old way (a difference: wiMis,
+// the old ids kept, WorldIndex off for the session).
+// shortcut: each lot scans the whole index (16 bytes an entry, no component call); bucket by lot if wiUs/lwWalkUs shows it
+static int g_asWorldIndex, g_asWorldIndexCheck = 8;
+static const int AS_WI_MAX = 16384;
+struct AsWiE { AsU64 lot; DWORD idLo, idHi, room, pad; };
+static AsWiE* g_asWi;     // allocated at the first use (no memory while off)
+static int g_asWiN = -1;  // entries this cut; -1 = not built this cut, -2 = could not build this cut (the per-lot walk)
+static void AsLwReset() { g_asLwN = g_asLwUsed = 0, g_asWiN = -1; }  // at each cut: lots and the index are walked again
+static bool AsWiBuild(const u8* W) {  // false = fault or full (the caller walks per lot)
+    __try {
+        int n = 0;
+        for (const void* const* b = *(const void* const* const*)(W + 0x14), * const* e = *(const void* const* const*)(W + 0x18); b && b < e; b++) {
+            const u8* o = (const u8*)*b;
+            if (!o) continue;
+            const u8* c = g_asComp(o, NULL, *g_asCompBit);
+            if (!c) continue;
+            if (n >= AS_WI_MAX) return false;
+            AsWiE& x = g_asWi[n++];
+            x.lot = *(const AsU64*)(c + 8), x.idLo = *(const DWORD*)(o + 8), x.idHi = *(const DWORD*)(o + 0xC), x.room = *(const DWORD*)(c + 0x20);
+        }
+        g_asWiN = n;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+// the world part of w by the per-lot walk (EA's reads per object); false = fault or the id buffer full
+static bool AsLwWorldWalk(const u8* W, AsLwLot& w) {
+    __try {
+        for (const void* const* b = *(const void* const* const*)(W + 0x14), * const* e = *(const void* const* const*)(W + 0x18); b && b < e; b++) {
+            const u8* o = (const u8*)*b;
+            if (!o) continue;
+            const u8* c = g_asComp(o, NULL, *g_asCompBit);
+            if (!c || *(const AsU64*)(c + 8) != w.lot) continue;
+            if (g_asLwUsed >= AS_LW_IDS) return false;
+            g_asLwId[g_asLwUsed] = *(const AsU64*)(o + 8), g_asLwRoom[g_asLwUsed++] = *(const DWORD*)(c + 0x20);
+            w.nWorld++;
+        }
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+// the world part of w: from the index when WorldIndex is on and it could be built this cut, else the per-lot walk
+static bool AsLwWorld(const u8* W, AsLwLot& w) {
+    Ts3nAutShadow& k = ts3native_autshadow;
+    if (g_asWorldIndex > 0 && g_asWiN == -1) {
+        if (!g_asWi) g_asWi = (AsWiE*)HeapAlloc(GetProcessHeap(), 0, sizeof(AsWiE) * AS_WI_MAX);
+        if (!g_asWi) g_asWorldIndex = -1, k.wiOn = -1;
+        else {
+            LARGE_INTEGER a, b;
+            QueryPerformanceCounter(&a);
+            if (!AsWiBuild(W)) g_asWiN = -2;
+            QueryPerformanceCounter(&b);
+            k.wiBuilds++, k.wiUs += (LONG)((b.QuadPart - a.QuadPart) * g_asPrintUsPerTick);
+            if (g_asWiN >= 0) k.wiEntries += g_asWiN;
+        }
+    }
+    if (g_asWorldIndex <= 0 || g_asWiN < 0) {
+        if (g_asWorldIndex > 0) k.wiFall++;
+        return AsLwWorldWalk(W, w);
+    }
+    const int at = g_asLwUsed;
+    for (int i = 0; i < g_asWiN; i++) {
+        const AsWiE& x = g_asWi[i];
+        if (x.lot != w.lot) continue;
+        if (g_asLwUsed >= AS_LW_IDS) return false;
+        g_asLwId[g_asLwUsed] = (AsU64)x.idHi << 32 | x.idLo, g_asLwRoom[g_asLwUsed++] = x.room;
+        w.nWorld++;
+    }
+    k.wiLots++;
+    static unsigned s_wiN;
+    const int n = w.nWorld;
+    if (g_asWorldIndexCheck <= 0 || ++s_wiN % g_asWorldIndexCheck || AS_LW_IDS - g_asLwUsed < n + 64) return true;
+    // the old walk into the space after the index's part; equal = keep the index's part
+    k.wiChecks++;
+    AsLwLot o = w;
+    o.nWorld = 0;
+    const bool ok = AsLwWorldWalk(W, o);
+    bool same = ok && o.nWorld == n;
+    for (int j = 0; same && j < n; j++) same = g_asLwId[at + j] == g_asLwId[at + n + j] && g_asLwRoom[at + j] == g_asLwRoom[at + n + j];
+    if (same) { g_asLwUsed = at + n; return true; }
+    k.wiMis++, g_asWorldIndex = -1, k.wiOn = -1;
+    if (k.wiMis <= 8) Log("autshadow world index miss: lot 0x%08lX%08lX index %d ids, walk %d%s (WorldIndex off)", (DWORD)(w.lot >> 32),
+                          (DWORD)w.lot, n, ok ? o.nWorld : -1, ok ? "" : " (walk failed)");
+    if (!ok) return false;  // the per-lot walk failed: the body answers, as without the index
+    for (int j = 0; j < o.nWorld; j++) g_asLwId[at + j] = g_asLwId[at + n + j], g_asLwRoom[at + j] = g_asLwRoom[at + n + j];
+    w.nWorld = o.nWorld, g_asLwUsed = at + o.nWorld;
+    return true;
+}
 static bool AsLwWalkGame(AsLwLot& w) {
     __try {
         void* mgr = *g_asWmPP;
@@ -1606,16 +1995,7 @@ static bool AsLwWalkGame(AsLwLot& w) {
         }
         const u8* W = *(const u8* const*)((const u8*)mgr + 0xB0);
         if (!W) return true;
-        for (const void* const* b = *(const void* const* const*)(W + 0x14), * const* e = *(const void* const* const*)(W + 0x18); b && b < e; b++) {
-            const u8* o = (const u8*)*b;
-            if (!o) continue;
-            const u8* c = g_asComp(o, NULL, *g_asCompBit);
-            if (!c || *(const AsU64*)(c + 8) != w.lot) continue;
-            if (g_asLwUsed >= AS_LW_IDS) return false;
-            g_asLwId[g_asLwUsed] = *(const AsU64*)(o + 8), g_asLwRoom[g_asLwUsed++] = *(const DWORD*)(c + 0x20);
-            w.nWorld++;
-        }
-        return true;
+        return AsLwWorld(W, w);
     } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 }
 static bool (*g_asLwWalk)(AsLwLot&) = AsLwWalkGame;  // selftest: a fake world
@@ -2072,10 +2452,11 @@ static void AsOlPlace(AsOl& o, const void* obj, bool mark) {
 // state the rows hold: no mark unless it moved. An object with no row then was on no list lot, and its first touch marks
 // only its new lot (also exact for the old lot, which the old rule never marked) [inferred: the event coverage of §14.17;
 // an object in a lot's vector has that lot in its component].
+static bool AsOlGrow();
 static void AsSeedObj(const void* obj) {
     const AsU64 id = obj ? AsObjId(obj) : 0;
     if (!id || AsOlSlot(id, false)) return;  // a row: current (every change since came with a touch)
-    if (g_as->olN >= AS_OL_MAX - 1024) { g_as->olFull = true; return; }  // headroom for touches; the lot is counted in part
+    if (g_as->olN >= AsOlMax() - 1024 && !AsOlGrow()) { g_as->olFull = true; return; }  // headroom for touches; the lot is counted in part
     AsOl* o = AsOlSlot(id, true);
     if (!o) return;
     o->obj = obj;
@@ -2202,21 +2583,33 @@ static void AsLotLites() {
     k.liteUs += (LONG)((b.QuadPart - a.QuadPart) * g_asPrintUsPerTick);
 }
 
-// drops destroyed rows no pending touch names (under g_asDirtyLock); a full map otherwise forces resync cuts
-static void AsOlCompact() {
-    AsOl* tmp = (AsOl*)VirtualAlloc(NULL, sizeof(AsOl) * AS_OL, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
-    if (!tmp) return;
-    int n = 0;
-    for (int i = 0; i < AS_OL; i++) { const AsOl& o = g_as->ol[i]; if (o.id && (!o.gone || o.touched)) tmp[n++] = o; }
-    memset(g_as->ol, 0, sizeof(g_as->ol));
-    g_as->olN = 0, g_as->touchN = 0;
-    for (int i = 0; i < n; i++) {
-        AsOl* o = AsOlSlot(tmp[i].id, true);  // fits: n <= the old row count
-        *o = tmp[i];
+// rows into a fresh table of `cap` rows, in the old table's order (same cap: the old in-place compaction's layout); drop =
+// destroyed rows no pending touch names are left out. Under g_asDirtyLock, sim thread (no AsOl pointer is held across it).
+static bool AsOlRehash(LONG cap, bool drop) {
+    AsOl* nt = (AsOl*)VirtualAlloc(NULL, sizeof(AsOl) * cap, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    if (!nt) return false;
+    AsOl* old = g_as->ol;
+    const LONG oldCap = g_as->olCap;
+    g_as->ol = nt, g_as->olCap = cap, g_as->olN = 0, g_as->touchN = 0;
+    for (LONG i = 0; i < oldCap; i++) {
+        const AsOl& r = old[i];
+        if (!r.id || (drop && r.gone && !r.touched)) continue;
+        AsOl* o = AsOlSlot(r.id, true);  // fits: the row count is at most the old one
+        *o = r;
         if (o->touched) g_as->touch[g_as->touchN++] = (int)(o - g_as->ol);
     }
-    VirtualFree(tmp, 0, MEM_RELEASE);
-    ts3native_autshadow.olCompact++;
+    VirtualFree(old, 0, MEM_RELEASE);
+    return true;
+}
+// drops destroyed rows no pending touch names (under g_asDirtyLock); a full map otherwise forces resync cuts
+static void AsOlCompact() {
+    if (AsOlRehash(g_as->olCap, true)) ts3native_autshadow.olCompact++;
+}
+// docs/321 M2: double the table (under g_asDirtyLock); false at the ceiling or with no memory (the old full path then)
+static bool AsOlGrow() {
+    if (g_as->olCap * 2 > g_asOlCeil || !AsOlRehash(g_as->olCap * 2, false)) return false;
+    Log("autonomy shadow: object-lot map grown to %ld rows (%ld used, docs/321 M2)", g_as->olCap, g_as->olN);
+    return true;
 }
 static void AsOlResolve(bool clear) {
     Ts3nAutShadow& k = ts3native_autshadow;
@@ -2234,9 +2627,12 @@ static void AsOlResolve(bool clear) {
     QueryPerformanceCounter(&a);
     while (InterlockedExchange(&g_asDirtyLock, 1)) YieldProcessor();
     if (clear) {  // epoch: every row is refreshed anyway; the lots are seeded again below
-        memset(g_as->ol, 0, sizeof(g_as->ol)), g_as->olN = 0, g_as->touchN = 0, memset(g_asLite, 0, sizeof(g_asLite));
+        memset(g_as->ol, 0, sizeof(AsOl) * g_as->olCap), g_as->olN = 0, g_as->touchN = 0, memset(g_asLite, 0, sizeof(g_asLite));
         AsSetClear(g_as->seeded), AsSetClear(g_as->suspectW);
-    } else if (g_as->olN > AS_OL_MAX - 4096 && g_asCut - s_compactCut >= 64) AsOlCompact(), s_compactCut = g_asCut;
+    } else if (g_as->olN > AsOlMax() - 4096) {
+        if (g_asCut - s_compactCut >= 64) AsOlCompact(), s_compactCut = g_asCut;
+        if (g_as->olN > AsOlMax() - 4096) AsOlGrow();  // docs/321 M2: compaction left it past the mark (or was not due)
+    }
     const int n = g_as->touchN;
     for (int i = 0; i < n; i++) {
         AsOl& o = g_as->ol[g_as->touch[i]];
@@ -2278,7 +2674,7 @@ static void AsOlResolve(bool clear) {
         k.dirtyUnknown++;
         (mapFull ? k.resyncMap : k.resyncTouch)++;
         memset(g_asLite, 0, sizeof(g_asLite));  // rows refresh by print this cut, no marks: no lot-vector baseline stays valid
-        for (int i = 0; i < AS_OL; i++) {
+        for (LONG i = 0; i < g_as->olCap; i++) {
             AsOl& o = g_as->ol[i];
             if (o.id && !o.gone) AsOlPlace(o, o.obj, false);
         }
@@ -2317,12 +2713,14 @@ static int g_asTierMoveLot;
 // Exact by the same rule as TierMoveLot: a tier gates refreshes, never an answer
 static int g_asTierClassMax, g_asTierClassCut;
 static AsTierEnt g_asTierTab[1024];
+static LONG g_asTierN, g_asLotTierN;  // docs/321 lane 0: slots taken (never cleared, as the tables)
 static AsTierEnt* AsTierSlot(AsU64 id) {
     for (DWORD h = (DWORD)(id ^ id >> 29) * 0x9E3779B1u, i = 0; i < 1024; i++) {
         AsTierEnt& t = g_asTierTab[(h + i) & 1023];
         if (t.id == id) return &t;
-        if (!t.id) { memset(&t, 0, sizeof(t)); t.id = id; return &t; }
+        if (!t.id) { memset(&t, 0, sizeof(t)); t.id = id; CapSee(CAP_ASTIER, ++g_asTierN, 1024); return &t; }
     }
+    CapFull(CAP_ASTIER);
     return NULL;  // full: tier 1
 }
 static void AsT1Lot(AsU64 id) {  // CutLean=2 + TierMs: the lot a tier-1 Sim was last placed on is a tier-1 lot
@@ -2337,8 +2735,9 @@ static AsLotTier* AsLotTierSlot(AsU64 lot) {
     for (DWORD h = (DWORD)(lot ^ lot >> 29) * 0x9E3779B1u, i = 0; i < 512; i++) {
         AsLotTier& t = g_asLotTier[(h + i) & 511];
         if (t.lot == lot) return &t;
-        if (!t.lot) { memset(&t, 0, sizeof(t)); t.lot = lot; return &t; }
+        if (!t.lot) { memset(&t, 0, sizeof(t)); t.lot = lot; CapSee(CAP_ASLOTTIER, ++g_asLotTierN, 512); return &t; }
     }
+    CapFull(CAP_ASLOTTIER);
     return NULL;  // full: tier 1
 }
 static bool AsLotDue(AsU64 lot, DWORD now) {
@@ -2565,6 +2964,7 @@ LONG AsCut() {
     LARGE_INTEGER tp[6];  // phase ends: learn, prep, refresh, age, audit (publish = t1)
     QueryPerformanceCounter(&tp[0]);
     // what changed: the epoch (or no tracking) refreshes everything; else dirty objects, their children, list generation
+    LaAsApply();  // docs/321 §10 [LaneA] (lanea.cpp): lot / world events since the last cut clear or drop rows here, at the cut
     const LONG epoch = g_asEpoch;
     const bool full = epoch != g_asEpochSeen || !g_asTracked;
     const bool newEpoch = epoch != g_asEpochSeen;
@@ -2644,7 +3044,7 @@ LONG AsCut() {
     AsOlResolve(newEpoch);  // CutLean=2: touched objects placed, dirty lots (before the tiers: tier-1 lots read the map)
     AsTierCut();  // TierMs: which Sims of the work set wait (t2skip) and which tier-2 Sims are due (t2ref)
     g_asPrintN = 0;
-    g_asLwN = g_asLwUsed = 0;  // ListWalk: lots are walked again at each cut
+    AsLwReset();  // ListWalk: lots (and WorldIndex's world-lot index) are walked again at each cut
     QueryPerformanceCounter(&tp[1]);
     const LONG gen = g_asListGen, refreshed0 = k.refreshed;
     const bool tiers = g_asTierMs > 0;
@@ -2934,6 +3334,7 @@ LONG AsCut() {
     k.entries = m.n;
     k.snapBytes = (LONG)(m.n * sizeof(AsEnt) + sizeof(t.idx) + m.poolN * 4);
     k.listGen = gen;
+    ArCut();  // races R2b/R3a witness (Races bit 1)
     k.cuts++;
     QueryPerformanceCounter(&t1);
     k.cutLearnUs += us(t0, tp[0]), k.cutPrepUs += us(tp[0], tp[1]), k.cutRefreshUs += us(tp[1], tp[2]);
@@ -2975,11 +3376,21 @@ static int AsInstallGuards(DWORD* lo, DWORD* hi, DWORD imgLo, DWORD imgHi, DWORD
     for (DWORD* p = lo + 1; p < hi; p++) {
         const DWORD name = *p, fn = p[-1];
         if (name < imgLo || name >= imgHi || !AsIsName((const char*)(uintptr_t)name, imgHi)) continue;
+#if defined(TS3A_TABLE) && !defined(TS3A_RETAIL)
+        // EA 1.69.47: mono's corlib icall tables (class-start u16s 0x010FF678, class names, method names, functions up to
+        // 0x01100BDC) are not IC slots, but the u16 pair at 0x010FF6BC reads as {0x00ED00CD in .text, "ScriptCore.World::
+        // World_SetObjectHighlightImpl"}; a thunk there broke the class table and mono_icall_init faulted at 0xE824B2 [verified]
+        if ((DWORD)(uintptr_t)(p - 1) >= 0x010FF678 && (DWORD)(uintptr_t)(p - 1) < 0x01100BDC) {
+            k.guardSkipped++;
+            Log("autonomy shadow: 0x%08lX is in mono's icall tables, not an IC slot: left as it is", (DWORD)(uintptr_t)(p - 1));
+            continue;
+        }
+#endif
         const bool chained = AsIsSnShim(fn);
         if (!chained && (fn < textLo || fn >= textHi)) continue;
         const char* s = (const char*)(uintptr_t)name;
         const AsDesc* d = NULL;
-        for (int i = 0; i < AS_NDESC && !d; i++) if (!strcmp(s, kAsDesc[i].name)) d = &kAsDesc[i];
+        for (int i = 0; i < AsNDescOn() && !d; i++) if (AsDescOn(i) && !strcmp(s, kAsDesc[i].name)) d = &kAsDesc[i];
         const bool route = !strncmp(s, "ScriptCore.Route::", 18);  // H12: guarded with Guard=closure too
         if ((!all && !d && !route) || g_asIcN >= AS_MAXIC) { k.guardSkipped++; continue; }
         const int idx = g_asIcN;
@@ -3015,11 +3426,25 @@ static bool AsInstallFmt(DWORD at) {
 // [AutShadow] Enabled=1 (DllMain, after every other section: routesnap's slot stubs are in the tables by then)
 static bool ApplyAutShadow(const wchar_t* ini) {
     if (!GetPrivateProfileIntW(L"AutShadow", L"Enabled", 0, ini)) { Log("autonomy shadow disabled (Enabled=0)"); return false; }
+    if (S3mmStandsDown("[AutShadow] (worker, Satb)")) return false;
     if (!AsAlloc()) { Log("FAIL autonomy shadow: no memory for the snapshot tables"); return false; }
     wchar_t guard[16];
     GetPrivateProfileStringW(L"AutShadow", L"Guard", L"all", guard, 16, ini);
     g_asAudit = GetPrivateProfileIntW(L"AutShadow", L"Audit", 50, ini);
     if (GetPrivateProfileIntW(L"AutShadow", L"Ledger", 0, ini)) g_asLedger = true, ts3native_autshadow.lgOn |= 1;
+    g_asTier2Rows = GetPrivateProfileIntW(L"AutShadow", L"Tier2Rows", 0, ini) != 0;
+    Log("autonomy shadow: Tier2Rows=%d (docs/219 four shared rows)", g_asTier2Rows ? 1 : 0);
+    g_asTier2IcRows = g_asTier2Rows && GetPrivateProfileIntW(L"AutShadow", L"Tier2IcRows", 0, ini) != 0;
+    Log("autonomy shadow: Tier2IcRows=%d (docs/126 IC rows, needs Tier2Rows)", g_asTier2IcRows ? 1 : 0);
+    const DWORD icNew = (DWORD)GetPrivateProfileIntW(L"AutShadow", L"Tier2IcNew", 0, ini);
+    g_asT2eBits = (icNew & 15) | (GetPrivateProfileIntW(L"AutShadow", L"Tier2HouseboatRow", 0, ini) ? 16u : 0u) | (icNew & 16 ? 0x60u : 0u) |
+                  (GetPrivateProfileIntW(L"AutShadow", L"Tier2CountRange", 0, ini) ? 0x80u : 0u) |
+                  (GetPrivateProfileIntW(L"AutShadow", L"Tier2SlotRows", 0, ini) ? 0x300u : 0u) | ((icNew >> 5) & 3u) << 10;
+    g_asRoomGate = GetPrivateProfileIntW(L"AutShadow", L"Tier2RoomGate", 0, ini) != 0;
+    Log("autonomy shadow: Tier2IcNew bits 5-6 = %lu (L8 #14 GetPondInfo, #20 LotGetDisplayLevelInfo) Tier2RoomGate=%d (#18 level-bit gate)",
+        (g_asT2eBits >> 10) & 3, g_asRoomGate ? 1 : 0);
+    Log("autonomy shadow: Tier2IcNew=%lu Tier2HouseboatRow=%d Tier2CountRange=%d Tier2SlotRows=%d (E rows #7 #15 #16 #21, bit 4 = E3 #2 #4; houseboat; P6 CountObjectsInRange; P5 IsSlotEnabled + GetRoutingSlotNames; need Tier2IcRows)",
+        (g_asT2eBits & 15) | (icNew & 16), (g_asT2eBits >> 4) & 1, (g_asT2eBits >> 7) & 1, (g_asT2eBits >> 8) & 1);
     const u8* base = (const u8*)GetModuleHandleW(NULL);
     const IMAGE_NT_HEADERS* nt = (const IMAGE_NT_HEADERS*)(base + ((const IMAGE_DOS_HEADER*)base)->e_lfanew);
     const IMAGE_SECTION_HEADER* sec = IMAGE_FIRST_SECTION(nt);
@@ -3035,10 +3460,11 @@ static bool ApplyAutShadow(const wchar_t* ini) {
         AsInstallGuards(lo, lo + min(s.Misc.VirtualSize, s.SizeOfRawData) / 4, imgLo, imgHi, textLo, textHi, all);
     }
     AsInstallFmt(AS_FMT_AT);
+    ApplyAutRaces(ini);
     g_asTracked = false;  // until routesnap's detour delivers world event 7
     AsInstallRun(ini, (ts3native_counters.mtReady & 2) != 0);  // part 2 rides [MonoThread]'s Simulate slot stub
     const Ts3nAutShadow& k = ts3native_autshadow;
-    Log("%s autonomy shadow: Guard=%ls, %ld IC slots guarded (%ld in front of routesnap's stubs, %ld left), %ld of %d "
+    Log("%s autonomy shadow: Guard=%ls, %ld IC slots guarded (%ld in front of routesnap's stubs, %ld left), %ld of %d "  // log-path: ok [AutShadow] Guard ini value
         "descriptor ICs, F2 %s, change tracking %s; Mode=%d (%s), Sample=%d, WarmIn=%d, Ledger=%d (docs/122 §13-§14, docs/51 ledger probe)",
         k.guardSlots && g_asFmtTramp && g_snJmp[SN_WEV] && g_asMode >= 0 ? "OK  " : "PART", guard, k.guardSlots, k.guardChained,
         k.guardSkipped, k.descIcs, AS_NDESC, g_asFmtTramp ? "on" : "SKIPPED", g_snJmp[SN_WEV] ? "from routesnap's World_FireEvent detour" :

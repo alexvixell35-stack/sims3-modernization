@@ -1,4 +1,4 @@
-// --- [CasFrameBudget] (casbudget.cpp, docs/534): layout, the prologue bytes, the hook on a fake SimService with a fake
+// --- [CasFrameBudget] (casbudget.cpp, docs/12291): layout, the prologue bytes, the hook on a fake SimService with a fake
 // trampoline and a fake clock: budget set during the call only in live play, both fields put back, foreign writes kept.
 // Included by selftest.cpp.
 namespace cfbt {
@@ -16,12 +16,8 @@ static void __fastcall Orig(void* self, void*, DWORD a, DWORD b) {
 
 static void TestCasFrameBudget() {
     using namespace cfbt;
-    Ts3nCounters& k = ts3native_counters;
-    static_assert(offsetof(Ts3nCounters, cfbMs) == 0x5CC4 && offsetof(Ts3nCounters, cfbCalls) == 0x5CC8 &&
-                      offsetof(Ts3nCounters, cfbHits) == 0x5CCC && offsetof(Ts3nCounters, cfbForeign) == 0x5CD0 &&
-                      sizeof(Ts3nCounters) == 5941 * 4,
-                  "counters v912 layout after the v908-v911 gap (docs/registry.md)");
-    assert(k.version == 912);
+    CasBudgetCounters& k = ts3native_casbudget;
+    static_assert(offsetof(CasBudgetCounters, cfbMs) == 0, "native_set casbudget writes +0x00 (tools/harness/native-switches.ts)");
     // the live prologue (capstone on the Steam 1.67 TS3W.exe): push ebp; mov ebp,esp; and esp,-16; sub esp,0x94
     static const u8 live[12] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF0, 0x81, 0xEC, 0x94, 0x00, 0x00, 0x00};
     assert(kCfbAt == 0x005F0E50 && Matches(live, kCfbPro, sizeof(kCfbPro)));

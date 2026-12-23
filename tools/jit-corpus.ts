@@ -15,7 +15,7 @@
 //   monohost.exe <repo>\game-copy\monohost\TS3W.exe <repo>\game-copy\assemblies selftest <repo>\game-copy\monohost\hostdata.txt
 // Yields are out of scope: P0 compiles only never-yielding methods, and monohost runs no task scheduler (P1 adds them).
 // Round 8 B6 (docs/207 §9.1): the ACCESSOR cases call the Sims3Gameplay* accessor fixtures of native/monohost/JitAccessors.cs
-// (hand-written; build.cmd compiles it against the game's Sims3GameplaySystems.dll); --env lists those 17 accessors too.
+// (hand-written; build.cmd compiles it against the game's Sims3GameplaySystems.dll); --env lists those accessors too.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -83,6 +83,7 @@ const K: [string, Kind, string, string][] = [
   ['ConvR4U8', 'u8', 'float', '(float)a'],
   ['AddR4', 'r4r4', 'float', 'a + b'], ['MulR4', 'r4r4', 'float', 'a * b'], ['DivR4', 'r4r4', 'float', 'a / b'], ['RemR4', 'r4r4', 'float', 'a % b'],
   ['MulMulR4', 'r4r4', 'float', 'a * b * b'], ['MulAddR4', 'r4r4', 'float', 'a * b + a'], ['MixR4R8', 'r4r4', 'double', 'a * (double)b + a'],
+  ['CmpR8V', 'r8r8', 'int', '((a == b) == (a > b) ? 1 : 0) | ((a < b) == (!(a <= b)) ? 2 : 0) | ((!(a >= b)) == (a < b) ? 4 : 0)'],
   ['CmpR4', 'r4r4', 'int', '(a == b ? 1 : 0) | (a < b ? 2 : 0) | (!(a <= b) ? 8 : 0) | (!(a >= b) ? 16 : 0)'],
   ['ConvR8R4', 'r4', 'double', '(double)a'], ['ConvI4R4', 'r4', 'int', '(int)a'], ['ConvU8R4', 'r4', 'ulong', '(ulong)a'],
 ];
@@ -108,6 +109,9 @@ const KS = `
         public static float StelemR4(float[] a, int i, double v) { a[i] = (float)v; return a[i]; }
         public static double StelemR8(double[] a, int i, double v) { a[i] = v; return a[i]; }
         public static int StelemRefK(JitKO[] a, int i, JitKO v) { a[i] = v; return a[i] == null ? 0 : a[i].v + 1; }
+        // docs/537 §16: a local names a large graph the entry snapshot does not hold, and the heap gets a new array
+        public static object[] FloodA, FloodB;
+        public static int KeepFlood(JitKO b, int i) { object[] g = i % 2 == 0 ? FloodA : FloodB; object[] n = new object[3]; n[0] = b.next; b.objs = n; return g.Length + n.Length; }
         static int StobjT<T>(ref T r, T v) { r = v; return 1; }
         public static int StobjUse(int a, object o)
         {
@@ -284,10 +288,209 @@ const KT = `
         public static int Null(int n) { try { JitRKey k = null; return HashR(k) + n; } catch (NullReferenceException) { return -9; } }
     }
 `;
+// round 10 C5 (docs/207 §16.3): initobj (a local, a heap field through ldflda, an array element, every size path: inline dwords
+// and the memset of a size not a multiple of 4; generic default(T) with T = int, long, a class, a struct), isinst (null, classes
+// at each depth, interfaces hit and missed, arrays and remoting classes left to EA's handler, a generic T, inside EA's
+// 0x1B9 / 0x1C0 superops through Equals), shr.un.i8 past the width, and the two direct internal calls (typeof, Enum).
+const KC5 = `
+    public interface JitIA { int A(); }
+    public interface JitIB { int B(); }
+    public class JitC5A : JitIA { public int V; public virtual int A() { return 1; } public override bool Equals(object o) { JitC5A x = o as JitC5A; if (x == null) return false; return x.V == V; } public override int GetHashCode() { return V; } }
+    public class JitC5B : JitC5A, JitIB { public int B() { return 2; } }
+    public class JitC5C : JitC5B { public override int A() { return 3; } }
+    public sealed class JitC5S { }
+    public class JitC5M : MarshalByRefObject { }
+    public enum JitEnI { A, B = 7 }
+    public enum JitEnB : byte { A, B = 200 }
+    public enum JitEnL : long { A, B = 0x100000001L }
+    public struct JitOdd { public int A, B, C, D, E; public byte F; }
+    public struct JitQ { public int A, B, C, D; }
+    public class JitKI
+    {
+        public JitTPt P; public JitOdd O; public object R; public JitQ Q;
+        static T Def<T>() { T t = default(T); return t; }
+        static bool IsG<T>(object o) { return o is T; }
+        static object[] Objs() { return new object[] { null, "s", 1, 1L, 2.5, new JitC5A(), new JitC5B(), new JitC5C(), new JitC5S(), new JitC5M(), new int[2], new string[1], new object[1], new JitRKey[1], JitEnI.B, JitEnB.B, new List<int>(), new JitTPt(1, 2, 3), new object() }; }
+        public static int Init(int n)
+        {
+            int s = 0; JitKI o = new JitKI(); JitOdd[] a = new JitOdd[3]; JitQ[] b = new JitQ[2];
+            for (int i = 0; i < n; i++)
+            {
+                JitTPt p = new JitTPt(i, 2, 3); s += p.Sum(); p = new JitTPt(); s += p.Sum();
+                o.P = new JitTPt(i, i, i); s += o.P.Sum(); o.P = new JitTPt(); s += o.P.Sum();
+                a[i & 1].A = i; a[i & 1].F = 9; s += a[i & 1].F; a[i & 1] = new JitOdd(); s += a[i & 1].A + a[i & 1].F + a[2].F;
+                o.O.E = i; o.O.F = 3; o.O = new JitOdd(); s += o.O.E + o.O.F;
+                b[1].D = i; b[1] = new JitQ(); s += b[1].D; o.Q.A = i; o.Q = new JitQ(); s += o.Q.A;
+                JitOdd l; l.A = i; l.B = 2; l.C = 3; l.D = 4; l.E = 5; l.F = 6; s += l.A; l = new JitOdd(); s += l.B + l.F;
+            }
+            return s;
+        }
+        public static long Gen(int n)
+        {
+            long s = 0;
+            for (int i = 0; i < n; i++)
+            {
+                s += Def<int>() + Def<long>() + (long)Def<double>() + Def<JitTPt>().Sum() + Def<JitOdd>().F + (long)Def<byte>() + Def<JitQ>().B;
+                if (Def<string>() != null) s += 9;
+                if (Def<JitC5A>() != null) s += 11;
+                if (Def<long?>().HasValue) s += 13;
+            }
+            return s;
+        }
+        // docs/537 §10, S5: float arithmetic, ldind and stind r4 and r8 through refs, ldstr, ldtoken, castclass
+        static double RD(ref double a, ref float b, double c) { a = a * c + b; b = (float)(a / 3.0); return -a; }
+        static string Str(int i) { return (i & 1) == 0 ? "even" : "odd"; }
+        public static string CastS(object o) { return (string)o; }
+        public static JitIA CastI(object o) { return (JitIA)o; }
+        public static long Wide(int n)
+        {
+            double d = 1.5; float f = 0.25f; long s = 0;
+            for (int i = 0; i < n; i++)
+            {
+                s += (long)RD(ref d, ref f, i + 0.5) + Str(i).Length + (int)(d / 7.0) + (short)(int)f + (long)(uint)(d - 1.0) + typeof(JitKI).Name.Length + (long)(float)i;
+                if (d > 1e6 || d < -1e6) d = 1.5;
+            }
+            return s;
+        }
+        public static int NullField(JitKI o) { try { o.P = new JitTPt(); return 1; } catch (NullReferenceException) { return -3; } }
+        public static int Is(int k)
+        {
+            int s = 0; object[] v = Objs();
+            for (int i = 0; i < v.Length; i++)
+            {
+                object x = v[i]; int b = 0;
+                if ((x as JitC5A) != null) b |= 1; if ((x as JitC5B) != null) b |= 2; if ((x as JitC5C) != null) b |= 4;
+                if (x is JitIA) b |= 8; if (x is JitIB) b |= 16; if (x is JitC5S) b |= 32; if (x is string) b |= 64; if (x is int) b |= 128;
+                if (x is JitEnI) b |= 256; if (x is Enum) b |= 512; if (x is ValueType) b |= 1024; if (x is object) b |= 2048;
+                if (x is System.Collections.IEnumerable) b |= 4096; if (x is IList<int>) b |= 8192; if (x is IComparable) b |= 16384;
+                if (x is MarshalByRefObject) b |= 32768; if (x is int[]) b |= 65536; if (x is object[]) b |= 131072; if (x is Array) b |= 262144;
+                if (x is JitRKey[]) b |= 524288; if (x is IEquatable<int>) b |= 1048576; if (x is List<int>) b |= 2097152;
+                s = s * 31 + b + k;
+            }
+            return s;
+        }
+        public static int IsGen(int k)
+        {
+            int s = 0; object[] v = Objs();
+            for (int i = 0; i < v.Length; i++)
+            {
+                object x = v[i]; int b = 0;
+                if (IsG<JitC5B>(x)) b |= 1; if (IsG<JitIB>(x)) b |= 2; if (IsG<int>(x)) b |= 4; if (IsG<List<int>>(x)) b |= 8; if (IsG<string[]>(x)) b |= 16; if (IsG<JitEnB>(x)) b |= 32;
+                s = s * 31 + b + k;
+            }
+            return s;
+        }
+        public static int Eq(int n) { int s = 0; JitC5A a = new JitC5A(), b = new JitC5B(); object[] v = Objs(); for (int i = 0; i < n; i++) { a.V = i & 1; if (a.Equals(b)) s++; if (a.Equals(v[i % v.Length])) s += 3; } return s; }
+        // docs/537 §8: a lazy body with a cold exit: the list changes under the enumerator, VerifyState's throw block runs from a lazy MoveNext
+        public static int Cold(int n)
+        {
+            int s = 0;
+            for (int i = 0; i < n; i++)
+            {
+                List<int> l = new List<int>(); l.Add(i); l.Add(2); Dictionary<int, int> d = new Dictionary<int, int>(); d[i] = 1; d[i + 1] = 2;
+                try { foreach (int x in l) { s += x; if (i % 3 == 0) l.Add(1); } } catch (InvalidOperationException) { s += 1000; }
+                try { foreach (KeyValuePair<int, int> p in d) { s += p.Value; if (i % 3 == 1) d[i + 5] = 3; } } catch (InvalidOperationException) { s += 2000; }
+            }
+            return s;
+        }
+        public static long Shr(int n)
+        {
+            long s = 0; ulong x = 0x8000000180000001UL;
+            for (int i = 0; i < n; i++) { int k = i * 7 - 40; s = s * 3 + (long)(x >> k) + (long)((ulong)(long)(i - 7) >> 32) + (long)x.GetHashCode(); x = x * 5 + 3; }
+            return s;
+        }
+        public static int Types(int n)
+        {
+            int s = 0; object[] v = Objs();
+            for (int i = 0; i < n; i++)
+            {
+                if (typeof(int) == typeof(long)) s++; if (typeof(List<int>).Name.Length > 1) s += 2; if (typeof(JitTPt).IsValueType) s += 3; if (typeof(int[]).IsArray) s += 5; if (typeof(JitIA).IsInterface) s += 7;
+                object o = v[(i % (v.Length - 1)) + 1]; if (o.GetType() == typeof(string)) s += 11;
+                if (typeof(int).TypeHandle.Value != IntPtr.Zero) s += 13;
+            }
+            return s;
+        }
+        public static int Enums(int n)
+        {
+            int s = 0; object a = JitEnI.B, b = JitEnB.B, c = JitEnL.B, d = JitEnI.A;
+            for (int i = 0; i < n; i++) { s = s * 3 + a.GetHashCode() + b.GetHashCode() + c.GetHashCode() + d.GetHashCode(); if (a.Equals(d)) s++; if (a.Equals(JitEnI.B)) s += 2; if (a.Equals(b)) s += 3; if (a.Equals(null)) s += 5; if (c.Equals(JitEnL.B)) s += 7; }
+            return s;
+        }
+        public static float Vec(int n)
+        {
+            float s = 0f;
+            for (int i = 0; i < n; i++) { Sims3.SimIFace.Vector3 p = new Sims3.SimIFace.Vector3(i, 2f, 0.5f); Sims3.SimIFace.Vector3 q = new Sims3.SimIFace.Vector3(p); Sims3.SimIFace.Vector2 w = new Sims3.SimIFace.Vector2(1f, i); Sims3.SimIFace.Vector3 r = new Sims3.SimIFace.Vector3(w); s += q.x + r.y; }
+            return s;
+        }
+    }
+`;
 // B3 lazy frames (docs/207 §12): compiled callers calling compiled static leaves (every position native, ret / ret.void).
 // Each leaf has a branch so mint's transform does not inline it; Arr / Set / Deref fault inside the leaf (frame written at
 // the exit, then EA's handler throws).
 const KL = `
+    public class JitIN
+    {
+        public int v; public byte b; public short h; public float f; public long w; public double d; public JitIN next; public int[] a; public string t;
+        public int V() { return v; }
+        public int VB() { return b; }
+        public int VH() { return h; }
+        public float F() { return f; }
+        public long W() { return w; }
+        public double D() { return d; }
+        public JitIN Next() { return next; }
+        public int NextV() { return next.v; }
+        public int Next2V() { return next.next.v; }
+        public int ALen() { return a.Length; }
+        public int Add3(int x) { return v + x + 3; }
+        public bool Eq(int x) { return v == x; }
+        public int Not() { return ~v; }
+        public void Nop() { }
+    }
+    public struct JitINS
+    {
+        public int X; public byte B; public JitIN R;
+        public int GetX() { return X; }
+        public int GetB() { return B; }
+        public int RV() { return R.v; }
+        public int XP(int k) { return X + k; }
+    }
+    public class JitIND : JitIN { public int o; public new int V() { return o; } }
+    public static class JitKIN
+    {
+        public static long Run(int n)
+        {
+            JitIN a = new JitIN(), b = new JitIN(), c = new JitIN(), nul = null;
+            a.v = 3; a.b = 200; a.h = -5; a.f = 1.5f; a.w = 0x1122334455667788L; a.d = -2.5; a.next = b; a.a = new int[7]; b.v = 11; b.next = c; c.v = 13;
+            JitIND dd = new JitIND(); dd.v = 1; dd.o = 2; dd.next = a;
+            JitINS st = new JitINS(); st.X = 9; st.B = 250; st.R = b;
+            JitINS sn = new JitINS(); sn.X = -1;
+            long r = 0;
+            for (int i = 0; i < n; i++)
+            {
+                r += Hot((i & 1) == 0 ? a : dd, a, b, dd, ref st, i);
+                try { r += N1(nul); } catch (NullReferenceException) { r += 1; }
+                try { N2(nul); r += 100; } catch (NullReferenceException) { r += 2; }
+                try { r += N3(b); } catch (NullReferenceException) { r += 3; }
+                try { r += N4(c); } catch (NullReferenceException) { r += 5; }
+                try { r += N5(b); } catch (NullReferenceException) { r += 7; }
+                try { r += N6(ref sn); } catch (NullReferenceException) { r += 11; }
+            }
+            return r;
+        }
+        static long Hot(JitIN p, JitIN a, JitIN b, JitIND dd, ref JitINS st, int i)
+        {
+            long r = p.V() + p.VB() + p.VH() + (long)p.F() + p.W() + (long)p.D() + p.NextV() + p.Add3(i) + (p.Eq(i) ? 1 : 0) + p.Not() + dd.V();
+            p.Nop();
+            r += a.Next2V() + a.ALen() + (p.Next() == b ? 1 : 0);
+            return r + st.GetX() + st.GetB() + st.RV() + st.XP(i);
+        }
+        static int N1(JitIN p) { return p.V() + 1; }
+        static void N2(JitIN p) { p.Nop(); }
+        static int N3(JitIN p) { return p.Next2V() + 1; }
+        static int N4(JitIN p) { return p.NextV() + 1; }
+        static int N5(JitIN p) { return p.ALen() + 1; }
+        static int N6(ref JitINS p) { return p.RV() + 1; }
+    }
     public class JitKL
     {
         public int v; public long w; public JitKL next;
@@ -487,6 +690,18 @@ function bclCases(): Case[] {
     dict('ObjectGuid', i => `new ObjectGuid((ulong)${i} * 977UL)`, 'ObjectGuid'), dict('JitKey', i => `new JitKey(${i})`, 'colliding struct key'),
     dict('DayOfWeek', i => `(DayOfWeek)(${i} % 9)`, 'enum'),
     { name: 'Dictionary<string,int> null key', body: `Dictionary<string, int> d = new Dictionary<string, int>(); ${T('NullKey(d)')} int v; ${T('d.TryGetValue(null, out v)')}` },
+    // docs/537 §22 BoundCall: the comparer's guarded s.GetHashCode() / s.Equals(t) sites, on EA's native String bodies with MONOHOST_JITBIND=1
+    { name: 'String comparer: EqualityComparer<string>.Default GetHashCode/Equals, string.GetHashCode/Equals(string) (null, empty, non-ASCII, odd/even lengths, same reference)', body: `string[] ss = new string[] { null, "", "a", "ab", "abc", "k1", "k" + 1, "\\u00e9t\\u00e9", "\\u65e5\\u672c\\u8a9e", "\\ud83d\\ude00", new string('x', 257), "A", "a\\0b" };
+            EqualityComparer<string> c = EqualityComparer<string>.Default;
+            for (int i = 0; i < ss.Length; i++)
+            {
+                h = M(h, c.GetHashCode(ss[i])); ${T('ss[i].GetHashCode()')} ${T('ss[i].Length')}
+                for (int j = 0; j < ss.Length; j++) { h = M(h, c.Equals(ss[i], ss[j])); h = M(h, ss[i] == ss[j]); if (ss[i] != null) h = M(h, ss[i].Equals(ss[j])); }
+                if (ss[i] != null) { h = M(h, ss[i].Equals(ss[i])); h = M(h, ss[i].Equals((object)ss[i])); h = M(h, ss[i].Equals((object)i)); }
+            }
+            Dictionary<string, int> d = new Dictionary<string, int>(c);
+            for (int i = 1; i < ss.Length; i++) d[ss[i]] = i;
+            for (int i = 0; i < 200; i++) { int v; h = M(h, d.TryGetValue("k" + (i % 7), out v) ? v : -1); h = M(h, d.ContainsKey(ss[1 + i % (ss.Length - 1)])); }` },
     { name: 'List<int> / List<object> (growth, indexer bounds, enumerator, modification)', body: `for (int n = 0; n < 40; n++)
             {
                 List<int> l = new List<int>(); List<object> lo = new List<object>(n & 3);
@@ -496,6 +711,15 @@ function bclCases(): Case[] {
                 foreach (int x in l) h = M(h, x);
                 ${T('ModifyList(l)')}
             }` },
+    { name: 'List growth: size, version, capacity, elements (int, ulong, ObjectGuid, string, object)', body: `h = ListGrowth(h, new int[] { 1, -2, 3 });
+            h = ListGrowth(h, new ulong[] { 1UL, 0x100000001UL, ulong.MaxValue });
+            h = ListGrowth(h, new ObjectGuid[] { new ObjectGuid(5UL), new ObjectGuid(0x700000005UL), ObjectGuid.InvalidObjectGuid });
+            h = ListGrowth(h, new string[] { "a", null, "bc" });
+            h = ListGrowth(h, new object[] { null, "s", 5 });` },
+    { name: 'List growth into dead cells', body: `for (int r = 0; r < 40; r++) h = ListGrowDead(h, r);` },
+    { name: 'Kept set flood (old graph in a local, new array in the heap)', body: `if (JitK.FloodA == null) { JitK.FloodA = new object[3000]; JitK.FloodB = new object[3000]; for (int i = 0; i < 3000; i++) { JitK.FloodA[i] = new object[2]; JitK.FloodB[i] = new object[2]; } }
+            JitKO k = new JitKO(); k.next = k;
+            for (int i = 0; i < 64; i++) { h = M(h, JitK.KeepFlood(k, i)); h = M(h, k.objs.Length); h = M(h, k.objs[0] == k ? 1 : 0); }` },
     { name: 'Array.Resize / Array.IndexOf (null, negative size, missing, null elements)', body: `int[] sz = new int[] { -1, 0, 1, 2, 5, 64, 65 };
             for (int s = 0; s < sz.Length; s++)
             {
@@ -580,7 +804,107 @@ const LAZY_CASES: Case[] = [
   { name: 'JitKX.Escape (an exception from a lazy callee reaches the driver through the compiled caller)', body: `${T('JitKX.Escape(0)')} ${T('JitKX.Escape(1)')} ${T('JitKX.Escape(2)')}` },
   // round 10 C1 leftovers: con.callvirt on a reference type
   { name: 'JitKCV.Eq / Hash / Null (con.callvirt on a class: this = *ptr, then the guarded callvirt; a class flip refills the guard; a null behind the pointer exits, EA throws)', body: `${T('JitKCV.Eq(40)')} ${T('JitKCV.Hash(40)')} ${T('JitKCV.Null(1)')}` },
+  // round 10 C5: the §16.3 templates
+  { name: 'JitKI.Init / Gen / NullField (initobj: locals, ldflda and ldelema targets, inline and memset sizes, default(T); a null receiver exits)', body: `${T('JitKI.Init(40)')} ${T('JitKI.Gen(40)')} ${T('JitKI.NullField(new JitKI())')} ${T('JitKI.NullField(null)')}` },
+  { name: 'JitKI.Is / IsGen / Eq (isinst: null, class depths, interfaces, arrays, remoting, generic T, the isinst superops of Equals)', body: `${T('JitKI.Is(1)')} ${T('JitKI.Is(2)')} ${T('JitKI.IsGen(1)')} ${T('JitKI.Eq(60)')}` },
+  { name: 'JitKI.Shr (shr.un.i8 at shifts past the width, negative shifts, UInt64.GetHashCode)', body: T('JitKI.Shr(40)') },
+  { name: 'JitKI.Types / Enums (direct internal_from_handle and Enum.get_value, boxed enums of three widths)', body: `${T('JitKI.Types(40)')} ${T('JitKI.Enums(40)')}` },
+  { name: 'JitKIN.Run (docs/537 §9: tiny getters inlined, a null at each base, a value-type this, a hiding method, r4 and r8 forms refused)', body: T('JitKIN.Run(40)') },
+  { name: 'JitKI.Wide (docs/537 §10: float arithmetic, ldind and stind through refs, ldstr, ldtoken)', body: T('JitKI.Wide(64)') },
+  { name: 'JitKI.CastS, CastI (castclass: null, match, mismatch throws)', body: `${T('JitKI.CastS(null)')} ${T('JitKI.CastS("a")')} ${T('JitKI.CastS(1)')} ${T('JitKI.CastI(null)')} ${T('JitKI.CastI("a")')}` },
+  { name: 'JitKI.Cold (docs/537 §8: VerifyState\'s cold throw block through a lazy MoveNext, the frame written at the exit)', body: T('JitKI.Cold(24)') },
+  { name: 'JitKI.Vec (Vector3 constructors from three floats, a Vector3, a Vector2)', body: T('JitKI.Vec(40)') },
 ];
+// ---- docs/537 §20 A1 (CallExit, MONOHOST_JITCALLEXIT=1): one block, kept together for the hand merge with B3 ----
+// Pure Array icalls (GetLength / GetLowerBound / Rank inline, bad dimension and null this exit to EA, which throws),
+// boxed value-type receivers through a class-guarded callvirt (box + 4 for an override, the box itself for an inherited
+// ValueType method, interface calls that mutate the box, polymorphic sites), callees whose hot exits keep their lazy bodies
+// (newobj in the callee, exits at chain levels 3 to 5 now that B_LVL is right, an exception after the frames were written).
+const KA = `
+    public interface IJitKAF { int F(int k); int Bump(); }
+    public struct JitKAS : IJitKAF
+    {
+        public int X;
+        public int F(int k) { if (k > 0) return X + k; return X - k; }
+        public int Bump() { X = X + 1; return X; }
+        public override int GetHashCode() { if (X > 0) return X * 3; return 7; }
+    }
+    public struct JitKAN : IJitKAF
+    {
+        public int X; public long W;
+        public int F(int k) { if (k > 2) return X * k; return k - X; }
+        public int Bump() { X = X + 2; return X; }
+    }
+    public class JitKAC : IJitKAF
+    {
+        public int X;
+        public int F(int k) { if (k > 0) return X ^ k; return X; }
+        public int Bump() { X = X + 3; return X; }
+    }
+    public static class JitKA
+    {
+        static int Len(Array a, int d) { if (d < -100) return 0; return a.GetLength(d); }
+        static int Low(Array a, int d) { if (d < -100) return 0; return a.GetLowerBound(d); }
+        static int Rank(Array a, int k) { if (k > 100000) return 0; return a.Rank; }
+        // the arrays come from the case body: verify mode pairs a compiled pass's fresh objects with the interpreter's only for plain allocations
+        public static int Pure(Array a1, Array a2, Array a3, Array lb, int n)
+        {
+            int s = 0;
+            for (int i = 0; i < n; i++)
+            {
+                int d = i % 3;
+                s += Len(a1, 0) + Len(a2, d & 1) + Len(a3, d) + Low(lb, d & 1) + Len(lb, d & 1) + Low(a2, d & 1) + Rank(a1, i) + Rank(a3, i) + Rank(lb, i);
+            }
+            return s;
+        }
+        public static int PureBad(Array a, int d) { return Len(a, d) * 10 + Low(a, d); }
+        public static int Boxed(int n)
+        {
+            JitKAS s = new JitKAS(); s.X = 4; JitKAN t = new JitKAN(); t.X = 5; t.W = 9;
+            object os = s, ot = t; IJitKAF fs = s;
+            int r = 0;
+            for (int i = -n; i < n; i++) r += os.GetHashCode() + ot.GetHashCode() + fs.F(i) + ((i & 7) == 0 ? fs.Bump() : 0);
+            return r + ((JitKAS)fs).X * 1000 + ((JitKAS)os).X;
+        }
+        public static int BoxedPoly(int n)
+        {
+            IJitKAF[] a = new IJitKAF[3]; JitKAS s = new JitKAS(); s.X = 1; JitKAN t = new JitKAN(); t.X = 2; a[0] = s; a[1] = t; a[2] = new JitKAC();
+            int r = 0;
+            for (int i = 0; i < n; i++) { IJitKAF f = a[i % 3]; r += f.F(i) + f.Bump(); }
+            for (int i = 0; i < n; i++) { IJitKAF f = a[(i / 8) % 3]; r += f.F(i - 20); }
+            return r + ((JitKAS)a[0]).X * 1000 + ((JitKAN)a[1]).X * 100 + ((JitKAC)a[2]).X;
+        }
+        public static int BoxedNull(IJitKAF f, int k) { return f.F(k) + 1; }
+        static JitKAC Mk(int k) { if (k > 100000) return null; JitKAC c = new JitKAC(); c.X = k; return c; }
+        static int MkX(int k) { JitKAC c = Mk(k); if (c == null) return -1; return c.X + 1; }
+        static int L5(int k) { if (k > 100000) return 0; return 100 / (k & 3) + Mk(k).X; }
+        static int L4(int k) { int t = L5(k); if (t > 100000) return t; return t + 1; }
+        static int L3(int k) { int t = L4(k); if (t > 100000) return t; return t + 2; }
+        static int L2(int k) { int t = L3(k); if (t > 100000) return t; return t + 3; }
+        static int L1(int k) { int t = L2(k); if (t > 100000) return t; return t + 4; }
+        static int Thr(int k) { JitKAC c = Mk(k); return c.X / (k & 1); }
+        public static int Callee(int n) { int s = 0; for (int i = 0; i < n; i++) s += Mk(i).X + MkX(i); return s; }
+        public static int Chain5(int n) { int s = 0; for (int i = 1; i < n; i += 4) s += L1(i); return s; }
+        public static int Chain5Throw(int k) { return L1(k) + 1; }
+        public static int CatchChain5(int k) { try { return L1(k); } catch (DivideByZeroException) { return -7; } }
+        public static int ThrowAfterMat(int k) { return Thr(k) + 1; }
+        public static int Always(int n) { int s = 0; for (int i = 0; i < n; i++) s += MkX(i & 15); return s; }
+    }
+`;
+const EXIT_CASES: Case[] = [
+  { name: 'JitKA.Pure (pure Array icalls: szarray, rank 2 and 3, non-zero lower bounds, Rank)', body: `int[] a1 = new int[5]; int[,] a2 = new int[3, 4]; int[,,] a3 = new int[2, 3, 4]; Array lb = Array.CreateInstance(typeof(int), new int[] { 3, 2 }, new int[] { -2, 5 });
+            ${T('JitKA.Pure(a1, a2, a3, lb, 40)')}` },
+  { name: 'JitKA.PureBad (GetLength / GetLowerBound: dim past the rank, negative dim, null this; EA throws)', body: `int[] a1 = new int[2]; int[,] a2 = new int[2, 3];
+            ${T('JitKA.PureBad(a1, 0)')} ${T('JitKA.PureBad(a1, 1)')} ${T('JitKA.PureBad(a1, -1)')} ${T('JitKA.PureBad(a2, 1)')} ${T('JitKA.PureBad(a2, 2)')} ${T('JitKA.PureBad(null, 0)')}` },
+  { name: 'JitKA.Boxed (boxed struct receivers: an override (box + 4), ValueType.GetHashCode (the box), an interface call that mutates the box)', body: T('JitKA.Boxed(40)') },
+  { name: 'JitKA.BoxedPoly / BoxedNull (two boxed structs and a class at one interface site, then runs of one class; a null receiver)', body: `${T('JitKA.BoxedPoly(48)')} ${T('JitKA.BoxedNull(null, 1)')} ${T('JitKA.BoxedNull(new JitKAC(), 2)')}` },
+  { name: 'JitKA.Callee / Always (a newobj exit in a lazy callee, at the entry of every call)', body: `${T('JitKA.Callee(40)')} ${T('JitKA.Always(40)')}` },
+  { name: 'JitKA.Chain5 (a lazy chain five deep, newobj exit at level 5)', body: T('JitKA.Chain5(40)') },
+  { name: 'JitKA.Chain5Throw / CatchChain5 (DivideByZeroException at level 5 after a frame write; caught in the compiled caller)', body: `${T('JitKA.Chain5Throw(4)')} ${T('JitKA.Chain5Throw(5)')} ${T('JitKA.CatchChain5(8)')} ${T('JitKA.CatchChain5(9)')}` },
+  { name: 'JitKA.ThrowAfterMat (the frame is written at the newobj exit, then the callee divides by zero)', body: `${T('JitKA.ThrowAfterMat(3)')} ${T('JitKA.ThrowAfterMat(4)')}` },
+];
+const KA_LIST = ['JitKA.*', 'JitKAS.*', 'JitKAN.*', 'JitKAC.*'];
+// ---- end of the A1 block ----
 // docs/207 §9 accessors (round 8 B6): [corpus name, JitAcc method, inputs, the method the compiler must list]
 export const ACCESSORS: [string, string, number, string][] = [
   ['GameObject.GetComponent', 'GetComponentCase', 4, 'GameObject.GetComponent'],
@@ -600,9 +924,674 @@ export const ACCESSORS: [string, string, number, string][] = [
   ['SimDescription.get_Age', 'AgeCase', 5, 'SimDescription.get_Age'],
   ['Corners.get_Item', 'CornersCase', 5, 'Corners.get_Item'],
   ['Household.EveryHumanSimDescription', 'EveryHumanCase', 2, 'Household.EveryHumanSimDescription'],
+  ['ScriptObject.get_Proxy', 'ProxyCase', 2, 'ScriptObject.get_Proxy'],
+  ['ScriptProxy.get_ObjectId', 'ProxyIdCase', 2, 'ScriptProxy.get_ObjectId'],
+  ['ObjectComponent subclasses get_BaseType', 'BaseTypeCase', 37, 'ItemComponent.get_BaseType'],
+  ['Enumerator..ctor Hashtable, SortedList, SortedList<,>, MatchCollection, LinkedList', 'EnumCtorCase', 5, 'Enumerator..ctor'],
 ];
+// docs/537 §31 M2: the class-Y rows jit-hot.ts admits by hand (Y_ADMIT), same shape as ACCESSORS; cases appended last so no older case moves
+export const Y_ACCESSORS: [string, string, number, string][] = [
+  ['Motive.UpdateMotiveWithDecay (two finally clauses, buffs, deltas, throws through the finally, unlisted virtual targets)', 'MotiveDecayCase', 576, 'Motive.UpdateMotiveWithDecay'],
+];
+const Y_CASES: Case[] = Y_ACCESSORS.map(([name, fn, n]) => ({ name: `Acc ${name}`, body: `for (int i = 0; i < ${n}; i++) ${T(`JitAcc.${fn}(i)`)}` }));
 const ACCESSOR_CASES: Case[] = ACCESSORS.map(([name, fn, n]) => ({ name: `Acc ${name}`, body: `for (int i = 0; i < ${n}; i++) ${T(`JitAcc.${fn}(i)`)}` }));
-export const cases = (): Case[] => [...kernelCases(), ...STMT_CASES, ...bclCases(), ...CLAUSE_CASES, ...LAZY_CASES, ...ACCESSOR_CASES];
+// ---- docs/537 §20 B3: the value-type field, element and object ops of B1 (MONOHOST_JITVTOPS=1): stfld.vt, ldelem.any.vt,
+// stelem.any.vt, ldobj and stobj.vt over 1-, 7-, 12-, 20-byte structs and one holding references; null and bounds exits; generic
+// T[] and ref T with T a struct, int, string or enum (only the struct forms compile, the rest stay EA's); List / Dictionary with
+// struct keys and values. One block (A1 appends its own next to it).
+const KB1 = `
+    public struct JitB1 { public byte V; }
+    public struct JitBOdd { public int A; public short B; public byte C; }
+    public struct JitBRef { public string S; public int N; public object O; }
+    public class JitKB
+    {
+        public JitTPt P; public JitB1 B; public JitBOdd D; public JitBRef R; public JitTBig G;
+        static int H(int s, JitTPt p) { return s * 31 + p.Sum(); }
+        static int H(int s, JitBOdd d) { return ((s * 31 + d.A) * 31 + d.B) * 31 + d.C; }
+        static int H(int s, JitBRef r) { return ((s * 31 + r.N) * 31 + (r.S == null ? 1 : r.S.Length)) * 31 + (r.O == null ? 3 : 5); }
+        public static int StFld(JitKB o, int n)
+        {
+            int s = 0;
+            for (int i = 0; i < n; i++)
+            {
+                JitTPt p = new JitTPt(i, -i, 3); o.P = p;
+                JitB1 b; b.V = (byte)(i * 7); o.B = b;
+                JitBOdd d; d.A = i; d.B = (short)(-i * 3); d.C = (byte)(i + 200); o.D = d;
+                JitBRef r; r.S = (i & 1) == 0 ? "ab" : null; r.N = i; r.O = (i & 2) == 0 ? (object)o : null; o.R = r;
+                JitTBig g; g.A = i; g.B = 1; g.C = 2; g.D = 3; g.E = -i; o.G = g;
+                s = H(s, o.P) + o.B.V; s = H(s, o.D); s = H(s, o.R) + o.G.Sum();
+            }
+            return s;
+        }
+        public static int StFldNull(JitKB o, int k) { JitBOdd d; d.A = k; d.B = 1; d.C = 2; o.D = d; return k; }
+        public static int Elem(int n)
+        {
+            JitTPt[] a = new JitTPt[5]; JitB1[] b = new JitB1[3]; JitBOdd[] d = new JitBOdd[4]; JitBRef[] r = new JitBRef[2]; JitTBig[] g = new JitTBig[2];
+            int s = 0;
+            for (int i = 0; i < n; i++)
+            {
+                JitTPt p = new JitTPt(i, i + 1, -i); a[i % 5] = p; JitTPt q = a[(i * 3) % 5]; s = H(s, q);
+                JitB1 x; x.V = (byte)i; b[i % 3] = x; x = b[(i + 1) % 3]; s += x.V;
+                JitBOdd y; y.A = -i; y.B = (short)i; y.C = (byte)(i * 5); d[i & 3] = y; y = d[(i + 2) & 3]; s = H(s, y);
+                JitBRef z; z.S = i % 3 == 0 ? null : "xyz"; z.N = i; z.O = a; r[i & 1] = z; z = r[(i + 1) & 1]; s = H(s, z);
+                JitTBig w; w.A = i; w.B = i; w.C = i; w.D = i; w.E = 1; g[i & 1] = w; w = g[0]; s += w.Sum();
+                a[0] = a[4]; d[1] = d[3];
+            }
+            return s;
+        }
+        public static int ElemLd(JitTPt[] a, int k) { JitTPt p = a[k]; return p.X; }
+        public static int ElemSt(JitBOdd[] a, int k) { JitBOdd d; d.A = k; d.B = 2; d.C = 3; a[k] = d; return a.Length; }
+        static void Swap(ref JitTPt x, ref JitTPt y) { JitTPt t = x; x = y; y = t; }
+        static void SwapOdd(ref JitBOdd x, ref JitBOdd y) { JitBOdd t = x; x = y; y = t; }
+        static void SwapRef(ref JitBRef x, ref JitBRef y) { JitBRef t = x; x = y; y = t; }
+        static T Get<T>(ref T x) { return x; }
+        static void Set<T>(ref T x, T v) { x = v; }
+        public static int Refs(int n)
+        {
+            JitTPt a = new JitTPt(1, 2, 3), b = new JitTPt(4, 5, 6); JitBOdd c, d; c.A = 1; c.B = 2; c.C = 3; d.A = 4; d.B = 5; d.C = 6;
+            JitTPt[] arr = new JitTPt[] { a, b }; JitKB o = new JitKB(), o2 = new JitKB(); o2.P = b;
+            JitBRef e, f; e.S = "e"; e.N = 1; e.O = null; f.S = null; f.N = 2; f.O = o;
+            int s = 0, iv = 0; string sv = null; JitEnI en = JitEnI.A; JitB1 b1; b1.V = 1;
+            for (int i = 0; i < n; i++)
+            {
+                Swap(ref a, ref b); SwapOdd(ref c, ref d); SwapRef(ref e, ref f); Swap(ref arr[0], ref arr[1]); Swap(ref o.P, ref o2.P);
+                s = H(s, a); s = H(s, c); s = H(s, e); s = H(s, arr[0]); s = H(s, o.P);
+                Set(ref a, new JitTPt(i, 0, 1)); Set(ref b1, b1); b1.V++; Set(ref iv, i); Set(ref sv, (i & 1) == 0 ? "s" : null); Set(ref en, (JitEnI)(i & 7));
+                s = H(s, Get(ref a)) + Get(ref b1).V + Get(ref iv) + (Get(ref sv) == null ? 1 : 2) + (int)Get(ref en); s = H(s, Get(ref c));
+            }
+            return s;
+        }
+        static T At<T>(T[] a, int i) { return a[i]; }
+        static void Put<T>(T[] a, int i, T v) { a[i] = v; }
+        public static int Gen(int n)
+        {
+            JitTPt[] a = new JitTPt[3]; int[] b = new int[3]; string[] c = new string[3]; JitEnB[] d = new JitEnB[3]; JitBOdd[] e = new JitBOdd[3];
+            int s = 0;
+            for (int i = 0; i < n; i++)
+            {
+                Put(a, i % 3, new JitTPt(i, 1, 2)); Put(b, i % 3, i); Put(c, i % 3, (i & 1) == 0 ? "c" : null); Put(d, i % 3, (JitEnB)i);
+                JitBOdd y; y.A = i; y.B = 3; y.C = 4; Put(e, i % 3, y);
+                s = H(s, At(a, (i + 1) % 3)) + At(b, (i + 2) % 3) + (At(c, i % 3) == null ? 1 : 2) + (int)At(d, (i + 1) % 3); s = H(s, At(e, i % 3));
+            }
+            return s;
+        }
+        public static int GenBad(JitTPt[] a, int k) { Put(a, k, new JitTPt(k, k, k)); return At(a, k).X; }
+        public static int Coll(int n)
+        {
+            List<JitTPt> l = new List<JitTPt>(); Dictionary<JitKey, JitTPt> d = new Dictionary<JitKey, JitTPt>(); Dictionary<int, JitBOdd> e = new Dictionary<int, JitBOdd>();
+            int s = 0;
+            for (int i = 0; i < n; i++)
+            {
+                l.Add(new JitTPt(i, 2, 3)); if (l.Count > 7) l.RemoveAt(0); l[l.Count - 1] = new JitTPt(-i, i, 0);
+                s = H(s, l[i % l.Count]); s += l.IndexOf(new JitTPt(-i, i, 0)) + l.IndexOf(new JitTPt(99, 0, 0));
+                d[new JitKey(i % 11)] = new JitTPt(i, i, i); JitTPt v; if (d.TryGetValue(new JitKey((i * 7) % 13), out v)) s = H(s, v); else s += 5;
+                if ((i & 3) == 0) d.Remove(new JitKey(i % 5));
+                JitBOdd y; y.A = i; y.B = (short)i; y.C = 1; e[i % 6] = y; s = H(s, e[(i + 3) % 6 <= i ? (i + 3) % 6 : 0]);
+            }
+            foreach (KeyValuePair<JitKey, JitTPt> kv in d) s = H(s, kv.Value) + kv.Key.K;
+            foreach (JitTPt p in l) s = H(s, p);
+            return s;
+        }
+    }
+`;
+const VTOPS_CASES: Case[] = [
+  { name: 'JitKB.StFld / StFldNull (B1 stfld.vt of 1-, 7-, 12-, 20-byte structs and one with references; a null receiver exits, EA throws)', body: `JitKB o = new JitKB(); ${T('JitKB.StFld(o, 40)')} ${T('JitKB.StFldNull(o, 3)')} ${T('JitKB.StFldNull(null, 4)')}` },
+  { name: 'JitKB.Elem / ElemLd / ElemSt (B1 ldelem.any.vt / stelem.any.vt; null, -1 and the length exit, EA throws)', body: `JitTPt[] a = new JitTPt[3]; JitBOdd[] d = new JitBOdd[2]; ${T('JitKB.Elem(40)')} ${T('JitKB.ElemLd(a, 2)')} ${T('JitKB.ElemLd(a, 3)')} ${T('JitKB.ElemLd(a, -1)')} ${T('JitKB.ElemLd(null, 0)')} ${T('JitKB.ElemSt(d, 1)')} ${T('JitKB.ElemSt(d, 2)')} ${T('JitKB.ElemSt(d, -1)')} ${T('JitKB.ElemSt(null, 0)')}` },
+  { name: 'JitKB.Refs (B1 ldobj / stobj.vt through ref locals, array elements, heap fields; generic ref T of int, string, enum stay EA\'s)', body: T('JitKB.Refs(40)') },
+  { name: 'JitKB.Gen / GenBad (B1 generic T[] loads and stores of a struct, int, string, enum; bounds and null exits)', body: `JitTPt[] a = new JitTPt[2]; ${T('JitKB.Gen(40)')} ${T('JitKB.GenBad(a, 1)')} ${T('JitKB.GenBad(a, 2)')} ${T('JitKB.GenBad(null, 0)')}` },
+  { name: 'JitKB.Coll (B1 List of a struct, Dictionary with colliding struct keys and struct values, Dictionary<int, 7-byte struct>, enumerators)', body: T('JitKB.Coll(60)') },
+];
+const VTOPS_LIST = ['JitKB.*'];
+// handoff C2: the corpus fixtures of the C2 callees (the EA names are in kJitList; the fixture component overrides stand in for ObjectComponent.get_BaseType)
+const C2_LIST = ['FxCompA.get_BaseType', 'FxCompB.get_BaseType', 'FxCompC.get_BaseType', 'FxProxy.get_ObjectId'];
+// ---- docs/537 §20 B2b: newobj of a value type through the ctor's lazy body (MONOHOST_JITNEWVT=1): structs of 1, 7, 12, 20 bytes
+// and one holding references; a ctor that leaves fields to `: this()`; ctors that throw (caught in the compiled caller and further
+// out); newobj inside ctors and lazy chains 3+ deep; the result stored, passed, returned, boxed, put in arrays and fields;
+// KeyValuePair, List / Dictionary enumerators (foreach) and ObjectGuid. Cases appended last (indices of older cases stay).
+const KB2 = `
+    public struct JitN1 { public byte V; public JitN1(int v) { V = (byte)(v * 3); } }
+    public struct JitN7 { public int A; public short B; public byte C; public JitN7(int a, int b) { A = a; B = (short)b; C = (byte)(a ^ b); } }
+    public struct JitN20 { public int A, B, C, D, E; public JitN20(int a) { A = a; B = a + 1; C = -a; D = a * a; E = 7; } public int Sum() { return A + B * 3 + C + D * 5 + E; } }
+    public struct JitNRef { public string S; public int N; public object O; public JitNRef(string s, int n, object o) { S = s; N = n; O = o; } }
+    public struct JitNPart { public int A, B; public long C; public JitNPart(int a) : this() { A = a; } }
+    public struct JitNThr { public int V; public JitNThr(int k) { if (k < 0) throw new ArgumentException("k"); V = 100 / k; } }
+    public struct JitNMid { public JitN7 In; public int K; public JitNMid(int k) { In = new JitN7(k, -k); K = new JitN1(k).V; } }
+    public struct JitNOut { public JitNMid M; public JitTPt P; public JitNOut(int k) { M = new JitNMid(k); P = new JitTPt(k, M.K, M.In.A); } }
+    public struct JitNDeep { public JitNOut O; public JitNThr T; public JitNDeep(int k) { O = new JitNOut(k); T = new JitNThr(k & 7); } }
+    public struct JitNGuid { public ulong V; public JitNGuid(ulong v) { V = v; } }
+    public class JitKN
+    {
+        public JitN7 F; public JitNRef R;
+        static int H(int s, JitN7 d) { return ((s * 31 + d.A) * 31 + d.B) * 31 + d.C; }
+        static int H(int s, JitNRef r) { return ((s * 31 + r.N) * 31 + (r.S == null ? 1 : r.S.Length)) * 31 + (r.O == null ? 3 : 5); }
+        static int H(int s, JitNPart p) { return ((s * 31 + p.A) * 31 + p.B) * 31 + (int)p.C; }
+        static int H(int s, JitNOut o) { return (H(s, o.M.In) + o.M.K) * 31 + o.P.X * 7 + o.P.Sum(); }
+        static JitN7 Ret7(int k) { return new JitN7(k, k + 1); }
+        static JitN20 Ret20(int k) { if (k > 100000) return new JitN20(0); return new JitN20(k); }
+        static int Take(JitN7 d, JitN20 w) { return d.A + d.B + d.C + w.Sum(); }
+        public static int Sizes(JitKN o, int n)
+        {
+            int s = 0; JitN7[] a = new JitN7[3]; JitNRef[] r = new JitNRef[2]; object box = null;
+            for (int i = 0; i < n; i++)
+            {
+                JitN1 b = new JitN1(i); JitN7 d = new JitN7(i, -i); JitTPt p = new JitTPt(i, 2, -3); JitN20 w = new JitN20(i);
+                s = H(s, d) + b.V + p.Sum() + w.Sum();
+                o.F = new JitN7(i * 3, 9); a[i % 3] = new JitN7(-i, i); r[i & 1] = new JitNRef((i & 1) == 0 ? "ab" : null, i, (i & 2) == 0 ? (object)o : null);
+                o.R = new JitNRef("x", -i, a); box = new JitN7(i, 1);
+                s = H(s, o.F) + H(s, a[(i + 1) % 3]) + H(s, r[(i + 1) & 1]) + H(s, o.R) + ((JitN7)box).A;
+                s += Take(new JitN7(i, 4), new JitN20(-i)) + Take(Ret7(i), Ret20(i)) + new JitN20(i + 1).Sum() + new JitN1(i + 2).V;
+                JitNPart q = new JitNPart(i); s = H(s, q);
+            }
+            return s;
+        }
+        public static int Thr(int k) { JitNThr t = new JitNThr(k); return t.V + 1; }
+        public static int CatchThr(int k) { try { return new JitNThr(k).V; } catch (DivideByZeroException) { return -1; } catch (ArgumentException) { return -2; } }
+        static int D3(int k) { JitNDeep d = new JitNDeep(k); return H(0, d.O) + d.T.V; }
+        static int D2(int k) { int t = D3(k); if (t > 1000000) return t; return t + new JitN7(k, 1).C; }
+        static int D1(int k) { int t = D2(k); if (t > 1000000) return t; return t + new JitN1(k).V; }
+        public static int Chain(int n) { int s = 0; for (int i = 1; i < n; i++) s = s * 31 + D1(i); return s; }
+        public static int ChainThrow(int k) { return D1(k) + 1; }
+        public static int Guid(ObjectGuid[] a, int n)
+        {
+            int s = 0;
+            for (int i = 0; i < n; i++)
+            {
+                ObjectGuid g = new ObjectGuid((ulong)(i * 0x100000001L)); JitNGuid h = new JitNGuid((ulong)i << 33);
+                a[i % a.Length] = g; s = s * 31 + g.GetHashCode() + (int)(h.V >> 33) + (g == new ObjectGuid((ulong)(i * 0x100000001L)) ? 1 : 0);
+                if (a[(i / 2) % a.Length].Equals(new ObjectGuid((ulong)((i / 2) * 0x100000001L)))) s += i;
+            }
+            return s;
+        }
+        public static int Coll(int n)
+        {
+            List<JitN7> l = new List<JitN7>(); Dictionary<int, JitN7> d = new Dictionary<int, JitN7>(); Dictionary<JitKey, string> e = new Dictionary<JitKey, string>();
+            List<KeyValuePair<int, string>> kl = new List<KeyValuePair<int, string>>();
+            int s = 0;
+            for (int i = 0; i < n; i++)
+            {
+                l.Add(new JitN7(i, 2)); if (l.Count > 6) l.RemoveAt(0); d[i % 9] = new JitN7(-i, i); e[new JitKey(i % 7)] = (i & 1) == 0 ? "e" : null;
+                kl.Add(new KeyValuePair<int, string>(i, (i & 1) == 0 ? "k" : null)); if (kl.Count > 5) kl.RemoveAt(0);
+                foreach (JitN7 x in l) s = H(s, x);
+                foreach (KeyValuePair<int, JitN7> kv in d) s = H(s + kv.Key, kv.Value);
+                foreach (KeyValuePair<JitKey, string> kv in e) s = s * 31 + kv.Key.K + (kv.Value == null ? 1 : 2);
+                foreach (KeyValuePair<int, string> kv in kl) s = s * 31 + kv.Key + (kv.Value == null ? 3 : 4);
+                KeyValuePair<JitKey, JitTPt> p = new KeyValuePair<JitKey, JitTPt>(new JitKey(i), new JitTPt(i, 1, 2)); s += p.Key.K + p.Value.Sum();
+            }
+            return s;
+        }
+    }
+    // LazyRetVt (docs/537 §35) exceptions: Dictionary Enumerator.get_Current (ret.vt, KeyValuePair newobj, lazy CurrentSlot ->
+    // VerifyState) throwing "out of sync"; a throw two lazy levels under a ret.vt body. JitQLR is not listed: an interpreted
+    // caller with the try around the loop, as ErrorTrap's Inventories.CheckInventory (BP 11-29 etspread stall)
+    public static class JitKLR
+    {
+        static int Deep(int k) { if (k == 0) throw new InvalidOperationException("deep"); return 100 / k; }
+        static int Mid(int k) { return Deep(k) + 1; }
+        public static JitTPt Mk(int k) { int v = Mid(k); return new JitTPt(v, k, 3); }
+        public static KeyValuePair<uint, JitTPt> Cur(Dictionary<uint, JitTPt>.Enumerator e) { return e.Current; }
+        public static int Run(int n)
+        {
+            int s = 0;
+            for (int k = -2; k < n; k++) { try { s = s * 31 + Mk(k).Sum(); } catch (InvalidOperationException) { s += 7; } }
+            return s;
+        }
+    }
+    public static class JitQLR
+    {
+        public static int Inv(int n, int bump)
+        {
+            Dictionary<uint, JitTPt> d = new Dictionary<uint, JitTPt>(); Dictionary<uint, string> r = new Dictionary<uint, string>();
+            for (int i = 0; i < n; i++) { d[(uint)i] = new JitTPt(i, i * 2, 1); r[(uint)i] = (i & 1) == 0 ? "a" : null; }
+            int s = 0, seen = 0;
+            try
+            {
+                foreach (KeyValuePair<uint, JitTPt> kv in d) { s = s * 31 + kv.Value.Sum() + (int)kv.Key; if (++seen == bump) d[(uint)(n + seen)] = new JitTPt(1, 1, 1); }
+            }
+            catch (InvalidOperationException) { s += 1000; }
+            try
+            {
+                foreach (KeyValuePair<uint, string> kv in r) { s = s * 31 + (kv.Value == null ? 1 : 2); if (++seen == bump + n) r.Remove(kv.Key); }
+            }
+            catch (InvalidOperationException) { s += 2000; }
+            Dictionary<uint, JitTPt>.Enumerator e = d.GetEnumerator();
+            e.MoveNext(); d[(uint)(n + 77)] = new JitTPt(2, 2, 2);
+            try { s += JitKLR.Cur(e).Value.Sum(); } catch (InvalidOperationException) { s += 3000; }  // get_Current itself throws
+            try { s += e.Current.Value.Sum(); } catch (InvalidOperationException) { s += 4000; }
+            return s + seen;
+        }
+    }
+`;
+const NEWVT_CASES: Case[] = [
+  { name: 'JitKN.Sizes (B2b newobj of 1-, 7-, 12-, 20-byte structs and one with references; stored, passed, returned, boxed, in arrays and fields; a ctor with : this())', body: `JitKN o = new JitKN(); ${T('JitKN.Sizes(o, 40)')} ${T('JitKN.Sizes(null, 2)')}` },
+  { name: 'JitKN.Thr / CatchThr (B2b a ctor that throws ArgumentException or DivideByZeroException; caught outside and in the compiled caller)', body: `${T('JitKN.Thr(5)')} ${T('JitKN.Thr(0)')} ${T('JitKN.Thr(-1)')} ${T('JitKN.CatchThr(4)')} ${T('JitKN.CatchThr(0)')} ${T('JitKN.CatchThr(-3)')}` },
+  { name: 'JitKN.Chain / ChainThrow (B2b newobj inside ctors four deep under a lazy chain three deep; the innermost ctor divides by zero)', body: `${T('JitKN.Chain(24)')} ${T('JitKN.ChainThrow(8)')} ${T('JitKN.ChainThrow(9)')}` },
+  { name: 'JitKN.Guid (B2b ObjectGuid and an ObjectGuid-like struct via newobj, compared and stored in an array; a Dictionary<ObjectGuid, int> made here gave one verify MISMATCH with NewVt on and off, fresh-object pairing)', body: `ObjectGuid[] a = new ObjectGuid[5]; ${T('JitKN.Guid(a, 40)')}` },
+  { name: 'JitKN.Coll (B2b foreach over List / Dictionary: Enumerator and KeyValuePair newobj; KeyValuePair of struct key and value)', body: T('JitKN.Coll(30)') },
+  { name: 'JitKLR.Run (LazyRetVt: a throw two lazy levels under a ret.vt body, caught by the caller)', body: T('JitKLR.Run(6)') },
+  { name: 'JitQLR.Inv (LazyRetVt: Dictionary get_Current / MoveNext "out of sync" mid-loop, try around the loop as ErrorTrap CheckInventory)', body: `${T('JitQLR.Inv(12, 5)')} ${T('JitQLR.Inv(3, 1)')} ${T('JitQLR.Inv(1, 9)')}` },
+];
+// ctors by full name: "Class.*" (JitListed) splits at the last dot, so it never matches "Class..ctor"
+const NEWVT_LIST = ['JitKN.*', 'JitKLR.*', 'JitN20.*', 'JitN1..ctor', 'JitN7..ctor', 'JitN20..ctor', 'JitNRef..ctor', 'JitNPart..ctor', 'JitNThr..ctor', 'JitNMid..ctor', 'JitNOut..ctor', 'JitNDeep..ctor', 'JitNGuid..ctor', 'JitTPt..ctor', 'JitKey..ctor'];
+// ---- handoff C3 (MONOHOST_JITFASTCOPY=1) and LDSFLDA (MONOHOST_JITLDSFLDA=1). C3: Array.Copy (in kJitList) calls the FastCopy
+// icall: int, float, double, long, byte, enum, struct-without-references arrays (the inline memmove path), overlapping copies in
+// one array, lengths 0 to 16, the 3-arg overload; reference, struct-with-references, widening, boxing, unboxing, enum-to-int and
+// rank-2 copies (EA's other paths: the site exits); bounds, negative and null errors (managed Array.Copy throws).
+// LDSFLDA: static struct fields read, written, called and passed by ref; reference statics;
+// four holder classes per case with a static ctor: run r of a case (interpreted, interpreted, compiled, worker) touches holder
+// min(r, 3) first, so the compiled run meets a class that is not initialised yet (class-init exit, EA runs the cctor).
+const LSG = (p: string) => [0, 1, 2, 3].map(i => `    public class ${p}${i} { public static JitLsV V; public static JitLsR R; public static int N; public static long L; public static JitTPt P;
+        static ${p}${i}() { V = new JitLsV(5); R.S = "g"; R.N = 2; N = 9; L = 0x100000003L; P = new JitTPt(1, 2, 3); JitLsRun.Inits++; } }`).join('\n');
+const KC3 = `
+    public struct JitC3P { public int A; public short B; public byte C; public JitC3P(int a) { A = a; B = (short)(a * 3); C = (byte)a; } }
+    public struct JitC3R { public string S; public int N; }
+    public enum JitC3E { A, B, C = 9 }
+    public static class JitKC3
+    {
+        static int H(int s, int[] a) { for (int i = 0; i < a.Length; i++) s = s * 31 + a[i]; return s; }
+        static int H(int s, long[] a) { for (int i = 0; i < a.Length; i++) s = s * 31 + (int)a[i] + (int)(a[i] >> 32); return s; }
+        static int H(int s, float[] a) { for (int i = 0; i < a.Length; i++) s = s * 31 + (int)(a[i] * 8f); return s; }
+        static int H(int s, double[] a) { for (int i = 0; i < a.Length; i++) s = s * 31 + (int)(a[i] * 16.0); return s; }
+        static int H(int s, byte[] a) { for (int i = 0; i < a.Length; i++) s = s * 31 + a[i]; return s; }
+        static int H(int s, JitC3P[] a) { for (int i = 0; i < a.Length; i++) s = ((s * 31 + a[i].A) * 31 + a[i].B) * 31 + a[i].C; return s; }
+        static int H(int s, JitTPt[] a) { for (int i = 0; i < a.Length; i++) s = s * 31 + a[i].Sum() + a[i].X; return s; }
+        static int H(int s, JitC3E[] a) { for (int i = 0; i < a.Length; i++) s = s * 31 + (int)a[i]; return s; }
+        static int H(int s, object[] a) { for (int i = 0; i < a.Length; i++) s = s * 31 + (a[i] == null ? 1 : a[i] is string ? ((string)a[i]).Length : a[i].GetHashCode()); return s; }
+        static int H(int s, JitC3R[] a) { for (int i = 0; i < a.Length; i++) s = (s * 31 + a[i].N) * 31 + (a[i].S == null ? 1 : a[i].S.Length); return s; }
+        static int Try(Array a, int ai, Array b, int bi, int n) { try { Array.Copy(a, ai, b, bi, n); return 0; } catch (Exception e) { return e.GetType().Name.Length; } }
+        public static int Ints(int n)
+        {
+            int s = 0; int[] a = new int[16], b = new int[16];
+            for (int i = 0; i < n; i++)
+            {
+                for (int j = 0; j < 16; j++) a[j] = i * 17 + j;
+                Array.Copy(a, i % 5, b, (i * 3) % 7, i % 9); s = H(s, b);
+                Array.Copy(a, b, i % 17); s = H(s, b);
+                Array.Copy(a, 0, b, 0, 16); Array.Copy(a, 16, b, 16, 0); s = H(s, b);
+            }
+            return s;
+        }
+        public static int Overlap(int n)
+        {
+            int s = 0; int[] a = new int[24]; byte[] c = new byte[24]; JitTPt[] p = new JitTPt[12];
+            for (int i = 0; i < n; i++)
+            {
+                for (int j = 0; j < 24; j++) { a[j] = j * 7 + i; c[j] = (byte)(j + i); }
+                for (int j = 0; j < 12; j++) p[j] = new JitTPt(j, i, -j);
+                int k = i % 9;
+                Array.Copy(a, 0, a, k, 12); s = H(s, a);
+                Array.Copy(a, k, a, 0, 12); s = H(s, a);
+                Array.Copy(c, 1, c, 0, 20); Array.Copy(c, 0, c, 3, 20); s = H(s, c);
+                Array.Copy(p, 0, p, k % 4 + 1, 7); Array.Copy(p, k % 3, p, 0, 8); s = H(s, p);
+                Array.Copy(a, 5, a, 5, 10); s = H(s, a);
+            }
+            return s;
+        }
+        public static int Kinds(int n)
+        {
+            int s = 0; float[] f = new float[9], f2 = new float[9]; double[] d = new double[9], d2 = new double[9]; long[] l = new long[9], l2 = new long[9];
+            JitC3P[] q = new JitC3P[9], q2 = new JitC3P[9]; JitTPt[] t = new JitTPt[5], t2 = new JitTPt[5]; JitC3E[] e = new JitC3E[6], e2 = new JitC3E[6];
+            for (int i = 0; i < n; i++)
+            {
+                for (int j = 0; j < 9; j++) { f[j] = j * 0.5f - i; d[j] = j * 0.25 + i; l[j] = ((long)i << 33) + j; q[j] = new JitC3P(i * 9 + j); }
+                for (int j = 0; j < 5; j++) t[j] = new JitTPt(i, j, i - j);
+                for (int j = 0; j < 6; j++) e[j] = (JitC3E)((i + j) % 3 == 2 ? 9 : (i + j) % 3);
+                int k = i % 4, m = i % 6;
+                Array.Copy(f, k, f2, 8 - m - k > 0 ? 1 : 0, m); Array.Copy(d, 0, d2, k, 9 - k); Array.Copy(l, k, l2, 0, 9 - k);
+                Array.Copy(q, 1, q2, k, m); Array.Copy(t, 0, t2, k, 5 - k); Array.Copy(e, k, e2, 0, m);
+                s = H(H(H(H(H(H(s, f2), d2), l2), q2), t2), e2);
+            }
+            return s;
+        }
+        // the rank-2 arrays come from the case body: one made here gives a verify MISMATCH in both arms (its bounds pointer, fresh-object pairing)
+        public static int Others(int[,] g, int[,] g2, int n)
+        {
+            int s = 0; string[] a = new string[6], b = new string[6]; JitC3R[] r = new JitC3R[4], r2 = new JitC3R[4];
+            int[] x = new int[6]; long[] w = new long[6]; JitC3E[] e = new JitC3E[6];
+            for (int i = 0; i < n; i++)
+            {
+                for (int j = 0; j < 6; j++) { a[j] = (i + j) % 3 == 0 ? null : (j & 1) == 0 ? "s" : "tt"; x[j] = i * 6 + j; e[j] = (JitC3E)(j % 2); }
+                for (int j = 0; j < 4; j++) { r[j].S = (j & 1) == 0 ? "r" : null; r[j].N = i + j; }
+                g[i % 2, i % 3] = i;
+                Array.Copy(a, 1, b, 0, 4); Array.Copy(r, 0, r2, 1, 3); s += Try(x, 0, w, 1, 5);
+                s = H(H(H(s, b), r2), w);
+                s += Try(e, 0, x, 0, 3); s += Try(g, 0, g2, 1, 5);
+                s = H(s, x) + g2[1, 2] + g2[0, 1];
+            }
+            return s;
+        }
+        // object[] of boxed ints (filled by the case body) to int[] (EA's unboxing path), and int[] to object[] (boxing inside Array.Copy)
+        public static int Box(object[] o, object[] o2, int n)
+        {
+            int s = 0; int[] x = new int[6];
+            for (int i = 0; i < n; i++) { s += Try(o, i % 2, x, 0, 5); s = H(s, x); x[i % 6] = i; s += Try(x, 0, o2, i % 3, 3); s = H(s, o2); }
+            return s;
+        }
+        public static int Bad(int k)
+        {
+            int[] a = new int[4], b = new int[4]; int[,] g = new int[2, 2]; string[] t = new string[] { "a", "b" }; object[] o = new object[] { 1, null };
+            a[0] = 3; a[3] = 5;
+            switch (k)
+            {
+                case 0: Array.Copy(a, 1, b, 0, 4); break;
+                case 1: Array.Copy(a, 0, b, 2, 3); break;
+                case 2: Array.Copy(a, -1, b, 0, 1); break;
+                case 3: Array.Copy(a, 0, b, 0, -1); break;
+                case 4: Array.Copy(null, 0, b, 0, 1); break;
+                case 5: Array.Copy(a, 0, null, 0, 1); break;
+                case 6: Array.Copy(t, 0, b, 0, 2); break;
+                case 7: Array.Copy(g, 0, b, 0, 2); break;
+                case 8: Array.Copy(o, 0, b, 0, 2); break;
+                case 9: Array.Copy(a, 0, b, 4, 0); Array.Copy(a, 4, b, 0, 0); break;
+                case 10: Array.Copy(a, b, 5); break;
+            }
+            return H(0, b);
+        }
+    }
+    public struct JitLsV { public int X; public long T; public JitLsV(int x) { X = x; T = x * 1000L; } public int Sum() { return X + (int)(T >> 3); } public void Bump() { X++; T += 3; } }
+    public struct JitLsR { public string S; public int N; }
+    public static class JitLsRun { public static int Inits; public static int R0, W0; }
+${LSG('JitLsG')}
+${LSG('JitLsW')}
+    public static class JitKLS
+    {
+        public static JitLsV SV; public static JitTPt SP;
+        static int Add(ref int x, int d) { x += d; return x; }
+        static long Mul(ref long x) { x = x * 3 + 1; return x; }
+        static int Get(ref JitLsV v) { return v.Sum() + v.X; }
+        static int HR(JitLsR r) { return r.N * 31 + (r.S == null ? 1 : r.S.Length); }
+        public static int Read(int g)
+        {
+            switch (g)
+            {
+                case 0: return JitLsG0.V.X + JitLsG0.V.Sum() + (int)JitLsG0.V.T + JitLsG0.R.N + (JitLsG0.R.S == null ? 1 : JitLsG0.R.S.Length) + JitLsG0.P.Sum() + JitLsG0.P.Z + Get(ref JitLsG0.V);
+                case 1: return JitLsG1.V.X + JitLsG1.V.Sum() + (int)JitLsG1.V.T + JitLsG1.R.N + (JitLsG1.R.S == null ? 1 : JitLsG1.R.S.Length) + JitLsG1.P.Sum() + JitLsG1.P.Z + Get(ref JitLsG1.V);
+                case 2: return JitLsG2.V.X + JitLsG2.V.Sum() + (int)JitLsG2.V.T + JitLsG2.R.N + (JitLsG2.R.S == null ? 1 : JitLsG2.R.S.Length) + JitLsG2.P.Sum() + JitLsG2.P.Z + Get(ref JitLsG2.V);
+                default: return JitLsG3.V.X + JitLsG3.V.Sum() + (int)JitLsG3.V.T + JitLsG3.R.N + (JitLsG3.R.S == null ? 1 : JitLsG3.R.S.Length) + JitLsG3.P.Sum() + JitLsG3.P.Z + Get(ref JitLsG3.V);
+            }
+        }
+        // writes, then puts the cctor's values back, so a later run on the same holder starts from the same state
+        public static int Write(int g, int k)
+        {
+            int s;
+            switch (g)
+            {
+                case 0: JitLsW0.V.X += k; JitLsW0.V.Bump(); JitLsW0.R.S = k > 2 ? null : "w"; JitLsW0.R.N = k; s = Add(ref JitLsW0.N, k) + (int)Mul(ref JitLsW0.L) + Get(ref JitLsW0.V) + HR(JitLsW0.R); JitLsW0.P.Y = k; s += JitLsW0.P.Sum();
+                    JitLsW0.V = new JitLsV(5); JitLsW0.R.S = "g"; JitLsW0.R.N = 2; JitLsW0.N = 9; JitLsW0.L = 0x100000003L; JitLsW0.P.Y = 2; return s;
+                case 1: JitLsW1.V.X += k; JitLsW1.V.Bump(); JitLsW1.R.S = k > 2 ? null : "w"; JitLsW1.R.N = k; s = Add(ref JitLsW1.N, k) + (int)Mul(ref JitLsW1.L) + Get(ref JitLsW1.V) + HR(JitLsW1.R); JitLsW1.P.Y = k; s += JitLsW1.P.Sum();
+                    JitLsW1.V = new JitLsV(5); JitLsW1.R.S = "g"; JitLsW1.R.N = 2; JitLsW1.N = 9; JitLsW1.L = 0x100000003L; JitLsW1.P.Y = 2; return s;
+                case 2: JitLsW2.V.X += k; JitLsW2.V.Bump(); JitLsW2.R.S = k > 2 ? null : "w"; JitLsW2.R.N = k; s = Add(ref JitLsW2.N, k) + (int)Mul(ref JitLsW2.L) + Get(ref JitLsW2.V) + HR(JitLsW2.R); JitLsW2.P.Y = k; s += JitLsW2.P.Sum();
+                    JitLsW2.V = new JitLsV(5); JitLsW2.R.S = "g"; JitLsW2.R.N = 2; JitLsW2.N = 9; JitLsW2.L = 0x100000003L; JitLsW2.P.Y = 2; return s;
+                default: JitLsW3.V.X += k; JitLsW3.V.Bump(); JitLsW3.R.S = k > 2 ? null : "w"; JitLsW3.R.N = k; s = Add(ref JitLsW3.N, k) + (int)Mul(ref JitLsW3.L) + Get(ref JitLsW3.V) + HR(JitLsW3.R); JitLsW3.P.Y = k; s += JitLsW3.P.Sum();
+                    JitLsW3.V = new JitLsV(5); JitLsW3.R.S = "g"; JitLsW3.R.N = 2; JitLsW3.N = 9; JitLsW3.L = 0x100000003L; JitLsW3.P.Y = 2; return s;
+            }
+        }
+        // statics of the compiled class itself (no static ctor). A [ThreadStatic] field faults EA's interpreter in monohost (the
+        // special-static lookup 0xEBAB30 reads a missing per-thread table), so the corpus has none; the compiler sends it to an exit
+        public static int Own(int n)
+        {
+            int s = 0;
+            for (int i = 0; i < n; i++)
+            {
+                SV.X = i; SV.Bump(); SP.X = i * 2; SP.Z = -i; s = s * 31 + Get(ref SV) + SP.Sum() + Add(ref SP.Y, 1);
+            }
+            SV = new JitLsV(0); SP = new JitTPt(0, 0, 0);
+            return s;
+        }
+    }
+`;
+const C3_CASES: Case[] = [
+  { name: 'JitKC3.Ints (C3 Array.Copy int[]: FastCopy memmove path, lengths 0 to 16, the 3-arg overload, zero-length copies at the end)', body: T('JitKC3.Ints(40)') },
+  { name: 'JitKC3.Overlap (C3 overlapping copies in one int[], byte[], struct[]: forward, backward, same place)', body: T('JitKC3.Overlap(30)') },
+  { name: 'JitKC3.Kinds (C3 float, double, long, struct-without-references, 12-byte struct and enum arrays)', body: T('JitKC3.Kinds(30)') },
+  { name: 'JitKC3.Others (C3 string[], struct-with-references, int to long, enum to int, rank 2: EA\'s other paths, the site exits)', body: `int[,] g = new int[2, 3], g2 = new int[2, 3]; ${T('JitKC3.Others(g, g2, 20)')}` },
+  { name: 'JitKC3.Box (C3 object[] of boxed ints to int[], int[] to object[]: EA\'s unboxing and boxing paths)', body: `object[] o = new object[6], o2 = new object[6]; for (int j = 0; j < 6; j++) o[j] = j * 5; ${T('JitKC3.Box(o, o2, 12)')}` },
+  { name: 'JitKC3.Bad (C3 source / dest bounds, negative index and length, null source / dest, string to int, rank mismatch, null unboxing, empty copies at the end, 3-arg past the length)', body: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(k => T(`JitKC3.Bad(${k})`)).join(' ') },
+  { name: 'JitKLS.Read (LDSFLDA static struct fields read and called through their address; holder classes with a static ctor, the compiled run meets one not initialised yet)', body: `int r = JitLsRun.R0++; ${T('JitKLS.Read(r < 3 ? r : 3)')} ${T('JitKLS.Read(r < 3 ? r : 3)')}` },
+  { name: 'JitKLS.Write (LDSFLDA stfld, by-ref int / long / struct args, reference field of a struct static; a fresh holder class per run, values put back)', body: `int r = JitLsRun.W0++; int g = r < 3 ? r : 3; ${T('JitKLS.Write(g, 1)')} ${T('JitKLS.Write(g, 4)')}` },
+  { name: 'JitKLS.Own (LDSFLDA statics of the compiled class, no static ctor)', body: T('JitKLS.Own(20)') },
+];
+const C3_LIST = ['JitKC3.*', 'JitKLS.*'];
+// ---- docs/537 §27 RetTeardown (MONOHOST_JITRETTD=1): every return shape a compiled body's ret / ret.void takes: int, long,
+// double, float, bool, object, null, string, void, a struct (ret.vt: unchanged, the exit), an instance and a virtual method,
+// a ctor (newobj return: the block bails to EA), compiled callers three deep (the caller's next word is a compiled one), deep
+// recursion, and exceptions thrown two and three compiled frames down with no handler in between (the frames unwind, no ret)
+const KRT = `
+    public class JitKRTObj { public int V; public JitKRTObj(int v) { V = v * 3; } public virtual int Get() { return V; } public int Plain(int k) { return V + k; } }
+    public class JitKRTSub : JitKRTObj { public JitKRTSub(int v) : base(v) { V++; } public override int Get() { return V * 2; } }
+    public static class JitKRT
+    {
+        static int I(int a) { return a * 7 - 3; }
+        static long L(int a) { return ((long)a << 33) + a; }
+        static double D(int a) { return a * 0.25 - 1.5; }
+        static float F(int a) { return a * 0.5f + 0.125f; }
+        static bool B(int a) { return (a & 1) != 0; }
+        static object O(int a) { return (a % 3) == 0 ? null : (object)("s" + a); }
+        static string S(int a) { return a < 0 ? null : "x"; }
+        static void V(int[] k, int a) { k[0] = k[0] * 31 + a; }  // no static: verify runs the call twice
+        static JitTPt P(int a) { return new JitTPt(a, a + 1, a + 2); }
+        static int Deep(int n) { return n <= 0 ? 1 : Deep(n - 1) + n; }
+        static int C1(int a) { return C2(a) + 1; }
+        static int C2(int a) { return C3(a) * 2; }
+        static int C3(int a) { return a - 5; }
+        static int Thr(int a) { return 100 / a; }
+        static int Thr2(int a) { return Thr(a) + 1; }
+        static int Thr3(int a) { return Thr2(a - 1) * 3; }
+        public static int Shapes(int n)
+        {
+            int s = 0; int[] k = new int[1];
+            for (int i = -2; i < n; i++)
+            {
+                s = s * 31 + I(i);
+                long l = L(i); s = s * 31 + (int)l + (int)(l >> 32);
+                s = s * 31 + (int)(D(i) * 8.0) + (int)(F(i) * 16f);
+                s = s * 31 + (B(i) ? 1 : 2);
+                object o = O(i); s = s * 31 + (o == null ? 5 : ((string)o).Length);
+                s = s * 31 + (S(i) == null ? 7 : 9);
+                V(k, i); s = s * 31 + k[0];
+                JitTPt p = P(i); s = s * 31 + p.Sum();
+            }
+            return s;
+        }
+        public static int Objects(int n)
+        {
+            int s = 0;
+            for (int i = 0; i < n; i++)
+            {
+                JitKRTObj a = (i & 1) != 0 ? new JitKRTSub(i) : new JitKRTObj(i);
+                s = s * 31 + a.Get() + a.Plain(i);
+            }
+            return s;
+        }
+        public static int Chains(int n) { int s = 0; for (int i = 0; i < n; i++) s = s * 31 + C1(i) + Deep(i % 40); return s; }
+        public static int Throws(int a) { return Thr3(a); }
+        public static int Caught(int n)
+        {
+            int s = 0;
+            for (int i = -2; i < n; i++) { try { s = s * 31 + Thr3(i); } catch (DivideByZeroException) { s = s * 31 + 77; } }
+            return s;
+        }
+    }
+`;
+
+// handoff C5 (ClauseLazy): lazy bodies for methods with clauses. Compiled callers (JitKCL loops) call the 5-arg Array.Copy (two
+// try / catch in its element loops) and our own try / catch / finally methods lazily; exceptions from a protected word, from a
+// lazy callee inside and outside a try, caught, rethrown, through a finally, and the elements copied before Array.Copy throws
+const KCL = `
+    public static class JitKCL
+    {
+        public static int Fin;
+        static int H(int s, object[] a) { for (int i = 0; i < a.Length; i++) s = s * 31 + (a[i] == null ? 1 : a[i] is string ? ((string)a[i]).Length + 7 : a[i].GetHashCode()); return s; }
+        static int H(int s, int[] a) { for (int i = 0; i < a.Length; i++) s = s * 31 + a[i]; return s; }
+        static int E(int s, Exception e) { string t = e.GetType().FullName + "|" + e.Message; for (int i = 0; i < t.Length; i++) s = s * 31 + t[i]; return s; }
+        static int Thrower(int k) { if (k % 3 == 1) throw new ArgumentException("k" + k); return k * 2; }
+        static int CatchIn(int[] a, int i) { try { return a[i] + Thrower(i); } catch (IndexOutOfRangeException) { return -1; } finally { Fin++; } }
+        static int Outside(int[] a, int i) { int v = Thrower(i + 1); try { v += a[i]; } catch (NullReferenceException) { v = -2; } return v; }
+        static int Rethrow(int i) { try { return Thrower(i); } catch (ArgumentException) { Fin += 10; throw; } }
+        static int Filtered(int i) { try { return Thrower(i); } catch (InvalidOperationException) { return -3; } }
+        // Array.Copy's slow loops: object[] holding a string to int[] (InvalidCastException from its catch), long[] to int[]
+        // (ArrayTypeMismatchException), object[] to string[], int[] to long[] (widening, no throw), string[] to object[]
+        public static int Copies(int n)
+        {
+            int s = 0; object[] o = new object[5], so = new object[4]; int[] x = new int[5]; long[] l = new long[5]; string[] t = new string[4];
+            for (int i = 0; i < n; i++)
+            {
+                for (int j = 0; j < 5; j++) { o[j] = (i + j) % 4 == 3 ? (object)"s" : (object)(i * 5 + j); l[j] = i * 7 + j; x[j] = 0; }
+                for (int j = 0; j < 4; j++) t[j] = (j & 1) == 0 ? "a" : null;
+                try { Array.Copy(o, 0, x, 0, 5); } catch (Exception e) { s = E(s, e); }
+                s = H(s, x);
+                try { Array.Copy(l, 1, x, 0, 3 + i % 2); } catch (Exception e) { s = E(s, e); }
+                try { Array.Copy(o, x, 4); } catch (Exception e) { s = E(s, e); }
+                try { Array.Copy(o, 1, t, 0, 3); } catch (Exception e) { s = E(s, e); }
+                try { Array.Copy(x, 0, l, 0, 5); Array.Copy(t, 0, so, 0, 4); Array.Copy(so, 1, so, 0, 3); } catch (Exception e) { s = E(s, e); }
+                s = H(H(s, x), so) * 31 + (int)l[i % 5];
+            }
+            return s;
+        }
+        // docs/537 §24: every edge of the 5-arg and 3-arg Copy. Each Copy sits in a try of the frame that calls it: EA's interpreter
+        // carries an exception thrown in Copy past a catch two frames up (JitKC3.Bad's case escapes after its first throw)
+        static int T5(int s, Array a, int ai, Array b, int bi, int n) { try { Array.Copy(a, ai, b, bi, n); return s * 31 + 1; } catch (Exception e) { return E(s, e); } }
+        static int T3(int s, Array a, Array b, int n) { try { Array.Copy(a, b, n); return s * 31 + 2; } catch (Exception e) { return E(s, e); } }
+        static int H(int s, Array a) { for (int i = 0; i < a.Length; i++) { object v = a.GetValue(i); s = s * 31 + (v == null ? 1 : v is string ? ((string)v).Length + 7 : v.GetHashCode()); } return s; }
+        static int H2(int s, int[,] g) { for (int i = 0; i < g.GetLength(0); i++) for (int j = 0; j < g.GetLength(1); j++) s = s * 31 + g[i, j]; return s; }
+        // g (2 x 3) and g2 come from the case body (a rank-2 array made here gives a verify MISMATCH in both arms, see JitKC3.Others)
+        public static int Edges(int[,] g, int[,] g2, int n)
+        {
+            int s = 0; int[] x = new int[6], y = new int[6]; long[] l = new long[6]; short[] sh = new short[6]; byte[] by = new byte[6];
+            object[] o = new object[6], ob = new object[6]; string[] t = new string[6]; JitC3E[] en = new JitC3E[6]; Exception[] xe = new Exception[6];
+            for (int i = 0; i < n; i++)
+            {
+                for (int j = 0; j < 6; j++) { x[j] = i * 6 + j; l[j] = i * 7 + j; sh[j] = (short)(j - i); by[j] = (byte)(i + j); o[j] = (i + j) % 5 == 4 ? (object)"s" : (object)(i + j); en[j] = (JitC3E)(j % 2); t[j] = j == i % 6 ? null : "t"; }
+                g[i % 2, i % 3] = i;
+                // argument checks: null source / dest, negative length / source index / dest index, source and dest past the end, rank
+                s = T5(s, null, 0, y, 0, 1); s = T5(s, x, 0, null, 0, 1); s = T5(s, x, 0, y, 0, -1 - i); s = T5(s, x, -1 - i, y, 0, 1);
+                s = T5(s, x, 0, y, -1 - i, 1); s = T5(s, x, 3 + i % 3, y, 0, 4); s = T5(s, x, 0, y, 3 + i % 3, 4); s = T5(s, g, 0, y, 0, 2);
+                s = T5(s, x, 6, y, 6, 0); s = T3(s, null, y, 1); s = T3(s, x, null, 1); s = T3(s, x, y, 7); s = T3(s, x, y, i % 7);
+                // element by element (FastCopy says no): boxing, unboxing, widening, enum to int, references, the catch handler's three throw tests
+                s = T5(s, x, 0, ob, i % 3, 3); s = T5(s, ob, 0, y, 0, 6); s = T5(s, o, 0, y, 0, 6); s = T5(s, sh, 0, x, 0, 6); s = T5(s, by, 1, l, 0, 5);
+                s = T5(s, x, 0, l, 1, 5); s = T5(s, en, 0, x, 0, 6); s = T5(s, l, 0, x, 0, 6); s = T5(s, t, 0, ob, 0, 6); s = T5(s, o, 0, t, 0, 6);
+                s = T5(s, ob, 0, t, 0, 6); s = T5(s, t, 0, x, 0, 3); s = T5(s, o, 0, xe, 0, 6); s = T3(s, o, x, 6);
+                // one array, rank 2 (FastCopy refuses bounds): forward (source after dest) and backward (source at or before dest)
+                s = T5(s, g, 1, g, 0, 4); s = T5(s, g, 0, g, 1 + i % 2, 4); s = T5(s, g, 2, g, 2, 3); s = T5(s, g, 0, g2, 0, 4);
+                s = H(H(H(H(H(s, x), y), l), ob), t) * 31 + H2(H2(s, g), g2);
+            }
+            return s;
+        }
+        public static int User(int n)
+        {
+            int s = 0; int[] a = new int[4];
+            Fin = 0;
+            for (int i = 0; i < n; i++)
+            {
+                a[i % 4] = i;
+                s = s * 31 + CatchIn(a, i % 6) + Fin;
+                try { s = s * 31 + Outside(i % 5 == 4 ? null : a, i % 4); } catch (Exception e) { s = E(s, e); }
+                try { s = s * 31 + Rethrow(i); } catch (Exception e) { s = E(s, e) + Fin; }
+                try { s = s * 31 + Filtered(i); } catch (Exception e) { s = E(s, e); }
+            }
+            return s;
+        }
+    }
+`;
+const RT_CASES: Case[] = [
+  { name: 'JitKRT.Shapes (RetTeardown: ret of int, long, double, float, bool, object / null, string, ret.void, ret.vt of a struct)', body: T('JitKRT.Shapes(30)') },
+  { name: 'JitKRT.Objects (RetTeardown: ctors (newobj return: EA), virtual and instance returns, a ctor chained to its base)', body: T('JitKRT.Objects(20)') },
+  { name: 'JitKRT.Chains (RetTeardown: returns into compiled callers three deep, recursion 40 deep)', body: T('JitKRT.Chains(45)') },
+  { name: 'JitKRT.Throws / Caught (RetTeardown: divide by zero three compiled frames down, unwound with no handler, caught outside and in a compiled caller)', body: `${T('JitKRT.Throws(1)')} ${T('JitKRT.Throws(3)')} ${T('JitKRT.Caught(6)')}` },
+];
+const RT_LIST = ['JitKRT.*', 'JitKRTObj.*', 'JitKRTSub.*', 'JitKRTObj..ctor', 'JitKRTSub..ctor'];
+const CL_CASES: Case[] = [
+  { name: 'JitKCL.Copies (C5 Array.Copy try / catch: object[] with a string to int[], long[] to int[], object[] to string[], widening, references)', body: T('JitKCL.Copies(24)') },
+  { name: 'JitKCL.User (C5 lazy callees with clauses: catch inside, throw outside a try, rethrow, finally, an uncaught type)', body: T('JitKCL.User(30)') },
+  { name: 'JitKCL.Edges (C5 every 5-arg / 3-arg Array.Copy edge: argument throws, boxing, widening, both catch handlers, one rank-2 array both directions)', body: `int[,] g = new int[2, 3], g2 = new int[2, 2]; ${T('JitKCL.Edges(g, g2, 12)')}` },
+];
+const CL_LIST = ['JitKCL.*'];
+// ---- docs/537 §39: I8Tmpl (MONOHOST_JITI8=1) and YbInline (MONOHOST_JITYBI=1) ----
+// JitKI8: every i8 compare-and-branch, signed and unsigned, on edge values (Int64 Max / Min, 0, -1, the 0x7FFFFFFF / 0x80000000
+// boundaries, values that differ only in the high dword). An if compiles to the inverse branch, so S covers the ten ops in the
+// short form and L in the long form (a block over 127 IL bytes between the branch and its target).
+// JitKYB: the shapes YbInline inlines (JYB_TESTKEY in the host): a static leaf over a static field (GameUtils.IsInstalled's),
+// an early-return guard of an instance method with a try in its body (Lot.UpdateDoorPrivacy's), a null receiver, List.Count.
+const PAD = (v: string) => Array.from({ length: 12 }, (_, i) => `r = r * 31 + (int)(${v} >> ${i + 1}) + ${i * 7 + 3};`).join(' ');
+const KYB = `
+    public static class JitKI8
+    {
+        static readonly long[] V = new long[] { 0L, 1L, -1L, 2L, long.MaxValue, long.MinValue, long.MinValue + 1, 0x7FFFFFFFL, 0x80000000L, 0xFFFFFFFFL,
+            0x100000000L, 0x7FFFFFFFFFFFFFFEL, 0x500000007L, 0x600000007L, unchecked((long)0xFFFFFFFF00000007UL), 7L, unchecked((long)0x8000000000000007UL),
+            0x7FFFFFFF00000000L, unchecked((long)0xFFFFFFFF00000000UL), unchecked((long)0x80000000FFFFFFFFUL) };
+        static int S(long a, long b)
+        {
+            int r = 0; ulong ua = (ulong)a, ub = (ulong)b;
+            if (a == b) r |= 1; if (a != b) r |= 2; if (a < b) r |= 4; if (a >= b) r |= 8; if (a > b) r |= 16; if (a <= b) r |= 32;
+            if (ua < ub) r |= 64; if (ua >= ub) r |= 128; if (ua > ub) r |= 256; if (ua <= ub) r |= 512;
+            if (a == 0x100000000L) r |= 1024; if (a < -0x100000001L) r |= 2048; if (ua > 0x8000000000000000UL) r |= 4096;
+            return r;
+        }
+        static int L(long a, long b)
+        {
+            int r = 1; ulong ua = (ulong)a, ub = (ulong)b;
+            if (a == b) { ${PAD('a')} }
+            if (a != b) { ${PAD('b')} }
+            if (a < b) { ${PAD('a')} }
+            if (a >= b) { ${PAD('b')} }
+            if (a > b) { ${PAD('a')} }
+            if (a <= b) { ${PAD('b')} }
+            if (ua < ub) { ${PAD('a')} }
+            if (ua >= ub) { ${PAD('b')} }
+            if (ua > ub) { ${PAD('a')} }
+            if (ua <= ub) { ${PAD('b')} }
+            return r;
+        }
+        public static long Run(int n)
+        {
+            long h = 17;
+            for (int k = 0; k < n; k++)
+                for (int i = 0; i < V.Length; i++)
+                    for (int j = 0; j < V.Length; j++) h = h * 31 + S(V[i], V[j]) * 7 + L(V[i], V[j]);
+            return h;
+        }
+    }
+    public static class JitKYB
+    {
+        static int sFlags = 0x4010;
+        static bool IsIn(int v) { return (sFlags & v) != 0; }
+        public static long Run(int n)
+        {
+            long r = 0; sFlags = 0x4010;  // each run starts from the same flags (the corpus runs a case three times)
+            List<int> list = new List<int>();
+            JitKYBO a = new JitKYBO(), b = new JitKYBO(), z = null;
+            for (int i = 0; i < n; i++)
+            {
+                if (IsIn(0x4000)) r += 3; if (IsIn(0x10)) r += 5; if (IsIn(1 << (i & 31))) r += 7 + i; if (!IsIn(0)) r += 11;
+                if ((i & 3) == 0) sFlags ^= 1 << (i & 15);
+                a.mNeed = (i % 3) == 0; b.mNeed = (i % 5) == 0;
+                a.Upd(); b.Upd(); a.Upd();
+                r = r * 31 + a.count + b.count * 7;
+                try { z.Upd(); r += 100; } catch (NullReferenceException) { r += 13; }
+                list.Add(i);
+                r += list.Count;
+            }
+            return r;
+        }
+    }
+    public class JitKYBO
+    {
+        public bool mNeed; public int count;
+        public void Upd()
+        {
+            if (mNeed)
+            {
+                try { count++; if (count % 7 == 3) throw new InvalidOperationException(); } catch (InvalidOperationException) { count += 100; }
+                mNeed = false;
+            }
+        }
+    }
+`;
+const YB_CASES: Case[] = [
+  { name: 'JitKI8.Run (docs/537 §39 I8Tmpl: the ten i8 compare-and-branches, short and long forms, signed and unsigned, on 20 edge values)', body: T('JitKI8.Run(2)') },
+  { name: 'JitKYB.Run (docs/537 §39 YbInline: a static leaf over a static field, an early-return guard with a try in the body, a null receiver, List.Count)', body: T('JitKYB.Run(60)') },
+];
+const YB_LIST = ['JitKI8.*', 'JitKYB.*', 'JitKYBO.*'];
+export const cases = (): Case[] => [...kernelCases(), ...STMT_CASES, ...bclCases(), ...CLAUSE_CASES, ...LAZY_CASES, ...ACCESSOR_CASES, ...EXIT_CASES, ...VTOPS_CASES, ...NEWVT_CASES, ...C3_CASES, ...CL_CASES, ...RT_CASES, ...Y_CASES, ...YB_CASES];
 
 // ---- C# ----
 export function generate(): string {
@@ -625,6 +1614,14 @@ ${KO.replace(/^\n|\n$/g, '')}
 ${KL.replace(/^\n|\n$/g, '')}
 ${KX.replace(/^\n|\n$/g, '')}
 ${KT.replace(/^\n|\n$/g, '')}
+${KC5.replace(/^\n|\n$/g, '')}
+${KA.replace(/^\n|\n$/g, '')}
+${KB1.replace(/^\n|\n$/g, '')}
+${KB2.replace(/^\n|\n$/g, '')}
+${KC3.replace(/^\n|\n$/g, '')}
+${KRT.replace(/^\n|\n$/g, '')}
+${KYB.replace(/^\n|\n$/g, '')}
+${KCL.replace(/^\n|\n$/g, '')}
     public struct JitKey : IEquatable<JitKey>
     {
         public int K;
@@ -691,6 +1688,61 @@ ${KT.replace(/^\n|\n$/g, '')}
         static int ModifyWhileEnumerating<T>(Dictionary<T, int> d) { foreach (KeyValuePair<T, int> kv in d) d[kv.Key] = 0; if (d.Count > 0) foreach (T k in d.Keys) d.Remove(k); return d.Count; }
         static int NullKey(Dictionary<string, int> d) { d[null] = 1; return d.Count; }
         static int ModifyList(List<int> l) { foreach (int x in l) if (x > 3) l.Add(x); return l.Count; }
+        // List state that a growth must keep: size, version, capacity, elements (the array object itself is not compared)
+        static int ListState<T>(int h, List<T> l)
+        {
+            h = M(h, l.Count); h = M(h, l.Capacity);
+            h = M(h, (int)typeof(List<T>).GetField("_version", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(l));
+            foreach (T x in l) h = M(h, x == null ? 7 : x.GetHashCode());
+            return h;
+        }
+        // docs/537 §15: a word in the list's graph names the dead, not yet swept arrays of the size the growth asks for. The verifier
+        // takes them for objects, and the growth's allocation sweeps them and gets one. Addresses stay xored over the collection (under
+        // verify an int[] is scanned, a plain address would keep them alive), and every earlier call's cells stay listed: which block
+        // the sweep takes first is not known.
+        static int[] s_dead = new int[600];
+        static int s_deadN;
+        static int ArrayBase(int[] a)
+        {
+            System.Runtime.InteropServices.GCHandle g = System.Runtime.InteropServices.GCHandle.Alloc(a, System.Runtime.InteropServices.GCHandleType.Pinned);
+            int p = (int)g.AddrOfPinnedObject() - 0x10; g.Free();
+            return p;
+        }
+        static int ListGrowDead(int h, int fill)
+        {
+            const int N = 60, X = 0x55555554;
+            int[][] keep = new int[N][];  // a live cell in every block: Boehm frees an all-dead block at once, only a mixed block waits for the sweep
+            for (int i = 0; i < N; i++)
+            {
+                keep[i] = new int[N * 2];
+                s_dead[s_deadN++ % s_dead.Length] = ArrayBase(new int[N * 2]) ^ X;
+            }
+            GC.Collect();
+            int[] idx = new int[s_dead.Length];
+            for (int i = 0; i < idx.Length; i++) idx[i] = s_dead[i] ^ X;
+            for (int i = 0; i < fill; i++) s_dead[s_deadN++ % s_dead.Length] = ArrayBase(new int[N * 2]) ^ X;  // drain the swept cells: the growth must be the allocation that sweeps
+            List<int> l = new List<int>(N);
+            l.Add(ArrayBase(idx));
+            for (int i = 1; i < N; i++) l.Add(i);
+            l.Add(-1);
+            s_dead[s_deadN++ % s_dead.Length] = ArrayBase((int[])typeof(List<int>).GetField("_items", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(l)) ^ X;
+            h = M(h, l.Count); h = M(h, l.Capacity); h = M(h, l[N - 1]); h = M(h, l[N]); h = M(h, keep[N - 1].Length);
+            return h;
+        }
+        // every way into GrowIfNeeded: new list (EmptyArray -> 4), doubling, a capacity argument, AddRange past double, Insert
+        static int ListGrowth<T>(int h, T[] v)
+        {
+            for (int c = 0; c < 3; c++)
+            {
+                List<T> l = c == 0 ? new List<T>() : new List<T>(c * 3 - 2); h = ListState(h, l);
+                for (int i = 0; i < 70; i++) { l.Add(v[i % v.Length]); h = M(h, l.Capacity); }
+                h = ListState(h, l);
+                l.AddRange(new List<T>(v)); l.AddRange(l.ToArray()); h = ListState(h, l);
+                l.Insert(1, v[0]); h = ListState(h, l);
+                l.Capacity = l.Count; l.Add(v[1]); h = ListState(h, l);
+            }
+            return h;
+        }
         static int ResizeI(ref int[] a, int n) { Array.Resize(ref a, n); return a.Length; }
         static int ResizeS(ref string[] a, int n) { Array.Resize(ref a, n); return a.Length; }
 
@@ -716,7 +1768,7 @@ ${cs.map((k, i) => `                case ${i}: // ${k.name}
 export function jitList(src: string): string {
   const m = /kJitList\[\] = \{([\s\S]*?)\};/.exec(src);
   if (!m) throw new Error('kJitList not found in monohost-jit.cpp');
-  return [...m[1].replace(/\/\/[^\n]*/g, '').matchAll(/"([^"]+)"/g)].map(x => x[1]).concat('JitK.*', 'JitKO.*', 'JitKL.*', 'JitKLPt.*', 'JitKV.*', 'JitKV2.*', 'JitKV3.*', 'JitKX.*', 'JitKT.*', 'JitKTF.*', 'JitKCV.*', 'JitRKey.*', 'JitRKey2.*', 'JitTPt.*', 'JitTBig.*', ...ACCESSORS.map(a => a[3])).join(',');
+  return [...m[1].replace(/\/\/[^\n]*/g, '').matchAll(/"([^"]+)"/g)].map(x => x[1]).concat('JitK.*', 'JitKO.*', 'JitKL.*', 'JitKLPt.*', 'JitKV.*', 'JitKV2.*', 'JitKV3.*', 'JitKX.*', 'JitKT.*', 'JitKTF.*', 'JitKCV.*', 'JitKI.*', 'JitKIN.*', 'JitIN.*', 'JitINS.*', 'JitIND.*', 'JitC5A.*', 'JitRKey.*', 'JitRKey2.*', 'JitTPt.*', 'JitTBig.*', ...ACCESSORS.map(a => a[3]), ...Y_ACCESSORS.map(a => a[3]), ...KA_LIST, ...VTOPS_LIST, ...C2_LIST, ...NEWVT_LIST, ...C3_LIST, ...CL_LIST, ...RT_LIST, ...YB_LIST).join(',');
 }
 
 // ---- report ----
@@ -784,7 +1836,9 @@ function selfCheck() {
   try { disk = readFileSync(OUT, 'utf8'); } catch { /* missing = stale */ }
   ok(disk.replace(/\r\n/g, '\n') === g.replace(/\r\n/g, '\n'), 'native/monohost/JitCorpus.cs is up to date (node tools/jit-corpus.ts --write)');
   const src = 'static const char* const kJitList[] = {\n    // c\n    "A.B", "C`2.D",\n    "E.F",\n};';
-  ok(jitList(src) === 'A.B,C`2.D,E.F,JitK.*,JitKO.*,JitKL.*,JitKLPt.*,JitKV.*,JitKV2.*,JitKV3.*,JitKX.*,JitKT.*,JitKTF.*,JitKCV.*,JitRKey.*,JitRKey2.*,JitTPt.*,JitTBig.*,' + ACCESSORS.map(a => a[3]).join(','), 'kJitList parse');
+  ok(jitList(src) === 'A.B,C`2.D,E.F,JitK.*,JitKO.*,JitKL.*,JitKLPt.*,JitKV.*,JitKV2.*,JitKV3.*,JitKX.*,JitKT.*,JitKTF.*,JitKCV.*,JitKI.*,JitKIN.*,JitIN.*,JitINS.*,JitIND.*,JitC5A.*,JitRKey.*,JitRKey2.*,JitTPt.*,JitTBig.*,' + [...ACCESSORS, ...Y_ACCESSORS].map(a => a[3]).join(',') + ',' + [...KA_LIST, ...VTOPS_LIST, ...C2_LIST, ...NEWVT_LIST, ...C3_LIST, ...CL_LIST, ...RT_LIST, ...YB_LIST].join(','), 'kJitList parse');
+  const live = jitList(readFileSync(resolve(ROOT, 'native/monohost/monohost-jit.cpp'), 'utf8'));
+  ok(live.split(',').length <= 256 && live.length < 8192, 'compile list fits monohost (g_jitNames[256], g_jitListBuf[8192])');
   ok(new Set(ACCESSORS.map(a => a[1])).size === ACCESSORS.length && ACCESSORS.every(a => /^\w+Case$/.test(a[1]) && a[2] > 0), 'accessor table');
   const log = 'jit corpus MISMATCH case 1: compiled 0000002A interpreted 0000002B\njit corpus trail case 1 compiled: DivideByZeroException at X | \njit corpus UNSTABLE case 2: interpreted 1 then 2\n'
     + 'jit corpus: 3 cases, 1 differ, 1 unstable; per-call verify during the corpus: ok 5, MISMATCH 0, abandoned (exception) 2\n';

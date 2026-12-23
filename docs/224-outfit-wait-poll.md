@@ -230,3 +230,38 @@ of them had its Sim on screen when the wait went stale or when it ended, and non
 the camera and some were not. So every natural stale wait seen so far belongs to a Sim the player cannot see, and the
 `outfitwaitpoll` poll ends them with nothing visible changing. Why an unseen Sim's swap does not become ready is still
 open [inferred: the engine may not build outfits for Sims it does not draw].
+
+**Why an unseen Sim's swap is not ready (2026-11-15, issue #151) [verified, Ghidra decompile of TS3W]:**
+`IC_CASUtils_SetOutfitInGameObjectDelayedImpl 0x5A9E90` wraps the callback, builds the request and calls
+`CAS_PostOutfitSwapMsg 0x5ADD40`, which is also the message handler (id `0x30290F0`). Each time it runs it
+re-posts the same message, without applying the swap or calling back, while either:
+- the request's flag word `+0x18` has bit 0 set (outfit still building), or
+- the Sim's **Animation** component (component bit `[0x11DC484]`, set at `0x933FB0` from the type `0x93DEC0` =
+  "Animation") answers null from its vtable `+0x20`.
+
+Only after both are clear does it apply the outfit and hand the callback on (`0x5AF160`). So a delayed swap of a Sim
+whose animation instance does not exist waits, re-posted, until it does [inferred: the Sim is not instantiated for
+drawing when far from the camera, which matches every natural stale wait being off screen and off the active lot,
+and about half of them ending later]. This is EA's design, not a lost callback and not a script bug: nothing in the
+Sim's task can make the swap ready, and completing it from script without the model would skip the native apply.
+`outfitwaitpoll` (read once per sim-minute after 60) stays the mitigation; no further fix is planned.
+
+## 6. Waits whose Sim is destroyed (issue #40, 2026-11-09)
+
+Verified in the decompiled code: `MagicMirror.MagicalMakeover.MagicalMakeoverDelegate` adds a yielding one-minute alarm
+(`ChangeOutfitCB`, `mChangeOutfitTimer`) that calls `mSwitchOutfitHelper.ChangeOutfit()`, which calls `Wait`. `Cleanup` aborts
+the helper (`mReady` false, swap cancelled) without touching the alarm. If the alarm already runs and sits in `Wait`, the loop
+(`while (!mReady) Sleep(1)`) never ends; it has no check of the helper's Sim, so the alarm task (`AlarmOneShot`, a
+`OneShotFunction` whose stack is saved) keeps the interaction, its Actor and the Sim graph alive after the Sim is destroyed
+(contributor report, 9 of 40 sampled dead Sims). If `Cleanup` runs before the alarm fires, `mSwitchOutfitHelper` is null and
+`ChangeOutfitCB` does nothing, so there is no orphan alarm to remove: the leak is the running alarm task, and ending its wait
+frees it. We do not hook `MagicalMakeover`.
+
+Fix (`outfitwaitpoll`, on by default): at each stale poll (after 60 sim-minutes) the hook ends the wait when the helper's Sim
+is null or `HasBeenDestroyed`, by throwing `ResetException`, what `Simulator.Sleep` throws when the task is reset during the
+loop. EA's callers already handle that; `OneShotFunction.Simulate` drops it and destroys the task. Returning instead would
+run `ChangeOutfit`'s tail (laundry pile one-shot, `DoOutfitDelayedSwap` on a dead proxy) on the dead Sim. A live Sim's wait
+is never changed (household or not), and a wait on a task that belongs to another Sim keeps EA's loop
+(`OutfitWaitCore.EndDead`, self-test `tools/selftest/outfitwait`). Counter [933] `outfitwaitpoll_dead_ended`; first 10 lines
+logged. Check: `OutfitWaitCheck("start dead")` (non-household Sim, abort in the loop, then the Sim is destroyed), read with
+`"dead"`; repro `outfit-wait-dead-check`, queue `tools/harness/queues/outfitwait-dead.json`.

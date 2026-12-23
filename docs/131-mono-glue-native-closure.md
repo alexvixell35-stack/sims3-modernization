@@ -109,6 +109,7 @@ Top 10 open, by score [writers read in the bytes, verified unless tagged]:
 The other open rows, grouped:
 
 - **Lazy first-fill caches written by the worker** (a only): `0x931020` default-allocator singleton (`[0x11DC168]`-`[0x11DC184]`, 7 rows: fills a static block once, then only reads), `0x4D9AD0` (`[0x11C7984]`, caches that pointer), `0x9B0530` (`[0x11E96C0]`/`[0x11E96C1]`, value + done byte), `0xC88D80` (`[0x11ECEEC]`/`[0x11ECEED]`, value + done byte) [verified bytes]. Each writes only on its first call; the sim thread calls them long before any worker exists [inferred]. Add to the pre-warm list if any of them ever goes pass-through.
+- **Correction 2026-11-08 (docs/51 §461, verified):** `[0x11CB920]` is not a refcount but the lazily cached `GetACP()` code page (filled 0 -> code page, same value from every thread, never cleared), so this row is a harmless lazy first fill, not a real shared write; the text below is the original reading.
 - **Real shared write:** the temp string refcount `[0x11CB920]` (`0x4F3CC0`, `0x4F4300`, `0x4F4400`; 20 callers) [verified writers], docs/121 I-121-6. Reached from IC `DeviceConfig_GetOption` and from b root `0xD6FCB0` (image open, D7) at hop 2. The worker never opens an image after warm-up (docs/120 §3.3) and `DeviceConfig_GetOption` is memo-only, so neither runs on the worker as designed [inferred]; it is the one row that would race for real if either rule broke.
 - **Boehm-only EA hooks** labelled open by the address rule: `[0x11EE520]` (heap-size counter in `GC_win32_get_mem` `0xD70900`, also read by `0xD70990`), `[0x11DC18C]` (tracking mode, docs/120 rule "worker only while 0"), `[0x114C908]` (EA thread record TLS index), `[0x11CC964]`: only Boehm calls `0xD70900`, so P3 covers them [inferred, I-131-4].
 - **Load-time singletons read by IC code** (the remaining ~25 a-only rows: resource manager `[0x11C78D8]`, localized string service `[0x11CE2D0]`, object service `[0x11DC350]`, host world `[0x11D4BBC]`, event table `[0x11D6A78]` and others): one or two writers each, all init, registration or load paths by name or by having no direct caller [inferred per row; writers listed by `--races`].
@@ -180,6 +181,8 @@ v2 by basis: import 801, slot signature over 6 targets 265, switch 110, register
 | 4 | `0x11CF490`, `0x11D4BC0`, `0x11D9128`, `0x11ECF08` | singleton getters (`PhysicsWorld_Get`, `ScriptMessageServer_Get`, `RoutingWorld_GetImpl`, `IC_World_GetObjectTombRoomIdImpl`): load-time [inferred per row] |
 
 So v2 adds no new kind of race: the open set is still load-time singletons, lazy first fills (pre-warm), Boehm-only hooks and the one real shared write `[0x11CB920]` (§5). The pre-warm list grows by the host converter caches and the two static strings, which any sim-thread IC call fills long before a worker exists [inferred, I-131-6].
+
+**Update 2026-11-12 (races R1-R4, R2c):** the mitigation column of `docs/data/mono-glue-races.csv` now carries the docs/data/races-handoff.md text for all 85 open rows (`--remitigate`, the tool's `HANDOFF` table): 82 covered by code behind `[AutShadow] Races` (built, not run), 2 closed statically (`0x11C7E54`, `0x11CB920`), 1 rule (`0x11EE140` stays on the sim thread). A fresh index today drifts from this set (346 rows, two new open rows); see the handoff status log, R2c.
 
 ### 9.4 Tier-2 bodies: write on read (I-126-1 rest)
 

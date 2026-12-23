@@ -44,9 +44,17 @@ const HOOKS = {
   animPose: [0x571b90, '83 ec 08 55 57 8b f9 8b'],
   locomotion: [0x83ced0, '55 8b ec 83 e4 f0 81 ec'],
   publish: [0x593590, '53 56 57 8b f1 8d 7e 48'], // triple-buffer sync (EnterCriticalSection); may nest in other stages
+  // the four "other"-bucket timers (docs/28 §0.3, diag only): ServiceList_SimUpdate (2-4 calls per iteration, UI/audio/camera
+  // services), the pre-locomotion step, the job pump (RunJobs 0x59A430, which Simulate calls at 0xD81FC3; other sim-thread
+  // callers of RunJobs count too), and 0x7694B0
+  svcUpdate: [0x59ed70, '57 8b f9 8b 47 0c 85 c0'],
+  preLoco: [0x7fd520, '53 55 56 8b f1 8b 4e 04'],
+  pump: [0x59a430, '53 56 8b f1 57 8d 7e 08'],
+  other7694: [0x7694b0, '83 ec 08 56 8b f1 80 be'],
 };
 // sim-thread ms per stage, summed like the scheduler seams
 const EXTRA_STAGES = ['animSacs', 'animPose', 'locomotion', 'publish'];
+const OTHER_STAGES = ['svcUpdate', 'preLoco', 'pump', 'other7694']; // ms/s columns at the end of the CSV (stages: false = off)
 const ROUTE_ENTRIES = ['Route_Plan', 'Route_Replan', 'Route_PlanFromPoint', 'Route_ReplanFromPosition', 'Route_IsPointRoutable'];
 
 // tasks: per-task attribution (docs/166, below); taskMinMs: shortest task run kept in a hitch line
@@ -67,6 +75,7 @@ function blankIter() {
            steps: 0, route: 0, routeSearch: 0, routes: 0, routeFails: 0, byEntry: {},
            taskObjects: 0, oneShot: 0, threaded: 0, animSacs: 0, animPose: 0, locomotion: 0, publish: 0,
            // ts3native [HitchAttr] (docs/96 §9): sim waits for the route job, ms by class, count, longest and its key
+           svcUpdate: 0, preLoco: 0, pump: 0, other7694: 0,
            rtLock: 0, rtOtherLock: 0, rtJob: 0, rtPlanWait: 0, rtWaits: 0, rtMaxMs: 0, rtMaxKey: '',
            // [MovedWaits] (docs/178 §9): waits a read-only skip moved (same job), MW_* switch mask, longest and its key
            rtMovedMs: 0, rtMovedN: 0, rtMovedSw: 0, rtMovedMaxMs: 0, rtMovedKey: '',
@@ -89,7 +98,9 @@ function blankSecond() {
            // ts3native [HitchAttr] (docs/96 §9), ms per second; 0 when the plugin or the section is off
            rtLock: 0, rtOtherLock: 0, rtJob: 0, rtPlanWait: 0, rtWaits: 0, // new columns go last: readers use the header
            // FrameDb_PublishFrame 0x593600 calls on the sim thread (docs/162): 0 or 1 per iteration; longest publish gap ending here
-           publishes: 0, maxPubGapMs: 0 };
+           publishes: 0, maxPubGapMs: 0,
+           // "other"-bucket timers (docs/28 §0.3), ms per second
+           svcUpdate: 0, preLoco: 0, pump: 0, other7694: 0 };
 }
 
 // Sim-to-render publish (docs/162 §2): Simulate calls 0x76C8A0 -> FrameDb_PublishFrame once per iteration at most (0xD81DF5 after
@@ -201,17 +212,19 @@ const TASK_HOOKS = {
 };
 const FIELD_FROM_NAME = 0xe6f720; // mono_class_get_field_from_name(klass, name), cdecl; walks the parents (docs/123 §8.6)
 const TASK_STAGES = [null, 'script', 'taskObjects', 'oneShot', 'threaded']; // stage ids the seam hooks write
+const NTOP = 8; // docs/247 §9: 8 slowest runs per iteration (was 5); a slot only costs its memory
 const TASK_C = `
 #include <gum/guminterceptor.h>
-#define NTOP 5
-typedef struct { gint64 ticks; guint32 stage, kind; void * obj, * klass, * method; void * from[3], * to[3]; } Slot;
-typedef struct { gint64 t0; guint32 on, stage; void * obj, * klass, * method, * state; void * from[3]; } Inv;
+#define NTOP ${NTOP}
+/* from[3..5], to[3..5] = frames 4-6 (docs/247 §9): fromMore / toMore in the hitch line; from / to stay 3 deep for the readers */
+typedef struct { gint64 ticks; guint32 stage, kind; void * obj, * klass, * method; void * from[3], * to[3], * fromMore[3], * toMore[3]; } Slot;
+typedef struct { gint64 t0; guint32 on, stage; void * obj, * klass, * method, * state; void * from[6]; } Inv;
 extern int __attribute__((stdcall)) QueryPerformanceCounter (gint64 * t);
 /* in JS-allocated memory (CModule data is not writable on Windows, frame-times.js) */
 extern volatile guint32 st[16]; /* simTid, stage, open, nTop, dropped, yieldSeen, slotSize, -, runs[5] at 8.. */
 extern volatile gint64 minTicks;
 extern Slot top[NTOP];
-extern void * yieldTo[3];
+extern void * yieldTo[6];
 #define SIM st[0]
 #define STAGE st[1]
 #define OPEN st[2]
@@ -219,8 +232,8 @@ extern void * yieldTo[3];
 
 static void frames (char * state, void ** out) {
   int d = *(int *) (state + 0x140), i;
-  for (i = 0; i < 3; i++) out[i] = NULL;
-  for (i = 0; i < 3 && d - i >= 0 && d - i < 63; i++) {
+  for (i = 0; i < 6; i++) out[i] = NULL;
+  for (i = 0; i < 6 && d - i >= 0 && d - i < 63; i++) {
     char * cell = *(char **) (state + 0x3c + 4 * (d - i));
     if (cell == NULL) break;
     out[i] = *(void **) (cell + 4);
@@ -230,7 +243,7 @@ static int begin (GumInvocationContext * ic, Inv * v) {
   v->on = 0;
   if (OPEN || STAGE == 0 || SIM == 0 || gum_invocation_context_get_thread_id (ic) != SIM) return 0;
   OPEN = 1; v->on = 1; v->stage = STAGE; st[5] = 0;
-  v->obj = v->klass = v->method = v->state = NULL; v->from[0] = v->from[1] = v->from[2] = NULL;
+  v->obj = v->klass = v->method = v->state = NULL; v->from[0] = v->from[1] = v->from[2] = v->from[3] = v->from[4] = v->from[5] = NULL;
   return 1;
 }
 static void end (Inv * v, guint32 kind) {
@@ -249,7 +262,7 @@ static void end (Inv * v, guint32 kind) {
     s = &top[m];
   }
   s->ticks = t1; s->stage = v->stage; s->kind = kind; s->obj = v->obj; s->klass = v->klass; s->method = v->method;
-  for (i = 0; i < 3; i++) { s->from[i] = v->from[i]; s->to[i] = st[5] ? yieldTo[i] : NULL; }
+  for (i = 0; i < 3; i++) { s->from[i] = v->from[i]; s->to[i] = st[5] ? yieldTo[i] : NULL; s->fromMore[i] = v->from[3 + i]; s->toMore[i] = st[5] ? yieldTo[3 + i] : NULL; }
 }
 void onEnterRun (GumInvocationContext * ic) {
   Inv * v = GUM_IC_GET_INVOCATION_DATA (ic, Inv);
@@ -352,7 +365,7 @@ function objName(obj, klass) {
 const chain = ps => ps.map(p => p.isNull() ? null : methodName(p) ?? '?').filter(x => x).join(' < ');
 // at the iteration boundary on the sim thread: the kept runs as [{stage, name, ms, from, to}], slowest first, and runs per stage
 function readTasks() {
-  const T = tasks, n = Math.min(5, T.st.add(12).readU32()), size = T.st.add(24).readU32(), out = [];
+  const T = tasks, n = Math.min(NTOP, T.st.add(12).readU32()), size = T.st.add(24).readU32(), out = [];
   for (let i = 0; i < n; i++) {
     const s = T.top.add(i * size), ms = Number(s.readS64()) / ticksPerMs, kind = s.add(12).readU32();
     const obj = s.add(16).readPointer(), method = s.add(24).readPointer();
@@ -370,6 +383,11 @@ function readTasks() {
     const from = chain([0, 1, 2].map(j => s.add(28 + 4 * j).readPointer())), to = chain([0, 1, 2].map(j => s.add(40 + 4 * j).readPointer()));
     if (from) r.from = from;
     if (to) r.to = to;
+    const fromMore = chain([0, 1, 2].map(j => s.add(52 + 4 * j).readPointer())), toMore = chain([0, 1, 2].map(j => s.add(64 + 4 * j).readPointer()));
+    if (fromMore) r.fromMore = fromMore;
+    if (toMore) r.toMore = toMore;
+    // a fresh task that ended in one run has no saved frames: its entry method names it (docs/247 rank 5)
+    if (kind === 1 && !from && !to && !method.isNull()) r.entry = methodName(method) ?? undefined;
     out.push(r);
   }
   out.sort((a, b) => b.ms - a.ms);
@@ -384,7 +402,7 @@ function installTasks() {
   if (!cfg.tasks) { console.log('[ts3prof] task attribution off (tasks: false)'); return; }
   try {
     const at = Object.fromEntries(Object.keys(TASK_HOOKS).map(name => { HOOKS[name] = HOOKS[name] ?? TASK_HOOKS[name]; return [name, addr(name)]; }));
-    const st = Memory.alloc(64), minTicks = Memory.alloc(8), top = Memory.alloc(5 * 64), yieldTo = Memory.alloc(16);
+    const st = Memory.alloc(64), minTicks = Memory.alloc(8), top = Memory.alloc(NTOP * 96), yieldTo = Memory.alloc(32);
     minTicks.writeS64(Math.round(cfg.taskMinMs * ticksPerMs));
     const cm = new CModule(TASK_C, { QueryPerformanceCounter: k32.getExportByName('QueryPerformanceCounter'), st, minTicks, top, yieldTo });
     st.add(24).writeU32(new NativeFunction(cm.slotSize, 'int', [])());
@@ -430,7 +448,7 @@ function endIteration(t) {
   sec.maxIterMs = Math.max(sec.maxIterMs, wall);
   for (const k of ['script', 'gcMark', 'gcMarks', 'gcAborted', 'gcForced', 'gcForcedMs', 'fin', 'finRun',
                    'route', 'routeSearch', 'routes', 'routeFails', 'taskObjects', 'oneShot', 'threaded', ...EXTRA_STAGES,
-                   'rtLock', 'rtOtherLock', 'rtJob', 'rtPlanWait', 'rtWaits']) sec[k] += iter[k];
+                   'rtLock', 'rtOtherLock', 'rtJob', 'rtPlanWait', 'rtWaits', ...OTHER_STAGES]) sec[k] += iter[k];
   sec.maxSteps = Math.max(sec.maxSteps, iter.steps);
   if (wall >= cfg.hitchMs) {
     sec.hitches++;
@@ -502,6 +520,21 @@ function addr(name) {
   return p;
 }
 
+// The iteration boundary. ts3native [GC] IdleGate (and [GC] SqrtHeapLimit timing) retarget Simulate's per-tick call at 0xD819AA
+// to their own wrapper, and IdleGate=1 skips GC_try_to_collect for seconds between cycles: hooked at 0xE4A050 those ticks had
+// no boundary and merged into one 5-11 s "hitch" (steps ~3000; docs/281 §8.9). So hook whatever 0xD819AA calls when it is a
+// ts3native wrapper (it calls 0xE4A050 at most once, never on another thread); else 0xE4A050 as before.
+function boundaryAddr() {
+  const ea = addr('gcTryToCollect');
+  if (cfg.taskOnly) return ea;
+  const site = ptr(0xd819aa);
+  if (site.readU8() !== 0xe8) return ea;
+  const target = site.add(5).add(site.add(1).readS32());
+  if (target.equals(ptr(0xe4a050)) || Process.findModuleByAddress(target)?.name !== 'ts3native.asi') return ea;
+  console.log(`[ts3prof] iteration boundary: 0xD819AA calls ts3native ${target} (GC idle gate / SqrtHeapLimit wrapper), hooked there`);
+  return target;
+}
+
 function timed(name, onDone, onEnterExtra) {
   Interceptor.attach(addr(name), {
     onEnter(args) { this.t0 = now(); if (onEnterExtra) onEnterExtra.call(this, args); },
@@ -525,7 +558,7 @@ function install() {
   installTasks(); // before the boundary hook: it hands the sim thread id to the CModule
 
   // One GC_try_to_collect call per Simulate iteration: use its entry as the iteration boundary.
-  Interceptor.attach(addr('gcTryToCollect'), {
+  Interceptor.attach(boundaryAddr(), {
     onEnter() {
       if (simThread === null) { simThread = Process.getCurrentThreadId(); if (tasks) tasks.st.writeU32(simThread); }
       if (Process.getCurrentThreadId() !== simThread) return;
@@ -585,7 +618,7 @@ function installStages() {
     iter.fin += ms; iter.finRun += retval.toInt32();
   });
 
-  for (const stage of EXTRA_STAGES) {
+  for (const stage of [...EXTRA_STAGES, ...OTHER_STAGES]) {
     timed(stage, function (ms) {
       if (Process.getCurrentThreadId() === simThread) iter[stage] += ms;
     });
