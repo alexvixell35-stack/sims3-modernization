@@ -4,7 +4,7 @@ Status: built from code, NOT RUN in game. No switch and no new counter: nothing 
 Source `mods/ts3fixes/src/ErrText.cs`, rules `ErrTextCore.cs`, self-check `tools/selftest/errtext`.
 
 Many of our fixes catch an exception, add one to a counter and go on with EA's way. The counter says that something threw,
-not what. **For 17 fixes the first error of each kind now also writes one line to ts3native.log**: switch, exception type,
+not what. **For 16 fixes the first error of each kind now also writes one line to ts3native.log**: switch, exception type,
 first stack frame, message.
 
 ## Which fixes
@@ -14,7 +14,10 @@ that the agent reports by name. Of those, the fixes that did any work in nine re
 
 `autshadow`, `autunseen`, `deadrefsweep`, `elevatorlightrig`, `icecreamdirect`, `minirelset`, `mooddrift`, `shore`,
 `simresetalarms`, `stairchain`, `stairflow`, `streetparkinglisten`, `unseenboatgenboat`, `unseenlanesnap`,
-`unseenoutfitnospin`, `venueintensity`, `vhomefadewalk` (73 places, and three in the autonomy shadow run).
+`unseenoutfitnospin`, `vhomefadewalk` (68 places, and the autonomy shadow run).
+
+`venueintensity` worked too, but is left out, and so are four places in the reset hook of `simresetalarms`: the text needs one
+more local variable there, and a saved game can hold a running frame of a hook with its old locals (`hookbodies` check).
 
 Two of them had errors in those sessions:
 

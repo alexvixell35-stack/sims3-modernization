@@ -164,7 +164,7 @@ namespace Ts3Fixes
                                 + " -> " + (d == 1 ? "kept (fix)" : d == 2 ? "dropped (list)" : global ? "dropped" : "kept"));
                     }
                 }
-                catch (Exception err) { c[1833]++; ErrText("simresetalarms", err); keep.Clear(); drop.Clear(); }
+                catch (Exception) { c[1833]++; keep.Clear(); drop.Clear(); }
                 // One Add call makes every timer under a handle with one type and one repeat flag; a handle that still
                 // mixes decisions goes EA's way.
                 keep.RemoveAll(delegate (AlarmHandle h) { return stay.Contains(h) || drop.Contains(h); });
@@ -179,7 +179,7 @@ namespace Ts3Fixes
                         if (rest.Count > 0) idx[sim] = rest; else idx.Remove(sim);
                     }
                 }
-                catch (Exception err) { c[1833]++; ErrText("simresetalarms", err); }
+                catch (Exception) { c[1833]++; }
                 try { ResetOrig(o); }
                 finally
                 {
@@ -200,7 +200,7 @@ namespace Ts3Fixes
                             c[1830] += kept;
                         }
                     }
-                    catch (Exception err) { c[1833]++; ErrText("simresetalarms", err); }
+                    catch (Exception) { c[1833]++; }
                 }
                 try
                 {
@@ -220,7 +220,7 @@ namespace Ts3Fixes
                     SraLine("simresetalarm: reset " + head);
                     foreach (string l in lines) SraLine(l);
                 }
-                catch (Exception err) { c[1833]++; ErrText("simresetalarms", err); }
+                catch (Exception) { c[1833]++; }
             }
             public void ResetOrig(GameObject o) { } // receives AlarmManager.OnReset's original body
         }

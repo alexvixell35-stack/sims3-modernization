@@ -65,7 +65,7 @@ namespace Ts3Fixes
                         swap = true;
                     }
                 }
-                catch (Exception err) { c[4239]++; ErrText("venueintensity", err); swap = false; }
+                catch (Exception) { c[4239]++; swap = false; }
                 if (!swap) return IntensityOrig(metaObject, sim);
                 float a = Intensity, b = Intensity_Downtown;
                 Intensity = b; Intensity_Downtown = a;
