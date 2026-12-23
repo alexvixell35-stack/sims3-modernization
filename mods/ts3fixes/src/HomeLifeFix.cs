@@ -63,8 +63,9 @@ namespace Ts3Fixes
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
 
         // The put-down goes in front of a waiting order of the same rank. Not in front of the running one, of what belongs to it, or of an
-        // earlier put-down; a more urgent one stays first, and a less urgent one is dropped by EA's queue as it is for every order.
-        internal static bool HlfBefore(bool head, bool headsGroup, bool putDown, int rank) { return !head && !headsGroup && !putDown && rank == 0; }
+        // earlier put-down, and not in front of one that is done with the child in the arms ("Put in crib", "Go here"): it would find no
+        // child. A more urgent one stays first.
+        internal static bool HlfBefore(bool head, bool headsGroup, bool putDown, bool carries, int rank) { return !head && !headsGroup && !putDown && !carries && rank == 0; }
 
         // An alarm beside a cold hearth: EA starts it with the fire and ends it with the fire.
         internal static bool HlfCold(bool lit, bool alarm) { return alarm && !lit; }
@@ -77,7 +78,18 @@ namespace Ts3Fixes
         static bool HlfPrecedes(InteractionInstance mine, InteractionInstance other)
         {
             InteractionInstance head = other.InstanceActor.InteractionQueue.GetHeadInteraction();
-            return HlfBefore(object.ReferenceEquals(other, head), other.GroupId == head.GroupId, other is PutDownChild, other.GetPriority().CompareTo(mine.GetPriority()));
+            // EA's own question before each order: is it done as the Sim stands, or is the child put down for it.
+            CarryingChildPosture arms = other.InstanceActor.CarryingChildPosture;
+            bool carries = arms != null && arms.Satisfies(other.PosturePreconditions, other.Target, arms.GetRequiredCheck());
+            return HlfBefore(object.ReferenceEquals(other, head), other.GroupId == head.GroupId, other is PutDownChild, carries, other.GetPriority().CompareTo(mine.GetPriority()));
+        }
+
+        // A waiting order that is done with the pet in the arms ("Give bath", "Hug"): EA's order of events stays, or it would find no pet.
+        static bool HlfWantsPet(Sim a)
+        {
+            foreach (InteractionInstance i in a.InteractionQueue.InteractionList)
+                if (!object.ReferenceEquals(i, a.InteractionQueue.GetHeadInteraction()) && i.PosturePreconditions != null && i.PosturePreconditions.ContainsPosture(CommodityKind.CarryingPet)) return true;
+            return false;
         }
 
         public class HlfChildHook
@@ -99,8 +111,9 @@ namespace Ts3Fixes
                         foreach (InteractionInstance i in a.InteractionQueue.InteractionList) if (HlfPrecedes(down, i)) { waits = true; break; }
                         if (waits && HlfTry("putdownherefirst", kHlfChild))
                         {
-                            HlfDone(a.InteractionQueue.AddNext(down, HlfPrecedes), kHlfChild);
-                            return true;
+                            bool ok = a.InteractionQueue.AddNext(down, HlfPrecedes);
+                            HlfDone(ok, kHlfChild);
+                            if (ok) return true;
                         }
                     }
                 }
@@ -120,12 +133,14 @@ namespace Ts3Fixes
                 {
                     Sim.PutDownPetHere me = (Sim.PutDownPetHere)(object)this;
                     Sim a = me.Actor;
-                    if (a.Posture is CarryingPetPosture && a.InteractionQueue.Count > 1 && object.ReferenceEquals(a.InteractionQueue.GetHeadInteraction(), me) && HlfTry("petputdownfirst", kHlfPet))
+                    if (a.Posture is CarryingPetPosture && a.InteractionQueue.Count > 1 && object.ReferenceEquals(a.InteractionQueue.GetHeadInteraction(), me) && !HlfWantsPet(a) && HlfTry("petputdownfirst", kHlfPet))
                     {
                         Sim.PutDownPet down = (Sim.PutDownPet)Sim.PutDownPet.Singleton.CreateInstance(a.Posture.Container, a, me.GetPriority(), false, true);
                         down.Destination = me.GetTargetPosition();
-                        HlfDone(a.InteractionQueue.PushAsContinuation(down, false), kHlfPet);
-                        return true;
+                        // EA refuses a continuation when the first waiting order must run: then EA's way
+                        bool ok = a.InteractionQueue.PushAsContinuation(down, false);
+                        HlfDone(ok, kHlfPet);
+                        if (ok) return true;
                     }
                 }
                 catch (Exception e) { HlfError("petputdownfirst", kHlfPet, e); }

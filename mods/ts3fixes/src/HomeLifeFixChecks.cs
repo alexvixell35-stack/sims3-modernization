@@ -23,7 +23,8 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = HlfBefore(false, false, false, 0) && !HlfBefore(true, true, false, 0) && !HlfBefore(false, true, false, 0) && !HlfBefore(false, false, true, 0) && !HlfBefore(false, false, false, 1) && !HlfBefore(false, false, false, -1)
+            bool rows = HlfBefore(false, false, false, false, 0) && !HlfBefore(true, true, false, false, 0) && !HlfBefore(false, true, false, false, 0) && !HlfBefore(false, false, true, false, 0)
+                && !HlfBefore(false, false, false, true, 0) && !HlfBefore(false, false, false, false, 1) && !HlfBefore(false, false, false, false, -1)
                 && HlfCold(false, true) && !HlfCold(true, true) && !HlfCold(false, false) && HlfGrants(true, true) && !HlfGrants(false, true) && !HlfGrants(true, false);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
