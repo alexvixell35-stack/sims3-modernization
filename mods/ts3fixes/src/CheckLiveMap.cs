@@ -61,6 +61,7 @@ namespace Ts3Fixes
                 case "babybowlagain": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfdCakeHook), 0), EpLive(typeof(PfdFillHook), 0)), EpLive(typeof(PfdGroupHook), 0)), EpLive(typeof(PfdListHook), 0)), EpLive(typeof(PfdMuralHook), 0)), EpLive(typeof(PfdPizzaHook), 0)), EpLive(typeof(PfdPoolHook), 0)), EpLive(typeof(PfdServeHook), 0)), EpLive(typeof(PfdStealHook), 0, "sPfdStage", sPfdStage, null));
                 case "bachelorleft": return EpJoin(EpJoin(EpJoin(EpLive(typeof(EvrAskHook), 0), EpLive(typeof(EvrBachelorHook), 0)), EpLive(typeof(EvrNpcHook), 0)), EpLive(typeof(EvrReadyHook), 0));
                 case "bachelorretry": return EpJoin(EpJoin(EpJoin(EpLive(typeof(EvrAskHook), 0), EpLive(typeof(EvrBachelorHook), 0)), EpLive(typeof(EvrNpcHook), 0)), EpLive(typeof(EvrReadyHook), 0));
+                case "babymachineleft": return EpJoin(EpLive(typeof(CloGuestHook), 0), EpLive(typeof(CloMachineHook), 0));
                 case "backoff": return EpLive(typeof(RouteBackoffHook), 4);
                 case "badsecretkey": return EpLive(typeof(BSxHook), 1);
                 case "bakesalereturn": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(YrdArgueHook), 0), EpLive(typeof(YrdCatchHook), 0)), EpLive(typeof(YrdPegPlayHook), 0)), EpLive(typeof(YrdPegWithHook), 0)), EpLive(typeof(YrdTimeHook), 0)), EpLive(typeof(YrdXylPlayHook), 0)), EpLive(typeof(YrdXylWithHook), 0));
@@ -679,6 +680,7 @@ namespace Ts3Fixes
                 case "marryrefused": return EpJoin(EpLive(typeof(WdfGatherHook), 0), EpLive(typeof(WdfMarryHook), 1));
                 case "mausoleumghostguard": return EpLive(typeof(SpnTripHook), 2);
                 case "mealeighth": return EpLive(typeof(MlqBuyHook), 1);
+                case "mealguestleft": return EpJoin(EpLive(typeof(CloGuestHook), 0), EpLive(typeof(CloMachineHook), 0));
                 case "medalarmnull": return EpLive(typeof(ManHook), 1);
                 case "meditatementalcat": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BfxLoadHook), 1), EpLive(typeof(BfxMentalHook), 1)), EpLive(typeof(BfxNapHook), 1)), EpLive(typeof(BfxPlantHook), 1)), EpLive(typeof(BfxSingedHook), 1)), EpLive(typeof(BfxStoreHook), 1));
                 case "meditatementalcathh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BfxLoadHook), 1), EpLive(typeof(BfxMentalHook), 1)), EpLive(typeof(BfxNapHook), 1)), EpLive(typeof(BfxPlantHook), 1)), EpLive(typeof(BfxSingedHook), 1)), EpLive(typeof(BfxStoreHook), 1));

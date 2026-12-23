@@ -80,6 +80,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kDatemovingon = true;  // ON by default (EA bug fix); datemovingon (docs/12279): no word of leaving when both go on together
         [Tunable] public static bool kHostoutsidestuck = true;  // ON by default (EA bug fix); hostoutsidestuck (docs/12279): a guest whose chat outside is broken off is asked in or leaves
         [Tunable] public static bool kJamcancelstay = true;  // ON by default (EA bug fix); jamcancelstay (docs/12279): a jam the player cancelled is not ordered again
+        [Tunable] public static bool kBabymachineleft = true;  // ON by default (EA bug fix); babymachineleft (docs/12285): a partner who no longer takes part in the baby machine is not taken home
+        [Tunable] public static bool kMealguestleft = true;  // ON by default (EA bug fix); mealguestleft (docs/12285): a guest whose order at the restaurant has ended is not fed from afar
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened

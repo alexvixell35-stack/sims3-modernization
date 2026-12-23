@@ -826,6 +826,7 @@ namespace Ts3Fixes
             ApplyPhoneDates();         // PhoneDates.cs (docs/12279): datenoword, datetripcancel, datemovingon, hostoutsidestuck, jamcancelstay; hooks only when on at load
             ApplyCarSeats();           // CarSeats.cs (docs/9300): groupcarseats, groupcarsecond, vehrespecttrip, groupfollowback; hooks only when on at load
             ApplySkillReturn();        // SkillReturn.cs (docs/10102): skillreturn, baitremember; hooks only when on at load
+            ApplyCalledOff();    // CalledOff.cs (docs/12285): babymachineleft, mealguestleft; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2215,7 +2216,8 @@ namespace Ts3Fixes
         // [116003-116021] datenoword / datetripcancel / datemovingon / hostoutsidestuck / jamcancelstay (PhoneDates.cs, docs/12279; block 116003-116032): would / fixed / errors each, in that order.
         // [80000-80011] groupcarseats / groupcarsecond / vehrespecttrip / groupfollowback (CarSeats.cs, docs/9300; block 80000-80029): would / fixed / errors each, in that order.
         // [88040-88045] skillreturn / baitremember (SkillReturn.cs, docs/10102; block 88040-88059): would / fixed / errors each, in that order.
-        const int kCounterSlots = 116153;
+        // [116163-116168] babymachineleft / mealguestleft (CalledOff.cs, docs/12285; block 116163-116192): would / fixed / errors each, in that order.
+        const int kCounterSlots = 116193;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3313,6 +3315,8 @@ namespace Ts3Fixes
                 case "groupfollowback": return Instantiator.kGroupfollowback;  // CarSeats.cs (docs/9300): a rider who loses the trip on the way is told to come after the group, ON (better car logic)
                 case "skillreturn": return Instantiator.kSkillreturn;  // SkillReturn.cs (docs/10102): skill work the player ordered goes on after the Sim has looked after a need or was interrupted, as long as nothing else is queued, ON (less clicking)
                 case "baitremember": return Instantiator.kBaitremember;  // SkillReturn.cs (docs/10102): a Sim who runs out of bait remembers it, so "Fish" uses it again once there is new bait, ON (EA bug fix)
+                case "babymachineleft": return Instantiator.kBabymachineleft;  // CalledOff.cs (docs/12285): a partner who no longer takes part in the baby machine is not taken home, ON (EA bug fix)
+                case "mealguestleft": return Instantiator.kMealguestleft;  // CalledOff.cs (docs/12285): a guest whose order at the restaurant has ended is not fed from afar, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

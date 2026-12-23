@@ -133,6 +133,7 @@ namespace Ts3Agent
             RegisterForceGroupTrip(); // ForceGroupTripHandlers.cs, repro grouptrip-force (docs/9300)
             RegisterForceCarSeats(); // ForceCarSeatsHandlers.cs, repros groupcarseats-force, vehrespecttrip-force (docs/9300)
             RegisterForceSkillReturn(); // ForceSkillReturnHandlers.cs, repros skillreturn-force (docs/10102)
+            RegisterForceCalledOff(); // ForceCalledOffHandlers.cs, repros babymachineleft-force, mealguestleft-force (docs/12285)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)

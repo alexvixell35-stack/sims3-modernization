@@ -366720,5 +366720,413 @@
         ]
       }
     }
+  },
+  {
+    "id": "babymachineleft-force",
+    "bug": "Hospital.CreateBabyWith takes everybody on its followers list home and first waits until the partner is in no building, also when his order was called off and no baby was made (docs/12285)",
+    "fix": "ts3fixes CalledOff.cs: babymachineleft (default on, EA bug fix), docs/12285",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: in the future world a partner ordered to the baby machine is called off on the way; no baby is made and nothing is paid, but he is greeted on her lot and walked home with her. The repro asks EA's InRabbitHole with an owner who is already called off, once with a partner without his order and once with one whose order still waits. The machine itself and the way home are not run. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116163 up). on: 'verdict: FIXED' (fixed 116164 up). errors 116165 = 0.",
+    "switches": [
+      "babymachineleft"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babymachineleft": false
+        },
+        "mustMatch": "\"babymachineleft\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "babymachineleft_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: three adults nobody plays"
+      },
+      {
+        "cmd": "babymachineleft_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the machine is given up, one partner was called off, the other still comes"
+      },
+      {
+        "cmd": "babymachineleft_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabymachineleftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "babymachineleft_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babymachineleft": true
+        },
+        "mustMatch": "\"babymachineleft\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "babymachineleft_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: three adults nobody plays"
+      },
+      {
+        "cmd": "babymachineleft_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the machine is given up, one partner was called off, the other still comes"
+      },
+      {
+        "cmd": "babymachineleft_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabymachineleftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "babymachineleft_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babymachineleft": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "babymachineleft": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "babymachineleft_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"babymachineleft force (switch off): partner called off before the baby machine on the way-home list True, she waits for him outside True, one who still comes on the list True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babymachineleft force (switch on): partner called off before the baby machine on the way-home list False, she waits for him outside False, one who still comes on the list True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"babymachineleft force (switch off): partner called off before the baby machine on the way-home list True, she waits for him outside True, one who still comes on the list True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"babymachineleft force (switch on): partner called off before the baby machine on the way-home list False, she waits for him outside False, one who still comes on the list True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babymachineleft force (switch off): partner called off before the baby machine on the way-home list True, she waits for him outside True, one who still comes on the list True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"babymachineleft force (switch on): partner called off before the baby machine on the way-home list False, she waits for him outside False, one who still comes on the list True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"babymachineleft\":false": {
+        "match": [
+          "{\"babymachineleft\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"babymachineleft\":true}"
+        ]
+      },
+      "\"babymachineleft\":true": {
+        "match": [
+          "{\"babymachineleft\":true}"
+        ],
+        "noMatch": [
+          "{\"babymachineleft\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "babymachineleft result (switch off): would 116163=1, fixed 116164=0, errors 116165=0"
+        ],
+        "noMatch": [
+          "babymachineleft result (switch on): would 116163=1, fixed 116164=1, errors 116165=0",
+          "babymachineleft result (switch off): would 116163=0, fixed 116164=0, errors 116165=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "babymachineleft result (switch on): would 116163=1, fixed 116164=1, errors 116165=0"
+        ],
+        "noMatch": [
+          "babymachineleft result (switch off): would 116163=1, fixed 116164=0, errors 116165=0",
+          "babymachineleft result (switch on): would 116163=1, fixed 116164=1, errors 116165=2",
+          "babymachineleft result (switch on): would 116163=1, fixed 116164=0, errors 116165=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mealguestleft-force",
+    "bug": "RestaurantInteraction.LoopCallback feeds everybody on the followers list at each step, also a guest whose order has ended and who is elsewhere (docs/12285)",
+    "fix": "ts3fixes CalledOff.cs: mealguestleft (default on, EA bug fix), docs/12285",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: four go out to eat, one has to go to work before they are inside: he is full an hour later without a meal. The repro gives EA's guest order to two Sims, takes one back and asks EA for one step of the meal. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116166 up). on: 'verdict: FIXED' (fixed 116167 up). errors 116168 = 0.",
+    "switches": [
+      "mealguestleft"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mealguestleft": false
+        },
+        "mustMatch": "\"mealguestleft\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mealguestleft_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: three adults nobody plays"
+      },
+      {
+        "cmd": "mealguestleft_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one guest is called off, one still comes, one step of the meal"
+      },
+      {
+        "cmd": "mealguestleft_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MealguestleftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mealguestleft_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mealguestleft": true
+        },
+        "mustMatch": "\"mealguestleft\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mealguestleft_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: three adults nobody plays"
+      },
+      {
+        "cmd": "mealguestleft_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one guest is called off, one still comes, one step of the meal"
+      },
+      {
+        "cmd": "mealguestleft_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MealguestleftCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mealguestleft_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mealguestleft": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mealguestleft": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mealguestleft_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mealguestleft force (switch off): guest called off on the list True, fed from afar True, one who still comes fed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mealguestleft force (switch on): guest called off on the list False, fed from afar False, one who still comes fed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mealguestleft force (switch off): guest called off on the list True, fed from afar True, one who still comes fed True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mealguestleft force (switch on): guest called off on the list False, fed from afar False, one who still comes fed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mealguestleft force (switch off): guest called off on the list True, fed from afar True, one who still comes fed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mealguestleft force (switch on): guest called off on the list False, fed from afar False, one who still comes fed True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mealguestleft\":false": {
+        "match": [
+          "{\"mealguestleft\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mealguestleft\":true}"
+        ]
+      },
+      "\"mealguestleft\":true": {
+        "match": [
+          "{\"mealguestleft\":true}"
+        ],
+        "noMatch": [
+          "{\"mealguestleft\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mealguestleft result (switch off): would 116166=1, fixed 116167=0, errors 116168=0"
+        ],
+        "noMatch": [
+          "mealguestleft result (switch on): would 116166=1, fixed 116167=1, errors 116168=0",
+          "mealguestleft result (switch off): would 116166=0, fixed 116167=0, errors 116168=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mealguestleft result (switch on): would 116166=1, fixed 116167=1, errors 116168=0"
+        ],
+        "noMatch": [
+          "mealguestleft result (switch off): would 116166=1, fixed 116167=0, errors 116168=0",
+          "mealguestleft result (switch on): would 116166=1, fixed 116167=1, errors 116168=2",
+          "mealguestleft result (switch on): would 116166=1, fixed 116167=0, errors 116168=0"
+        ]
+      }
+    }
   }
 ]
