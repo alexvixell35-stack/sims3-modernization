@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kRoachunreachable = true;  // ON by default (EA bug fix); roachunreachable (docs/12244): a roach nobody can get to is removed after five failed tries, EA's own limit for things to clean
+        [Tunable] public static bool kSnackpaid = true;  // ON by default (EA bug fix); snackpaid (docs/12244): the price of a snack comes back when the Sim did not get it
+        [Tunable] public static bool kFamekeep = false;  // off by default; famekeep (docs/12244): story progression does not take a fame level from families the player has played
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
