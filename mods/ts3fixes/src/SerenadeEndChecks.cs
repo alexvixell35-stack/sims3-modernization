@@ -23,8 +23,8 @@ namespace Ts3Fixes
             }
             if (what != "run") return sw + " <run|result>";
             bool rows = SrnStuck(true, false, false, false) && !SrnStuck(false, false, false, false) && !SrnStuck(true, true, false, false) && !SrnStuck(true, false, true, false) && !SrnStuck(true, false, false, true)
-                && SrnOpen(true, true, true, false, false) && SrnOpen(true, false, false, true, false) && SrnOpen(true, false, false, false, true)
-                && !SrnOpen(false, false, false, true, true) && !SrnOpen(true, true, false, true, true) && !SrnOpen(true, false, false, false, false)
+                && SrnOpen(true, true, true, false, false, true, true) && SrnOpen(true, true, true, false, false, false, false) && SrnOpen(true, false, false, true, false, true, true) && SrnOpen(true, false, false, true, true, false, false)
+                && !SrnOpen(false, false, false, true, false, true, true) && !SrnOpen(true, true, false, true, false, true, true) && !SrnOpen(true, false, false, false, false, true, true) && !SrnOpen(true, false, false, true, false, true, false) && !SrnOpen(true, false, false, true, false, false, false)
                 && SrnKeepJar(true, true) && !SrnKeepJar(true, false) && !SrnKeepJar(false, true);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }

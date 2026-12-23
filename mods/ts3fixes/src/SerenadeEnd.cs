@@ -54,9 +54,9 @@ namespace Ts3Fixes
         {
             bool use = ShortcutOn("serenadeinuse") && SrnHave("serenadeinuse", sSrnTool, "Serenade.InstrumentToUse") && SrnHave("serenadeinuse", sSrnPlayed, "MusicalInstrument.mIsBeingPlayed") && SrnHave("serenadeinuse", sSrnStack, "InteractionQueue.mRunningInteractions");
             bool back = ShortcutOn("serenadeputback") && SrnHave("serenadeputback", sSrnTool, "Serenade.InstrumentToUse") && SrnHave("serenadeputback", sSrnJig, "Serenade.mJig")
-                && SrnHave("serenadeputback", sSrnNoJig, "Serenade.DestroyJig") && SrnHave("serenadeputback", sSrnPos, "BandInstrument.mInstrumentPos");
+                && SrnHave("serenadeputback", sSrnStack, "InteractionQueue.mRunningInteractions") && SrnHave("serenadeputback", sSrnNoJig, "Serenade.DestroyJig") && SrnHave("serenadeputback", sSrnPos, "BandInstrument.mInstrumentPos");
             if (use || back) Patch(sSrnSer, "Run", Type.EmptyTypes, typeof(SrnRunHook), "RunHook", "RunOrig");
-            if (use)
+            if (use || back)
             {
                 World.OnWorldLoadFinishedEventHandler -= SrnWorldLoaded;
                 World.OnWorldLoadFinishedEventHandler += SrnWorldLoaded;
@@ -71,9 +71,13 @@ namespace Ts3Fixes
         // A place on the list that nobody will give back: he is on it, nothing of his has to do with the instrument, and it is not played.
         internal static bool SrnStuck(bool onList, bool hisOrder, bool sitsThere, bool played) { return onList && !hisOrder && !sitsThere && !played; }
 
-        // Does EA's end still have to run? EA got as far as the jig, and EA's own end (it clears flag and place) has not been there.
-        // From the pocket: the flag we set is still up. From a place: the guitar is in the hand, the bass still has its old place.
-        internal static bool SrnOpen(bool jig, bool pocket, bool flagUp, bool held, bool bassPlace) { return jig && (pocket ? flagUp : held || bassPlace); }
+        // Does EA's end still have to run? EA got as far as the jig, and EA's own end (it clears mark and place) has not been there.
+        // From the pocket: the mark we set is still up. From a place: a guitar or bass whose old place is still noted (the others are
+        // played where they stand). A guitar must be in his hand, or there is nothing of it to put away.
+        internal static bool SrnOpen(bool jig, bool pocket, bool markUp, bool place, bool bass, bool guitar, bool held)
+        {
+            return jig && (!guitar || held) && (pocket ? markUp : place && (bass || guitar));
+        }
 
         internal static bool SrnKeepJar(bool jar, bool playedByOther) { return jar && playedByOther; }
 
@@ -110,21 +114,22 @@ namespace Ts3Fixes
                 try { r = RunOrig(); ended = true; }
                 finally { if (!ended && set) m.WasPlayedFromInventory = false; }  // reset on the way
                 if (m == null || a == null || m.HasBeenDestroyed || a.HasBeenDestroyed) return r;
-                try { SrnPutBack(this, m, a, pocket, set, r); }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kSrnBack + 2]++; }
-                finally { if (set) m.WasPlayedFromInventory = false; }
                 try
                 {
-                    // a guitar leaves the list when it is put down or away; the others are taken off here, as EA's later exits do it
+                    // EA's order at its own end: off the list, then the instrument is put away. A guitar leaves the list when it is
+                    // put down or packed; the others are taken off here, as EA's later exits do it.
                     if (!r && !(m is ICarryable) && m.IsActorUsingMe(a) && SrnTry("serenadeinuse", kSrnUse))
                     {
-                        m.RemoveFromUseList(a);
-                        SrnDone(!m.IsActorUsingMe(a), kSrnUse);
+                        while (m.IsActorUsingMe(a)) m.RemoveFromUseList(a);
+                        SrnDone(true, kSrnUse);
                     }
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kSrnUse + 2]++; }
+                try { SrnPutBack(this, m, a, pocket, set, r); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kSrnBack + 2]++; }
+                finally { if (set) m.WasPlayedFromInventory = false; }
                 return r;
             }
             public bool RunOrig() { return false; }
@@ -132,11 +137,11 @@ namespace Ts3Fixes
 
         static void SrnPutBack(object serenade, BandInstrument m, Sim a, bool pocket, bool set, bool ranWell)
         {
-            bool jig = sSrnJig.GetValue(serenade) != null, held = m is ICarryable && SrnHolds(a, m);
-            bool open = !ranWell && SrnOpen(jig, pocket, set && m.WasPlayedFromInventory, held, m is BassGuitar && (Vector3)sSrnPos.GetValue(m) != Vector3.Invalid);
+            bool jig = sSrnJig.GetValue(serenade) != null, there = SrnPocket(a, m);
+            bool open = !ranWell && SrnOpen(jig, pocket, set && m.WasPlayedFromInventory, (Vector3)sSrnPos.GetValue(m) != Vector3.Invalid, m is BassGuitar, m is ICarryable, SrnHolds(a, m));
             if (!ShortcutOn("serenadeputback"))
             {
-                if (jig && (pocket ? !SrnPocket(a, m) : open)) PatchCounters()[kSrnBack]++;
+                if (jig && (pocket ? !there : open)) PatchCounters()[kSrnBack]++;
                 return;
             }
             if (open)
@@ -146,12 +151,13 @@ namespace Ts3Fixes
                 MethodInfo done = m.GetType().GetMethod("DonePlaying", kSrnAll, null, new Type[] { typeof(Sim) }, null);
                 ((SrnSimFn)Bind(typeof(SrnSimFn), m, done))(a);
             }
-            if (pocket ? jig : open) SrnDone(pocket ? SrnPocket(a, m) : m is ICarryable ? !SrnHolds(a, m) : (Vector3)sSrnPos.GetValue(m) == Vector3.Invalid, kSrnBack);
+            // still in the pocket when the serenade failed: nothing was wrong, so nothing is counted
+            if (pocket ? jig && !(open && there) : open) SrnDone(pocket ? SrnPocket(a, m) : m is ICarryable ? !SrnHolds(a, m) : (Vector3)sSrnPos.GetValue(m) == Vector3.Invalid, kSrnBack);
         }
 
         // ---- serenadeinuse in a save -----------------------------------------------------------------------------------------
 
-        static void SrnWorldLoaded(object sender, EventArgs e) { SrnPass(); }
+        static void SrnWorldLoaded(object sender, EventArgs e) { SrnPass(); SrnMarks(); }
 
         // What a load runs (also called by the repro).
         public static object SerenadeUsePass(string what) { return SrnPass(); }
@@ -187,6 +193,31 @@ namespace Ts3Fixes
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kSrnUse + 2]++; }
             return n;
+        }
+
+        // The mark "from the pocket" is saved with the instrument. A save in the middle of a serenade can bring it back without the
+        // serenade; the next ordinary song on the floor would then end in the player's pocket. It says something only while an order
+        // plays the instrument, so without one it goes. This is upkeep of our own mark: not counted.
+        static void SrnMarks()
+        {
+            if (!ShortcutOn("serenadeputback") || sSrnStack == null || sSrnTool == null) return;
+            try
+            {
+                List<Sim> sims = new List<Sim>(Sims3.Gameplay.Queries.GetObjects<Sim>());
+                List<BandInstrument> marked = new List<BandInstrument>();
+                foreach (BandInstrument m in Sims3.Gameplay.Queries.GetObjects<BandInstrument>()) if (m != null && !m.HasBeenDestroyed && m.WasPlayedFromInventory) marked.Add(m);
+                foreach (Sim s in sims)
+                    if (s != null && s.Inventory != null)
+                        foreach (BandInstrument m in s.Inventory.FindAll<BandInstrument>(false)) if (m != null && m.WasPlayedFromInventory && !marked.Contains(m)) marked.Add(m);
+                foreach (BandInstrument m in marked)
+                {
+                    bool busy = false;
+                    foreach (Sim s in sims) if (s != null && s.InteractionQueue != null && SrnBusy(s, m)) busy = true;
+                    if (!busy) m.WasPlayedFromInventory = false;
+                }
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kSrnBack + 2]++; }
         }
 
         // ---- tipjarqueued ------------------------------------------------------------------------------------------------------

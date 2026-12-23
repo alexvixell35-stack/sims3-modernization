@@ -270679,6 +270679,1010 @@
     ]
   },
   {
+    "id": "serenadeinuse-force",
+    "bug": "BandInstrument.Serenade puts the Sim on the list of the instrument's users before the walk and leaves without taking him off when the walk fails (docs/12281)",
+    "fix": "ts3fixes SerenadeEnd.cs: serenadeinuse (default on, EA bug fix), docs/12281",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim is sent to serenade at the piano, the way is blocked or the order is cancelled on the walk: the piano says in use until the game is patched, also after a load. EA's own order runs in an NPC's own task at a real piano that hangs 40 m up for the test, so the walk fails every time. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116063 up). on: 'verdict: FIXED' (fixed 116064 up). errors 116065 = 0.",
+    "switches": [
+      "serenadeinuse"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "serenadeinuse": false
+        },
+        "mustMatch": "\"serenadeinuse\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "serenadeinuse_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs"
+      },
+      {
+        "cmd": "serenadeinuse_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "off arm: one of them is sent to serenade the other at a piano he cannot reach"
+      },
+      {
+        "cmd": "serenadeinuse_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 1,
+        "note": "off arm: the walk has failed by itself"
+      },
+      {
+        "cmd": "serenadeinuse_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "serenadeinuse_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "serenadeinuse": true
+        },
+        "mustMatch": "\"serenadeinuse\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "serenadeinuse_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs"
+      },
+      {
+        "cmd": "serenadeinuse_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "on arm: one of them is sent to serenade the other at a piano he cannot reach"
+      },
+      {
+        "cmd": "serenadeinuse_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 1,
+        "note": "on arm: the walk has failed by itself"
+      },
+      {
+        "cmd": "serenadeinuse_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "serenadeinuse_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "serenadeinuse": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "serenadeinuse": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "serenadeinuse_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"serenadeinuse force (switch off): serenade failed on the walk, piano still in use by him True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"serenadeinuse force (switch on): serenade failed on the walk, piano still in use by him False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"serenadeinuse force (switch off): serenade failed on the walk, piano still in use by him True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"serenadeinuse force (switch on): serenade failed on the walk, piano still in use by him False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"serenadeinuse force (switch off): serenade failed on the walk, piano still in use by him True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"serenadeinuse force (switch on): serenade failed on the walk, piano still in use by him False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"serenadeinuse\":false": {
+        "match": [
+          "{\"serenadeinuse\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"serenadeinuse\":true}"
+        ]
+      },
+      "\"serenadeinuse\":true": {
+        "match": [
+          "{\"serenadeinuse\":true}"
+        ],
+        "noMatch": [
+          "{\"serenadeinuse\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "serenadeinuse result (switch off): would 116063=1, fixed 116064=0, errors 116065=0"
+        ],
+        "noMatch": [
+          "serenadeinuse result (switch on): would 116063=1, fixed 116064=1, errors 116065=0",
+          "serenadeinuse result (switch off): would 116063=0, fixed 116064=0, errors 116065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "serenadeinuse result (switch on): would 116063=1, fixed 116064=1, errors 116065=0"
+        ],
+        "noMatch": [
+          "serenadeinuse result (switch off): would 116063=1, fixed 116064=0, errors 116065=0",
+          "serenadeinuse result (switch on): would 116063=1, fixed 116064=1, errors 116065=2",
+          "serenadeinuse result (switch on): would 116063=1, fixed 116064=0, errors 116065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "serenadeputback-force",
+    "bug": "BandInstrument.Serenade returns before DonePlaying when the listener does not come, so the instrument is never put away (docs/12281)",
+    "fix": "ts3fixes SerenadeEnd.cs: serenadeputback (default on, EA bug fix), docs/12281",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim takes the guitar from its stand to serenade somebody, the order is cancelled while he waits: he keeps the guitar in his hand. EA's own order runs in an NPC's own task with a guitar placed for the test; the listener is on another lot, so he waits. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116066 up). on: 'verdict: FIXED' (fixed 116067 up). errors 116068 = 0.",
+    "switches": [
+      "serenadeputback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "serenadeputback": false
+        },
+        "mustMatch": "\"serenadeputback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "serenadeputback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs on two lots"
+      },
+      {
+        "cmd": "serenadeputback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "off arm: one of them takes a guitar placed for the test, waits for the other with it, and the order is cancelled"
+      },
+      {
+        "cmd": "serenadeputback_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 25,
+        "note": "off arm: the waiting serenade is cancelled"
+      },
+      {
+        "cmd": "serenadeputback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "serenadeputback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "serenadeputback": true
+        },
+        "mustMatch": "\"serenadeputback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "serenadeputback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs on two lots"
+      },
+      {
+        "cmd": "serenadeputback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "on arm: one of them takes a guitar placed for the test, waits for the other with it, and the order is cancelled"
+      },
+      {
+        "cmd": "serenadeputback_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 25,
+        "note": "on arm: the waiting serenade is cancelled"
+      },
+      {
+        "cmd": "serenadeputback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "serenadeputback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "serenadeputback": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "serenadeputback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "serenadeputback_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"serenadeputback force (switch off): serenade cancelled before the song: guitar back in its place False (pocket False, hand True, metres off -1.0); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"serenadeputback force (switch on): serenade cancelled before the song: guitar back in its place True (pocket False, hand False, metres off 0.0); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"serenadeputback force (switch off): serenade cancelled before the song: guitar back in its place False (pocket False, hand True, metres off -1.0); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"serenadeputback force (switch on): serenade cancelled before the song: guitar back in its place True (pocket False, hand False, metres off 0.0); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"serenadeputback force (switch off): serenade cancelled before the song: guitar back in its place False (pocket False, hand True, metres off -1.0); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"serenadeputback force (switch on): serenade cancelled before the song: guitar back in its place True (pocket False, hand False, metres off 0.0); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"serenadeputback\":false": {
+        "match": [
+          "{\"serenadeputback\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"serenadeputback\":true}"
+        ]
+      },
+      "\"serenadeputback\":true": {
+        "match": [
+          "{\"serenadeputback\":true}"
+        ],
+        "noMatch": [
+          "{\"serenadeputback\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "serenadeputback result (switch off): would 116066=1, fixed 116067=0, errors 116068=0"
+        ],
+        "noMatch": [
+          "serenadeputback result (switch on): would 116066=1, fixed 116067=1, errors 116068=0",
+          "serenadeputback result (switch off): would 116066=0, fixed 116067=0, errors 116068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "serenadeputback result (switch on): would 116066=1, fixed 116067=1, errors 116068=0"
+        ],
+        "noMatch": [
+          "serenadeputback result (switch off): would 116066=1, fixed 116067=0, errors 116068=0",
+          "serenadeputback result (switch on): would 116066=1, fixed 116067=1, errors 116068=2",
+          "serenadeputback result (switch on): would 116066=1, fixed 116067=0, errors 116068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tipjarqueued-force",
+    "bug": "the clean-up of an order at an instrument destroys the instrument's tip jar and its marks, also when the order never ran and another Sim is playing (docs/12281)",
+    "fix": "ts3fixes SerenadeEnd.cs: tipjarqueued (default on, EA bug fix), docs/12281",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim plays for tips, another one has an order at the same guitar waiting and it is cancelled: the tip jar of the player disappears. EA's own orders run in the NPCs' own tasks at a guitar placed for the test. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116069 up). on: 'verdict: FIXED' (fixed 116070 up). errors 116071 = 0.",
+    "switches": [
+      "tipjarqueued"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tipjarqueued": false
+        },
+        "mustMatch": "\"tipjarqueued\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tipjarqueued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs, one of them outside"
+      },
+      {
+        "cmd": "tipjarqueued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "off arm: one of them plays for tips and the waiting order of the other is cancelled"
+      },
+      {
+        "cmd": "tipjarqueued_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 1,
+        "note": "off arm: an order of the second NPC waits and is cancelled"
+      },
+      {
+        "cmd": "tipjarqueued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tipjarqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tipjarqueued": true
+        },
+        "mustMatch": "\"tipjarqueued\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tipjarqueued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs, one of them outside"
+      },
+      {
+        "cmd": "tipjarqueued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "on arm: one of them plays for tips and the waiting order of the other is cancelled"
+      },
+      {
+        "cmd": "tipjarqueued_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 1,
+        "note": "on arm: an order of the second NPC waits and is cancelled"
+      },
+      {
+        "cmd": "tipjarqueued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tipjarqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tipjarqueued": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tipjarqueued": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tipjarqueued_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tipjarqueued force (switch off): waiting order cancelled: tip jar of the player gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tipjarqueued force (switch on): waiting order cancelled: tip jar of the player gone False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tipjarqueued force (switch off): waiting order cancelled: tip jar of the player gone True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tipjarqueued force (switch on): waiting order cancelled: tip jar of the player gone False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tipjarqueued force (switch off): waiting order cancelled: tip jar of the player gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tipjarqueued force (switch on): waiting order cancelled: tip jar of the player gone False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tipjarqueued\":false": {
+        "match": [
+          "{\"tipjarqueued\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tipjarqueued\":true}"
+        ]
+      },
+      "\"tipjarqueued\":true": {
+        "match": [
+          "{\"tipjarqueued\":true}"
+        ],
+        "noMatch": [
+          "{\"tipjarqueued\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tipjarqueued result (switch off): would 116069=1, fixed 116070=0, errors 116071=0"
+        ],
+        "noMatch": [
+          "tipjarqueued result (switch on): would 116069=1, fixed 116070=1, errors 116071=0",
+          "tipjarqueued result (switch off): would 116069=0, fixed 116070=0, errors 116071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tipjarqueued result (switch on): would 116069=1, fixed 116070=1, errors 116071=0"
+        ],
+        "noMatch": [
+          "tipjarqueued result (switch off): would 116069=1, fixed 116070=0, errors 116071=0",
+          "tipjarqueued result (switch on): would 116069=1, fixed 116070=1, errors 116071=2",
+          "tipjarqueued result (switch on): would 116069=1, fixed 116070=0, errors 116071=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "serenadeinuse-saveload",
+    "bug": "the piano of a serenade that failed on the walk is in use for ever, also after every load (docs/12281)",
+    "fix": "ts3fixes SerenadeEnd.cs: serenadeinuse (default on, EA bug fix), docs/12281",
+    "save": "Baseline-BP-Spring",
+    "note": "A real save and reload. A serenade fails on the walk with the fix off, saved, loaded with serenadeinuse off, then the same save with it on. That the list is saved is read from the code; the off load is the test of it. The test piano hangs 40 m up; that it is still there after the load is a guess (then the off census is not BROKEN and proves nothing). Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off load: verdict BROKEN, would 116063 up. on load: in use by nobody at it 0, verdict FIXED, fixed 116064 up, errors 0.",
+    "switches": [
+      "serenadeinuse"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "serenadeinuse": false
+        },
+        "mustMatch": "\"serenadeinuse\":false",
+        "waitS": 1,
+        "note": "serenadeinuse off"
+      },
+      {
+        "cmd": "serenadeinuse_saveload",
+        "args": {
+          "op": "cansave"
+        },
+        "note": "nothing in the household that makes EA ask before the save",
+        "until": {
+          "cmd": "serenadeinuse_saveload",
+          "args": {
+            "op": "cansave"
+          },
+          "all": [
+            {
+              "path": "cansave",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "serenadeinuse_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "two idle NPCs"
+      },
+      {
+        "cmd": "serenadeinuse_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "a serenade at a piano out of reach fails on the walk, with the fix off"
+      },
+      {
+        "cmd": "serenadeinuse_force",
+        "args": {
+          "op": "act"
+        },
+        "waitS": 1,
+        "note": "the walk has failed by itself"
+      },
+      {
+        "cmd": "serenadeinuse_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "he is still on the list of the piano",
+        "mustMatch": "piano still in use by him True"
+      },
+      {
+        "cmd": "serenadeinuse_saveload",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "before the save",
+        "mustMatch": "census \\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1223-serenadeinuse"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-serenadeinuse.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-serenadeinuse.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-serenadeinuse.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "off: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "off: switch state after the load"
+      },
+      {
+        "cmd": "serenadeinuse_saveload",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "off: still in use after the load",
+        "mustMatch": "census \\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SerenadeinuseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "serenadeinuse": true
+        },
+        "mustMatch": "\"serenadeinuse\":true",
+        "waitS": 1,
+        "note": "serenadeinuse on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-serenadeinuse.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-serenadeinuse.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "on: switch state after the load"
+      },
+      {
+        "cmd": "serenadeinuse_saveload",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "on: after the load no instrument is in use by a Sim who has nothing to do with it",
+        "mustMatch": "census \\(switch on\\).*in use by nobody at it 0;.*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SerenadeinuseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-serenadeinuse"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "serenadeinuse": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "serenadeinuse_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "what is left of the setup goes"
+      }
+    ],
+    "regexCases": {
+      "\"serenadeinuse\":true": {
+        "match": [
+          "{\"serenadeinuse\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"serenadeinuse\":false}"
+        ]
+      },
+      "\"serenadeinuse\":false": {
+        "match": [
+          "{\"serenadeinuse\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"serenadeinuse\":true}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "serenadeinuse result (switch off): would 116063=2, fixed 116064=0, errors 116065=0"
+        ],
+        "noMatch": [
+          "serenadeinuse result (switch on): would 116063=2, fixed 116064=2, errors 116065=0",
+          "serenadeinuse result (switch off): would 116063=0, fixed 116064=0, errors 116065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "serenadeinuse result (switch on): would 116063=2, fixed 116064=1, errors 116065=0"
+        ],
+        "noMatch": [
+          "serenadeinuse result (switch off): would 116063=2, fixed 116064=0, errors 116065=0",
+          "serenadeinuse result (switch on): would 116063=2, fixed 116064=1, errors 116065=1",
+          "serenadeinuse result (switch on): would 116063=2, fixed 116064=0, errors 116065=0"
+        ]
+      },
+      "census \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "serenadeinuse_saveload census (switch off): instruments 3, in use by nobody at it 1; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "serenadeinuse_saveload census (switch on): instruments 3, in use by nobody at it 1; verdict: BROKEN",
+          "serenadeinuse_saveload census (switch off): instruments 3, in use by nobody at it 0; verdict: FIXED"
+        ]
+      },
+      "census \\(switch on\\).*in use by nobody at it 0;.*verdict: FIXED": {
+        "match": [
+          "serenadeinuse_saveload census (switch on): instruments 3, in use by nobody at it 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "serenadeinuse_saveload census (switch off): instruments 3, in use by nobody at it 0; verdict: FIXED",
+          "serenadeinuse_saveload census (switch on): instruments 3, in use by nobody at it 1; verdict: BROKEN",
+          "serenadeinuse_saveload census (switch on): instruments 0, in use by nobody at it 0; verdict: NOBUG"
+        ]
+      },
+      "piano still in use by him True": {
+        "match": [
+          "serenadeinuse force (switch off): serenade failed on the walk, piano still in use by him True; would 1"
+        ],
+        "noMatch": [
+          "serenadeinuse force (switch on): serenade failed on the walk, piano still in use by him False; would 0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

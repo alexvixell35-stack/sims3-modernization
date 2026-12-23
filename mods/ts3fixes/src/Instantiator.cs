@@ -9,6 +9,9 @@ namespace Ts3Fixes
     // a fix runs, so a changed tuning file takes effect at the next game start.
     public class Instantiator
     {
+        [Tunable] public static bool kSerenadeinuse = true;  // ON by default (EA bug fix); serenadeinuse (docs/12281): a serenade that is cancelled or fails on the walk frees the instrument, also one stuck in a save
+        [Tunable] public static bool kSerenadeputback = true;  // ON by default (EA bug fix); serenadeputback (docs/12281): the instrument of a serenade goes back to its place, or into the pocket it came from
+        [Tunable] public static bool kTipjarqueued = true;  // ON by default (EA bug fix); tipjarqueued (docs/12281): cancelling a waiting order leaves the tip jar of the Sim who plays
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
