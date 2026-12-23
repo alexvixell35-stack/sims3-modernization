@@ -9,6 +9,9 @@ namespace Ts3Fixes
     // a fix runs, so a changed tuning file takes effect at the next game start.
     public class Instantiator
     {
+        [Tunable] public static bool kBirthleftfollower = true;  // ON by default (EA bug fix); birthleftfollower (docs/12282): who is not in the hospital when the baby comes gets no baby in his arms and is not pulled home
+        [Tunable] public static bool kPregdadback = true;  // ON by default (EA bug fix); pregdadback (docs/12282): the father of an unborn child is known again after a move
+        [Tunable] public static bool kTrasheatcancel = true;  // ON by default (EA bug fix); trasheatcancel (docs/12282): a pet stopped before it has eaten rubbish has not eaten it
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
