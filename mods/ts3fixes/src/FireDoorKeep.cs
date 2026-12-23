@@ -33,6 +33,7 @@ namespace Ts3Fixes
     // [2189] doors seen with the switch off, [2190] errors. Check: FireDoorKeepCheck.
     public static partial class Fixes
     {
+        delegate void FdkDoorAct();  // SetHouseholdCallback is hooked (SecondOrders.cs): never by Invoke
         static readonly MethodInfo sFdkHhCallback = typeof(CommonDoor).GetMethod("SetHouseholdCallback", kInstAll, null, Type.EmptyTypes, null);
         static FireFightingJob sFdkJob;                  // the job the record belongs to (one emergency at a time: ActiveFireFighter.sActiveJob)
         static Dictionary<Door, FdkState> sFdkBefore;    // each door's state before the job's first lock (a later call's state for doors it locked)
@@ -97,7 +98,7 @@ namespace Ts3Fixes
                 if (!on) { PatchCounters()[2189]++; continue; }
                 d.SetLockTypeAndOwner((CommonDoor.tLock)want.Type, want.Owner as SimDescription, want.OneWay);
                 // EA's SetLockTypeOwnerList re-subscribes the household listener; the id list itself was never cleared
-                if (want.Type == (int)CommonDoor.tLock.OwnerList) sFdkHhCallback.Invoke(d, null);
+                if (want.Type == (int)CommonDoor.tLock.OwnerList) ((FdkDoorAct)Bind(typeof(FdkDoorAct), d, sFdkHhCallback))();
                 if (want.Type == FdkState.Anybody) d.StopEffect();  // the job's "locked" axe effect, as EA's large-fire unlock
                 PatchCounters()[large ? 2187 : 2188]++;
             }

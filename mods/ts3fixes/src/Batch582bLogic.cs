@@ -40,6 +40,7 @@ namespace Ts3Fixes
         // re-registered at load, [2838] errors.
         static readonly FieldInfo sDlOwnerList = typeof(CommonDoor).GetField("mOwnerList", kInstAll);
         static readonly FieldInfo sDlOneWay = typeof(CommonDoor).GetField("mOneWayDestinationRoomId", kInstAll);
+        delegate void DlDoorAct();  // SetHouseholdCallback is hooked (SecondOrders.cs): never by Invoke
         static readonly MethodInfo sDlCallback = typeof(CommonDoor).GetMethod("SetHouseholdCallback", kInstAll, null, Type.EmptyTypes, null);
         static string sDlMissing = "";
 
@@ -166,7 +167,7 @@ namespace Ts3Fixes
                     if (lot == null || lot.IsWorldLot) continue;
                     if (lot.Household != null)
                         foreach (CommonDoor door in lot.GetObjects<CommonDoor>())
-                            if (door.LockType == CommonDoor.tLock.OwnerList) { sDlCallback.Invoke(door, null); c[2837]++; }  // EA's -= then +=: never doubled
+                            if (door.LockType == CommonDoor.tLock.OwnerList) { ((DlDoorAct)Bind(typeof(DlDoorAct), door, sDlCallback))(); c[2837]++; }  // EA's -= then +=: never doubled
                     c[2836] += DlLot(lot, true);
                 }
                 catch (Exception) { c[2838]++; }
