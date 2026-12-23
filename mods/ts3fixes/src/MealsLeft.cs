@@ -26,12 +26,15 @@ namespace Ts3Fixes
         const BindingFlags kMlsAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // The three orders that ask for a cancel between "the plate is in the hand" and the call that finishes the meal.
-        static readonly Type sMlsGrill = typeof(Grillable).Assembly.GetType("Sims3.Gameplay.Objects.CookingObjects.Grillable_Grill", false);
-        static readonly Type sMlsMicro = typeof(Grillable).Assembly.GetType("Sims3.Gameplay.Objects.Appliances.Microwave_Cook", false);
-        static readonly Type sMlsBowl = typeof(Grillable).Assembly.GetType("Sims3.Gameplay.Objects.CookingObjects.BowlLarge_Prepare", false);
-        static readonly Type sMlsClean = typeof(Grillable).Assembly.GetType("Sims3.Gameplay.Objects.CookingObjects.CleanUp", false);
+        static readonly Type sMlsGrill = MlsType("CookingObjects.Grillable_Grill");
+        static readonly Type sMlsMicro = MlsType("Appliances.Microwave_Cook");
+        static readonly Type sMlsBowl = MlsType("CookingObjects.BowlLarge_Prepare");
+        static readonly Type sMlsClean = MlsType("CookingObjects.CleanUp");
         static readonly FieldInfo sMlsGrillUsed = sMlsGrill != null ? sMlsGrill.GetField("mGrill", kMlsAll) : null;
         static ObjectGuid sMlsLast = ObjectGuid.InvalidObjectGuid;  // the dish finished last: never twice, also when it has no timer (food that cannot spoil)
+
+        // EA's cooking orders are internal: found by name.
+        static Type MlsType(string name) { return typeof(Grillable).Assembly.GetType("Sims3.Gameplay.Objects." + name, false); }
 
         static void ApplyMealsLeft()
         {
@@ -58,7 +61,7 @@ namespace Ts3Fixes
 
         static Type MlsDefinition(string order)
         {
-            Type t = typeof(Grillable).Assembly.GetType("Sims3.Gameplay.Objects.CookingObjects." + order, false);
+            Type t = MlsType("CookingObjects." + order);
             return t != null ? t.GetNestedType("Definition", kMlsAll) : null;
         }
 

@@ -169,7 +169,7 @@ namespace Ts3Agent
             Grillable raw = Grillable.CreateGrillable(food.ModelsAndMaterials.GrillModel_Uncooked);
             sFmlsMade.Add(raw);
             raw.CookingProcess = FmlsProcess(food, raw, cook, grill);
-            raw.CookingProcess.CurrentStep = CookingStep.Grill;
+            raw.CookingProcess.CurrentStep = CookingStep.CookOnGrill;
             raw.CookingProcess.CookTimeLeftMinutes = 2f;
             raw.ParentToSlot(grill, Grill.kContainmentSlot);
             sFmlsOld.Clear();
@@ -222,7 +222,7 @@ namespace Ts3Agent
         static bool FmlsOffered(Lot at)
         {
             Recipe food = FmlsRecipe("a group meal", false, delegate (Recipe r) { return !string.IsNullOrEmpty(r.ModelsAndMaterials.GroupServingFull); });
-            ServingContainer dish = food.CreateFinishedFood(Recipe.MealQuantity.Group, Quality.Nice) as ServingContainer;
+            ServingContainer dish = food.CreateFinishedFood(Recipe.MealQuantity.Group, Sims3.Gameplay.Objects.Quality.Nice) as ServingContainer;
             if (dish == null) throw new McpException("no dish");
             sFmlsMade.Add(dish);
             FmlsPlace(dish, at.EntryPoint());
@@ -235,7 +235,7 @@ namespace Ts3Agent
         static void FmlsPot()
         {
             Stove stove = FmlsReal<Stove>("stove", sFmlsCook.Position);
-            Recipe food = FmlsRecipe("a pot", true, delegate (Recipe r) { string[] m = r.ModelsAndMaterials.PotMaterials; return m != null && m.Length > (int)FoodCookState.Burnt && !string.IsNullOrEmpty(m[(int)FoodCookState.Burnt]); });
+            Recipe food = FmlsRecipe("a pot", true, delegate (Recipe r) { List<string> m = r.ModelsAndMaterials.PotMaterials; return m != null && m.Count > (int)FoodCookState.Burnt && !string.IsNullOrEmpty(m[(int)FoodCookState.Burnt]); });
             Pot pot = GlobalFunctions.CreateObject("Pot", Vector3.OutOfWorld, 0, Vector3.UnitZ) as Pot;
             if (pot == null) throw new McpException("no pot");
             sFmlsMade.Add(pot);
