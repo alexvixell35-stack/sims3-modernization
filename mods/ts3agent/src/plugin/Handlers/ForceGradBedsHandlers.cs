@@ -159,7 +159,8 @@ namespace Ts3Agent
             {
                 sFgrbSim = Util.ActiveSim();
                 if (sFgrbSim == null || !sFgrbSim.SimDescription.YoungAdultOrAbove) throw new McpException("setup: the active Sim is not a young adult or older");
-                sFgrbSim.InteractionQueue.CancelAllInteractions();
+                FgrbHold(sFgrbSim);
+                FgrbFreeDay(sFgrbSim);
             }
             else sFgrbSim = FgrbPick(part == 1, null);
             if (part < 2) FgrbHold(sFgrbSim);
@@ -183,13 +184,41 @@ namespace Ts3Agent
             if (part == 5)
             {
                 if (Sims3.Gameplay.Queries.GetObjects<CityHall>().Length == 0) throw new McpException("setup: no city hall in this town");
-                Newspaper paper = GlobalFunctions.CreateObjectOutOfWorld("Newspaper") as Newspaper;
-                if (paper == null) throw new McpException("setup: no newspaper");
-                sFgrbMade.Add(paper);
-                if (sFgrbSim.LotCurrent != sFgrbSim.LotHome) FrspStand(sFgrbSim, sFgrbSim.LotHome.EntryPoint());
-                FgrbPlace(paper, sFgrbSim.Position);
-                if (!paper.IsReadable) throw new McpException("setup: the newspaper cannot be read");
             }
+        }
+
+        static Occupation sFgrbJob;
+        static int sFgrbPaid, sFgrbUnpaid;
+        static readonly FieldInfo sFgrbPaidF = typeof(Occupation).GetField("mDaysOff", kFgrbAll), sFgrbUnpaidF = typeof(Occupation).GetField("mUnpaidDaysOff", kFgrbAll);
+
+        // A day off until undo: EA orders a Sim to work by a clock of its own, and the test's order would wait for hours behind that.
+        static void FgrbFreeDay(Sim s)
+        {
+            Occupation job = s.Occupation;
+            if (job == null || job.IsDayOff) return;
+            sFgrbPaid = (int)sFgrbPaidF.GetValue(job); sFgrbUnpaid = (int)sFgrbUnpaidF.GetValue(job);
+            sFgrbJob = job;
+            sFgrbPaidF.SetValue(job, sFgrbPaid + 1);
+            job.SetHoursUntilWork();
+        }
+
+        static void FgrbFreeDayOver()
+        {
+            Occupation job = sFgrbJob;
+            sFgrbJob = null;
+            if (job == null || job.OwnerDescription == null || job.OwnerDescription.Occupation != job) return;
+            sFgrbPaidF.SetValue(job, sFgrbPaid); sFgrbUnpaidF.SetValue(job, sFgrbUnpaid);
+            job.SetHoursUntilWork();
+        }
+
+        // Asked again by the harness until what he did before setup is over (at work that takes the reset).
+        static void FgrbIdle(Sim s)
+        {
+            InteractionInstance now = s.CurrentInteraction;
+            if (now == null && s.RabbitHoleCurrent == null) return;
+            s.InteractionQueue.CancelAllInteractions();
+            if (now != null) s.SetObjectToReset();
+            throw new McpException("setup: the active Sim is still busy (" + (now == null ? "in a building" : now.GetType().Name) + ")");
         }
 
         // ---- murphyhalffree -------------------------------------------------------------------------------------------------------
@@ -295,6 +324,7 @@ namespace Ts3Agent
         static void FgrbCall()
         {
             Sim s = sFgrbSim;
+            FgrbIdle(s);
             PhoneCell phone = s.Inventory.Find<PhoneCell>();
             if (phone == null) throw new McpException("setup: the active Sim has no mobile phone");
             Type t = typeof(Phone.CallToMove).GetNestedType("Definition", kFgrbAll);
@@ -403,8 +433,14 @@ namespace Ts3Agent
 
         static void FgrbRead()
         {
-            Newspaper paper = FgrbMadeOne<Newspaper>();
             Sim s = sFgrbSim;
+            FgrbIdle(s);
+            // made here and not in setup: the paper of the run was readable there and no longer six seconds later
+            if (s.LotCurrent != s.LotHome) FrspStand(s, s.LotHome.EntryPoint());
+            Newspaper paper = GlobalFunctions.CreateObjectOutOfWorld("Newspaper") as Newspaper;
+            if (paper == null) throw new McpException("setup: no newspaper");
+            sFgrbMade.Add(paper);
+            FgrbPlace(paper, s.Position);
             Type t = typeof(RegisterAsSelfEmployedNewspaper).GetNestedType("Definition", kFgrbAll);
             // EA's list holds only jobs the Sim has the skill for; the order itself only carries the entry, so the test makes one
             OccupationNames[] all = SkillBasedCareer.kSkillBasedCareers;
@@ -414,7 +450,7 @@ namespace Ts3Agent
             InteractionDefinition d = (InteractionDefinition)Activator.CreateInstance(t, true);
             t.GetField("OccupationEntry", kFgrbAll).SetValue(d, job);
             InteractionInstance i = d.CreateInstance(paper, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (!i.Test()) throw new McpException("setup: EA does not let the Sim read this newspaper (readable " + paper.IsReadable + ", job " + job.Occupation + ")" + FrspWhy(i, s));
+            if (!i.Test()) throw new McpException("setup: EA does not let the Sim read this newspaper (old " + paper.IsOld + ", flattened " + paper.IsFlattened + ", job " + job.Occupation + ")" + FrspWhy(i, s));
             if (!s.InteractionQueue.Add(i)) throw new McpException("setup: the order was not taken");
             sFgrbOrder = i;
             bool ea = sFgrbEa;
@@ -471,6 +507,7 @@ namespace Ts3Agent
                 if (s != null && !s.HasBeenDestroyed && s.InteractionQueue != null) s.InteractionQueue.CancelAllInteractions();
             foreach (Sim s in sFgrbHeld) if (s != null && !s.HasBeenDestroyed) s.Autonomy.DecrementAutonomyDisabled();
             sFgrbHeld.Clear();
+            FgrbFreeDayOver();
             FrspBack();
             foreach (GameObject o in sFgrbMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
             sFgrbMade.Clear();
