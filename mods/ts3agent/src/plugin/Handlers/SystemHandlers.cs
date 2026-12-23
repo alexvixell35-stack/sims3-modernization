@@ -7,6 +7,7 @@ namespace Ts3Agent
     {
         public static void RegisterAll()
         {
+            RegisterForceMoveChest(); // ForceMoveChestHandlers.cs, docs/12366
             Dispatcher.Register("ping", Ping);
             Dispatcher.Register("commands", ListCommands);
             Dispatcher.Register("notify", Notify); // kit benchmark start / end notice (docs/315)

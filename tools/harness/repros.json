@@ -270679,6 +270679,1011 @@
     ]
   },
   {
+    "id": "packchestshare-force",
+    "bug": "Things in a chest that moved along vanish when the old chest is destroyed (docs/12366)",
+    "fix": "ts3fixes MoveChest.cs: packchestshare (default on, EA bug fix), docs/12366",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. An error that begins with \"setup:\" and \"control failed\" say nothing about the fix. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118501 up). on: 'verdict: FIXED' (118502 up).",
+    "switches": [
+      "packchestshare"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveChestCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movechest check: hooks 7 of 7; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "packchestshare": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"packchestshare\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "packchestshare_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 8,
+        "note": "off arm: the move by EA's own code"
+      },
+      {
+        "cmd": "packchestshare_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "mustMatch": "packchestshare force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveChestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "packchestshare result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "packchestshare_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 2,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "packchestshare": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"packchestshare\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "packchestshare_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 8,
+        "note": "on arm: the move by EA's own code"
+      },
+      {
+        "cmd": "packchestshare_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "mustMatch": "packchestshare force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveChestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "packchestshare result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "packchestshare_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 2,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "packchestshare": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "packchestshare_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "movechest check: hooks 7 of 7; .*verdict: OK": {
+        "match": [
+          "{\"result\": \"movechest check: hooks 7 of 7; fields True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movechest check: hooks 6 of 7; fields True; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "\"packchestshare\":false": {
+        "match": [
+          "{\"packchestshare\":false}"
+        ],
+        "noMatch": [
+          "{\"packchestshare\":true}"
+        ]
+      },
+      "packchestshare force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"packchestshare force (switch off): x; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"packchestshare force (switch off): x; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"packchestshare force (switch on): x; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "packchestshare result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"packchestshare result (switch off): would 118501=1, fixed 118502=0, errors 118503=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"packchestshare result (switch off): would 118501=0, fixed 118502=0, errors 118503=0\"}",
+          "{\"result\": \"packchestshare result (switch on): would 118501=1, fixed 118502=0, errors 118503=0\"}"
+        ]
+      },
+      "\"packchestshare\":true": {
+        "match": [
+          "{\"packchestshare\":true}"
+        ],
+        "noMatch": [
+          "{\"packchestshare\":false}"
+        ]
+      },
+      "packchestshare force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"packchestshare force (switch on): x; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"packchestshare force (switch on): x; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"packchestshare force (switch off): x; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "packchestshare result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"packchestshare result (switch on): would 118501=0, fixed 118502=1, errors 118503=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"packchestshare result (switch on): would 118501=0, fixed 118502=0, errors 118503=0\"}",
+          "{\"result\": \"packchestshare result (switch off): would 118501=0, fixed 118502=1, errors 118503=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mergecoins-force",
+    "bug": "Ancient coins and marks are lost when a household is wholly merged (docs/12366)",
+    "fix": "ts3fixes MoveChest.cs: mergecoins (default on, EA bug fix), docs/12366",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. An error that begins with \"setup:\" and \"control failed\" say nothing about the fix. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118504 up). on: 'verdict: FIXED' (118505 up).",
+    "switches": [
+      "mergecoins"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveChestCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movechest check: hooks 7 of 7; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mergecoins": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"mergecoins\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mergecoins_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 8,
+        "note": "off arm: the move by EA's own code"
+      },
+      {
+        "cmd": "mergecoins_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "mustMatch": "mergecoins force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveChestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "mergecoins result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "mergecoins_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 2,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mergecoins": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"mergecoins\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mergecoins_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 8,
+        "note": "on arm: the move by EA's own code"
+      },
+      {
+        "cmd": "mergecoins_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "mustMatch": "mergecoins force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveChestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "mergecoins result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "mergecoins_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 2,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mergecoins": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mergecoins_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "movechest check: hooks 7 of 7; .*verdict: OK": {
+        "match": [
+          "{\"result\": \"movechest check: hooks 7 of 7; fields True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movechest check: hooks 6 of 7; fields True; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "\"mergecoins\":false": {
+        "match": [
+          "{\"mergecoins\":false}"
+        ],
+        "noMatch": [
+          "{\"mergecoins\":true}"
+        ]
+      },
+      "mergecoins force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mergecoins force (switch off): x; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mergecoins force (switch off): x; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"mergecoins force (switch on): x; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "mergecoins result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"mergecoins result (switch off): would 118504=1, fixed 118505=0, errors 118506=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"mergecoins result (switch off): would 118504=0, fixed 118505=0, errors 118506=0\"}",
+          "{\"result\": \"mergecoins result (switch on): would 118504=1, fixed 118505=0, errors 118506=0\"}"
+        ]
+      },
+      "\"mergecoins\":true": {
+        "match": [
+          "{\"mergecoins\":true}"
+        ],
+        "noMatch": [
+          "{\"mergecoins\":false}"
+        ]
+      },
+      "mergecoins force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mergecoins force (switch on): x; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mergecoins force (switch on): x; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"mergecoins force (switch off): x; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "mergecoins result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"mergecoins result (switch on): would 118504=0, fixed 118505=1, errors 118506=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"mergecoins result (switch on): would 118504=0, fixed 118505=0, errors 118506=0\"}",
+          "{\"result\": \"mergecoins result (switch off): would 118504=0, fixed 118505=1, errors 118506=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "starmapkeep-force",
+    "bug": "The Map to the Stars stops working after a move to a new town (docs/12366)",
+    "fix": "ts3fixes MoveChest.cs: starmapkeep (default on, EA bug fix), docs/12366",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. An error that begins with \"setup:\" and \"control failed\" say nothing about the fix. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118507 up). on: 'verdict: FIXED' (118508 up).",
+    "switches": [
+      "starmapkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveChestCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movechest check: hooks 7 of 7; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "starmapkeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"starmapkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "starmapkeep_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 8,
+        "note": "off arm: the move by EA's own code"
+      },
+      {
+        "cmd": "starmapkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "mustMatch": "starmapkeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveChestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "starmapkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "starmapkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 2,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "starmapkeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"starmapkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "starmapkeep_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 8,
+        "note": "on arm: the move by EA's own code"
+      },
+      {
+        "cmd": "starmapkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "mustMatch": "starmapkeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveChestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "starmapkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "starmapkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 2,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "starmapkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "starmapkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "movechest check: hooks 7 of 7; .*verdict: OK": {
+        "match": [
+          "{\"result\": \"movechest check: hooks 7 of 7; fields True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movechest check: hooks 6 of 7; fields True; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "\"starmapkeep\":false": {
+        "match": [
+          "{\"starmapkeep\":false}"
+        ],
+        "noMatch": [
+          "{\"starmapkeep\":true}"
+        ]
+      },
+      "starmapkeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"starmapkeep force (switch off): x; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"starmapkeep force (switch off): x; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"starmapkeep force (switch on): x; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "starmapkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"starmapkeep result (switch off): would 118507=1, fixed 118508=0, errors 118509=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"starmapkeep result (switch off): would 118507=0, fixed 118508=0, errors 118509=0\"}",
+          "{\"result\": \"starmapkeep result (switch on): would 118507=1, fixed 118508=0, errors 118509=0\"}"
+        ]
+      },
+      "\"starmapkeep\":true": {
+        "match": [
+          "{\"starmapkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"starmapkeep\":false}"
+        ]
+      },
+      "starmapkeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"starmapkeep force (switch on): x; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"starmapkeep force (switch on): x; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"starmapkeep force (switch off): x; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "starmapkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"starmapkeep result (switch on): would 118507=0, fixed 118508=1, errors 118509=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"starmapkeep result (switch on): would 118507=0, fixed 118508=0, errors 118509=0\"}",
+          "{\"result\": \"starmapkeep result (switch off): would 118507=0, fixed 118508=1, errors 118509=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "breedkeep-force",
+    "bug": "A bred pet forgets its breed in a new town (docs/12366)",
+    "fix": "ts3fixes MoveChest.cs: breedkeep (default on, EA bug fix), docs/12366",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. An error that begins with \"setup:\" and \"control failed\" say nothing about the fix. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118510 up). on: 'verdict: FIXED' (118511 up).",
+    "switches": [
+      "breedkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveChestCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movechest check: hooks 7 of 7; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "breedkeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"breedkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "breedkeep_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 8,
+        "note": "off arm: the move by EA's own code"
+      },
+      {
+        "cmd": "breedkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "mustMatch": "breedkeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveChestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "breedkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "breedkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 2,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "breedkeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"breedkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "breedkeep_force",
+        "args": {
+          "op": "run"
+        },
+        "timeoutS": 60,
+        "waitS": 8,
+        "note": "on arm: the move by EA's own code"
+      },
+      {
+        "cmd": "breedkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "mustMatch": "breedkeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveChestCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "breedkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "breedkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 2,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "breedkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "breedkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "movechest check: hooks 7 of 7; .*verdict: OK": {
+        "match": [
+          "{\"result\": \"movechest check: hooks 7 of 7; fields True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movechest check: hooks 6 of 7; fields True; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "\"breedkeep\":false": {
+        "match": [
+          "{\"breedkeep\":false}"
+        ],
+        "noMatch": [
+          "{\"breedkeep\":true}"
+        ]
+      },
+      "breedkeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"breedkeep force (switch off): x; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"breedkeep force (switch off): x; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"breedkeep force (switch on): x; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "breedkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"breedkeep result (switch off): would 118510=1, fixed 118511=0, errors 118512=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"breedkeep result (switch off): would 118510=0, fixed 118511=0, errors 118512=0\"}",
+          "{\"result\": \"breedkeep result (switch on): would 118510=1, fixed 118511=0, errors 118512=0\"}"
+        ]
+      },
+      "\"breedkeep\":true": {
+        "match": [
+          "{\"breedkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"breedkeep\":false}"
+        ]
+      },
+      "breedkeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"breedkeep force (switch on): x; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"breedkeep force (switch on): x; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"breedkeep force (switch off): x; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "breedkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"breedkeep result (switch on): would 118510=0, fixed 118511=1, errors 118512=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"breedkeep result (switch on): would 118510=0, fixed 118511=0, errors 118512=0\"}",
+          "{\"result\": \"breedkeep result (switch off): would 118510=0, fixed 118511=1, errors 118512=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "movechest-save",
+    "bug": "A save from before, with a thing on the lists of two chests, is repaired at the load (docs/12366)",
+    "fix": "ts3fixes MoveChest.cs: packchestshare (default on, EA bug fix), docs/12366",
+    "save": "Baseline-BP-Spring",
+    "note": "Writes a save of its own (MoveChestSave). Packed with the switch off, saved, loaded with it on, then the old chest is destroyed. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "'verdict: OK' at plant, check and after.",
+    "switches": [
+      "packchestshare"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveChestCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movechest check: hooks 7 of 7; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "packchestshare": false
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "as in an old save"
+      },
+      {
+        "cmd": "movechest_save",
+        "args": {
+          "op": "plant"
+        },
+        "timeoutS": 60,
+        "mustMatch": "movechest save \\(plant\\): .*verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "packchestshare": true
+        },
+        "timeoutS": 60,
+        "waitS": 1
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "MoveChestSave"
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "MoveChestSave.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "movechest_save",
+        "args": {
+          "op": "check"
+        },
+        "timeoutS": 60,
+        "mustMatch": "movechest save \\(check\\): .*verdict: OK",
+        "note": "repaired: the gem is only in the new chest"
+      },
+      {
+        "cmd": "movechest_save",
+        "args": {
+          "op": "drop"
+        },
+        "timeoutS": 60,
+        "waitS": 5,
+        "note": "the old chest is destroyed"
+      },
+      {
+        "cmd": "movechest_save",
+        "args": {
+          "op": "after"
+        },
+        "timeoutS": 60,
+        "mustMatch": "movechest save \\(after\\): .*verdict: OK",
+        "note": "the gem outlives the old chest"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "packchestshare": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "movechest check: hooks 7 of 7; .*verdict: OK": {
+        "match": [
+          "{\"result\": \"movechest check: hooks 7 of 7; fields True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movechest check: hooks 6 of 7; fields True; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "movechest save \\(plant\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"movechest save (plant): x; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movechest save (plant): x; verdict: LOST\"}"
+        ]
+      },
+      "movechest save \\(check\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"movechest save (check): x; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movechest save (check): x; verdict: LOST\"}"
+        ]
+      },
+      "movechest save \\(after\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"movechest save (after): x; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movechest save (after): x; verdict: LOST\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

@@ -343,3 +343,8 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+packchestshare_force,ForceMoveChestHandlers,Live,"none (forced repro, test set-up): a chest, a gem and a book on an empty lot and their packed copies; undo destroys them",stress,,handler,live
+mergecoins_force,ForceMoveChestHandlers,Live,"none (forced repro, test set-up): a made family that is merged into a household in town; undo removes it and sets the coins and marks back",stress,,handler,live
+starmapkeep_force,ForceMoveChestHandlers,Live,"none (forced repro, test set-up): made Sims in made households; undo removes them",stress,,handler,live
+breedkeep_force,ForceMoveChestHandlers,Live,"none (forced repro, test set-up): two sets of pet data made for the test",stress,,handler,live
+movechest_save,ForceMoveChestHandlers,Live,"none (forced repro, test set-up): a chest on an empty lot and its packed copy in the family inventory; they stay there",stress,,handler,live

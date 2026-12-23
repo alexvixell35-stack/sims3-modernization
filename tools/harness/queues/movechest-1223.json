@@ -1,0 +1,321 @@
+{
+  "note": "docs/12366: four forced repros in one session (each off then on), then the save test in a session of its own. Built 2026-12-23 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-packchestshare",
+      "note": "[est 4 min] packchestshare off then on (docs/12366): off = BROKEN, on = FIXED. Built 2026-12-23, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "packchestshare-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPackChestShare(, |$)": 1,
+        "^ts3fixes: packchestshare result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: packchestshare result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPackChestShare(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPackChestShare, kZzz",
+            "ts3fixes: settings on: kPackChestShare"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPackChestShareX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: packchestshare result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: packchestshare result (switch off): would 118501=1, fixed 118502=0"
+          ],
+          "noMatch": [
+            "ts3fixes: packchestshare result (switch off): would 118501=0, fixed 118502=0",
+            "ts3fixes: packchestshare result (switch on): would 118501=1, fixed 118502=1",
+            "packchestshare result (switch off): would 118501=1, fixed 118502=0"
+          ]
+        },
+        "^ts3fixes: packchestshare result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: packchestshare result (switch on): would 118501=1, fixed 118502=1"
+          ],
+          "noMatch": [
+            "ts3fixes: packchestshare result (switch on): would 118501=1, fixed 118502=0",
+            "ts3fixes: packchestshare result (switch off): would 118501=1, fixed 118502=1",
+            "packchestshare result (switch on): would 118501=1, fixed 118502=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-mergecoins",
+      "note": "[est 4 min] mergecoins off then on (docs/12366): off = BROKEN, on = FIXED. Built 2026-12-23, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "mergecoins-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMergeCoins(, |$)": 1,
+        "^ts3fixes: mergecoins result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: mergecoins result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMergeCoins(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMergeCoins, kZzz",
+            "ts3fixes: settings on: kMergeCoins"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMergeCoinsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: mergecoins result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: mergecoins result (switch off): would 118504=1, fixed 118505=0"
+          ],
+          "noMatch": [
+            "ts3fixes: mergecoins result (switch off): would 118504=0, fixed 118505=0",
+            "ts3fixes: mergecoins result (switch on): would 118504=1, fixed 118505=1",
+            "mergecoins result (switch off): would 118504=1, fixed 118505=0"
+          ]
+        },
+        "^ts3fixes: mergecoins result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: mergecoins result (switch on): would 118504=1, fixed 118505=1"
+          ],
+          "noMatch": [
+            "ts3fixes: mergecoins result (switch on): would 118504=1, fixed 118505=0",
+            "ts3fixes: mergecoins result (switch off): would 118504=1, fixed 118505=1",
+            "mergecoins result (switch on): would 118504=1, fixed 118505=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-starmapkeep",
+      "note": "[est 4 min] starmapkeep off then on (docs/12366): off = BROKEN, on = FIXED. Built 2026-12-23, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "starmapkeep-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStarMapKeep(, |$)": 1,
+        "^ts3fixes: starmapkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: starmapkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStarMapKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStarMapKeep, kZzz",
+            "ts3fixes: settings on: kStarMapKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStarMapKeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: starmapkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: starmapkeep result (switch off): would 118507=1, fixed 118508=0"
+          ],
+          "noMatch": [
+            "ts3fixes: starmapkeep result (switch off): would 118507=0, fixed 118508=0",
+            "ts3fixes: starmapkeep result (switch on): would 118507=1, fixed 118508=1",
+            "starmapkeep result (switch off): would 118507=1, fixed 118508=0"
+          ]
+        },
+        "^ts3fixes: starmapkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: starmapkeep result (switch on): would 118507=1, fixed 118508=1"
+          ],
+          "noMatch": [
+            "ts3fixes: starmapkeep result (switch on): would 118507=1, fixed 118508=0",
+            "ts3fixes: starmapkeep result (switch off): would 118507=1, fixed 118508=1",
+            "starmapkeep result (switch on): would 118507=1, fixed 118508=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-breedkeep",
+      "note": "[est 4 min] breedkeep off then on (docs/12366): off = BROKEN, on = FIXED. Built 2026-12-23, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "breedkeep-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBreedKeep(, |$)": 1,
+        "^ts3fixes: breedkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: breedkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBreedKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBreedKeep, kZzz",
+            "ts3fixes: settings on: kBreedKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBreedKeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: breedkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: breedkeep result (switch off): would 118510=1, fixed 118511=0"
+          ],
+          "noMatch": [
+            "ts3fixes: breedkeep result (switch off): would 118510=0, fixed 118511=0",
+            "ts3fixes: breedkeep result (switch on): would 118510=1, fixed 118511=1",
+            "breedkeep result (switch off): would 118510=1, fixed 118511=0"
+          ]
+        },
+        "^ts3fixes: breedkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: breedkeep result (switch on): would 118510=1, fixed 118511=1"
+          ],
+          "noMatch": [
+            "ts3fixes: breedkeep result (switch on): would 118510=1, fixed 118511=0",
+            "ts3fixes: breedkeep result (switch off): would 118510=1, fixed 118511=1",
+            "breedkeep result (switch on): would 118510=1, fixed 118511=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "movechest-save",
+      "note": "[est 6 min] save test of docs/12366, alone and last; writes MoveChestSave.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "movechest-save"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBeeBoxMove(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBeeBoxMove(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBeeBoxMove, kZzz",
+            "ts3fixes: settings on: kBeeBoxMove"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBeeBoxMoveX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
