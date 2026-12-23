@@ -28,20 +28,20 @@ namespace Ts3Agent
     {
         static void RegisterForceChallengeRewards2()
         {
-            Dispatcher.Register("progreeter_force", delegate (Args a) { return FctRun(a, 0); });
-            Dispatcher.Register("fireflyall_force", delegate (Args a) { return FctRun(a, 1); });
-            Dispatcher.Register("felinefisher_force", delegate (Args a) { return FctRun(a, 2); });
-            Dispatcher.Register("fireflycatch_force", delegate (Args a) { return FctRun(a, 3); });
-            Dispatcher.Register("neverrefuse_force", delegate (Args a) { return FctRun(a, 4); });
+            Dispatcher.Register("progreeter_force", delegate (Args a) { return FctqRun(a, 0); });
+            Dispatcher.Register("fireflyall_force", delegate (Args a) { return FctqRun(a, 1); });
+            Dispatcher.Register("felinefisher_force", delegate (Args a) { return FctqRun(a, 2); });
+            Dispatcher.Register("fireflycatch_force", delegate (Args a) { return FctqRun(a, 3); });
+            Dispatcher.Register("neverrefuse_force", delegate (Args a) { return FctqRun(a, 4); });
         }
 
-        static readonly string[] kFctSwitch = { "progreeter", "fireflyall", "felinefisher", "fireflycatch", "neverrefuse" };
-        static readonly int[] kFctWould = { 114300, 114303, 114306, 114309, 114312 };
-        const BindingFlags kFctAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sFctBase;
-        static bool sFctSet;
+        static readonly string[] kFctqSwitch = { "progreeter", "fireflyall", "felinefisher", "fireflycatch", "neverrefuse" };
+        static readonly int[] kFctqWould = { 114300, 114303, 114306, 114309, 114312 };
+        const BindingFlags kFctqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFctqBase;
+        static bool sFctqSet;
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
-        static Sim FctPick(params Sim[] not)
+        static Sim FctqPick(params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
@@ -55,47 +55,47 @@ namespace Ts3Agent
         }
 
         // An object of this class: a new one out of the world, else one that is in town already.
-        static T FctObj<T>(params string[] names) where T : GameObject
+        static T FctqObj<T>(params string[] names) where T : GameObject
         {
             foreach (string n in names)
             {
                 GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
                 T t = g as T;
-                if (t != null) { sFctMade.Add(t); return t; }
+                if (t != null) { sFctqMade.Add(t); return t; }
                 if (g != null) g.Destroy();
             }
             foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>()) if (t != null && !t.HasBeenDestroyed && !t.InUse) return t;
             throw new McpException("no object of class " + typeof(T).Name + " (put one on a lot, or the pack is not installed)");
         }
 
-        static readonly List<GameObject> sFctMade = new List<GameObject>();
-        delegate void FctVoidFn();
-        static object FctGet(object o, Type t, string f) { return t.GetField(f, kFctAll).GetValue(o); }
-        static void FctSet(object o, Type t, string f, object v) { t.GetField(f, kFctAll).SetValue(o, v); }
-        static Delegate FctFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFctAll)); }  // bind-ok: EA's concrete methods
-        static InteractionInstance FctMake(Type t, IGameObject target, Sim actor)
+        static readonly List<GameObject> sFctqMade = new List<GameObject>();
+        delegate void FctqVoidFn();
+        static object FctqGet(object o, Type t, string f) { return t.GetField(f, kFctqAll).GetValue(o); }
+        static void FctqSet(object o, Type t, string f, object v) { t.GetField(f, kFctqAll).SetValue(o, v); }
+        static Delegate FctqFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFctqAll)); }  // bind-ok: EA's concrete methods
+        static InteractionInstance FctqMake(Type t, IGameObject target, Sim actor)
         {
-            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFctAll | BindingFlags.DeclaredOnly).GetValue(null);
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFctqAll | BindingFlags.DeclaredOnly).GetValue(null);
             return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
         }
-        static Sim sFctSim;
-        static SimDescription sFctPetMade;
-        static SocialNetworkingSkill sFctNet;
-        static uint sFctMet, sFctGreets;
-        static CatHuntingSkill sFctCat;
-        static Collecting sFctBugs;
-        static Jumping sFctHorse;
-        static object sFctPrey, sFctFlies, sFctHigh;
-        static InsectData sFctFly;
-        static float sFctChance;
-        static InsectJig sFctJig;
-        static HorseJump sFctJump;
-        static int sFctLevel, sFctCaught;
-        static bool sFctHad, sFctBug;
-        static string sFctWhat;
+        static Sim sFctqSim;
+        static SimDescription sFctqPetMade;
+        static SocialNetworkingSkill sFctqNet;
+        static uint sFctqMet, sFctqGreets;
+        static CatHuntingSkill sFctqCat;
+        static Collecting sFctqBugs;
+        static Jumping sFctqHorse;
+        static object sFctqPrey, sFctqFlies, sFctqHigh;
+        static InsectData sFctqFly;
+        static float sFctqChance;
+        static InsectJig sFctqJig;
+        static HorseJump sFctqJump;
+        static int sFctqLevel, sFctqCaught;
+        static bool sFctqHad, sFctqBug;
+        static string sFctqWhat;
 
         // A skill of its own for the test: made like EA makes it for a Sim, but never given to him.
-        static T FctSkill<T>(SkillNames name) where T : Skill
+        static T FctqSkill<T>(SkillNames name) where T : Skill
         {
             Skill k = SkillManager.GetStaticSkill(name);
             T t = k == null || Sim.ActiveActor == null ? null : k.Clone(Sim.ActiveActor.SimDescription) as T;
@@ -104,9 +104,9 @@ namespace Ts3Agent
         }
 
         // Every kind of firefly the game's data has, as caught.
-        static System.Collections.IDictionary FctFlies(Collecting k)
+        static System.Collections.IDictionary FctqFlies(Collecting k)
         {
-            FieldInfo f = typeof(Collecting).GetField("mGlowBugData", kFctAll);
+            FieldInfo f = typeof(Collecting).GetField("mGlowBugData", kFctqAll);
             System.Collections.IDictionary d = (System.Collections.IDictionary)Activator.CreateInstance(f.FieldType);
             foreach (KeyValuePair<InsectType, InsectData> i in InsectData.sData)
                 if (i.Value is GlowBugData) d.Add(i.Key, Activator.CreateInstance(f.FieldType.GetGenericArguments()[1], true));
@@ -116,7 +116,7 @@ namespace Ts3Agent
         }
 
         // A pet of nobody the player owns: one in the world, else a new one that undo removes again.
-        static Sim FctPet(CASAgeGenderFlags species)
+        static Sim FctqPet(CASAgeGenderFlags species)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && !s.HasBeenDestroyed && s.InWorld && !s.IsSelectable && s.SimDescription.Species == species && s.SimDescription.AdultOrAbove && s.Parent == null && s.Posture == s.Standing)
@@ -126,66 +126,66 @@ namespace Ts3Agent
                 }
             List<Household> homes = TownieHomes();
             if (homes.Count == 0) throw new McpException("no townie home for the test pet");
-            sFctPetMade = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, species);
-            if (sFctPetMade == null) throw new McpException("the game made no pet (Pets is not installed)");
-            GeneticsPet.AssignRandomTraits(sFctPetMade);
-            homes[0].Add(sFctPetMade);
-            Sim n = sFctPetMade.Instantiate(Sims3.Gameplay.Services.Service.GetPositionInRandomLot(homes[0].LotHome));
+            sFctqPetMade = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, species);
+            if (sFctqPetMade == null) throw new McpException("the game made no pet (Pets is not installed)");
+            GeneticsPet.AssignRandomTraits(sFctqPetMade);
+            homes[0].Add(sFctqPetMade);
+            Sim n = sFctqPetMade.Instantiate(Sims3.Gameplay.Services.Service.GetPositionInRandomLot(homes[0].LotHome));
             if (n == null) throw new McpException("the test pet did not appear");
             return n;
         }
 
-        delegate FishType FctFish();
-        static float FctRare(int fish)
+        delegate FishType FctqFish();
+        static float FctqRare(int fish)
         {
             Dictionary<CatHuntingSkill.PreyType, int> d = new Dictionary<CatHuntingSkill.PreyType, int>();
             d.Add(CatHuntingSkill.PreyType.Fish, fish);
-            FctSet(sFctCat, typeof(CatHuntingSkill), "mPreyCaughtTypeStats", d);
-            if (sFctCat.OppFelineFisherCompleted != (fish > 0)) throw new McpException("the setup of the challenge did not take");
+            FctqSet(sFctqCat, typeof(CatHuntingSkill), "mPreyCaughtTypeStats", d);
+            if (sFctqCat.OppFelineFisherCompleted != (fish > 0)) throw new McpException("the setup of the challenge did not take");
             Terrain.CatFishHere i = new Terrain.CatFishHere();
-            i.InstanceActor = sFctSim;
-            FctFish ask = (FctFish)FctFn(typeof(FctFish), i, typeof(Terrain.CatFishHere), "GetCaughtFishType");
+            i.InstanceActor = sFctqSim;
+            FctqFish ask = (FctqFish)FctqFn(typeof(FctqFish), i, typeof(Terrain.CatFishHere), "GetCaughtFishType");
             int n = 0;
             for (int k = 0; k < 4000; k++) if (Fish.sFishData[ask()].PreyData.Rarity == MinorPetRarity.Rare) n++;
             return n / 4000f;
         }
 
         // Run by the horse itself, like EA's jump: the numbers are asked on its own thread.
-        public class FctAsk : Interaction<Sim, Sim>
+        public class FctqAsk : Interaction<Sim, Sim>
         {
-            public class Definition : InteractionDefinition<Sim, Sim, FctAsk>
+            public class Definition : InteractionDefinition<Sim, Sim, FctqAsk>
             {
                 protected override bool Test(Sim a, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return true; }
-                protected override string GetInteractionName(Sim a, Sim target, InteractionObjectPair iop) { return "FctAsk"; }
+                protected override string GetInteractionName(Sim a, Sim target, InteractionObjectPair iop) { return "FctqAsk"; }
             }
             protected override bool Run()
             {
-                HorseJumpTuning t = sFctJump.JumpTuning;
-                int level = sFctHorse.SkillLevel;
+                HorseJumpTuning t = sFctqJump.JumpTuning;
+                int level = sFctqHorse.SkillLevel;
                 float sum = t.HighSuccessChances[level] + t.LowSuccessChances[level], worst = 1f + t.HatesJumpingModifier + 100f * t.MoodModifier;
-                sFctBug = worst >= sum;
-                sFctWhat = "Frequent Flyer complete, worst roll " + worst.ToString("0.00") + " against " + sum.ToString("0.00") + " for a " + sFctJump.GetType().Name + ": refused " + sFctBug;
+                sFctqBug = worst >= sum;
+                sFctqWhat = "Frequent Flyer complete, worst roll " + worst.ToString("0.00") + " against " + sum.ToString("0.00") + " for a " + sFctqJump.GetType().Name + ": refused " + sFctqBug;
                 return true;
             }
         }
 
-        static object FctRun(Args a, int part)
+        static object FctqRun(Args a, int part)
         {
             RequireLive();
-            string sw = kFctSwitch[part], op = a.Str("op", "read");
+            string sw = kFctqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FctUndo(); sFctSet = true; FctSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sFctSet; FctUndo(); return r; }
-            if (!sFctSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { FctqUndo(); sFctqSet = true; FctqSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFctqSet; FctqUndo(); return r; }
+            if (!sFctqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 114314) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFctBase = (int[])c.Clone(); FctTrigger(part, r); return r; }
+            if (op == "trigger") { sFctqBase = (int[])c.Clone(); FctqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sFctBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kFctWould[part];
-            int would = c[ws] - sFctBase[ws], fixd = c[ws + 1] - sFctBase[ws + 1], err = c[ws + 2] - sFctBase[ws + 2];
+            if (sFctqBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFctqWould[part];
+            int would = c[ws] - sFctqBase[ws], fixd = c[ws + 1] - sFctqBase[ws + 1], err = c[ws + 2] - sFctqBase[ws + 2];
             bool bug;
-            string detail = FctRead(part, out bug);
+            string detail = FctqRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -193,172 +193,172 @@ namespace Ts3Agent
             return r;
         }
 
-        static void FctSetup(int part, Dictionary<string, object> r)
+        static void FctqSetup(int part, Dictionary<string, object> r)
         {
-            string sw = kFctSwitch[part];
+            string sw = kFctqSwitch[part];
             switch (sw)
             {
                 case "progreeter":
                 {
-                    sFctSim = FctPick();
-                    r["sim"] = sFctSim.FullName;
-                    sFctHad = sFctSim.SkillManager.GetElement(SkillNames.SocialNetworking) != null;
-                    sFctNet = sFctSim.SkillManager.AddElement(SkillNames.SocialNetworking) as SocialNetworkingSkill;
-                    if (sFctNet == null) throw new McpException("no social networking skill (University Life is not installed)");
+                    sFctqSim = FctqPick();
+                    r["sim"] = sFctqSim.FullName;
+                    sFctqHad = sFctqSim.SkillManager.GetElement(SkillNames.SocialNetworking) != null;
+                    sFctqNet = sFctqSim.SkillManager.AddElement(SkillNames.SocialNetworking) as SocialNetworkingSkill;
+                    if (sFctqNet == null) throw new McpException("no social networking skill (University Life is not installed)");
                     Type t = typeof(SocialNetworkingSkill);
-                    sFctMet = (uint)FctGet(sFctNet, t, "mTotalNumberOfNewSimsMetViaSimFinderApp");
-                    sFctGreets = (uint)FctGet(sFctNet, t, "mNumberOfProfessionalGreetings");
-                    FctSet(sFctNet, t, "mTotalNumberOfNewSimsMetViaSimFinderApp", 99u);
-                    FctSet(sFctNet, t, "mNumberOfProfessionalGreetings", (uint)(int)t.GetField("kNumberProfessionalGreetings", kFctAll).GetValue(null));
-                    sFctSim.BuffManager.RemoveElement(BuffNames.Excited);
-                    if (sFctSim.BuffManager.HasElement(BuffNames.Excited)) throw new McpException("the Excited moodlet cannot be taken off");
+                    sFctqMet = (uint)FctqGet(sFctqNet, t, "mTotalNumberOfNewSimsMetViaSimFinderApp");
+                    sFctqGreets = (uint)FctqGet(sFctqNet, t, "mNumberOfProfessionalGreetings");
+                    FctqSet(sFctqNet, t, "mTotalNumberOfNewSimsMetViaSimFinderApp", 99u);
+                    FctqSet(sFctqNet, t, "mNumberOfProfessionalGreetings", (uint)(int)t.GetField("kNumberProfessionalGreetings", kFctqAll).GetValue(null));
+                    sFctqSim.BuffManager.RemoveElement(BuffNames.Excited);
+                    if (sFctqSim.BuffManager.HasElement(BuffNames.Excited)) throw new McpException("the Excited moodlet cannot be taken off");
                     break;
                 }
                 case "felinefisher":
                 {
-                    sFctSim = FctPet(CASAgeGenderFlags.Cat);
-                    r["cat"] = sFctSim.FullName;
-                    sFctHad = sFctSim.SkillManager.GetElement(SkillNames.CatHunting) != null;
-                    sFctCat = sFctSim.SkillManager.AddElement(SkillNames.CatHunting) as CatHuntingSkill;
-                    if (sFctCat == null) throw new McpException("no cat hunting skill (Pets is not installed)");
-                    sFctLevel = sFctCat.SkillLevel;
-                    sFctPrey = FctGet(sFctCat, typeof(CatHuntingSkill), "mPreyCaughtTypeStats");
-                    sFctCat.SkillLevel = 10;
+                    sFctqSim = FctqPet(CASAgeGenderFlags.Cat);
+                    r["cat"] = sFctqSim.FullName;
+                    sFctqHad = sFctqSim.SkillManager.GetElement(SkillNames.CatHunting) != null;
+                    sFctqCat = sFctqSim.SkillManager.AddElement(SkillNames.CatHunting) as CatHuntingSkill;
+                    if (sFctqCat == null) throw new McpException("no cat hunting skill (Pets is not installed)");
+                    sFctqLevel = sFctqCat.SkillLevel;
+                    sFctqPrey = FctqGet(sFctqCat, typeof(CatHuntingSkill), "mPreyCaughtTypeStats");
+                    sFctqCat.SkillLevel = 10;
                     break;
                 }
                 case "fireflycatch":
                 {
                     if (ModOn("fireflyall") != true) throw new McpException("fireflyall must be on: without it the challenge is never complete");
-                    sFctSim = FctPick();
-                    r["sim"] = sFctSim.FullName;
-                    sFctHad = sFctSim.SkillManager.GetElement(SkillNames.Collecting) != null;
-                    sFctBugs = sFctSim.SkillManager.AddElement(SkillNames.Collecting) as Collecting;
-                    sFctFlies = FctGet(sFctBugs, typeof(Collecting), "mGlowBugData");
-                    FctFlies(sFctBugs);
-                    if (!sFctBugs.IsGlowBugCollector() || sFctBugs.IsBeetleCollector()) throw new McpException("the setup of the challenge did not take");
-                    sFctFly = InsectData.sData[InsectType.GlowBugYellow];
-                    sFctChance = (float)FctGet(sFctFly, typeof(InsectData), "mCatchChance");
-                    FctSet(sFctFly, typeof(InsectData), "mCatchChance", -10f);
+                    sFctqSim = FctqPick();
+                    r["sim"] = sFctqSim.FullName;
+                    sFctqHad = sFctqSim.SkillManager.GetElement(SkillNames.Collecting) != null;
+                    sFctqBugs = sFctqSim.SkillManager.AddElement(SkillNames.Collecting) as Collecting;
+                    sFctqFlies = FctqGet(sFctqBugs, typeof(Collecting), "mGlowBugData");
+                    FctqFlies(sFctqBugs);
+                    if (!sFctqBugs.IsGlowBugCollector() || sFctqBugs.IsBeetleCollector()) throw new McpException("the setup of the challenge did not take");
+                    sFctqFly = InsectData.sData[InsectType.GlowBugYellow];
+                    sFctqChance = (float)FctqGet(sFctqFly, typeof(InsectData), "mCatchChance");
+                    FctqSet(sFctqFly, typeof(InsectData), "mCatchChance", -10f);
                     break;
                 }
                 case "neverrefuse":
                 {
-                    sFctSim = FctPet(CASAgeGenderFlags.Horse);
-                    r["horse"] = sFctSim.FullName;
-                    sFctHad = sFctSim.SkillManager.GetElement(SkillNames.Jumping) != null;
-                    sFctHorse = sFctSim.SkillManager.AddElement(SkillNames.Jumping) as Jumping;
-                    if (sFctHorse == null) throw new McpException("no jumping skill (Pets is not installed)");
-                    sFctHigh = FctGet(sFctHorse, typeof(Jumping), "mHighSuccesses");
-                    FctSet(sFctHorse, typeof(Jumping), "mHighSuccesses", Convert.ChangeType(100000, sFctHigh.GetType()));
-                    if (!sFctHorse.IsFrequentFlyer()) throw new McpException("the setup of the challenge did not take");
-                    sFctJump = new FireRingJump();  // out of the world: only its numbers are asked
-                    r["jump"] = sFctJump.GetType().Name;
+                    sFctqSim = FctqPet(CASAgeGenderFlags.Horse);
+                    r["horse"] = sFctqSim.FullName;
+                    sFctqHad = sFctqSim.SkillManager.GetElement(SkillNames.Jumping) != null;
+                    sFctqHorse = sFctqSim.SkillManager.AddElement(SkillNames.Jumping) as Jumping;
+                    if (sFctqHorse == null) throw new McpException("no jumping skill (Pets is not installed)");
+                    sFctqHigh = FctqGet(sFctqHorse, typeof(Jumping), "mHighSuccesses");
+                    FctqSet(sFctqHorse, typeof(Jumping), "mHighSuccesses", Convert.ChangeType(100000, sFctqHigh.GetType()));
+                    if (!sFctqHorse.IsFrequentFlyer()) throw new McpException("the setup of the challenge did not take");
+                    sFctqJump = new FireRingJump();  // out of the world: only its numbers are asked
+                    r["jump"] = sFctqJump.GetType().Name;
                     break;
                 }
             }
         }
 
-        static void FctTrigger(int part, Dictionary<string, object> r)
+        static void FctqTrigger(int part, Dictionary<string, object> r)
         {
-            string sw = kFctSwitch[part];
+            string sw = kFctqSwitch[part];
             switch (sw)
             {
                 case "progreeter":
                 {
-                    if (!sFctNet.IsProfessionalGreeter()) throw new McpException("the setup of the challenge did not take");
-                    sFctNet.AddSimsMetViaSimFinderApp(1u);
-                    bool there = sFctSim.BuffManager.HasElement(BuffNames.Excited);
-                    sFctBug = !there;
-                    sFctWhat = "Professional Greeter complete, one more Sim met with the Sim Finder: Excited moodlet " + there;
+                    if (!sFctqNet.IsProfessionalGreeter()) throw new McpException("the setup of the challenge did not take");
+                    sFctqNet.AddSimsMetViaSimFinderApp(1u);
+                    bool there = sFctqSim.BuffManager.HasElement(BuffNames.Excited);
+                    sFctqBug = !there;
+                    sFctqWhat = "Professional Greeter complete, one more Sim met with the Sim Finder: Excited moodlet " + there;
                     break;
                 }
                 case "fireflyall":
                 {
-                    Collecting k = FctSkill<Collecting>(SkillNames.Collecting);
-                    System.Collections.IDictionary d = FctFlies(k);
+                    Collecting k = FctqSkill<Collecting>(SkillNames.Collecting);
+                    System.Collections.IDictionary d = FctqFlies(k);
                     bool done = k.IsGlowBugCollector();
-                    sFctBug = !done;
-                    sFctWhat = "all " + d.Count + " kinds of fireflies of the game caught: Firefly Collector complete " + done;
+                    sFctqBug = !done;
+                    sFctqWhat = "all " + d.Count + " kinds of fireflies of the game caught: Firefly Collector complete " + done;
                     break;
                 }
                 case "felinefisher":
                 {
-                    float before = FctRare(0), after = FctRare(CatHuntingSkill.kNumFishForFelineFisher);
+                    float before = FctqRare(0), after = FctqRare(CatHuntingSkill.kNumFishForFelineFisher);
                     if (before <= 0f) throw new McpException("no rare fish at all at level 10");
-                    sFctBug = after < before + 0.05f;
-                    sFctWhat = "rare fish in 4000 catches of a cat at level 10: without the challenge " + (before * 100f).ToString("0") + " percent, with it " + (after * 100f).ToString("0") + " percent";
+                    sFctqBug = after < before + 0.05f;
+                    sFctqWhat = "rare fish in 4000 catches of a cat at level 10: without the challenge " + (before * 100f).ToString("0") + " percent, with it " + (after * 100f).ToString("0") + " percent";
                     break;
                 }
                 case "fireflycatch":
                 {
-                    sFctCaught = Convert.ToInt32(FctGet(sFctBugs, typeof(Collecting), "mGlowBugsCollected"));
-                    sFctJig = InsectJig.Create(InsectType.GlowBugYellow) as InsectJig;
-                    if (sFctJig == null) throw new McpException("no insect made");
-                    sFctMade.Add(sFctJig);
-                    sFctJig.SetPosition(sFctSim.Position + sFctSim.ForwardVector);
-                    sFctJig.AddToWorld();
-                    if (!sFctSim.InteractionQueue.AddNext(FctMake(typeof(InsectJig.CatchInsect), sFctJig, sFctSim))) throw new McpException("the game refused the catch");
+                    sFctqCaught = Convert.ToInt32(FctqGet(sFctqBugs, typeof(Collecting), "mGlowBugsCollected"));
+                    sFctqJig = InsectJig.Create(InsectType.GlowBugYellow) as InsectJig;
+                    if (sFctqJig == null) throw new McpException("no insect made");
+                    sFctqMade.Add(sFctqJig);
+                    sFctqJig.SetPosition(sFctqSim.Position + sFctqSim.ForwardVector);
+                    sFctqJig.AddToWorld();
+                    if (!sFctqSim.InteractionQueue.AddNext(FctqMake(typeof(InsectJig.CatchInsect), sFctqJig, sFctqSim))) throw new McpException("the game refused the catch");
                     break;
                 }
                 case "neverrefuse":
                 {
-                    if (!sFctSim.InteractionQueue.AddNext(new FctAsk.Definition().CreateInstance(sFctSim, sFctSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw new McpException("the game refused the test action");
+                    if (!sFctqSim.InteractionQueue.AddNext(new FctqAsk.Definition().CreateInstance(sFctqSim, sFctqSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw new McpException("the game refused the test action");
                     break;
                 }
             }
         }
 
-        static string FctRead(int part, out bool bug)
+        static string FctqRead(int part, out bool bug)
         {
-            if (sFctJig != null)
+            if (sFctqJig != null)
             {
-                if (!sFctJig.HasBeenDestroyed) throw new McpException("the catch is not over yet, or he could not get there");
-                bool caught = Convert.ToInt32(FctGet(sFctBugs, typeof(Collecting), "mGlowBugsCollected")) > sFctCaught;
-                sFctBug = !caught;
-                sFctWhat = "Firefly Collector complete, a firefly with no chance to be caught: caught " + caught;
+                if (!sFctqJig.HasBeenDestroyed) throw new McpException("the catch is not over yet, or he could not get there");
+                bool caught = Convert.ToInt32(FctqGet(sFctqBugs, typeof(Collecting), "mGlowBugsCollected")) > sFctqCaught;
+                sFctqBug = !caught;
+                sFctqWhat = "Firefly Collector complete, a firefly with no chance to be caught: caught " + caught;
             }
-            if (sFctWhat == null) throw new McpException("the test action has not run yet");
-            bug = sFctBug;
-            return sFctWhat;
+            if (sFctqWhat == null) throw new McpException("the test action has not run yet");
+            bug = sFctqBug;
+            return sFctqWhat;
         }
 
-        static void FctUndo()
+        static void FctqUndo()
         {
-            if (sFctFly != null) FctSet(sFctFly, typeof(InsectData), "mCatchChance", sFctChance);
-            if (sFctNet != null)
+            if (sFctqFly != null) FctqSet(sFctqFly, typeof(InsectData), "mCatchChance", sFctqChance);
+            if (sFctqNet != null)
             {
-                FctSet(sFctNet, typeof(SocialNetworkingSkill), "mTotalNumberOfNewSimsMetViaSimFinderApp", sFctMet);
-                FctSet(sFctNet, typeof(SocialNetworkingSkill), "mNumberOfProfessionalGreetings", sFctGreets);
-                sFctSim.BuffManager.RemoveElement(BuffNames.Excited);
-                if (!sFctHad) sFctSim.SkillManager.RemoveElement(SkillNames.SocialNetworking);
+                FctqSet(sFctqNet, typeof(SocialNetworkingSkill), "mTotalNumberOfNewSimsMetViaSimFinderApp", sFctqMet);
+                FctqSet(sFctqNet, typeof(SocialNetworkingSkill), "mNumberOfProfessionalGreetings", sFctqGreets);
+                sFctqSim.BuffManager.RemoveElement(BuffNames.Excited);
+                if (!sFctqHad) sFctqSim.SkillManager.RemoveElement(SkillNames.SocialNetworking);
             }
-            if (sFctCat != null)
+            if (sFctqCat != null)
             {
-                FctSet(sFctCat, typeof(CatHuntingSkill), "mPreyCaughtTypeStats", sFctPrey);
-                sFctCat.SkillLevel = sFctLevel;
-                if (!sFctHad) sFctSim.SkillManager.RemoveElement(SkillNames.CatHunting);
+                FctqSet(sFctqCat, typeof(CatHuntingSkill), "mPreyCaughtTypeStats", sFctqPrey);
+                sFctqCat.SkillLevel = sFctqLevel;
+                if (!sFctqHad) sFctqSim.SkillManager.RemoveElement(SkillNames.CatHunting);
             }
-            if (sFctBugs != null)
+            if (sFctqBugs != null)
             {
-                FctSet(sFctBugs, typeof(Collecting), "mGlowBugData", sFctFlies);
-                if (!sFctHad) sFctSim.SkillManager.RemoveElement(SkillNames.Collecting);
+                FctqSet(sFctqBugs, typeof(Collecting), "mGlowBugData", sFctqFlies);
+                if (!sFctqHad) sFctqSim.SkillManager.RemoveElement(SkillNames.Collecting);
             }
-            if (sFctHorse != null)
+            if (sFctqHorse != null)
             {
-                if (sFctHigh != null) FctSet(sFctHorse, typeof(Jumping), "mHighSuccesses", sFctHigh);
-                if (!sFctHad) sFctSim.SkillManager.RemoveElement(SkillNames.Jumping);
+                if (sFctqHigh != null) FctqSet(sFctqHorse, typeof(Jumping), "mHighSuccesses", sFctqHigh);
+                if (!sFctqHad) sFctqSim.SkillManager.RemoveElement(SkillNames.Jumping);
             }
-            foreach (GameObject g in sFctMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
-            sFctMade.Clear();
-            if (sFctPetMade != null)
+            foreach (GameObject g in sFctqMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
+            sFctqMade.Clear();
+            if (sFctqPetMade != null)
             {
-                if (sFctPetMade.CreatedSim != null) sFctPetMade.CreatedSim.Destroy();
-                if (sFctPetMade.Household != null) sFctPetMade.Household.Remove(sFctPetMade);
-                sFctPetMade.Dispose();
+                if (sFctqPetMade.CreatedSim != null) sFctqPetMade.CreatedSim.Destroy();
+                if (sFctqPetMade.Household != null) sFctqPetMade.Household.Remove(sFctqPetMade);
+                sFctqPetMade.Dispose();
             }
-            sFctSim = null; sFctPetMade = null; sFctNet = null; sFctCat = null; sFctBugs = null; sFctHorse = null; sFctPrey = null; sFctFlies = null; sFctHigh = null;
-            sFctFly = null; sFctJig = null; sFctJump = null; sFctWhat = null; sFctBug = false; sFctHad = false;
-            sFctSet = false; sFctBase = null;
+            sFctqSim = null; sFctqPetMade = null; sFctqNet = null; sFctqCat = null; sFctqBugs = null; sFctqHorse = null; sFctqPrey = null; sFctqFlies = null; sFctqHigh = null;
+            sFctqFly = null; sFctqJig = null; sFctqJump = null; sFctqWhat = null; sFctqBug = false; sFctqHad = false;
+            sFctqSet = false; sFctqBase = null;
         }
     }
 }
