@@ -43,6 +43,17 @@ namespace Ts3Agent
         static bool sFtubEnded, sFtubLeft, sFtubMoney;
         static readonly FieldInfo sFtubPerf = typeof(MagicBroomArena).GetField("mCurrentPerformer", kFtubAll), sFtubPct = typeof(MagicBroomArena).GetField("kTipPercent", kFtubAll);
 
+        static readonly List<Sim> sFtubHeld = new List<Sim>();
+
+        // Only the test's orders until undo: no autonomy, and what he does now ends in setup (an order that cannot be cancelled, by a reset).
+        static void FtubHold(Sim s)
+        {
+            sFtubHeld.Add(s);
+            s.Autonomy.IncrementAutonomyDisabled();
+            s.InteractionQueue.CancelAllInteractions();
+            if (s.CurrentInteraction != null) s.SetObjectToReset();
+        }
+
         // An idle human NPC on a lot, not one of these; his actions are cancelled. A pupil has a school.
         static Sim FtubPick(bool pupil, params Sim[] not)
         {
@@ -86,10 +97,12 @@ namespace Ts3Agent
             DateAndTime start = SimClock.CurrentTime();
             DateAndTime[] at = new DateAndTime[2];
             string first = "";
+            bool busy = false;  // the second pupil has begun the test's order
             while (sFtubSet && sFtubSims[0] == tutor && !(sFtubNoted[0] && sFtubNoted[1]) && SimClock.ElapsedTime(TimeUnit.Hours, start) < 4f)  // our number
             {
                 Sim pupil = sFtubSims[3];
-                if (!sFtubDid[1] && sFtubLost == "" && pupil.CurrentInteraction != sFtubBusy)
+                busy |= pupil.CurrentInteraction == sFtubBusy;
+                if (busy && !sFtubDid[1] && sFtubLost == "" && pupil.CurrentInteraction != sFtubBusy)
                     sFtubLost = "second pupil lost the test's order after " + SimClock.ElapsedTime(TimeUnit.Minutes, start) + " sim-min, exit reason " + pupil.ExitReason + ", second tutor there " + FtubTutors(1) + ", ";
                 for (int k = 0; k < 2; k++)
                 {
@@ -180,9 +193,8 @@ namespace Ts3Agent
                 for (int k = 0; k < 2; k++)
                 {
                     FtubNear(sFtubSims[k * 2], sFtubSims[k * 2 + 1]);
-                    InteractionInstance i = Sim.WaitToBeTalkedTo.Singleton.CreateInstance(sFtubSims[k * 2], sFtubSims[k * 2 + 1], new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                    if (!sFtubSims[k * 2 + 1].InteractionQueue.Add(i)) throw new McpException("the pupil does not take the waiting order (setup failure)");
-                    sFtubBusy = i;
+                    FtubHold(sFtubSims[k * 2]);
+                    FtubHold(sFtubSims[k * 2 + 1]);
                 }
                 return;
             }
@@ -217,7 +229,12 @@ namespace Ts3Agent
                 for (int k = 0; k < 2; k++)
                 {
                     Sim tutor = sFtubSims[k * 2];
+                    if (tutor.HasBeenDestroyed || sFtubSims[k * 2 + 1].HasBeenDestroyed) throw new McpException("a test Sim has left the town (setup failure)");
                     tutor.InteractionQueue.CancelAllInteractions();
+                    if ((tutor.Position - sFtubSims[k * 2 + 1].Position).Length() > 10f) FtubNear(tutor, sFtubSims[k * 2 + 1]);  // our number
+                    InteractionInstance w = Sim.WaitToBeTalkedTo.Singleton.CreateInstance(sFtubSims[k * 2], sFtubSims[k * 2 + 1], new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    if (!sFtubSims[k * 2 + 1].InteractionQueue.Add(w)) throw new McpException("the pupil does not take the waiting order (setup failure)");
+                    sFtubBusy = w;
                     TutorObject.OnTutorSim(tutor, sFtubSims[k * 2 + 1], null, null, null);
                     foreach (InteractionInstance i in tutor.InteractionQueue.InteractionList) if (i != null && i.Target is TutorObject) sFtubT[k] = (TutorObject)i.Target;
                     if (sFtubT[k] == null) throw new McpException("the tutor does not take the order (setup failure)");
@@ -256,6 +273,8 @@ namespace Ts3Agent
             sFtubWatch = null;  // ends the task
             if (sFtubMoney && sFtubSims[0] != null && !sFtubSims[0].HasBeenDestroyed) sFtubSims[0].ModifyFunds(sFtubFunds - sFtubSims[0].FamilyFunds);
             foreach (Sim s in sFtubSims) if (s != null && !s.HasBeenDestroyed) s.InteractionQueue.CancelAllInteractions();
+            foreach (Sim s in sFtubHeld) if (s != null && !s.HasBeenDestroyed) s.Autonomy.DecrementAutonomyDisabled();
+            sFtubHeld.Clear();
             foreach (TutorObject t in sFtubT)
                 if (t != null && !t.HasBeenDestroyed) { if (t.TutorJig != null) t.TutorJig.Destroy(); t.Destroy(); }
             foreach (GameObject g in sFtubMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
