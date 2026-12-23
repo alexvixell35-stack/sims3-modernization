@@ -229,6 +229,8 @@ tools/selftest/viewlenient/run.ts
 tools/selftest/weddingcleanup/run.ts
 tools/selftest/datingfix/run.ts
 tools/selftest/deadtuning/run.ts
+tools/selftest/doorstopstep/run.ts
+tools/selftest/badspotstep/run.ts
 tools/selftest/familyfix/run.ts
 tools/selftest/wildlotskip/run.ts
 tools/selftest/woohoosnap/run.ts
