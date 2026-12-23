@@ -270679,6 +270679,903 @@
     ]
   },
   {
+    "id": "landmemo-force",
+    "bug": "World.ArePointsConnectedByLand runs two native closest-waypoint searches on every call with no cache; Lot.HasValidStreetParking asks it per parking spot on every NPC car trip (150-548 ms sim-thread stalls, docs/984 §2)",
+    "fix": "ts3fixes LandMemo.cs: landmemo, docs/984 §2",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: HasValidStreetParking calls StreetParking.ParkingIsOnSamePieceOfLand for each spot, which calls World.ArePointsConnectedByLand(lot position, spot) with the same fixed points every time; EA keeps nothing, so a second ask repeats both native searches. LandMemoCheck run asks HasValidStreetParking twice for up to eight lots with street parking: off, the hook passes every call to EA (would counts the live sim-thread calls, no hits); on, the second pass is served from the memo and every kept row is compared with EA's own call. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters landmemo_would (26220) > 0 off, fixed (6622) > 0 on, landmemo_errors (6629) 0.",
+    "switches": [
+      "landmemo"
+    ],
+    "steps": [
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "household idle, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "landmemo": false
+        },
+        "mustMatch": "\"landmemo\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LandMemoCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LandMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "landmemo": true
+        },
+        "mustMatch": "\"landmemo\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LandMemoCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LandMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "landmemo": false
+        },
+        "note": "back to the defaults"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "landmemo": false
+        }
+      }
+    ],
+    "regexCases": {
+      "\"landmemo\":false": {
+        "match": [
+          "{\"applied\":[],\"landmemo\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":[],\"landmemo\":true}"
+        ]
+      },
+      "\"landmemo\":true": {
+        "match": [
+          "{\"applied\":[],\"landmemo\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":[],\"landmemo\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "landmemo check (switch off): hits in the second pass 0, answers that differ 0 of 8 lots, kept rows that differ from EA 0 of 0=False; control: first pass 310 ms, second pass 305 ms; controls ok=True; verdict: BROKEN; landmemo: calls 40"
+        ],
+        "noMatch": [
+          "landmemo check (switch on): hits in the second pass 20, answers that differ 0 of 8 lots, kept rows that differ from EA 0 of 20=True; control: first pass 310 ms, second pass 1 ms; controls ok=True; verdict: FIXED; landmemo: calls 80",
+          "landmemo check (switch off): hits in the second pass 0, answers that differ 0 of 8 lots, kept rows that differ from EA 0 of 0=False; control: first pass 310 ms, second pass 305 ms; controls ok=True; verdict: NOBUG; landmemo: calls 40"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "landmemo check (switch on): hits in the second pass 20, answers that differ 0 of 8 lots, kept rows that differ from EA 0 of 20=True; control: first pass 310 ms, second pass 1 ms; controls ok=True; verdict: FIXED; landmemo: calls 80"
+        ],
+        "noMatch": [
+          "landmemo check (switch off): hits in the second pass 0, answers that differ 0 of 8 lots, kept rows that differ from EA 0 of 0=False; control: first pass 310 ms, second pass 305 ms; controls ok=True; verdict: BROKEN; landmemo: calls 40",
+          "landmemo check (switch on): hits in the second pass 20, answers that differ 0 of 8 lots, kept rows that differ from EA 0 of 20=True; control: first pass 310 ms, second pass 1 ms; controls ok=True; verdict: UNEXPECTED; landmemo: calls 80"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "landmemo result (switch off): would 26220=2, fixed 6622=0, errors 6629=0; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20"
+        ],
+        "noMatch": [
+          "landmemo result (switch off): would 26220=0, fixed 6622=0, errors 6629=0; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20",
+          "landmemo result (switch on): would 26220=2, fixed 6622=2, errors 6629=0; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "landmemo result (switch on): would 26220=2, fixed 6622=2, errors 6629=0; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20"
+        ],
+        "noMatch": [
+          "landmemo result (switch on): would 26220=2, fixed 6622=2, errors 6629=1; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20",
+          "landmemo result (switch on): would 26220=2, fixed 6622=0, errors 6629=0; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20",
+          "landmemo result (switch off): would 26220=2, fixed 6622=0, errors 6629=0; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20"
+        ]
+      }
+    }
+  },
+  {
+    "id": "islandmemo-force",
+    "bug": "UnchartedIslandMarker.DoesLotHaveUnchartedIslandMarker counts the lot's objects (native Query_CountObjectsOnLot) on every call, inside every lot GetNearestLot tests (docs/677 stall leaf, docs/984 §6)",
+    "fix": "ts3fixes RworldLeads.cs: islandmemo, docs/984 §6",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: EA's method has no cache and no early exit; every call runs Lot.CountObjects for the marker type. IslandMemoCheck force asks every non-world lot twice through the hooked method: off, each call goes to EA (would counts the live sim-thread calls, no hits); on, the second ask of each lot is a hit and every answer is compared with EA's own count (a difference makes the verdict UNEXPECTED). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters islandmemo_would (26221) > 0 off, fixed (6654) > 0 on, islandmemo_errors (6657) 0.",
+    "switches": [
+      "islandmemo"
+    ],
+    "steps": [
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "household idle, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "islandmemo": false
+        },
+        "mustMatch": "\"islandmemo\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.IslandMemoCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.IslandMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "islandmemo": true
+        },
+        "mustMatch": "\"islandmemo\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.IslandMemoCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.IslandMemoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "islandmemo": false
+        },
+        "note": "back to the defaults"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "islandmemo": false
+        }
+      }
+    ],
+    "regexCases": {
+      "\"islandmemo\":false": {
+        "match": [
+          "{\"applied\":[],\"islandmemo\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":[],\"islandmemo\":true}"
+        ]
+      },
+      "\"islandmemo\":true": {
+        "match": [
+          "{\"applied\":[],\"islandmemo\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":[],\"islandmemo\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "islandmemo force (switch off): 120 lots asked twice: hits +0, would +240, answers that differ from EA 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "islandmemo force (switch on): 120 lots asked twice: hits +120, would +0, answers that differ from EA 0; verdict: FIXED",
+          "islandmemo force (switch off): 120 lots asked twice: hits +0, would +240, answers that differ from EA 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "islandmemo force (switch on): 120 lots asked twice: hits +120, would +0, answers that differ from EA 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "islandmemo force (switch off): 120 lots asked twice: hits +0, would +240, answers that differ from EA 0; verdict: BROKEN",
+          "islandmemo force (switch on): 120 lots asked twice: hits +120, would +0, answers that differ from EA 0; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "islandmemo result (switch off): would 26221=2, fixed 6654=0, errors 6657=0, calls 6652=480, EA calls 6653=360"
+        ],
+        "noMatch": [
+          "islandmemo result (switch off): would 26221=0, fixed 6654=0, errors 6657=0, calls 6652=480, EA calls 6653=360",
+          "islandmemo result (switch on): would 26221=2, fixed 6654=2, errors 6657=0, calls 6652=480, EA calls 6653=360"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "islandmemo result (switch on): would 26221=2, fixed 6654=2, errors 6657=0, calls 6652=480, EA calls 6653=360"
+        ],
+        "noMatch": [
+          "islandmemo result (switch on): would 26221=2, fixed 6654=2, errors 6657=1, calls 6652=480, EA calls 6653=360",
+          "islandmemo result (switch on): would 26221=2, fixed 6654=0, errors 6657=0, calls 6652=480, EA calls 6653=360",
+          "islandmemo result (switch off): would 26221=2, fixed 6654=0, errors 6657=0, calls 6652=480, EA calls 6653=360"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mailroute-force",
+    "bug": "Lot.RouteToMailbox(..., ref r, doRoute: false) leaves r set to an unplanned or failed route; VisitLot and the Door visit code run it (DoRouteFailureBehavior, ExitReason.RouteFailed) before their own PlanToLotEx fallback (docs/984 §6)",
+    "fix": "ts3fixes RworldLeads.cs: mailroute / mailroutehh, docs/984 §6",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: RouteToMailbox sets r = actor.CreateRoute() first; on a lot without a mailbox PlanToMailbox returns false, so the method returns false with r the unplanned route, and VisitLot / Door test only r != null and run it. MailRouteCheck force asks RouteToMailbox(doRoute false) of a lot with no mailbox for an NPC (mailroute) and the active household Sim (mailroutehh): off, both keep the unplanned route; on, both come back null. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters mailroute_would (6642) > 0 off, fixed (6640) > 0 on, mailroute_errors (6643) 0.",
+    "switches": [
+      "mailroute",
+      "mailroutehh"
+    ],
+    "steps": [
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "household idle, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mailroute": false,
+          "mailroutehh": false
+        },
+        "mustMatch": "\"mailroutehh\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MailRouteCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MailRouteCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mailroute": true,
+          "mailroutehh": true
+        },
+        "mustMatch": "\"mailroutehh\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MailRouteCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MailRouteCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mailroute": false,
+          "mailroutehh": false
+        },
+        "note": "back to the defaults"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mailroute": false,
+          "mailroutehh": false
+        }
+      }
+    ],
+    "regexCases": {
+      "\"mailroutehh\":false": {
+        "match": [
+          "{\"applied\":[],\"mailroute\":false,\"mailroutehh\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":[],\"mailroute\":true,\"mailroutehh\":true}"
+        ]
+      },
+      "\"mailroutehh\":true": {
+        "match": [
+          "{\"applied\":[],\"mailroute\":true,\"mailroutehh\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":[],\"mailroute\":false,\"mailroutehh\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "mailroute force (switch off): lot without a mailbox: NPC Bella Goth route unplanned kept, household John Doe route unplanned kept; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "mailroute force (switch on): lot without a mailbox: NPC Bella Goth route null, household John Doe route null; verdict: FIXED",
+          "mailroute force (switch off): lot without a mailbox: NPC Bella Goth route unplanned kept, household John Doe route unplanned kept; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "mailroute force (switch on): lot without a mailbox: NPC Bella Goth route null, household John Doe route null; verdict: FIXED"
+        ],
+        "noMatch": [
+          "mailroute force (switch off): lot without a mailbox: NPC Bella Goth route unplanned kept, household John Doe route unplanned kept; verdict: BROKEN",
+          "mailroute force (switch on): lot without a mailbox: NPC Bella Goth route null, household John Doe route null; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mailroute result (switch off): would 6642=2, fixed 6640=0, errors 6643=0, household left 6641=0"
+        ],
+        "noMatch": [
+          "mailroute result (switch off): would 6642=0, fixed 6640=0, errors 6643=0, household left 6641=0",
+          "mailroute result (switch on): would 6642=2, fixed 6640=2, errors 6643=0, household left 6641=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mailroute result (switch on): would 6642=2, fixed 6640=2, errors 6643=0, household left 6641=0"
+        ],
+        "noMatch": [
+          "mailroute result (switch on): would 6642=2, fixed 6640=2, errors 6643=1, household left 6641=0",
+          "mailroute result (switch on): would 6642=2, fixed 6640=0, errors 6643=0, household left 6641=0",
+          "mailroute result (switch off): would 6642=2, fixed 6640=0, errors 6643=0, household left 6641=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lockvisit-force",
+    "bug": "An autonomous GoToLot to a lot whose every door is locked to the Sim fails (route result 18, DestinationPortalLocked) and is planned again and again (6,753 rows in the run logs, docs/984 §6)",
+    "fix": "ts3fixes RworldLeads.cs: lockvisit / lockvisithh, docs/984 §6",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: GoToLot.Run plans to the lot; with every door locked (CommonDoor.IsAllowedThrough false) the plan fails and Run returns false, and nothing stops autonomy from picking the same trip again. LockVisitCheck force locks every unlocked door of a residential lot neither Sim lives on or stands on (EA's SetLockType Anybody, unlocked again after), builds an autonomous GoToLot for an NPC and the active Sim, passes EA's failed Run result (false) to LockVisitAfter exactly as GoToLotHook does after RunOrig, then asks LockVisitBefore for the same trip: off, the trip goes on to plan again (would); on, it is refused at once. The route failure itself is not replayed (the Run result is passed in). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters lockvisit_would (6648) > 0 off, fixed (6646) > 0 on, lockvisit_errors (6650) 0.",
+    "switches": [
+      "lockvisit",
+      "lockvisithh"
+    ],
+    "steps": [
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "household idle, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lockvisit": false,
+          "lockvisithh": false
+        },
+        "mustMatch": "\"lockvisithh\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LockVisitCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LockVisitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lockvisit": true,
+          "lockvisithh": true
+        },
+        "mustMatch": "\"lockvisithh\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LockVisitCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LockVisitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lockvisit": false,
+          "lockvisithh": false
+        },
+        "note": "back to the defaults"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lockvisit": false,
+          "lockvisithh": false
+        }
+      }
+    ],
+    "regexCases": {
+      "\"lockvisithh\":false": {
+        "match": [
+          "{\"applied\":[],\"lockvisit\":false,\"lockvisithh\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":[],\"lockvisit\":true,\"lockvisithh\":true}"
+        ]
+      },
+      "\"lockvisithh\":true": {
+        "match": [
+          "{\"applied\":[],\"lockvisit\":true,\"lockvisithh\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":[],\"lockvisit\":false,\"lockvisithh\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "lockvisit force (switch off): 2 doors locked; NPC and household trip after a locked-lot failure: recorded +1, refused 0, planned again 2; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "lockvisit force (switch on): 2 doors locked; NPC and household trip after a locked-lot failure: recorded +2, refused 2, planned again 0; verdict: FIXED",
+          "lockvisit force (switch off): 2 doors locked; NPC and household trip after a locked-lot failure: recorded +1, refused 0, planned again 2; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "lockvisit force (switch on): 2 doors locked; NPC and household trip after a locked-lot failure: recorded +2, refused 2, planned again 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "lockvisit force (switch off): 2 doors locked; NPC and household trip after a locked-lot failure: recorded +1, refused 0, planned again 2; verdict: BROKEN",
+          "lockvisit force (switch on): 2 doors locked; NPC and household trip after a locked-lot failure: recorded +2, refused 2, planned again 0; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lockvisit result (switch off): would 6648=2, fixed 6646=0, errors 6650=0, recorded 6645=3, household left 6647=0"
+        ],
+        "noMatch": [
+          "lockvisit result (switch off): would 6648=0, fixed 6646=0, errors 6650=0, recorded 6645=3, household left 6647=0",
+          "lockvisit result (switch on): would 6648=2, fixed 6646=2, errors 6650=0, recorded 6645=3, household left 6647=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lockvisit result (switch on): would 6648=2, fixed 6646=2, errors 6650=0, recorded 6645=3, household left 6647=0"
+        ],
+        "noMatch": [
+          "lockvisit result (switch on): would 6648=2, fixed 6646=2, errors 6650=1, recorded 6645=3, household left 6647=0",
+          "lockvisit result (switch on): would 6648=2, fixed 6646=0, errors 6650=0, recorded 6645=3, household left 6647=0",
+          "lockvisit result (switch off): would 6648=2, fixed 6646=0, errors 6650=0, recorded 6645=3, household left 6647=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "limoleak-force",
+    "bug": "Sim.GetOwnedAndUsableVehicle builds a new out-of-world CarLimo for a FortuneTeller ScamArtist at level 8+ on every call; SetRouteOptions, UpdateRoutingOptionsFromLeader and MakeSimGoHome only type-test it and drop it (one leaked car object per call, docs/984 §6)",
+    "fix": "ts3fixes RworldLeads.cs: limoleak, docs/984 §6",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the limo branch runs before the preferred-vehicle branch when the Sim has no firefighter car, no reserved vehicle and no performance-career car, and returns GlobalFunctions.CreateObjectOutOfWorld(\"CarLimo\") with DestroyOnRelease; UpdateRoutingOptionsFromLeader only sets EnableUFOPlanning from its type and never destroys it. LimoLeakCheck force gives an unemployed young-adult or adult NPC EA's FortuneTeller career (AcquireOccupation) and sets its level to the ScamArtist row of kLevelNeededForLimoRide (the career's own SetLevelBasic), then invokes the site for that NPC: off, the noted limo is left (would); on, it is destroyed when the site returns. Needs Supernatural (Baseline-BP-Spring). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters limoleak_would (6637) > 0 off, fixed (6635) > 0 on, limoleak_errors (6638) 0.",
+    "switches": [
+      "limoleak"
+    ],
+    "steps": [
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "household idle, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "limoleak": false
+        },
+        "mustMatch": "\"limoleak\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LimoLeakCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LimoLeakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "limoleak": true
+        },
+        "mustMatch": "\"limoleak\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LimoLeakCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LimoLeakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "limoleak": false
+        },
+        "note": "back to the defaults"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "limoleak": false
+        }
+      }
+    ],
+    "regexCases": {
+      "\"limoleak\":false": {
+        "match": [
+          "{\"applied\":[],\"limoleak\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":[],\"limoleak\":true}"
+        ]
+      },
+      "\"limoleak\":true": {
+        "match": [
+          "{\"applied\":[],\"limoleak\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":[],\"limoleak\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "limoleak force (switch off): scam artist Bella Goth leader route options: limos left (would) +1, destroyed +0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "limoleak force (switch on): scam artist Bella Goth leader route options: limos left (would) +0, destroyed +1; verdict: FIXED",
+          "limoleak force (switch off): scam artist Bella Goth leader route options: limos left (would) +1, destroyed +0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "limoleak force (switch on): scam artist Bella Goth leader route options: limos left (would) +0, destroyed +1; verdict: FIXED"
+        ],
+        "noMatch": [
+          "limoleak force (switch off): scam artist Bella Goth leader route options: limos left (would) +1, destroyed +0; verdict: BROKEN",
+          "limoleak force (switch on): scam artist Bella Goth leader route options: limos left (would) +0, destroyed +1; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "limoleak result (switch off): would 6637=2, fixed 6635=0, errors 6638=0, left 6636=0"
+        ],
+        "noMatch": [
+          "limoleak result (switch off): would 6637=0, fixed 6635=0, errors 6638=0, left 6636=0",
+          "limoleak result (switch on): would 6637=2, fixed 6635=2, errors 6638=0, left 6636=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "limoleak result (switch on): would 6637=2, fixed 6635=2, errors 6638=0, left 6636=0"
+        ],
+        "noMatch": [
+          "limoleak result (switch on): would 6637=2, fixed 6635=2, errors 6638=1, left 6636=0",
+          "limoleak result (switch on): would 6637=2, fixed 6635=0, errors 6638=0, left 6636=0",
+          "limoleak result (switch off): would 6637=2, fixed 6635=0, errors 6638=0, left 6636=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "vehpick-force",
+    "bug": "Sim.GetOwnedAndUsableVehicle's preferred-vehicle branch tests the bike rule on reservedVehicle instead of preferredVehicle: a no-bike ask (carrying a child, group trips, travel, learn to drive) still gets the Sim's preferred bike or broom (docs/984 §3)",
+    "fix": "ts3fixes VehPick.cs: vehpick / vehpickhh, docs/984 §3",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: with no current-interaction vehicle, no firefighter or reserved vehicle, no performance or scam-artist car, EA reaches the preferred branch, whose bike clause reads reservedVehicle (null), so CanUseVehicleRightNow(preferred bike in the Sim's inventory, owner lot = home) is the only test and the bike is answered. VehPickCheck force gives an NPC with a home and the active Sim a new AdultBicycle (EA's BicycleAdultStreet resource with the ownable class, owner lot set, in the inventory) as preferred vehicle and asks with bAllowBikes false: off, both get the bike; on (vehpick + vehpickhh), neither does. Preferred vehicles are put back and the bikes destroyed. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters vehpick_would (6632) > 0 off, fixed (6630) > 0 on, vehpick_errors (6634) 0.",
+    "switches": [
+      "vehpick",
+      "vehpickhh"
+    ],
+    "steps": [
+      {
+        "cmd": "autonomy",
+        "args": {
+          "enabled": false,
+          "sim": "household"
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "household idle, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vehpick": false,
+          "vehpickhh": false
+        },
+        "mustMatch": "\"vehpickhh\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VehPickCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VehPickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vehpick": true,
+          "vehpickhh": true
+        },
+        "mustMatch": "\"vehpickhh\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VehPickCheck",
+          "args": [
+            "force"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VehPickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vehpick": true,
+          "vehpickhh": true
+        },
+        "note": "back to the defaults"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vehpick": true,
+          "vehpickhh": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"vehpickhh\":false": {
+        "match": [
+          "{\"applied\":[],\"vehpick\":false,\"vehpickhh\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":[],\"vehpick\":true,\"vehpickhh\":true}"
+        ]
+      },
+      "\"vehpickhh\":true": {
+        "match": [
+          "{\"applied\":[],\"vehpick\":true,\"vehpickhh\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":[],\"vehpick\":false,\"vehpickhh\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "vehpick force (switch off): NPC Bella Goth no-bike ask answered the preferred bike True, household John Doe no-bike ask answered the preferred bike True; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "vehpick force (switch on): NPC Bella Goth no-bike ask answered the preferred bike False, household John Doe no-bike ask answered the preferred bike False; verdict: FIXED",
+          "vehpick force (switch off): NPC Bella Goth no-bike ask answered the preferred bike True, household John Doe no-bike ask answered the preferred bike True; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "vehpick force (switch on): NPC Bella Goth no-bike ask answered the preferred bike False, household John Doe no-bike ask answered the preferred bike False; verdict: FIXED"
+        ],
+        "noMatch": [
+          "vehpick force (switch off): NPC Bella Goth no-bike ask answered the preferred bike True, household John Doe no-bike ask answered the preferred bike True; verdict: BROKEN",
+          "vehpick force (switch on): NPC Bella Goth no-bike ask answered the preferred bike False, household John Doe no-bike ask answered the preferred bike False; verdict: UNEXPECTED"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vehpick result (switch off): would 6632=2, fixed 6630=0, errors 6634=0, household left 6631=0; vehpick: bike hidden 2"
+        ],
+        "noMatch": [
+          "vehpick result (switch off): would 6632=0, fixed 6630=0, errors 6634=0, household left 6631=0; vehpick: bike hidden 2",
+          "vehpick result (switch on): would 6632=2, fixed 6630=2, errors 6634=0, household left 6631=0; vehpick: bike hidden 2"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vehpick result (switch on): would 6632=2, fixed 6630=2, errors 6634=0, household left 6631=0; vehpick: bike hidden 2"
+        ],
+        "noMatch": [
+          "vehpick result (switch on): would 6632=2, fixed 6630=2, errors 6634=1, household left 6631=0; vehpick: bike hidden 2",
+          "vehpick result (switch on): would 6632=2, fixed 6630=0, errors 6634=0, household left 6631=0; vehpick: bike hidden 2",
+          "vehpick result (switch off): would 6632=2, fixed 6630=0, errors 6634=0, household left 6631=0; vehpick: bike hidden 2"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,902 +274760,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "landmemo-force",
-    "bug": "World.ArePointsConnectedByLand runs two native closest-waypoint searches on every call with no cache; Lot.HasValidStreetParking asks it per parking spot on every NPC car trip (150-548 ms sim-thread stalls, docs/984 §2)",
-    "fix": "ts3fixes LandMemo.cs: landmemo, docs/984 §2",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: HasValidStreetParking calls StreetParking.ParkingIsOnSamePieceOfLand for each spot, which calls World.ArePointsConnectedByLand(lot position, spot) with the same fixed points every time; EA keeps nothing, so a second ask repeats both native searches. LandMemoCheck run asks HasValidStreetParking twice for up to eight lots with street parking: off, the hook passes every call to EA (would counts the live sim-thread calls, no hits); on, the second pass is served from the memo and every kept row is compared with EA's own call. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters landmemo_would (26220) > 0 off, fixed (6622) > 0 on, landmemo_errors (6629) 0.",
-    "switches": [
-      "landmemo"
-    ],
-    "steps": [
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": false,
-          "sim": "household"
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "household idle, autonomy off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "landmemo": false
-        },
-        "mustMatch": "\"landmemo\":false"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LandMemoCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LandMemoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "landmemo": true
-        },
-        "mustMatch": "\"landmemo\":true"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LandMemoCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LandMemoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "landmemo": false
-        },
-        "note": "back to the defaults"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "landmemo": false
-        }
-      }
-    ],
-    "regexCases": {
-      "\"landmemo\":false": {
-        "match": [
-          "{\"applied\":[],\"landmemo\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":[],\"landmemo\":true}"
-        ]
-      },
-      "\"landmemo\":true": {
-        "match": [
-          "{\"applied\":[],\"landmemo\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":[],\"landmemo\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "landmemo check (switch off): hits in the second pass 0, answers that differ 0 of 8 lots, kept rows that differ from EA 0 of 0=False; control: first pass 310 ms, second pass 305 ms; controls ok=True; verdict: BROKEN; landmemo: calls 40"
-        ],
-        "noMatch": [
-          "landmemo check (switch on): hits in the second pass 20, answers that differ 0 of 8 lots, kept rows that differ from EA 0 of 20=True; control: first pass 310 ms, second pass 1 ms; controls ok=True; verdict: FIXED; landmemo: calls 80",
-          "landmemo check (switch off): hits in the second pass 0, answers that differ 0 of 8 lots, kept rows that differ from EA 0 of 0=False; control: first pass 310 ms, second pass 305 ms; controls ok=True; verdict: NOBUG; landmemo: calls 40"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "landmemo check (switch on): hits in the second pass 20, answers that differ 0 of 8 lots, kept rows that differ from EA 0 of 20=True; control: first pass 310 ms, second pass 1 ms; controls ok=True; verdict: FIXED; landmemo: calls 80"
-        ],
-        "noMatch": [
-          "landmemo check (switch off): hits in the second pass 0, answers that differ 0 of 8 lots, kept rows that differ from EA 0 of 0=False; control: first pass 310 ms, second pass 305 ms; controls ok=True; verdict: BROKEN; landmemo: calls 40",
-          "landmemo check (switch on): hits in the second pass 20, answers that differ 0 of 8 lots, kept rows that differ from EA 0 of 20=True; control: first pass 310 ms, second pass 1 ms; controls ok=True; verdict: UNEXPECTED; landmemo: calls 80"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "landmemo result (switch off): would 26220=2, fixed 6622=0, errors 6629=0; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20"
-        ],
-        "noMatch": [
-          "landmemo result (switch off): would 26220=0, fixed 6622=0, errors 6629=0; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20",
-          "landmemo result (switch on): would 26220=2, fixed 6622=2, errors 6629=0; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "landmemo result (switch on): would 26220=2, fixed 6622=2, errors 6629=0; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20"
-        ],
-        "noMatch": [
-          "landmemo result (switch on): would 26220=2, fixed 6622=2, errors 6629=1; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20",
-          "landmemo result (switch on): would 26220=2, fixed 6622=0, errors 6629=0; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20",
-          "landmemo result (switch off): would 26220=2, fixed 6622=0, errors 6629=0; landmemo: calls 80, EA calls 60 (300 ms, largest 150 ms, 2 of 50 ms or more), hits 20, verify mismatches 0, not memoable 0, clears 0, errors 0, rows 20"
-        ]
-      }
-    }
-  },
-  {
-    "id": "islandmemo-force",
-    "bug": "UnchartedIslandMarker.DoesLotHaveUnchartedIslandMarker counts the lot's objects (native Query_CountObjectsOnLot) on every call, inside every lot GetNearestLot tests (docs/677 stall leaf, docs/984 §6)",
-    "fix": "ts3fixes RworldLeads.cs: islandmemo, docs/984 §6",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: EA's method has no cache and no early exit; every call runs Lot.CountObjects for the marker type. IslandMemoCheck force asks every non-world lot twice through the hooked method: off, each call goes to EA (would counts the live sim-thread calls, no hits); on, the second ask of each lot is a hit and every answer is compared with EA's own count (a difference makes the verdict UNEXPECTED). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters islandmemo_would (26221) > 0 off, fixed (6654) > 0 on, islandmemo_errors (6657) 0.",
-    "switches": [
-      "islandmemo"
-    ],
-    "steps": [
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": false,
-          "sim": "household"
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "household idle, autonomy off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "islandmemo": false
-        },
-        "mustMatch": "\"islandmemo\":false"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.IslandMemoCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.IslandMemoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "islandmemo": true
-        },
-        "mustMatch": "\"islandmemo\":true"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.IslandMemoCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.IslandMemoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "islandmemo": false
-        },
-        "note": "back to the defaults"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "islandmemo": false
-        }
-      }
-    ],
-    "regexCases": {
-      "\"islandmemo\":false": {
-        "match": [
-          "{\"applied\":[],\"islandmemo\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":[],\"islandmemo\":true}"
-        ]
-      },
-      "\"islandmemo\":true": {
-        "match": [
-          "{\"applied\":[],\"islandmemo\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":[],\"islandmemo\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "islandmemo force (switch off): 120 lots asked twice: hits +0, would +240, answers that differ from EA 0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "islandmemo force (switch on): 120 lots asked twice: hits +120, would +0, answers that differ from EA 0; verdict: FIXED",
-          "islandmemo force (switch off): 120 lots asked twice: hits +0, would +240, answers that differ from EA 0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "islandmemo force (switch on): 120 lots asked twice: hits +120, would +0, answers that differ from EA 0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "islandmemo force (switch off): 120 lots asked twice: hits +0, would +240, answers that differ from EA 0; verdict: BROKEN",
-          "islandmemo force (switch on): 120 lots asked twice: hits +120, would +0, answers that differ from EA 0; verdict: UNEXPECTED"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "islandmemo result (switch off): would 26221=2, fixed 6654=0, errors 6657=0, calls 6652=480, EA calls 6653=360"
-        ],
-        "noMatch": [
-          "islandmemo result (switch off): would 26221=0, fixed 6654=0, errors 6657=0, calls 6652=480, EA calls 6653=360",
-          "islandmemo result (switch on): would 26221=2, fixed 6654=2, errors 6657=0, calls 6652=480, EA calls 6653=360"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "islandmemo result (switch on): would 26221=2, fixed 6654=2, errors 6657=0, calls 6652=480, EA calls 6653=360"
-        ],
-        "noMatch": [
-          "islandmemo result (switch on): would 26221=2, fixed 6654=2, errors 6657=1, calls 6652=480, EA calls 6653=360",
-          "islandmemo result (switch on): would 26221=2, fixed 6654=0, errors 6657=0, calls 6652=480, EA calls 6653=360",
-          "islandmemo result (switch off): would 26221=2, fixed 6654=0, errors 6657=0, calls 6652=480, EA calls 6653=360"
-        ]
-      }
-    }
-  },
-  {
-    "id": "mailroute-force",
-    "bug": "Lot.RouteToMailbox(..., ref r, doRoute: false) leaves r set to an unplanned or failed route; VisitLot and the Door visit code run it (DoRouteFailureBehavior, ExitReason.RouteFailed) before their own PlanToLotEx fallback (docs/984 §6)",
-    "fix": "ts3fixes RworldLeads.cs: mailroute / mailroutehh, docs/984 §6",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: RouteToMailbox sets r = actor.CreateRoute() first; on a lot without a mailbox PlanToMailbox returns false, so the method returns false with r the unplanned route, and VisitLot / Door test only r != null and run it. MailRouteCheck force asks RouteToMailbox(doRoute false) of a lot with no mailbox for an NPC (mailroute) and the active household Sim (mailroutehh): off, both keep the unplanned route; on, both come back null. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters mailroute_would (6642) > 0 off, fixed (6640) > 0 on, mailroute_errors (6643) 0.",
-    "switches": [
-      "mailroute",
-      "mailroutehh"
-    ],
-    "steps": [
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": false,
-          "sim": "household"
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "household idle, autonomy off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mailroute": false,
-          "mailroutehh": false
-        },
-        "mustMatch": "\"mailroutehh\":false"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MailRouteCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MailRouteCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mailroute": true,
-          "mailroutehh": true
-        },
-        "mustMatch": "\"mailroutehh\":true"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MailRouteCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MailRouteCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mailroute": false,
-          "mailroutehh": false
-        },
-        "note": "back to the defaults"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "mailroute": false,
-          "mailroutehh": false
-        }
-      }
-    ],
-    "regexCases": {
-      "\"mailroutehh\":false": {
-        "match": [
-          "{\"applied\":[],\"mailroute\":false,\"mailroutehh\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":[],\"mailroute\":true,\"mailroutehh\":true}"
-        ]
-      },
-      "\"mailroutehh\":true": {
-        "match": [
-          "{\"applied\":[],\"mailroute\":true,\"mailroutehh\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":[],\"mailroute\":false,\"mailroutehh\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "mailroute force (switch off): lot without a mailbox: NPC Bella Goth route unplanned kept, household John Doe route unplanned kept; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "mailroute force (switch on): lot without a mailbox: NPC Bella Goth route null, household John Doe route null; verdict: FIXED",
-          "mailroute force (switch off): lot without a mailbox: NPC Bella Goth route unplanned kept, household John Doe route unplanned kept; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "mailroute force (switch on): lot without a mailbox: NPC Bella Goth route null, household John Doe route null; verdict: FIXED"
-        ],
-        "noMatch": [
-          "mailroute force (switch off): lot without a mailbox: NPC Bella Goth route unplanned kept, household John Doe route unplanned kept; verdict: BROKEN",
-          "mailroute force (switch on): lot without a mailbox: NPC Bella Goth route null, household John Doe route null; verdict: UNEXPECTED"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "mailroute result (switch off): would 6642=2, fixed 6640=0, errors 6643=0, household left 6641=0"
-        ],
-        "noMatch": [
-          "mailroute result (switch off): would 6642=0, fixed 6640=0, errors 6643=0, household left 6641=0",
-          "mailroute result (switch on): would 6642=2, fixed 6640=2, errors 6643=0, household left 6641=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "mailroute result (switch on): would 6642=2, fixed 6640=2, errors 6643=0, household left 6641=0"
-        ],
-        "noMatch": [
-          "mailroute result (switch on): would 6642=2, fixed 6640=2, errors 6643=1, household left 6641=0",
-          "mailroute result (switch on): would 6642=2, fixed 6640=0, errors 6643=0, household left 6641=0",
-          "mailroute result (switch off): would 6642=2, fixed 6640=0, errors 6643=0, household left 6641=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "lockvisit-force",
-    "bug": "An autonomous GoToLot to a lot whose every door is locked to the Sim fails (route result 18, DestinationPortalLocked) and is planned again and again (6,753 rows in the run logs, docs/984 §6)",
-    "fix": "ts3fixes RworldLeads.cs: lockvisit / lockvisithh, docs/984 §6",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: GoToLot.Run plans to the lot; with every door locked (CommonDoor.IsAllowedThrough false) the plan fails and Run returns false, and nothing stops autonomy from picking the same trip again. LockVisitCheck force locks every unlocked door of a residential lot neither Sim lives on or stands on (EA's SetLockType Anybody, unlocked again after), builds an autonomous GoToLot for an NPC and the active Sim, passes EA's failed Run result (false) to LockVisitAfter exactly as GoToLotHook does after RunOrig, then asks LockVisitBefore for the same trip: off, the trip goes on to plan again (would); on, it is refused at once. The route failure itself is not replayed (the Run result is passed in). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters lockvisit_would (6648) > 0 off, fixed (6646) > 0 on, lockvisit_errors (6650) 0.",
-    "switches": [
-      "lockvisit",
-      "lockvisithh"
-    ],
-    "steps": [
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": false,
-          "sim": "household"
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "household idle, autonomy off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lockvisit": false,
-          "lockvisithh": false
-        },
-        "mustMatch": "\"lockvisithh\":false"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LockVisitCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LockVisitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lockvisit": true,
-          "lockvisithh": true
-        },
-        "mustMatch": "\"lockvisithh\":true"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LockVisitCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LockVisitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lockvisit": false,
-          "lockvisithh": false
-        },
-        "note": "back to the defaults"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "lockvisit": false,
-          "lockvisithh": false
-        }
-      }
-    ],
-    "regexCases": {
-      "\"lockvisithh\":false": {
-        "match": [
-          "{\"applied\":[],\"lockvisit\":false,\"lockvisithh\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":[],\"lockvisit\":true,\"lockvisithh\":true}"
-        ]
-      },
-      "\"lockvisithh\":true": {
-        "match": [
-          "{\"applied\":[],\"lockvisit\":true,\"lockvisithh\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":[],\"lockvisit\":false,\"lockvisithh\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "lockvisit force (switch off): 2 doors locked; NPC and household trip after a locked-lot failure: recorded +1, refused 0, planned again 2; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "lockvisit force (switch on): 2 doors locked; NPC and household trip after a locked-lot failure: recorded +2, refused 2, planned again 0; verdict: FIXED",
-          "lockvisit force (switch off): 2 doors locked; NPC and household trip after a locked-lot failure: recorded +1, refused 0, planned again 2; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "lockvisit force (switch on): 2 doors locked; NPC and household trip after a locked-lot failure: recorded +2, refused 2, planned again 0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "lockvisit force (switch off): 2 doors locked; NPC and household trip after a locked-lot failure: recorded +1, refused 0, planned again 2; verdict: BROKEN",
-          "lockvisit force (switch on): 2 doors locked; NPC and household trip after a locked-lot failure: recorded +2, refused 2, planned again 0; verdict: UNEXPECTED"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "lockvisit result (switch off): would 6648=2, fixed 6646=0, errors 6650=0, recorded 6645=3, household left 6647=0"
-        ],
-        "noMatch": [
-          "lockvisit result (switch off): would 6648=0, fixed 6646=0, errors 6650=0, recorded 6645=3, household left 6647=0",
-          "lockvisit result (switch on): would 6648=2, fixed 6646=2, errors 6650=0, recorded 6645=3, household left 6647=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "lockvisit result (switch on): would 6648=2, fixed 6646=2, errors 6650=0, recorded 6645=3, household left 6647=0"
-        ],
-        "noMatch": [
-          "lockvisit result (switch on): would 6648=2, fixed 6646=2, errors 6650=1, recorded 6645=3, household left 6647=0",
-          "lockvisit result (switch on): would 6648=2, fixed 6646=0, errors 6650=0, recorded 6645=3, household left 6647=0",
-          "lockvisit result (switch off): would 6648=2, fixed 6646=0, errors 6650=0, recorded 6645=3, household left 6647=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "limoleak-force",
-    "bug": "Sim.GetOwnedAndUsableVehicle builds a new out-of-world CarLimo for a FortuneTeller ScamArtist at level 8+ on every call; SetRouteOptions, UpdateRoutingOptionsFromLeader and MakeSimGoHome only type-test it and drop it (one leaked car object per call, docs/984 §6)",
-    "fix": "ts3fixes RworldLeads.cs: limoleak, docs/984 §6",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: the limo branch runs before the preferred-vehicle branch when the Sim has no firefighter car, no reserved vehicle and no performance-career car, and returns GlobalFunctions.CreateObjectOutOfWorld(\"CarLimo\") with DestroyOnRelease; UpdateRoutingOptionsFromLeader only sets EnableUFOPlanning from its type and never destroys it. LimoLeakCheck force gives an unemployed young-adult or adult NPC EA's FortuneTeller career (AcquireOccupation) and sets its level to the ScamArtist row of kLevelNeededForLimoRide (the career's own SetLevelBasic), then invokes the site for that NPC: off, the noted limo is left (would); on, it is destroyed when the site returns. Needs Supernatural (Baseline-BP-Spring). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters limoleak_would (6637) > 0 off, fixed (6635) > 0 on, limoleak_errors (6638) 0.",
-    "switches": [
-      "limoleak"
-    ],
-    "steps": [
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": false,
-          "sim": "household"
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "household idle, autonomy off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "limoleak": false
-        },
-        "mustMatch": "\"limoleak\":false"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LimoLeakCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LimoLeakCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "limoleak": true
-        },
-        "mustMatch": "\"limoleak\":true"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LimoLeakCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LimoLeakCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "limoleak": false
-        },
-        "note": "back to the defaults"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "limoleak": false
-        }
-      }
-    ],
-    "regexCases": {
-      "\"limoleak\":false": {
-        "match": [
-          "{\"applied\":[],\"limoleak\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":[],\"limoleak\":true}"
-        ]
-      },
-      "\"limoleak\":true": {
-        "match": [
-          "{\"applied\":[],\"limoleak\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":[],\"limoleak\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "limoleak force (switch off): scam artist Bella Goth leader route options: limos left (would) +1, destroyed +0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "limoleak force (switch on): scam artist Bella Goth leader route options: limos left (would) +0, destroyed +1; verdict: FIXED",
-          "limoleak force (switch off): scam artist Bella Goth leader route options: limos left (would) +1, destroyed +0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "limoleak force (switch on): scam artist Bella Goth leader route options: limos left (would) +0, destroyed +1; verdict: FIXED"
-        ],
-        "noMatch": [
-          "limoleak force (switch off): scam artist Bella Goth leader route options: limos left (would) +1, destroyed +0; verdict: BROKEN",
-          "limoleak force (switch on): scam artist Bella Goth leader route options: limos left (would) +0, destroyed +1; verdict: UNEXPECTED"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "limoleak result (switch off): would 6637=2, fixed 6635=0, errors 6638=0, left 6636=0"
-        ],
-        "noMatch": [
-          "limoleak result (switch off): would 6637=0, fixed 6635=0, errors 6638=0, left 6636=0",
-          "limoleak result (switch on): would 6637=2, fixed 6635=2, errors 6638=0, left 6636=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "limoleak result (switch on): would 6637=2, fixed 6635=2, errors 6638=0, left 6636=0"
-        ],
-        "noMatch": [
-          "limoleak result (switch on): would 6637=2, fixed 6635=2, errors 6638=1, left 6636=0",
-          "limoleak result (switch on): would 6637=2, fixed 6635=0, errors 6638=0, left 6636=0",
-          "limoleak result (switch off): would 6637=2, fixed 6635=0, errors 6638=0, left 6636=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "vehpick-force",
-    "bug": "Sim.GetOwnedAndUsableVehicle's preferred-vehicle branch tests the bike rule on reservedVehicle instead of preferredVehicle: a no-bike ask (carrying a child, group trips, travel, learn to drive) still gets the Sim's preferred bike or broom (docs/984 §3)",
-    "fix": "ts3fixes VehPick.cs: vehpick / vehpickhh, docs/984 §3",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: with no current-interaction vehicle, no firefighter or reserved vehicle, no performance or scam-artist car, EA reaches the preferred branch, whose bike clause reads reservedVehicle (null), so CanUseVehicleRightNow(preferred bike in the Sim's inventory, owner lot = home) is the only test and the bike is answered. VehPickCheck force gives an NPC with a home and the active Sim a new AdultBicycle (EA's BicycleAdultStreet resource with the ownable class, owner lot set, in the inventory) as preferred vehicle and asks with bAllowBikes false: off, both get the bike; on (vehpick + vehpickhh), neither does. Preferred vehicles are put back and the bikes destroyed. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters vehpick_would (6632) > 0 off, fixed (6630) > 0 on, vehpick_errors (6634) 0.",
-    "switches": [
-      "vehpick",
-      "vehpickhh"
-    ],
-    "steps": [
-      {
-        "cmd": "autonomy",
-        "args": {
-          "enabled": false,
-          "sim": "household"
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "household idle, autonomy off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "vehpick": false,
-          "vehpickhh": false
-        },
-        "mustMatch": "\"vehpickhh\":false"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.VehPickCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.VehPickCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "vehpick": true,
-          "vehpickhh": true
-        },
-        "mustMatch": "\"vehpickhh\":true"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.VehPickCheck",
-          "args": [
-            "force"
-          ]
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.VehPickCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "vehpick": true,
-          "vehpickhh": true
-        },
-        "note": "back to the defaults"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "vehpick": true,
-          "vehpickhh": true
-        }
-      }
-    ],
-    "regexCases": {
-      "\"vehpickhh\":false": {
-        "match": [
-          "{\"applied\":[],\"vehpick\":false,\"vehpickhh\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":[],\"vehpick\":true,\"vehpickhh\":true}"
-        ]
-      },
-      "\"vehpickhh\":true": {
-        "match": [
-          "{\"applied\":[],\"vehpick\":true,\"vehpickhh\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":[],\"vehpick\":false,\"vehpickhh\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "vehpick force (switch off): NPC Bella Goth no-bike ask answered the preferred bike True, household John Doe no-bike ask answered the preferred bike True; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "vehpick force (switch on): NPC Bella Goth no-bike ask answered the preferred bike False, household John Doe no-bike ask answered the preferred bike False; verdict: FIXED",
-          "vehpick force (switch off): NPC Bella Goth no-bike ask answered the preferred bike True, household John Doe no-bike ask answered the preferred bike True; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "vehpick force (switch on): NPC Bella Goth no-bike ask answered the preferred bike False, household John Doe no-bike ask answered the preferred bike False; verdict: FIXED"
-        ],
-        "noMatch": [
-          "vehpick force (switch off): NPC Bella Goth no-bike ask answered the preferred bike True, household John Doe no-bike ask answered the preferred bike True; verdict: BROKEN",
-          "vehpick force (switch on): NPC Bella Goth no-bike ask answered the preferred bike False, household John Doe no-bike ask answered the preferred bike False; verdict: UNEXPECTED"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "vehpick result (switch off): would 6632=2, fixed 6630=0, errors 6634=0, household left 6631=0; vehpick: bike hidden 2"
-        ],
-        "noMatch": [
-          "vehpick result (switch off): would 6632=0, fixed 6630=0, errors 6634=0, household left 6631=0; vehpick: bike hidden 2",
-          "vehpick result (switch on): would 6632=2, fixed 6630=2, errors 6634=0, household left 6631=0; vehpick: bike hidden 2"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "vehpick result (switch on): would 6632=2, fixed 6630=2, errors 6634=0, household left 6631=0; vehpick: bike hidden 2"
-        ],
-        "noMatch": [
-          "vehpick result (switch on): would 6632=2, fixed 6630=2, errors 6634=1, household left 6631=0; vehpick: bike hidden 2",
-          "vehpick result (switch on): would 6632=2, fixed 6630=0, errors 6634=0, household left 6631=0; vehpick: bike hidden 2",
-          "vehpick result (switch off): would 6632=2, fixed 6630=0, errors 6634=0, household left 6631=0; vehpick: bike hidden 2"
-        ]
-      }
-    }
   }
 ]
