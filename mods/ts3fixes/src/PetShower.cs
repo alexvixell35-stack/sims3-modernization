@@ -26,7 +26,7 @@ namespace Ts3Fixes
     //   situation ends another way (worker deleted, trip) and the pet is still in the family, the four are given back.
     // showerwoohoowait: A clicks WooHoo with B, who is showering. EA puts A's real order at the end of his queue and B showers on
     //   until it has run, deaf to a cancel. Now B's extra shower time goes on only while A's order runs or is next in line; and
-    //   when B's shower loop ends (cancel or any other reason) and A is not at the shower yet, B leaves at once. A's order stays
+    //   when B's shower loop ends (cancel or any other reason; seen by a small task) and A is not there yet, B leaves. A's order stays
     //   where the player put it; when its turn comes and B is not showering for it, it ends the way EA's own "B is not in the
     //   shower" exit does (Run returns false). If A already stands there, his order is told to stop: EA's next step ends it.
     //   Once the WooHoo itself is going, EA's wait stays.
@@ -64,8 +64,7 @@ namespace Ts3Fixes
             { AppliedLog().Add("showerwoohoowait / showerwoohoofail: EA members not found, not patched"); return; }
             Patch(typeof(Shower.WooHoo), "Run", Type.EmptyTypes, typeof(PshWooHooHook), "Hook", "Orig");
             Patch(typeof(Shower.TakeShower), "DuringShower", new Type[] { typeof(StateMachineClient), typeof(InteractionInstance.LoopData) }, typeof(PshDuringHook), "Hook", "Orig");
-            Patch(typeof(Shower), "set_SimInShower", new Type[] { typeof(Sim) }, typeof(PshSetShowerHook), "Hook", "Orig");
-            Patch(typeof(ShowerTub), "set_SimInShower", new Type[] { typeof(Sim) }, typeof(PshSetTubHook), "Hook", "Orig");
+            Patch(typeof(Shower.WooHooInShower), "Run", Type.EmptyTypes, typeof(PshOrderHook), "Hook", "Orig");
         }
 
         // ---- petputupitems
@@ -96,23 +95,27 @@ namespace Ts3Fixes
             int n = 0;
             foreach (IGameObject o in items)
             {
+                bool loose = false;
                 try
                 {
                     if (o == null || o.HasBeenDestroyed) continue;
                     pet.Inventory.RemoveByForce(o);
-                    if (to != null && to.Inventory.TryToAdd(o)) { }
-                    else if (family != null && family.TryToAdd(o)) c[kPshItemFamily]++;
+                    loose = true;
+                    // the "temporary" add: EA's TryToAdd destroys the item when the taker's family is not the played one (any more)
+                    if (to != null && to.Inventory.TryToAddTemporary(o)) { }
+                    else if (family != null && family.TryToAddTemporary(o)) c[kPshItemFamily]++;
                     else
                     {
                         World.FindGoodLocationParams p = new World.FindGoodLocationParams(pet.Position);
                         if (GlobalFunctions.PlaceAtGoodLocation(o, p, false)) c[kPshItemGround]++;
-                        else { c[kPshItemErr]++; continue; }
+                        else { c[kPshItemErr]++; pet.Inventory.TryToAddTemporary(o); continue; } // back to the pet, as without the fix
                     }
+                    loose = false;
                     n++;
                     c[kPshItemFixed]++;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { c[kPshItemErr]++; }
+                catch (Exception) { c[kPshItemErr]++; if (loose && o.ItemComp != null && o.ItemComp.InventoryParent == null) pet.Inventory.TryToAddTemporary(o); }
             }
             return n;
         }
@@ -138,6 +141,7 @@ namespace Ts3Fixes
         internal static bool PshFree(Sim pet, SimDescription d, Household h)
         {
             if (d == null || h == null || !d.IsNeverSelectable || !h.Contains(d)) return false;
+            if (d.DeathStyle != SimDescription.DeathType.None && !d.IsPlayableGhost) return false; // a dying pet has the same flag, from EA's death
             int[] c = PatchCounters();
             if (!ShortcutOn("petputupfree")) { c[kPshFreeWould]++; return false; }
             d.IsNeverSelectable = false;
@@ -168,10 +172,12 @@ namespace Ts3Fixes
         }
 
         // ---- showerwoohoowait
-        // A's order for this shower: place 0 = running or first, 1 = next, more = other orders before it, -1 = not found
-        static Shower.WooHoo PshPartner(Shower.TakeShower ts, out int place)
+        // every order for this shower (a third Sim, or two clicks, can hang more than one on it); place = the best place in a queue:
+        // 0 = running or first, 1 = next, more = other orders before it, -1 = none
+        static List<Shower.WooHoo> PshPartners(Shower.TakeShower ts, out int place)
         {
             place = -1;
+            List<Shower.WooHoo> all = new List<Shower.WooHoo>();
             foreach (Sim s in LotManager.Actors)
             {
                 if (s == null || s.HasBeenDestroyed || s.InteractionQueue == null) continue;
@@ -179,20 +185,22 @@ namespace Ts3Fixes
                 foreach (InteractionInstance q in s.InteractionQueue.InteractionList)
                 {
                     Shower.WooHoo w = q as Shower.WooHoo;
-                    if (w != null && w.TakeShowerInst == ts) { place = i; return w; }
+                    if (w != null && w.TakeShowerInst == ts) { all.Add(w); if (place < 0 || i < place) place = i; }
                     i++;
                 }
             }
-            return null;
+            return all;
         }
 
         // Pure (also used by the check): B's extra shower time goes on only while A's order runs or is next
         internal static bool PshKeep(int place) { return place == 0 || place == 1; }
 
+        static bool PshRuns(Shower.WooHoo w) { return w.Actor != null && w.Actor.CurrentInteraction == w; }
+
         // 0 = A is not there, 1 = at the shower but the act has not begun, 2 = the act has begun
-        static int PshStage(Shower.WooHoo w, int place)
+        static int PshStage(Shower.WooHoo w)
         {
-            if (w == null || place != 0 || w.Actor == null || w.Actor.CurrentInteraction != w) return 0;
+            if (!PshRuns(w)) return 0;
             if (sPshSteam.GetValue(w) != null) return 2;
             if ((bool)sPshInUse.GetValue(w)) return 1;
             // he stands at the door and only waits for his outfit; 0.5 m is our own number
@@ -209,65 +217,108 @@ namespace Ts3Fixes
         // inside B's shower, each pass of EA's loop: only in the extra time after the shower itself is done
         static void PshDuring(Shower.TakeShower ts)
         {
-            if (!ts.HavingWooHoo || !ts.Actor.HasExitReason(ExitReason.StageComplete)) return;
+            if (!ts.HavingWooHoo) return;
+            PshSee(ts); // also picks a running shower up again after a load
+            if (!ts.Actor.HasExitReason(ExitReason.StageComplete)) return;
             int place;
-            PshPartner(ts, out place);
+            PshPartners(ts, out place);
             if (PshKeep(place)) return;
             if (!ShortcutOn("showerwoohoowait")) { PatchCounters()[kPshWaitWould]++; return; }
             PshLetGo(ts);
             ts.Actor.AddExitReason(ExitReason.Finished);
         }
 
-        // B's shower loop is over (EA sets SimInShower to null right before it waits for HavingWooHoo to clear)
-        static void PshLeaves(Sim b, IShowerable shower)
+        // B's shower loop is over (SimInShower is null again) and HavingWooHoo still holds him, or his order is gone and A still comes
+        static void PshLeaves(Shower.TakeShower ts)
         {
-            Shower.TakeShower ts = b.InteractionQueue != null ? b.InteractionQueue.GetCurrentInteraction() as Shower.TakeShower : null;
-            if (ts == null || !ts.HavingWooHoo || ts.Target != shower) return;
-            int place;
-            Shower.WooHoo w = PshPartner(ts, out place);
-            int stage = PshStage(w, place);
-            if (stage == 2) return;
+            int place, top = 0;
+            List<Shower.WooHoo> all = PshPartners(ts, out place);
+            foreach (Shower.WooHoo w in all) top = Math.Max(top, PshStage(w));
+            if (top == 2) return;
             if (!ShortcutOn("showerwoohoowait")) { PatchCounters()[kPshWaitWould]++; return; }
-            bool running = w != null && place == 0 && w.Actor != null && w.Actor.CurrentInteraction == w;
-            if (running)
-            {
-                // his way to the shower, or his next step there, fails: EA's own ends of WooHoo.Run
-                w.Actor.AddExitReason(ExitReason.CanceledByScript);
-                PatchCounters()[kPshWaitStop]++;
-            }
-            if (stage == 0) PshLetGo(ts); // at the shower: A's own end clears it, his animation still runs on B's state machine
+            foreach (Shower.WooHoo w in all)
+                if (PshRuns(w))
+                {
+                    // his way to the shower, or his next step there, fails: EA's own ends of WooHoo.Run
+                    w.Actor.AddExitReason(ExitReason.CanceledByScript);
+                    PatchCounters()[kPshWaitStop]++;
+                }
+            if (top == 0) PshLetGo(ts); // at the shower: A's own end clears it, his animation still runs on B's state machine
         }
 
-        static void PshSetter(Sim before, Sim value, IShowerable shower)
+        // EA's SimInShower setter can't be hooked (the game inlines it, docs/293) and the shower loop ends without a last call, so a
+        // small task looks at the showers with a WooHoo order, and ends with the last of them. Not saved: PshSee starts it again.
+        class PshEntry { public Shower.TakeShower Ts; public Sim B; public bool Seen; }
+        static readonly List<PshEntry> sPshList = new List<PshEntry>();
+        static readonly FlagWaitCore.Watcher sPshWatcher = new FlagWaitCore.Watcher();
+        internal static void PshQuit() { sPshList.Clear(); sPshWatcher.Quit(); } // world quit
+
+        static void PshSee(Shower.TakeShower ts)
         {
-            if (value != null || before == null) return;
-            try { PshLeaves(before, shower); }
-            catch (ResetException) { throw; }
-            catch (Exception) { PatchCounters()[kPshWaitErr]++; }
+            if (ts == null || ts.Actor == null) return;
+            foreach (PshEntry e in sPshList) if (e.Ts == ts) return;
+            PshEntry n = new PshEntry();
+            n.Ts = ts; n.B = ts.Actor;
+            sPshList.Add(n);
+            int gen; if (sPshWatcher.Start(out gen)) Simulator.AddObject(new LoopTask(delegate { PshWatch(gen); }));
         }
 
-        public class PshSetShowerHook
+        static void PshWatch(int gen)
         {
-            public void Hook(Sim value)
+            try
             {
-                Shower s = (Shower)(object)this;
-                Sim before = s.SimInShower;
-                Orig(value);
-                PshSetter(before, value, s);
+                while (sPshWatcher.Live(gen) && sPshList.Count > 0)
+                {
+                    for (int i = sPshList.Count - 1; i >= 0; i--)
+                    {
+                        bool done = true;
+                        try { done = PshPass(sPshList[i]); }
+                        catch (ResetException) { throw; }
+                        catch (Exception) { PatchCounters()[kPshWaitErr]++; }
+                        if (done) sPshList.RemoveAt(i);
+                    }
+                    Simulator.Sleep(10u); // EA's own step in the wait it ends
+                }
             }
-            public void Orig(Sim value) { } // Shower.set_SimInShower
+            finally { sPshWatcher.End(gen); }
         }
 
-        public class PshSetTubHook
+        // true = nothing left to watch
+        static bool PshPass(PshEntry e)
         {
-            public void Hook(Sim value)
+            Shower.TakeShower ts = e.Ts;
+            if (!ts.HavingWooHoo) return true;
+            bool runs = e.B != null && !e.B.HasBeenDestroyed && e.B.InteractionQueue != null && e.B.InteractionQueue.GetCurrentInteraction() == ts;
+            if (runs && ts.Target != null && ts.Target.SimInShower == e.B) { e.Seen = true; return false; }
+            if (!e.Seen) return !runs && !PshAnyRuns(ts); // B is still on his way in
+            PshLeaves(ts);
+            return true;
+        }
+        static bool PshAnyRuns(Shower.TakeShower ts)
+        {
+            int place;
+            foreach (Shower.WooHoo w in PshPartners(ts, out place)) if (PshRuns(w)) return true;
+            return false;
+        }
+
+        // "WooHoo with the one in the shower": EA's Run only queues A's order and marks B's shower
+        public class PshOrderHook
+        {
+            public bool Hook()
             {
-                ShowerTub s = (ShowerTub)(object)this;
-                Sim before = s.SimInShower;
-                Orig(value);
-                PshSetter(before, value, s);
+                bool r = Orig();
+                try
+                {
+                    Shower.WooHooInShower o = (Shower.WooHooInShower)(object)this;
+                    Sim b = o.Target != null ? o.Target.SimInShower : null;
+                    Shower.TakeShower ts = b != null && b.InteractionQueue != null ? b.InteractionQueue.GetCurrentInteraction() as Shower.TakeShower : null;
+                    if (ts != null && ts.HavingWooHoo) PshSee(ts);
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kPshWaitErr]++; }
+                return r;
             }
-            public void Orig(Sim value) { } // ShowerTub.set_SimInShower
+            public bool Orig() { return false; } // Shower+WooHooInShower.Run
         }
 
         public class PshDuringHook
@@ -287,7 +338,8 @@ namespace Ts3Fixes
         {
             if (w.WaitForBToEnterShower) return false;
             Shower.TakeShower ts = w.TakeShowerInst;
-            if (ts != null && ts.HavingWooHoo && w.Target != null && !w.Target.HasBeenDestroyed && w.Target.InteractionQueue != null
+            // HavingWooHoo may be off while he still showers: a first order for the same shower has ended (two clicks), EA plays the second
+            if (ts != null && (ts.HavingWooHoo || (w.Shower != null && w.Shower.SimInShower == w.Target)) && w.Target != null && !w.Target.HasBeenDestroyed && w.Target.InteractionQueue != null
                 && w.Target.InteractionQueue.GetCurrentInteraction() == ts) return false;
             if (!ShortcutOn("showerwoohoowait")) { PatchCounters()[kPshWaitWould]++; return false; }
             PatchCounters()[kPshWaitEnded]++;
@@ -316,6 +368,7 @@ namespace Ts3Fixes
                 {
                     Shower.WooHoo w = (Shower.WooHoo)(object)this;
                     if (PshPartnerGone(w)) return false;
+                    if (w.TakeShowerInst != null && w.TakeShowerInst.HavingWooHoo) PshSee(w.TakeShowerInst);
                     hadA = w.Actor.SimDescription.HadFirstWooHoo;
                     hadB = w.Target.SimDescription.HadFirstWooHoo;
                 }
