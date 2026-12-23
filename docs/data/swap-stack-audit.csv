@@ -1789,3 +1789,4 @@ CnrHook.CrHook,ConsignmentRegister,OnPreReturnHome,ConsignReturn.cs,CrOrig,no,no
 CnrHook.PsHook,PotionShopConsignmentRegister,OnPreReturnHome,ConsignReturn.cs,PsOrig,no,not recomputed (no call graph here),consignreturnhh (docs/2099; swapped only when on at load),keep
 CnrHook.BsHook,BotShopRegister,OnPreReturnHome,ConsignReturn.cs,BsOrig,no,not recomputed (no call graph here),consignreturnhh (docs/2099; swapped only when on at load),keep
 CnrStandHook.FvHook,FruitVeggieStand,OnPreReturnHome,ConsignReturn.cs,FvOrig,no,not recomputed (no call graph here),consignreturnhh (docs/2099; swapped only when on at load),keep
+EcnHook.ReturnHook,GameStates,ReturnFromVacationWorld,EarlyConsign.cs,ReturnOrig,yes,GameStates::ReturnFromVacationWorld > Simulator::Sleep,earlyconsign (docs/12308; one tick behind the loading screen),"keep, stub remap (SavedStacks.cs)"

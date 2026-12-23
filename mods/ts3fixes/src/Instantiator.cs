@@ -1692,6 +1692,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kBoxStallWaitHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); boxstallwaithh: the boxstallwait cap for household, selected and unknown-scope Sims too
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kConsignReturnHh = true;  // ON (EA intent, 2026-12-21); consignreturnhh (docs/2099): items still consigned when a trip home starts come back with their interactions on again (EA's OnPreReturnHome skips the EnableInteractions its cancel and expiry paths call)
+        [Tunable] public static bool kEarlyConsign = true;  // ON (crash guard); earlyconsign (docs/12308): a Sim who left a trip early and had used a consignment register no longer stops the family's way home
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
 
         public const string Version = "0.1.1";

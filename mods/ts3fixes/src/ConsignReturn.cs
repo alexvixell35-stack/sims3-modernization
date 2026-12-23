@@ -38,14 +38,20 @@ namespace Ts3Fixes
 
         // The objects of a consignment list (Dictionary<ulong, List<ConsignedObject>>, ConsignedObject.Object) before EA's
         // handler empties it. owner: null for the static lists. null on a reflection miss.
+        // EA's list itself (EarlyConsign.cs uses it too). null on a reflection miss, and when EA has none.
+        static IDictionary CnrList(Type t, object owner, string field)
+        {
+            const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+            FieldInfo f = null;
+            for (Type k = t; k != null && f == null; k = k.BaseType) f = k.GetField(field, all);
+            return f != null ? f.GetValue(owner) as IDictionary : null;
+        }
+
         static List<IGameObject> CnrHeld(Type t, object owner, string field)
         {
             try
             {
-                const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
-                FieldInfo f = null;
-                for (Type k = t; k != null && f == null; k = k.BaseType) f = k.GetField(field, all);
-                IDictionary d = f != null ? f.GetValue(owner) as IDictionary : null;
+                IDictionary d = CnrList(t, owner, field);
                 if (d == null || d.Count == 0) return null;
                 List<IGameObject> held = new List<IGameObject>();
                 foreach (object v in d.Values)
@@ -97,18 +103,18 @@ namespace Ts3Fixes
         // Swapped onto the static OnPreReturnHome of the three gameplay registers.
         public class CnrHook
         {
-            public static void CrHook() { List<IGameObject> h = CnrHeld(typeof(ConsignmentRegister), null, "sConsignedObjects"); CrOrig(); CnrAfter(h); }
+            public static void CrHook() { List<IGameObject> h = CnrHeld(typeof(ConsignmentRegister), null, "sConsignedObjects"); EcnBefore(typeof(ConsignmentRegister), null, "sConsignedObjects"); CrOrig(); CnrAfter(h); }
             public static void CrOrig() { } // receives ConsignmentRegister.OnPreReturnHome
-            public static void PsHook() { List<IGameObject> h = CnrHeld(typeof(PotionShopConsignmentRegister), null, "sConsignedObjects"); PsOrig(); CnrAfter(h); }
+            public static void PsHook() { List<IGameObject> h = CnrHeld(typeof(PotionShopConsignmentRegister), null, "sConsignedObjects"); EcnBefore(typeof(PotionShopConsignmentRegister), null, "sConsignedObjects"); PsOrig(); CnrAfter(h); }
             public static void PsOrig() { } // receives PotionShopConsignmentRegister.OnPreReturnHome
-            public static void BsHook() { List<IGameObject> h = CnrHeld(typeof(BotShopRegister), null, "sConsignedObjects"); BsOrig(); CnrAfter(h); }
+            public static void BsHook() { List<IGameObject> h = CnrHeld(typeof(BotShopRegister), null, "sConsignedObjects"); EcnBefore(typeof(BotShopRegister), null, "sConsignedObjects"); BsOrig(); CnrAfter(h); }
             public static void BsOrig() { } // receives BotShopRegister.OnPreReturnHome
         }
 
         // Swapped onto FruitVeggieStand.OnPreReturnHome: `this` is EA's stand (list FVShoppingRegister.mConsignedObjects).
         public class CnrStandHook
         {
-            public void FvHook() { List<IGameObject> h = CnrHeld(typeof(FruitVeggieStand), (object)this, "mConsignedObjects"); FvOrig(); CnrAfter(h); }
+            public void FvHook() { List<IGameObject> h = CnrHeld(typeof(FruitVeggieStand), (object)this, "mConsignedObjects"); EcnBefore(typeof(FruitVeggieStand), (object)this, "mConsignedObjects"); FvOrig(); CnrAfter(h); }
             public void FvOrig() { } // receives FruitVeggieStand.OnPreReturnHome
         }
     }
