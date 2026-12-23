@@ -23,6 +23,7 @@ namespace Ts3Agent
     // changing) and records the result, which the next call and cas_state report.
     public static partial class Handlers
     {
+        delegate void CasClickFn(WindowBase sender, UIButtonClickEventArgs args);
         static void RegisterCas()
         {
             Dispatcher.Register("cas_open", CasOpen);
@@ -320,8 +321,8 @@ namespace Ts3Agent
                     // OnSimOutfitCategoryChanged -> SetCurrentState + Activate -> SetTypeCategory (refill)
                     object cl = Panel(typeof(CASClothing));
                     if (cl == null) throw new McpException("no CASClothing panel (" + CasDiag() + ")");
-                    typeof(CASClothing).GetMethod("OnClothingCategoryButtonClick", kPriv).Invoke(cl,
-                        new object[] { typeof(CASClothing).GetField(outfitButton, kPriv).GetValue(cl), new UIButtonClickEventArgs() });
+                    CasClickFn click = (CasClickFn)Delegate.CreateDelegate(typeof(CasClickFn), cl, typeof(CASClothing).GetMethod("OnClothingCategoryButtonClick", kPriv));  // bind-ok: concrete; cascategoryreset hooks it, so Invoke would throw
+                    click((WindowBase)typeof(CASClothing).GetField(outfitButton, kPriv).GetValue(cl), new UIButtonClickEventArgs());
                 }
                 else if (type != null || !switched)
                     // a type change, or a repeat of the current outfit in an open tab: refill so there is a fill to time
