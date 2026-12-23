@@ -270679,6 +270679,146 @@
     ]
   },
   {
+    "id": "trafficguard-force",
+    "bug": "Lot.StreetParking answers null for a houseboat lot that is not docked; FoodTruckBase.OneShotRouteToLot (a random pick of all lots), IceCreamTruckManager.AddTruckIntoWorld, IceCreamTruck.OneShotRouteToLot, FoodTruckManager.AddTruckIntoWorld, CarNpcWithNoDriver+LiteDriver and TrafficManager+UpdateTrafficTask call GetParkingSpotForCar on it with no null test; the traffic task catches ResetException only, so one throw ends ambient traffic for the session (docs/2742)",
+    "fix": "ts3fixes TrafficGuard.cs: trafficguard (default ON), docs/2742",
+    "save": "Baseline-BP (needs Late Night for the food truck; any lot with street parking besides the active and home lots)",
+    "note": "Case trace: FoodTruckManager.AddTruckIntoWorld(lot) creates the truck, then calls lot.StreetParking.GetParkingSpotForCar with no test and no fallback: a null getter answer throws. The step sets one ordinary lot's mStreetParking field to null for the call (what the getter reports for an undocked houseboat lot), invokes EA's private method by reflection, puts the field back and destroys the truck the call made (and its one-shot route task). Off: NullReferenceException. On: the getter answers the spot-less parking, EA's GetParkingSpotForCar says no. The task-restart part (a throw inside TrafficManager's pass) is not forced: counters 29924 / 29925 show it in normal play. Built from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (EA threw NullReferenceException). on: 'verdict: FIXED' (no throw). errors 0. Counters: off would 29921 up; on fixed 29920 up; errors 29922 = 0.",
+    "switches": [
+      "trafficguard"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, world running"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trafficguard": false
+        },
+        "mustMatch": "\"trafficguard\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "trafficguard_force",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "waitS": 2,
+        "note": "off arm: EA's AddTruckIntoWorld on a lot whose StreetParking is null throws"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrafficGuardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trafficguard": true
+        },
+        "mustMatch": "\"trafficguard\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "trafficguard_force",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "waitS": 2,
+        "note": "on arm: the same call finds the spot-less parking and does not throw"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrafficGuardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "trafficguard": true
+        },
+        "note": "switch back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"trafficguard force (switch off): lot Aquarius Gym with StreetParking null for the call, EA's AddTruckIntoWorld threw NullReferenceException, food truck made True, test trucks destroyed 1; would 1, replaced 0, fixed 0, errors 0; verdict: BROKEN\",\"would_29921\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"trafficguard force (switch on): lot Aquarius Gym with StreetParking null for the call, EA's AddTruckIntoWorld threw nothing, food truck made True, test trucks destroyed 1; would 0, replaced 1, fixed 1, errors 0; verdict: FIXED\",\"would_29921\":1}",
+          "{\"line\":\"trafficguard force (switch off): lot Aquarius Gym with StreetParking null for the call, EA's AddTruckIntoWorld threw nothing, food truck made False, test trucks destroyed 0; would 0, replaced 0, fixed 0, errors 0; verdict: NOBUG\",\"would_29921\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"trafficguard force (switch on): lot Aquarius Gym with StreetParking null for the call, EA's AddTruckIntoWorld threw nothing, food truck made True, test trucks destroyed 1; would 0, replaced 1, fixed 1, errors 0; verdict: FIXED\",\"would_29921\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"trafficguard force (switch off): lot Aquarius Gym with StreetParking null for the call, EA's AddTruckIntoWorld threw NullReferenceException, food truck made True, test trucks destroyed 1; would 1, replaced 0, fixed 0, errors 0; verdict: BROKEN\",\"would_29921\":1}",
+          "{\"line\":\"trafficguard force (switch on): lot Aquarius Gym with StreetParking null for the call, EA's AddTruckIntoWorld threw NullReferenceException, food truck made True, test trucks destroyed 1; would 0, replaced 0, fixed 0, errors 0; verdict: NOBUG\",\"would_29921\":1}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "trafficguard result (switch off): would 29921=3, fixed 29920=0, replaced 29923=0, task would 29924=0, task restarts 29925=0, errors 29922=0"
+        ],
+        "noMatch": [
+          "trafficguard result (switch off): would 29921=0, fixed 29920=0, replaced 29923=0, task would 29924=0, task restarts 29925=0, errors 29922=0",
+          "trafficguard result (switch on): would 29921=3, fixed 29920=1, replaced 29923=1, task would 29924=0, task restarts 29925=0, errors 29922=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "trafficguard result (switch on): would 29921=3, fixed 29920=1, replaced 29923=1, task would 29924=0, task restarts 29925=0, errors 29922=0"
+        ],
+        "noMatch": [
+          "trafficguard result (switch on): would 29921=3, fixed 29920=0, replaced 29923=0, task would 29924=0, task restarts 29925=0, errors 29922=0",
+          "trafficguard result (switch on): would 29921=3, fixed 29920=1, replaced 29923=1, task would 29924=0, task restarts 29925=0, errors 29922=2",
+          "trafficguard result (switch off): would 29921=3, fixed 29920=0, replaced 29923=0, task would 29924=0, task restarts 29925=0, errors 29922=0"
+        ]
+      },
+      "\"trafficguard\":false": {
+        "match": [
+          "{\"trafficguard\":false,\"other\":true}"
+        ],
+        "noMatch": [
+          "{\"trafficguard\":true}",
+          "{\"trafficguardx\":false}"
+        ]
+      },
+      "\"trafficguard\":true": {
+        "match": [
+          "{\"trafficguard\":true,\"other\":false}"
+        ],
+        "noMatch": [
+          "{\"trafficguard\":false}",
+          "{\"trafficguardx\":true}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,145 +274003,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "trafficguard-force",
-    "bug": "Lot.StreetParking answers null for a houseboat lot that is not docked; FoodTruckBase.OneShotRouteToLot (a random pick of all lots), IceCreamTruckManager.AddTruckIntoWorld, IceCreamTruck.OneShotRouteToLot, FoodTruckManager.AddTruckIntoWorld, CarNpcWithNoDriver+LiteDriver and TrafficManager+UpdateTrafficTask call GetParkingSpotForCar on it with no null test; the traffic task catches ResetException only, so one throw ends ambient traffic for the session (docs/2742)",
-    "fix": "ts3fixes TrafficGuard.cs: trafficguard (default ON), docs/2742",
-    "save": "Baseline-BP (needs Late Night for the food truck; any lot with street parking besides the active and home lots)",
-    "note": "Case trace: FoodTruckManager.AddTruckIntoWorld(lot) creates the truck, then calls lot.StreetParking.GetParkingSpotForCar with no test and no fallback: a null getter answer throws. The step sets one ordinary lot's mStreetParking field to null for the call (what the getter reports for an undocked houseboat lot), invokes EA's private method by reflection, puts the field back and destroys the truck the call made (and its one-shot route task). Off: NullReferenceException. On: the getter answers the spot-less parking, EA's GetParkingSpotForCar says no. The task-restart part (a throw inside TrafficManager's pass) is not forced: counters 29924 / 29925 show it in normal play. Built from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (EA threw NullReferenceException). on: 'verdict: FIXED' (no throw). errors 0. Counters: off would 29921 up; on fixed 29920 up; errors 29922 = 0.",
-    "switches": [
-      "trafficguard"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, world running"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "trafficguard": false
-        },
-        "mustMatch": "\"trafficguard\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "trafficguard_force",
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "waitS": 2,
-        "note": "off arm: EA's AddTruckIntoWorld on a lot whose StreetParking is null throws"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TrafficGuardCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "trafficguard": true
-        },
-        "mustMatch": "\"trafficguard\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "trafficguard_force",
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "waitS": 2,
-        "note": "on arm: the same call finds the spot-less parking and does not throw"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TrafficGuardCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "trafficguard": true
-        },
-        "note": "switch back to the default (on)"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"trafficguard force (switch off): lot Aquarius Gym with StreetParking null for the call, EA's AddTruckIntoWorld threw NullReferenceException, food truck made True, test trucks destroyed 1; would 1, replaced 0, fixed 0, errors 0; verdict: BROKEN\",\"would_29921\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"trafficguard force (switch on): lot Aquarius Gym with StreetParking null for the call, EA's AddTruckIntoWorld threw nothing, food truck made True, test trucks destroyed 1; would 0, replaced 1, fixed 1, errors 0; verdict: FIXED\",\"would_29921\":1}",
-          "{\"line\":\"trafficguard force (switch off): lot Aquarius Gym with StreetParking null for the call, EA's AddTruckIntoWorld threw nothing, food truck made False, test trucks destroyed 0; would 0, replaced 0, fixed 0, errors 0; verdict: NOBUG\",\"would_29921\":1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"trafficguard force (switch on): lot Aquarius Gym with StreetParking null for the call, EA's AddTruckIntoWorld threw nothing, food truck made True, test trucks destroyed 1; would 0, replaced 1, fixed 1, errors 0; verdict: FIXED\",\"would_29921\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"trafficguard force (switch off): lot Aquarius Gym with StreetParking null for the call, EA's AddTruckIntoWorld threw NullReferenceException, food truck made True, test trucks destroyed 1; would 1, replaced 0, fixed 0, errors 0; verdict: BROKEN\",\"would_29921\":1}",
-          "{\"line\":\"trafficguard force (switch on): lot Aquarius Gym with StreetParking null for the call, EA's AddTruckIntoWorld threw NullReferenceException, food truck made True, test trucks destroyed 1; would 0, replaced 0, fixed 0, errors 0; verdict: NOBUG\",\"would_29921\":1}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "trafficguard result (switch off): would 29921=3, fixed 29920=0, replaced 29923=0, task would 29924=0, task restarts 29925=0, errors 29922=0"
-        ],
-        "noMatch": [
-          "trafficguard result (switch off): would 29921=0, fixed 29920=0, replaced 29923=0, task would 29924=0, task restarts 29925=0, errors 29922=0",
-          "trafficguard result (switch on): would 29921=3, fixed 29920=1, replaced 29923=1, task would 29924=0, task restarts 29925=0, errors 29922=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "trafficguard result (switch on): would 29921=3, fixed 29920=1, replaced 29923=1, task would 29924=0, task restarts 29925=0, errors 29922=0"
-        ],
-        "noMatch": [
-          "trafficguard result (switch on): would 29921=3, fixed 29920=0, replaced 29923=0, task would 29924=0, task restarts 29925=0, errors 29922=0",
-          "trafficguard result (switch on): would 29921=3, fixed 29920=1, replaced 29923=1, task would 29924=0, task restarts 29925=0, errors 29922=2",
-          "trafficguard result (switch off): would 29921=3, fixed 29920=0, replaced 29923=0, task would 29924=0, task restarts 29925=0, errors 29922=0"
-        ]
-      },
-      "\"trafficguard\":false": {
-        "match": [
-          "{\"trafficguard\":false,\"other\":true}"
-        ],
-        "noMatch": [
-          "{\"trafficguard\":true}",
-          "{\"trafficguardx\":false}"
-        ]
-      },
-      "\"trafficguard\":true": {
-        "match": [
-          "{\"trafficguard\":true,\"other\":false}"
-        ],
-        "noMatch": [
-          "{\"trafficguard\":false}",
-          "{\"trafficguardx\":true}"
-        ]
-      }
-    }
   }
 ]
