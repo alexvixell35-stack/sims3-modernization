@@ -464,6 +464,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kChewcancel value="True" />
     <kDigsitelast value="False" />
     <kRaccoonwish value="True" />
+    <kCleanwishdone value="True" />
+    <kRabbitwoohoofx value="True" />
+    <kScratchwear value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />

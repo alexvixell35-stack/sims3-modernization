@@ -617,6 +617,7 @@ namespace Ts3Fixes
             ApplyUnseenOutfitNoSpin();  // docs/809, ON 2026-11-20, needs unseenoutfitdefer (UnseenOutfitNoSpin.cs)
             ApplyInstProbe();  // docs/325, measurement only, off (InstProbe.cs); last: its Instantiate hooks wrap the others
             ApplyFarSim();  // docs/345 far-Sim shadow (FarSimShadow.cs), off; no hooks, a world-load handler only
+            ApplyDoneOnly();      // docs/12293 (DoneOnly.cs): cleanwishdone, rabbitwoohoofx, scratchwear; the hooks always go in and read the switch per call; before ApplyCleanDefer, whose hook on Toilet.Clean.Run then calls ours
             ApplyCleanDefer();    // docs/686 §45 (CleanDefer.cs): cleandefer / cleandeferhh / cleandeferlog, off by default; swaps Toilet.Clean.Run
             ApplyBalloonDepth();  // docs/970 �6 (BalloonDepth.cs): balloondepth, off by default; swaps IdleManager.ChooseBalloon
             ApplyFollowVeh();     // docs/886 (FollowVeh.cs): followveh / followvehhh, off by default; swaps SimRoutingComponent.DoRouteWithFollowers
@@ -2260,7 +2261,8 @@ namespace Ts3Fixes
         // [116223-116240] murphyhalffree / gradguestgone / gradsoundonce / movekeeproommates / harpcolouralarm / selfregcancel (GradBeds.cs, docs/12287; block 116223-116252): would / fixed / errors each, in that order.
         // [116253-116261] petadoptcaller / roommatemarkgone / woohooresetend (RoomiePets.cs, docs/12288; block 116253-116282): would / fixed / errors each, in that order.
         // [116293-116310] skipwishsplit / repairsmoke / nectarshock / chewcancel / digsitelast / raccoonwish (OldLeads.cs, docs/12292; block 116293-116322): would / fixed / errors each, in that order.
-        const int kCounterSlots = 116323;
+        // [116323-116331] cleanwishdone / rabbitwoohoofx / scratchwear (DoneOnly.cs, docs/12293; block 116323-116352): would / fixed / errors each, in that order.
+        const int kCounterSlots = 116353;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -2500,6 +2502,9 @@ namespace Ts3Fixes
                 case "savestackmap": return false;  // SaveStackHooks.cs (docs/1016 §9): off until its game tests have passed
                 case "mindcontrolfx": return Instantiator.kMindcontrolfx;  // LostSocials.cs (docs/12266): Mind Control hands its two light effects to the animation, ON (EA bug fix)
                 case "theoryballoon": return Instantiator.kTheoryballoon;  // LostSocials.cs (docs/12266): the listener to Postulate Theory answers with the like or dislike balloon, ON (EA bug fix)
+                case "cleanwishdone": return Instantiator.kCleanwishdone;  // DoneOnly.cs (docs/12293): a cancelled clean of a toilet or sink does not fulfil the wish to clean it, ON (EA bug fix)
+                case "rabbitwoohoofx": return Instantiator.kRabbitwoohoofx;  // DoneOnly.cs (docs/12293): a visitor who leaves a building does not switch off the WooHoo effect of a couple inside, ON (EA bug fix)
+                case "scratchwear": return Instantiator.kScratchwear;  // DoneOnly.cs (docs/12293): a cancelled scratch does not wear the scratching post, ON (EA bug fix)
                 case "gohome": return Instantiator.kGoHomeShortcut;
                 case "visitarrive": return Instantiator.kVisitArrive;
                 case "visitonlot": return Instantiator.kVisitOnLot;

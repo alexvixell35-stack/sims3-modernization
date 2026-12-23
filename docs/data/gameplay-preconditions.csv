@@ -799,3 +799,6 @@ nectarshock_force,ForceOldLeadsHandlers,Live,"none: a broken nectar maker beside
 chewcancel_force,ForceOldLeadsHandlers,Live,"none: an NPC family gets a cat that chews a toy and is stopped, chance of swallowing 100 % until undo (docs/12292 repro)",stress,,handler,none
 digsitelast_force,ForceOldLeadsHandlers,Live,"none: makes a dig site and takes its finds for the active Sim, undo deletes them (docs/12292 repro)",stress,,handler,none
 raccoonwish_force,ForceOldLeadsHandlers,Live,"none: makes a raccoon that chases the active Sim (docs/12292 repro)",stress,,handler,none
+cleanwishdone_force,ForceDoneOnlyHandlers,Live,"none: a free toilet at an NPC's home is made dirty, a real Clean order is cancelled after one Sim minute; dirt and place are put back (docs/12293 repro)",stress,,handler,none
+rabbitwoohoofx_force,ForceDoneOnlyHandlers,Live,"none: a building with a WooHoo effect, a staged couple (one NPC marked as WooHooing, the other's visit cleaned up); undo puts the lists back (docs/12293 repro)",stress,,handler,none
+scratchwear_force,ForceDoneOnlyHandlers,Live,"none: a scratching post from the catalog and a new cat near an NPC's lot centre, a real Scratch cancelled after one Sim minute; both removed at the end, needs the pets pack (docs/12293 repro)",stress,,handler,none

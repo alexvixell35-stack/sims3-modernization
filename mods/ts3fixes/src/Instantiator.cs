@@ -449,6 +449,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kMovekeeproommates = false;  // OFF by default; movekeeproommates (docs/12287): the roommates go when the move is confirmed, not when its window opens
         [Tunable] public static bool kHarpcolouralarm = true;  // ON by default; harpcolouralarm (docs/12287): the laser harp's colour alarm ends with the lasers
         [Tunable] public static bool kSelfregcancel = true;  // ON by default; selfregcancel (docs/12287): a clicked away 'Register as Self-Employed' sends nobody to the city hall
+        [Tunable] public static bool kCleanwishdone = true;  // ON by default (EA bug fix); cleanwishdone (docs/12293): a cancelled clean of a toilet or sink does not fulfil the wish to clean it
+        [Tunable] public static bool kRabbitwoohoofx = true;  // ON by default (EA bug fix); rabbitwoohoofx (docs/12293): a visitor who leaves a building does not switch off the WooHoo effect of a couple inside
+        [Tunable] public static bool kScratchwear = true;  // ON by default (EA bug fix); scratchwear (docs/12293): a cancelled scratch does not wear the scratching post
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

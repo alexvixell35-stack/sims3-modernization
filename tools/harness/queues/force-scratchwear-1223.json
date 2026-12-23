@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro scratchwear-force (2026-12-23): scratchwear off then on (runtime switch, default on): a real scratch, cancelled a Sim minute after it began; off = BROKEN (would 116329), on = FIXED (fixed 116330). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-scratchwear",
+      "note": "[est 8 min] scratchwear off then on (runtime switch, default on): a real scratch, cancelled a Sim minute after it began; off = BROKEN (would 116329), on = FIXED (fixed 116330).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-IP-Spring",
+      "run": {
+        "repro": "scratchwear-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kScratchwear(, |$)": 1,
+        "^ts3fixes: scratchwear result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: scratchwear result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: scratchwear result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kScratchwear(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kScratchwear, kZzz",
+            "ts3fixes: settings on: kScratchwear"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kScratchwearX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: scratchwear result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: scratchwear result (switch off): would 116329=1, fixed 116330=0, errors 116331=0"
+          ],
+          "noMatch": [
+            "ts3fixes: scratchwear result (switch off): would 116329=0, fixed 116330=0, errors 116331=0",
+            "ts3fixes: scratchwear result (switch on): would 116329=1, fixed 116330=1, errors 116331=0",
+            "scratchwear result (switch off): would 116329=1, fixed 116330=0, errors 116331=0"
+          ]
+        },
+        "^ts3fixes: scratchwear result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: scratchwear result (switch on): would 116329=1, fixed 116330=1, errors 116331=0"
+          ],
+          "noMatch": [
+            "ts3fixes: scratchwear result (switch on): would 116329=1, fixed 116330=0, errors 116331=0",
+            "ts3fixes: scratchwear result (switch off): would 116329=1, fixed 116330=0, errors 116331=0",
+            "scratchwear result (switch on): would 116329=1, fixed 116330=1, errors 116331=0"
+          ]
+        },
+        "^ts3fixes: scratchwear result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: scratchwear result (switch on): would 116329=1, fixed 116330=1, errors 116331=2"
+          ],
+          "noMatch": [
+            "ts3fixes: scratchwear result (switch on): would 116329=1, fixed 116330=1, errors 116331=0",
+            "ts3fixes: scratchwear result (switch off): would 116329=1, fixed 116330=0, errors 116331=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
