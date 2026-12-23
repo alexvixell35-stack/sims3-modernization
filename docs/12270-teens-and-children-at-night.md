@@ -69,6 +69,8 @@ repros `ForceTeenNightHandlers.cs`. No tuning value changes, no numbers of our o
 
 - `sneakcaughtlate` and `sneakwalkstuck` leave less in a save: a watch that is over, a walk request that nobody takes back. Whether the game saves both was not tested.
 - `curfewparentwork` and `policeparentwait` add nothing of our own: only EA's orders are given or cancelled.
+- By the call graph (swap-stack-audit) all six replaced methods can reach a place where the game may pause a script. If a save falls into
+  such a moment, our hook is on the saved stack; `SavedStacks.cs` maps it back. That is why step 4 below loads without the mod.
 - Save test, before a merge, on a copy of a save, off and on: (1) ground a teen at home, order him to another lot, cancel before he leaves, save, load, let an adult pass:
   no notice. (2) order him again, save while he sneaks, load, let him leave the lot: he walks normally outside. (3) save while a child is on its way home at curfew, load:
   it arrives. (4) load the last save without the mod: it loads and the teen can be ordered. No script error in any of them.
