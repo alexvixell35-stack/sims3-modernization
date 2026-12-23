@@ -72,6 +72,7 @@ namespace Ts3Agent
         {
             FieldInfo state = typeof(LongTermRelationship).GetField("mCurrentLtr", kFnpAll);
             if (state == null) throw new McpException("setup: LongTermRelationship.mCurrentLtr not found");
+            int refused = 0;
             foreach (TrashcanOutside can in Sims3.Gameplay.Queries.GetObjects<TrashcanOutside>())
             {
                 if (can.IsTippedOver || can.InUse || can.LotCurrent == null || can.LotCurrent.Household == null) continue;
@@ -90,13 +91,14 @@ namespace Ts3Agent
                             state.SetValue(r.LTR, LongTermRelationshipTypes.OldEnemies); old = FnpMayTip(can, a);
                         }
                         finally { state.SetValue(r.LTR, was); }
+                        if (!enemy) { refused++; continue; }  // EA lets this Sim tip nothing over, whoever lives there: says nothing about old enemies
                         sFnpBug = !old;
                         sFnpCtl = enemy && !friend;
                         sFnpWhat = "may tip over the trash can: old enemy " + old + ", enemy " + enemy + ", friend " + friend;
                         return;
                     }
             }
-            throw new McpException("setup: no neighbour in town who knows the owner of an outdoor trash can and may not tip it over already");
+            throw new McpException("setup: no neighbour in town who knows the owner of an outdoor trash can and may not tip it over already (EA refused " + refused + " pairs even as enemies)");
         }
 
         // ---- npcskills, npcbirthskill ----
@@ -152,7 +154,9 @@ namespace Ts3Agent
         {
             SimDescription d = FnpKeep(Genetics.MakeSim(CASAgeGenderFlags.YoungAdult));
             d.TraitManager.RemoveAllElements();
-            d.TraitManager.AddElement(trait);
+            bool given = d.TraitManager.AddElement(trait);
+            if (!d.TraitManager.HasElement(trait)) throw new McpException("setup: the game did not give the trait " + trait + " (answer " + given + ")");
+            if (trait == TraitNames.Handy && d.SkillManager.GetSkillGainModifier(skill) <= 0f) throw new McpException("setup: the trait " + trait + " books no bonus for " + skill + " (bonus " + d.SkillManager.GetSkillGainModifier(skill) + ")");
             AgingState st = d.AgingState;
             if (st == null)
             {
