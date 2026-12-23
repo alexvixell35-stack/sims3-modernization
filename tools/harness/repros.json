@@ -271903,6 +271903,13 @@
     ],
     "cleanup": [
       {
+        "cmd": "movechest_save",
+        "args": {
+          "op": "undo"
+        },
+        "note": "takes back a setup that stopped halfway"
+      },
+      {
         "cmd": "patches",
         "args": {
           "packchestshare": true
@@ -272103,6 +272110,13 @@
       }
     ],
     "cleanup": [
+      {
+        "cmd": "movechest_save",
+        "args": {
+          "op": "undo"
+        },
+        "note": "takes back a setup that stopped halfway"
+      },
       {
         "cmd": "patches",
         "args": {

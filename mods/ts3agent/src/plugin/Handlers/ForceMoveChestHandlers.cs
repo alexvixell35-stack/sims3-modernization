@@ -100,6 +100,14 @@ namespace Ts3Agent
                 if (c != null && c.Inventory != null && (box == "case" ? c is IMetalMineralPotionDisplayCase : c is ITreasureChest)) break;
                 if (c != null) { c.Destroy(); c = null; }
             }
+            // EA's treasure chests are not in the catalogue: by resource key (World Adventures)
+            if (c == null && box != "case")
+                foreach (ulong id in new ulong[] { 0x9898C5UL, 0x9898C6UL, 0x9898C7UL, 0x989742UL })
+                {
+                    c = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(id, 0x319E4F1DU, 0x08000000U)) as GameObject;
+                    if (c is ITreasureChest && c.Inventory != null) break;
+                    if (c != null) { c.Destroy(); c = null; }
+                }
             if (c == null) throw new McpException("setup: not in this game: " + box);
             sMcfMade.Add(c);
             c.SetPosition(lot.EntryPoint()); c.AddToWorld();
@@ -298,6 +306,7 @@ namespace Ts3Agent
         {
             RequireLive();
             string op = a.Str("op", "check");
+            if (op == "undo") return McfUndo();
             Dictionary<string, object> r = Util.Obj();
             if (op == "plant")
             {
