@@ -21,6 +21,9 @@ its home. In its own yard the vampire stays outside, and after 180 minutes it is
 Fix: outside on its own home lot, the NPC also gets EA's "go inside" action (`Sim.GoInside` with `FixTemperatureSingleton`), at the
 priority EA uses for the trip home. EA's own test for that action still decides: it needs a front door and refuses a Sim that is already
 protected from the sun. Never for a selectable Sim.
+The action is queued as an autonomous one: the shipped tuning of `FixTemperatureDefinition` has `DisallowUserDirected="True"`, and EA's queue
+refuses it otherwise. The first version queued it as an order, so the vampire stayed outside with the switch on too (r22-q6, r22-asn5).
+The test is asked before anything is counted, and a refusal after it counts as an error.
 
 ## vampumbrella
 

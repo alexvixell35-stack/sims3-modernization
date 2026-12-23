@@ -83,11 +83,13 @@ namespace Ts3Fixes
                 {
                     Sim s = bm.Actor;
                     if (s.IsSelectable || s.LotHome == null || s.LotCurrent != s.LotHome || !s.IsOutside || s.LotCurrent.FindFrontDoor() == null) return;
-                    if (!ShortcutOn("vampgoinside")) { c[kVgiWould]++; return; }
                     InteractionDefinition d = (InteractionDefinition)sVgiSingleton.GetValue(null);
                     if (s.InteractionQueue.HasInteractionOfType(d)) return;
-                    // EA's priority for the trip home that cannot start here
-                    if (s.InteractionQueue.Add(d.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.High), false, true))) c[kVgiFixed]++;
+                    // EA's priority for the trip home that cannot start here; autonomous, because EA's tuning refuses this action as an order
+                    InteractionInstance i = d.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.High), true, true);
+                    if (!i.Test()) return;  // EA's own: not protected from the sun, no role or service
+                    if (!ShortcutOn("vampgoinside")) { c[kVgiWould]++; return; }
+                    c[s.InteractionQueue.Add(i) ? kVgiFixed : kVgiErrors]++;
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { c[kVgiErrors]++; }
