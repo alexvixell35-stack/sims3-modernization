@@ -1,4 +1,4 @@
-// Offline test of planfast.cpp: the game's own table clear (0x61C020), polygon test (0x67B190) and footprint set (insert 0x628340), copied read-only from TS3W.exe to their
+// Offline test of planfast.cpp: the game's own table clear (0x61C020) and polygon test (0x67B190), copied read-only from TS3W.exe to their
 // own addresses, against ours. The memory after a clear and every polygon answer must be the same; both are timed.
 //   out\planfast-test.exe "<path>\TS3W.exe" [rounds, default 20]
 #define TS3NATIVE_NO_DLLMAIN
@@ -145,66 +145,6 @@ static void Polys(int rounds) {
     }
     printf("polygons: %d answers the same (%d hits), game %.0f ns, ours %.0f ns\n", n, hits, ns[0] / n, ns[1] / n);
 }
-// The lot edges, on sets that the game fills, walks and frees itself: every tile gets the answer of its own rectangle.
-struct EdgeThing { void **vt, **ask; int kind, says, tile, refs; };
-static EdgeThing g_things[64];
-static int g_thingN, g_nodes, g_walks, g_alongY;
-static DWORD __fastcall EdgeHold(EdgeThing* t) { return ++t->refs; }
-static DWORD __fastcall EdgeDrop(EdgeThing* t) { return --t->refs; }
-static DWORD __fastcall EdgeKind(u8* p) { return ((EdgeThing*)(p - 4))->kind; }
-static DWORD __fastcall EdgeAsk(u8* p, void*, DWORD) { return ((EdgeThing*)(p - 4))->says; }
-static void* __cdecl EdgeNew(DWORD size) { g_nodes++; return malloc(size); }
-static void __cdecl EdgeFree(void* p) { if (p) g_nodes--, free(p); }
-static DWORD __fastcall EdgeRect(void*, void*, void*, float x0, float y0, float x1, float y1, u8* list, DWORD) {
-    typedef void(__fastcall* InsertFn)(void* set, void*, void* at, EdgeThing** what, DWORD);
-    const float from = g_alongY ? y0 : x0, to = g_alongY ? y1 : x1;
-    assert(!*(DWORD*)(list + 0x14));  // the game's rectangle search says "found" by this count
-    g_walks++;
-    for (int i = 0; i < g_thingN; i++) {
-        EdgeThing* t = &g_things[i];
-        DWORD at[2];
-        if (t->tile + 0.6f > from && t->tile + 0.4f < to) ((InsertFn)(uintptr_t)0x628340)(list, NULL, at, &t, 0);
-    }
-    return *(DWORD*)(list + 0x14) != 0;
-}
-static void Jump(DWORD at, void* to) { *(u8*)(uintptr_t)at = 0xE9, *(LONG*)(uintptr_t)(at + 1) = (LONG)((uintptr_t)to - (at + 5)); }
-static void Edges(int rounds) {
-    static void *vt[64], *ask[8];
-    Jump(0x4E3F90, (void*)EdgeNew), Jump(0x4E3F70, (void*)EdgeFree);
-    vt[0x90 / 4] = (void*)EdgeHold, vt[0x94 / 4] = (void*)EdgeDrop, ask[2] = (void*)EdgeKind, ask[7] = (void*)EdgeAsk;
-    g_plfRect = EdgeRect, g_plfFree = (PlfFreeFn)(uintptr_t)PLF_FREE, g_plfNext = (PlfNextFn)(uintptr_t)PLF_NEXT;
-    ts3native_planfast.check = 1;
-    int tiles = 0, blocked = 0, walks[2] = {};
-    for (int r = 0; r < rounds * 100; r++) {
-        const int end = 2 + Rnd(63), edge = Rnd(4);
-        g_thingN = Rnd(4) ? Rnd(12) : Rnd(64), g_alongY = edge & 1;
-        for (int i = 0; i < g_thingN; i++) g_things[i] = {vt, ask, (int)Rnd(32), (int)Rnd(2), (int)Rnd(end), 0};
-        for (int mode = 0; mode < 2; mode++) {
-            u8 list[0x1C] = {};
-            *(u8**)(list + 4) = *(u8**)(list + 8) = list + 4;
-            ts3native_planfast.mode = mode, t_plf.list = NULL, g_walks = 0;
-            for (int t = 1; t < end; t++) {
-                PlfEmpty(list);
-                const float a = (float)t, b = a + 1;
-                const DWORD hit = g_alongY ? PlfTile(NULL, NULL, -0.1f, a, 0.5f, b, list, 0, edge, t, end) : PlfTile(NULL, NULL, a, -0.1f, b, 0.5f, list, 0, edge, t, end);
-                bool want = false;
-                for (int i = 0; i < g_thingN; i++) {
-                    const EdgeThing& g = g_things[i];
-                    const DWORD kind = (DWORD)g.kind - 1;
-                    if (g.tile == t && kind <= 0x1C) want |= kPlfKinds[kind] == 0 || (kPlfKinds[kind] == 1 && g.says);
-                }
-                assert(((u8)hit && PlfBlocks(list)) == want);
-                tiles++, blocked += want;
-            }
-            PlfEmpty(list), walks[mode] += g_walks;
-            assert(!g_nodes);
-            for (int i = 0; i < g_thingN; i++) assert(!g_things[i].refs);
-        }
-    }
-    assert(!ts3native_planfast.bad && ts3native_planfast.checks);
-    ts3native_planfast.check = 0;
-    printf("lot edges: %d tiles the same (%d blocked), walks %d -> %d; the game's sets are left empty\n", tiles, blocked, walks[0], walks[1]);
-}
 static LONG WINAPI Fault(EXCEPTION_POINTERS* e) {
     const DWORD* sp = (const DWORD*)(uintptr_t)e->ContextRecord->Esp;
     printf("fault %08lX at %08lX, address %08lX, eax %08lX ecx %08lX esi %08lX, stack %08lX %08lX %08lX\n", e->ExceptionRecord->ExceptionCode, e->ContextRecord->Eip,
@@ -227,7 +167,6 @@ int wmain(int argc, wchar_t** argv) {
     *(LONG*)(uintptr_t)0xF7E8B9 = (LONG)((uintptr_t)&memset - 0xF7E8BD);
     const int rounds = argc > 3 ? _wtoi(argv[2]) : 20;
     QueryPerformanceFrequency(&g_qpf);
-    Edges(rounds);
     Polys(rounds);
     Clears(rounds);
     printf("ok\n");
