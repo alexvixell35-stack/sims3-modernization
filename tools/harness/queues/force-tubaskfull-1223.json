@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro tubaskfull-force (2026-12-23): tubaskfull off then on (runtime switch, default on): the other seats are booked and EA is asked whether a third Sim can be invited; off = BROKEN (would 115547), on = FIXED (fixed 115548). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-tubaskfull",
+      "note": "[est 11 min] tubaskfull off then on (runtime switch, default on): the other seats are booked and EA is asked whether a third Sim can be invited; off = BROKEN (would 115547), on = FIXED (fixed 115548).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tubaskfull-force"
+      },
+      "timeoutMin": 28,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTubaskfull(, |$)": 1,
+        "^ts3fixes: tubaskfull result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: tubaskfull result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: tubaskfull result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTubaskfull(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTubaskfull, kZzz",
+            "ts3fixes: settings on: kTubaskfull"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTubaskfullX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: tubaskfull result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tubaskfull result (switch off): would 115547=1, fixed 115548=0, errors 115549=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tubaskfull result (switch off): would 115547=0, fixed 115548=0, errors 115549=0",
+            "ts3fixes: tubaskfull result (switch on): would 115547=1, fixed 115548=1, errors 115549=0",
+            "tubaskfull result (switch off): would 115547=1, fixed 115548=0, errors 115549=0"
+          ]
+        },
+        "^ts3fixes: tubaskfull result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tubaskfull result (switch on): would 115547=1, fixed 115548=1, errors 115549=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tubaskfull result (switch on): would 115547=1, fixed 115548=0, errors 115549=0",
+            "ts3fixes: tubaskfull result (switch off): would 115547=1, fixed 115548=0, errors 115549=0",
+            "tubaskfull result (switch on): would 115547=1, fixed 115548=1, errors 115549=0"
+          ]
+        },
+        "^ts3fixes: tubaskfull result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tubaskfull result (switch on): would 115547=1, fixed 115548=1, errors 115549=2"
+          ],
+          "noMatch": [
+            "ts3fixes: tubaskfull result (switch on): would 115547=1, fixed 115548=1, errors 115549=0",
+            "ts3fixes: tubaskfull result (switch off): would 115547=1, fixed 115548=0, errors 115549=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

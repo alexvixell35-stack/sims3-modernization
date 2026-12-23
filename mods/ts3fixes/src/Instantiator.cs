@@ -9,6 +9,10 @@ namespace Ts3Fixes
     // a fix runs, so a changed tuning file takes effect at the next game start.
     public class Instantiator
     {
+        [Tunable] public static bool kSplashreact = true;  // ON by default (EA bug fix); splashreact (docs/12263): the others in the hot tub react to a splash the player ordered
+        [Tunable] public static bool kSplashreactauto = false;  // OFF by default (changes liking without an order); splashreactauto (docs/12263): the same for a splash a Sim does on his own
+        [Tunable] public static bool kTubteenlot = true;  // ON by default (EA bug fix); tubteenlot (docs/12263): skinny dippers in a hot tub leave when a teen comes to the lot, as in the pool
+        [Tunable] public static bool kTubaskfull = true;  // ON by default (EA bug fix); tubaskfull (docs/12263): Ask to Join is greyed out while every seat of the hot tub is taken
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
