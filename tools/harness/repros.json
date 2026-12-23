@@ -270679,6 +270679,215 @@
     ]
   },
   {
+    "id": "moveinrejectonce-forced",
+    "bug": "When an NPC asks the active Sim to move in and the player says no, EA's NPCAskToMoveIn.Run calls SocialComponent.OnMoveInRequestRejected in the 'no' branch and again in the 'households still differ' test right after it, so one 'no' costs -20 liking instead of -10 (docs/2166)",
+    "fix": "ts3fixes MoveInRejectOnce.cs: moveinrejectonce (+hh), docs/2166",
+    "save": "Baseline-BP (Bridgeport; any world with NPC households and an active Sim with a home lot)",
+    "note": "Case trace (ilspycmd): NPCAskToMoveIn.Definition.Test needs the target to be Sim.ActiveActor (teen or older, home lot valid for Edit Town), a different household, an asker with a household and a home lot, liking >= MovingSituation.RelationshipForMoveIn, not on vacation / university / future. Run: AcceptCancelDialog.Show(MoveInPrompt) false -> Actor.SocialComponent.OnMoveInRequestRejected(); then Actor.Household != Target.Household (still true after a 'no') -> OnMoveInRequestRejected() again, same tick. Each call writes mWhenLastMoveInRejected and UpdateLiking(RelationshipHitForRejectedMoveIn) on the asker -> active Sim relationship. repro_moveinreject arm picks such an NPC (liking 90) and queues EA's NPCAskToMoveIn; the next step polls auto_dialog until its move-in rule answers the prompt 'cancel' (kDialogRules: move-in request -> cancel / decline / no). MirHook sees the second call of the same SocialComponent in the same tick: off would_skip 11201 +1 (both calls EA's, -20), on with the hh switch on (the active Sim's relationship) skipped 11200 +1 (-10). A different NPC per arm when the world has one. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: moveinrejectonce_would_skip >= 1, EA's behaviour kept; ON arm: moveinrejectonce_skipped >= 1; moveinrejectonce_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "moveinrejectonce_would_skip>=1,moveinrejectonce_skipped>=1,moveinrejectonce_errors<1",
+    "regexCases": {
+      "\"moveinrejectonce\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"moveinrejectonce\":false,\"moveinrejectonce_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"moveinrejectonce\":true,\"moveinrejectonce_errors\":0}"
+        ]
+      },
+      "\"queued\":true": {
+        "match": [
+          "{\"asker\":\"A B\",\"active\":\"C D\",\"test\":\"Pass\",\"queued\":true,\"liking\":90}"
+        ],
+        "noMatch": [
+          "{\"asker\":\"A B\",\"active\":\"C D\",\"test\":\"Root_Fail\",\"queued\":false,\"liking\":90}"
+        ]
+      },
+      "\"rejected\":true": {
+        "match": [
+          "{\"asker\":\"A B\",\"liking\":70,\"delta\":-20,\"rejected\":true,\"queue\":0}"
+        ],
+        "noMatch": [
+          "{\"asker\":\"A B\",\"liking\":90,\"delta\":0,\"rejected\":false,\"queue\":1}"
+        ]
+      },
+      "\"moveinrejectonce_would_skip\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"moveinrejectonce_would_skip\":1,\"moveinrejectonce_errors\":0}",
+          "{\"moveinrejectonce_would_skip\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"moveinrejectonce_would_skip\":0,\"moveinrejectonce_errors\":0}"
+        ]
+      },
+      "\"moveinrejectonce\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"moveinrejectonce\":true,\"moveinrejectonce_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"moveinrejectonce\":false,\"moveinrejectonce_errors\":0}"
+        ]
+      },
+      "\"moveinrejectonce_skipped\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"moveinrejectonce_skipped\":1,\"moveinrejectonce_errors\":0}",
+          "{\"moveinrejectonce_skipped\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"moveinrejectonce_skipped\":0,\"moveinrejectonce_errors\":0}"
+        ]
+      },
+      "\"moveinrejectonce_errors\":0[,}]": {
+        "match": [
+          "{\"moveinrejectonce_skipped\":1,\"moveinrejectonce_errors\":0,\"x\":1}",
+          "{\"moveinrejectonce_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"moveinrejectonce_skipped\":1,\"moveinrejectonce_errors\":3}",
+          "{\"moveinrejectonce_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moveinrejectonce": false,
+          "moveinrejectoncehh": false
+        },
+        "note": "OFF arm: switch read-back (hh switch off too)",
+        "mustMatch": "\"moveinrejectonce\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_moveinreject",
+        "args": {
+          "op": "arm"
+        },
+        "waitS": 5,
+        "note": "OFF arm: NPC adult with a home lot at liking 90 asks the active Sim to move in (EA's NPCAskToMoveIn queued)",
+        "mustMatch": "\"queued\":true",
+        "hollow": "EA's NPCAskToMoveIn test failed or the queue refused it",
+        "max": 300
+      },
+      {
+        "cmd": "game_state",
+        "note": "OFF arm: the move-in prompt is answered 'no' by auto_dialog's move-in rule",
+        "until": {
+          "cmd": "auto_dialog",
+          "all": [
+            {
+              "path": "rule",
+              "matches": "move in"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 150,
+          "hollow": "the move-in prompt never opened"
+        },
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_moveinreject",
+        "args": {
+          "op": "check"
+        },
+        "waitS": 5,
+        "note": "OFF arm: the asker's liking dropped (EA: -20 off, -10 with the fix)",
+        "mustMatch": "\"rejected\":true",
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"moveinrejectonce_would_skip\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveinrejectonce": true,
+          "moveinrejectoncehh": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"moveinrejectonce\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_moveinreject",
+        "args": {
+          "op": "arm"
+        },
+        "waitS": 5,
+        "note": "ON arm: NPC adult with a home lot at liking 90 asks the active Sim to move in (EA's NPCAskToMoveIn queued) (fresh state)",
+        "mustMatch": "\"queued\":true",
+        "hollow": "EA's NPCAskToMoveIn test failed or the queue refused it",
+        "max": 300
+      },
+      {
+        "cmd": "game_state",
+        "note": "ON arm: the move-in prompt is answered 'no' by auto_dialog's move-in rule (fresh state)",
+        "until": {
+          "cmd": "auto_dialog",
+          "all": [
+            {
+              "path": "rule",
+              "matches": "move in"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 150,
+          "hollow": "the move-in prompt never opened"
+        },
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_moveinreject",
+        "args": {
+          "op": "check"
+        },
+        "waitS": 5,
+        "note": "ON arm: the asker's liking dropped (EA: -20 off, -10 with the fix) (fresh state)",
+        "mustMatch": "\"rejected\":true",
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"moveinrejectonce_skipped\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"moveinrejectonce_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moveinrejectonce": true,
+          "moveinrejectoncehh": true
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,214 +274072,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "moveinrejectonce-forced",
-    "bug": "When an NPC asks the active Sim to move in and the player says no, EA's NPCAskToMoveIn.Run calls SocialComponent.OnMoveInRequestRejected in the 'no' branch and again in the 'households still differ' test right after it, so one 'no' costs -20 liking instead of -10 (docs/2166)",
-    "fix": "ts3fixes MoveInRejectOnce.cs: moveinrejectonce (+hh), docs/2166",
-    "save": "Baseline-BP (Bridgeport; any world with NPC households and an active Sim with a home lot)",
-    "note": "Case trace (ilspycmd): NPCAskToMoveIn.Definition.Test needs the target to be Sim.ActiveActor (teen or older, home lot valid for Edit Town), a different household, an asker with a household and a home lot, liking >= MovingSituation.RelationshipForMoveIn, not on vacation / university / future. Run: AcceptCancelDialog.Show(MoveInPrompt) false -> Actor.SocialComponent.OnMoveInRequestRejected(); then Actor.Household != Target.Household (still true after a 'no') -> OnMoveInRequestRejected() again, same tick. Each call writes mWhenLastMoveInRejected and UpdateLiking(RelationshipHitForRejectedMoveIn) on the asker -> active Sim relationship. repro_moveinreject arm picks such an NPC (liking 90) and queues EA's NPCAskToMoveIn; the next step polls auto_dialog until its move-in rule answers the prompt 'cancel' (kDialogRules: move-in request -> cancel / decline / no). MirHook sees the second call of the same SocialComponent in the same tick: off would_skip 11201 +1 (both calls EA's, -20), on with the hh switch on (the active Sim's relationship) skipped 11200 +1 (-10). A different NPC per arm when the world has one. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "OFF arm: moveinrejectonce_would_skip >= 1, EA's behaviour kept; ON arm: moveinrejectonce_skipped >= 1; moveinrejectonce_errors 0. Built from code (repro-1221), not yet run in game.",
-    "fixesRequire": "moveinrejectonce_would_skip>=1,moveinrejectonce_skipped>=1,moveinrejectonce_errors<1",
-    "regexCases": {
-      "\"moveinrejectonce\":false": {
-        "match": [
-          "{\"applied\":\"x\",\"moveinrejectonce\":false,\"moveinrejectonce_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"moveinrejectonce\":true,\"moveinrejectonce_errors\":0}"
-        ]
-      },
-      "\"queued\":true": {
-        "match": [
-          "{\"asker\":\"A B\",\"active\":\"C D\",\"test\":\"Pass\",\"queued\":true,\"liking\":90}"
-        ],
-        "noMatch": [
-          "{\"asker\":\"A B\",\"active\":\"C D\",\"test\":\"Root_Fail\",\"queued\":false,\"liking\":90}"
-        ]
-      },
-      "\"rejected\":true": {
-        "match": [
-          "{\"asker\":\"A B\",\"liking\":70,\"delta\":-20,\"rejected\":true,\"queue\":0}"
-        ],
-        "noMatch": [
-          "{\"asker\":\"A B\",\"liking\":90,\"delta\":0,\"rejected\":false,\"queue\":1}"
-        ]
-      },
-      "\"moveinrejectonce_would_skip\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"moveinrejectonce_would_skip\":1,\"moveinrejectonce_errors\":0}",
-          "{\"moveinrejectonce_would_skip\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"moveinrejectonce_would_skip\":0,\"moveinrejectonce_errors\":0}"
-        ]
-      },
-      "\"moveinrejectonce\":true": {
-        "match": [
-          "{\"applied\":\"x\",\"moveinrejectonce\":true,\"moveinrejectonce_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"moveinrejectonce\":false,\"moveinrejectonce_errors\":0}"
-        ]
-      },
-      "\"moveinrejectonce_skipped\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"moveinrejectonce_skipped\":1,\"moveinrejectonce_errors\":0}",
-          "{\"moveinrejectonce_skipped\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"moveinrejectonce_skipped\":0,\"moveinrejectonce_errors\":0}"
-        ]
-      },
-      "\"moveinrejectonce_errors\":0[,}]": {
-        "match": [
-          "{\"moveinrejectonce_skipped\":1,\"moveinrejectonce_errors\":0,\"x\":1}",
-          "{\"moveinrejectonce_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"moveinrejectonce_skipped\":1,\"moveinrejectonce_errors\":3}",
-          "{\"moveinrejectonce_errors\":10}"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "moveinrejectonce": false,
-          "moveinrejectoncehh": false
-        },
-        "note": "OFF arm: switch read-back (hh switch off too)",
-        "mustMatch": "\"moveinrejectonce\":false",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "repro_moveinreject",
-        "args": {
-          "op": "arm"
-        },
-        "waitS": 5,
-        "note": "OFF arm: NPC adult with a home lot at liking 90 asks the active Sim to move in (EA's NPCAskToMoveIn queued)",
-        "mustMatch": "\"queued\":true",
-        "hollow": "EA's NPCAskToMoveIn test failed or the queue refused it",
-        "max": 300
-      },
-      {
-        "cmd": "game_state",
-        "note": "OFF arm: the move-in prompt is answered 'no' by auto_dialog's move-in rule",
-        "until": {
-          "cmd": "auto_dialog",
-          "all": [
-            {
-              "path": "rule",
-              "matches": "move in"
-            }
-          ],
-          "everyS": 2,
-          "maxS": 150,
-          "hollow": "the move-in prompt never opened"
-        },
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "repro_moveinreject",
-        "args": {
-          "op": "check"
-        },
-        "waitS": 5,
-        "note": "OFF arm: the asker's liking dropped (EA: -20 off, -10 with the fix)",
-        "mustMatch": "\"rejected\":true",
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "OFF: would-fix counted, EA's behaviour kept",
-        "mustMatch": "\"moveinrejectonce_would_skip\":[1-9]",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "moveinrejectonce": true,
-          "moveinrejectoncehh": true
-        },
-        "note": "ON arm: switch read-back",
-        "mustMatch": "\"moveinrejectonce\":true",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "repro_moveinreject",
-        "args": {
-          "op": "arm"
-        },
-        "waitS": 5,
-        "note": "ON arm: NPC adult with a home lot at liking 90 asks the active Sim to move in (EA's NPCAskToMoveIn queued) (fresh state)",
-        "mustMatch": "\"queued\":true",
-        "hollow": "EA's NPCAskToMoveIn test failed or the queue refused it",
-        "max": 300
-      },
-      {
-        "cmd": "game_state",
-        "note": "ON arm: the move-in prompt is answered 'no' by auto_dialog's move-in rule (fresh state)",
-        "until": {
-          "cmd": "auto_dialog",
-          "all": [
-            {
-              "path": "rule",
-              "matches": "move in"
-            }
-          ],
-          "everyS": 2,
-          "maxS": 150,
-          "hollow": "the move-in prompt never opened"
-        },
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "repro_moveinreject",
-        "args": {
-          "op": "check"
-        },
-        "waitS": 5,
-        "note": "ON arm: the asker's liking dropped (EA: -20 off, -10 with the fix) (fresh state)",
-        "mustMatch": "\"rejected\":true",
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: fixed counted",
-        "mustMatch": "\"moveinrejectonce_skipped\":[1-9]",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: errors 0",
-        "mustMatch": "\"moveinrejectonce_errors\":0[,}]",
-        "waitS": 1,
-        "max": 300
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "moveinrejectonce": true,
-          "moveinrejectoncehh": true
-        },
-        "note": "back to the branch defaults (Instantiator.cs)",
-        "waitS": 1,
-        "max": 300
-      }
-    ]
   }
 ]
