@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+tripedges_trip,ForceTripEdgesHandlers,Live,none: books a visit from abroad / orders a repairman / starts a party abroad / counts (docs/12252 save and trip tests),stress,,handler,live
+partytripend_force,ForceTripEdgesHandlers,Live,none: a party with one guest is set up and our step before the way home is called (docs/12252 repro),stress,,handler,none
+foreignvisittrip_force,ForceTripEdgesHandlers,Live,none: a visit from abroad is booked and EA's step before a trip is called (docs/12252 repro),stress,,handler,none
+svctravelreorder_force,ForceTripEdgesHandlers,Live,none: a repairman is ordered and EA's step before a change of worlds is called (docs/12252 repro),stress,,handler,none

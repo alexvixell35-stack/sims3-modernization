@@ -44,7 +44,7 @@ namespace Ts3Fixes
         }
         static readonly FieldInfo sTpeFinished = typeof(HouseParty).GetField("mbPartyFinishedCalled", kTpeAll);
         static readonly List<TpeNote> sTpeNotes = new List<TpeNote>();  // from the way home to the first minute at home; never saved
-        static bool sTpeMoving;
+        static bool sTpeMoving, sTpeGoing;
 
         class TpeNote
         {
@@ -59,7 +59,7 @@ namespace Ts3Fixes
 
         static void ApplyTripEdges()
         {
-            if (ShortcutOn("partytripend") && TpeHave("partytripend", sTpeFinished, "HouseParty.mbPartyFinishedCalled"))
+            if ((ShortcutOn("partytripend") && TpeHave("partytripend", sTpeFinished, "HouseParty.mbPartyFinishedCalled")) || ShortcutOn("foreignvisittrip"))
                 Patch(typeof(GameStates), "ReturnFromVacationWorld", Type.EmptyTypes, typeof(TpeReturnHook), "ReturnHook", "ReturnOrig");
             if (ShortcutOn("foreignvisittrip"))
             {
@@ -77,8 +77,11 @@ namespace Ts3Fixes
         // Does this party get a result now? Not before a guest came, and not twice.
         internal static bool TpeDue(bool ownHost, bool guestCame, bool finished, bool exited) { return ownHost && guestCame && !finished && !exited; }
 
-        // Does a booked visit outlive the trip? Only while no guest has been made, and never when the family moves away.
-        internal static bool TpeKeep(bool moving, int guests, int unpacked, bool arrived, bool exited) { return !moving && guests == 0 && unpacked == 0 && !arrived && !exited; }
+        // Does a booked visit outlive the trip? Only with a host, while no guest has been made, and never when the family moves away.
+        internal static bool TpeKeep(bool moving, bool host, int guests, int unpacked, bool arrived, bool exited) { return !moving && host && guests == 0 && unpacked == 0 && !arrived && !exited; }
+
+        // Is there still work for the worker? A repairman is ordered again only while something at home is broken.
+        internal static bool TpeAgain(bool onTheWay, bool repair, bool broken) { return onTheWay && (!repair || broken); }
 
         // ---- partytripend ------------------------------------------------------------------------------------------------
 
@@ -86,9 +89,25 @@ namespace Ts3Fixes
         {
             public static void ReturnHook()
             {
-                // Before EA's loading screen: a dialog that an opportunity or a wish might open is closed by EA's own first step there.
-                TpeEndParties();
-                ReturnOrig();
+                // A second call for the same way home keeps the notes of the first; notes of a way home that was broken off go.
+                bool again = sTpeGoing || GameStates.IsTravelling;
+                ResetException reset = null;
+                sTpeGoing = true;
+                try
+                {
+                    if (!again) sTpeNotes.Clear();
+                    // Before EA's loading screen: a dialog that an opportunity or a wish might open is closed by EA's own first step there.
+                    try { TpeEndParties(); }
+                    catch (ResetException e) { reset = e; }  // the way home goes on first
+                    if (!again)
+                    {
+                        GameStates.TravelComplete -= TpeHome;
+                        GameStates.TravelComplete += TpeHome;
+                    }
+                    ReturnOrig();
+                }
+                finally { sTpeGoing = false; }
+                if (reset != null) throw reset;
             }
             public static void ReturnOrig() { }
         }
@@ -98,9 +117,8 @@ namespace Ts3Fixes
         {
             try
             {
-                sTpeNotes.Clear();
                 Household h = Household.ActiveHousehold;
-                if (h == null) return;
+                if (h == null || sTpeFinished == null) return;
                 foreach (HouseParty p in new List<HouseParty>(Situation.GetSituations<HouseParty>()))
                 {
                     if (p == null || !TpeDue(p.Host != null && p.Host.Household == h, p.SomeGuestsHaveArrived, (bool)sTpeFinished.GetValue(p), p.SituationExited)) continue;
@@ -113,7 +131,6 @@ namespace Ts3Fixes
                     catch (ResetException) { throw; }
                     catch (Exception) { PatchCounters()[kTpeParty + 2]++; }
                 }
-                if (sTpeNotes.Count > 0) GameStates.TravelComplete += TpeHome;
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kTpeParty + 2]++; }
@@ -165,9 +182,16 @@ namespace Ts3Fixes
         static void TpeHome()
         {
             GameStates.TravelComplete -= TpeHome;
-            try { AlarmManager.Global.AddAlarm(1f, TimeUnit.Minutes, TpeTell, "Party result after a trip", AlarmType.NeverPersisted, null); }
+            if (GameUtils.IsAnyTravelBasedWorld()) { sTpeNotes.Clear(); return; }  // the way out of another trip
+            try { AlarmManager.Global.AddAlarm(1f, TimeUnit.Minutes, TpeAtHome, "Party result after a trip", AlarmType.NeverPersisted, null); }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kTpeParty + 2]++; }
+        }
+
+        static void TpeAtHome()
+        {
+            TpeTell();
+            TpeDropVisits();
         }
 
         static void TpeTell()
@@ -201,7 +225,7 @@ namespace Ts3Fixes
                 try
                 {
                     foreach (ForeignVisitorsSituation v in Situation.GetSituations<ForeignVisitorsSituation>())
-                        if (v != null && TpeKeep(sTpeMoving, v.Guests.Count, v.InvitedGuests().Count, v.SomeGuestsHaveArrived, v.SituationExited) && TpeTry("foreignvisittrip", kTpeVisit)) keep.Add(v);
+                        if (v != null && TpeKeep(sTpeMoving, TpeHosted(v), v.Guests.Count, v.InvitedGuests().Count, v.SomeGuestsHaveArrived, v.SituationExited) && TpeTry("foreignvisittrip", kTpeVisit)) keep.Add(v);
                     // EA's loop asks this list; what is not in it is not ended.
                     foreach (ForeignVisitorsSituation v in keep) Situation.sAllSituations.Remove(v);
                 }
@@ -228,6 +252,25 @@ namespace Ts3Fixes
                 return UnpackOrig();
             }
             public bool UnpackOrig() { return false; }
+        }
+
+        static bool TpeHosted(ForeignVisitorsSituation v) { return v.Host != null && !v.Host.HasBeenDestroyed && v.Host.Household != null; }
+
+        // EA ends a visit when the host's body goes. A host who died on the trip and has a grave at home keeps his body and only
+        // leaves the family: his booked visit is ended here, by EA's own Exit.
+        static void TpeDropVisits()
+        {
+            if (!ShortcutOn("foreignvisittrip")) return;
+            foreach (ForeignVisitorsSituation v in Situation.GetSituations<ForeignVisitorsSituation>())
+            {
+                try { if (v != null && !v.SituationExited && !TpeHosted(v)) v.Exit(); }
+                catch (ResetException) { throw; }
+                catch (Exception)
+                {
+                    PatchCounters()[kTpeVisit + 2]++;
+                    Situation.sAllSituations.Remove(v);
+                }
+            }
         }
 
         static void TpeFresh(List<MiniSimDescription> guests)
@@ -298,7 +341,7 @@ namespace Ts3Fixes
                 bool onTheWay = z != null
                     ? !z.DeliveredPizza && (z.Child is PizzaDeliverySituation.WaitToRoute || z.Child is PizzaDeliverySituation.RouteToLot || z.Child is PizzaDeliverySituation.Waiting)
                     : s is RepairmanSituation && (s.Child is RepairmanSituation.WaitToRoute || s.Child is ServiceSituation.RouteToLot<RepairmanSituation, RepairmanSituation.Fixing>);
-                if (onTheWay && TpeTry("svctravelreorder", kTpeOrder)) r.Add(s);
+                if (TpeAgain(onTheWay, z == null, z == null && s.Lot.FindBrokenObject() != null) && TpeTry("svctravelreorder", kTpeOrder)) r.Add(s);
             }
             return r;
         }

@@ -22,7 +22,7 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = TpeDue(true, true, false, false) && !TpeDue(false, true, false, false) && !TpeDue(true, false, false, false) && !TpeDue(true, true, true, false) && !TpeDue(true, true, false, true) && TpeKeep(false, 0, 0, false, false) && !TpeKeep(true, 0, 0, false, false) && !TpeKeep(false, 1, 0, false, false) && !TpeKeep(false, 0, 1, false, false) && !TpeKeep(false, 0, 0, true, false) && !TpeKeep(false, 0, 0, false, true);
+            bool rows = TpeDue(true, true, false, false) && !TpeDue(false, true, false, false) && !TpeDue(true, false, false, false) && !TpeDue(true, true, true, false) && !TpeDue(true, true, false, true) && TpeKeep(false, true, 0, 0, false, false) && !TpeKeep(false, false, 0, 0, false, false) && !TpeKeep(true, true, 0, 0, false, false) && !TpeKeep(false, true, 1, 0, false, false) && !TpeKeep(false, true, 0, 1, false, false) && !TpeKeep(false, true, 0, 0, true, false) && !TpeKeep(false, true, 0, 0, false, true) && TpeAgain(true, true, true) && !TpeAgain(true, true, false) && TpeAgain(true, false, false) && !TpeAgain(false, true, true);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }

@@ -79,6 +79,13 @@ namespace Ts3Agent
         static HouseParty sFpzParty;
         static ForeignVisitorsSituation sFpzVisit;
         static bool sFpzOrdered;
+        static GameObject sFpzBroken;
+
+        static void FpzMend()
+        {
+            if (sFpzBroken != null && !sFpzBroken.HasBeenDestroyed && sFpzBroken.Repairable != null) sFpzBroken.Repairable.ForceRepaired(Sim.ActiveActor);
+            sFpzBroken = null;
+        }
 
         static Lot FpzHome()
         {
@@ -155,6 +162,18 @@ namespace Ts3Agent
             Repairman r = Repairman.Instance;
             if (r == null) throw new McpException("no repair service in this world");
             if (r.IsAnySimAssignedToLot(lot)) throw new McpException("a repairman is here already");
+            if (lot.FindBrokenObject() == null)
+            {
+                foreach (GameObject g in lot.GetObjects<GameObject>())
+                    if (g != null && !(g is Sim) && g.IsRepairable && g.Repairable != null && !g.InUse)
+                    {
+                        g.Repairable.BreakObject();
+                        sFpzBroken = g;
+                        if (lot.FindBrokenObject() != null) break;
+                        FpzMend();
+                    }
+                if (sFpzBroken == null) throw new McpException("nothing at home that can break");
+            }
             sFpzOrdered = true;
             r.MakeServiceRequest(lot, true, Sim.ActiveActor.ObjectId);
             FpzVoidFn check = (FpzVoidFn)Delegate.CreateDelegate(typeof(FpzVoidFn), r, typeof(Service).GetMethod("CheckForAssignment", kFpzAll));  // bind-ok: EA's concrete method
@@ -313,6 +332,7 @@ namespace Ts3Agent
             if (sFpzParty != null && !sFpzParty.SituationExited) sFpzParty.Exit();
             if (sFpzVisit != null && !sFpzVisit.SituationExited) sFpzVisit.Exit();
             if (sFpzOrdered && Repairman.Instance != null) Repairman.Instance.ClearServiceForLot(FpzHome());
+            FpzMend();
             sFpzParty = null; sFpzVisit = null; sFpzOrdered = false;
             sFpzSet = false; sFpzBase = null;
         }
