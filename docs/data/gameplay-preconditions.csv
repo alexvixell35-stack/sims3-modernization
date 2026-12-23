@@ -343,7 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
-raidback_force,ForceCareerBackHandlers,Live,none: an NPC is promoted, demoted and promoted again in Law Enforcement (docs/12330 repro),stress,,handler,none
+raidback_force,ForceCareerBackHandlers,Live,none: an NPC is promoted and demoted and promoted again in Law Enforcement (docs/12330 repro),stress,,handler,none
 newsstoryagent_force,ForceCareerBackHandlers,Live,none: an NPC is promoted to Special Agent and on (docs/12330 repro),stress,,handler,none
-newsstorykeep_force,ForceCareerBackHandlers,Live,none: an NPC is promoted, demoted and promoted again in Journalism (docs/12330 repro),stress,,handler,none
-careerback_save,ForceCareerBackHandlers,Live,none: two NPCs in an old save's state, read again after a load (docs/12330 repro),stress,,handler,none
+newsstorykeep_force,ForceCareerBackHandlers,Live,none: an NPC is promoted and demoted and promoted again in Journalism (docs/12330 repro),stress,,handler,none
+careerback_save,ForceCareerBackHandlers,Live,none: two NPCs in an old save's state; read again after a load (docs/12330 repro),stress,,handler,none
