@@ -24,8 +24,8 @@ namespace Ts3Fixes
             if (what != "run") return sw + " <run|result>";
             bool rows = UenFreezes(true, true, true, 0) && !UenFreezes(true, true, true, 1) && !UenFreezes(true, true, false, 0) && !UenFreezes(true, false, true, 0) && !UenFreezes(false, true, true, 0)
                 && UenFree(true, false, true) && !UenFree(true, true, true) && !UenFree(true, false, false) && !UenFree(false, false, true)
-                && UenStep(false, false, 0, 0) == 1 && UenStep(false, false, 1, 5) == 2 && UenStep(false, false, 2, 9) == 3 && UenStep(true, false, 1, 5) == 0 && UenStep(false, true, 0, 5) == 0
-                && UenStep(true, false, 1, kUenLooks) == 3;
+                && UenStep(false, 1, 0) == 1 && UenStep(false, 2, 5) == 2 && UenStep(false, 3, 9) == 3 && UenStep(true, 2, 5) == 0 && UenStep(true, 1, kUenLooks) == 3
+                && UenStale(false, false) && UenStale(true, true) && !UenStale(true, false);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }
