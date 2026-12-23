@@ -122,6 +122,9 @@ namespace Ts3Fixes
             if (Sims3.Gameplay.Controllers.TombRoomManager.IsObjectInATombOrHiddenRoom(sim, true)) return "tomb or hidden room";
             InteractionInstance run = sim.InteractionQueue != null ? sim.InteractionQueue.RunningInteraction : null;
             if (run != gh) return "running " + (run != null ? run.GetType().Name : "nothing");
+            // EA's PlaceSimAtEntrance is a bare SetPosition of up to kHgrNearM: only where nobody can see it (no walk
+            // teleports in view). UfWhy also answers "seen" outside live mode. EA's failed GoHome stands otherwise.
+            if (UfWhy(sim) != 0) return "seen";
             return null;
         }
 

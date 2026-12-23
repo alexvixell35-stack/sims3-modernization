@@ -37,12 +37,18 @@ namespace Ts3Fixes
 
         public partial class RouteBackoffHook
         {
-            // the leg's goal for the memo key: a radial-range leg that found no path has no original destination (Invalid):
-            // then the key is router + start alone (the leg always aims at the router's own houseboat slot)
+            // the leg's goal for the memo key: a leg with no original destination (Invalid) reads Origin here and is never
+            // recorded or answered (HouseboatLegMemoCore.GoalKnown)
             Vector3 HlmGoal()
             {
                 Vector3 g = GetApproximateOriginalDestination();
                 return g == Vector3.Invalid || float.IsNaN(g.x) || float.IsInfinity(g.x) ? Vector3.Origin : g;
+            }
+
+            // the planning mode of a leg HlmLegRoute took: part of the memo key
+            int HlmKind()
+            {
+                return GetOption2(Sims3.SimIFace.Route.RouteOption2.EnablePlanningAsBoat) ? HouseboatLegMemoCore.kBoatLeg : HouseboatLegMemoCore.kGangwayLeg;
             }
 
             // EnterHouseboatThroughBoat's leg options (the only EA PlanFromPoint that sets all three), or
@@ -87,6 +93,35 @@ namespace Ts3Fixes
             // memo = houseboatlegmemo on (answer and count), rescue = houseboatgangwayrescue on (an answered gangway leg marks the Sim,
             // HouseboatGangwayRescue.cs); with the memo off, only *leg is set, so HlmPost can mark a gangway leg after the plan
             bool HlmPre(Vector3 start, out RoutePlanResult r, out ulong leg, bool memo, bool rescue)
+            {
+                r = default(RoutePlanResult);
+                leg = 0;
+                int[] c = PatchCounters();
+                try
+                {
+                    if (!HlmLegRoute()) return false;
+                    string name;
+                    ulong id = HlmRouter(out name);
+                    if (id == 0) { if (memo) c[1381]++; return false; }  // exempt routers are never marked for the rescue either
+                    leg = id;
+                    if (!memo) return false;
+                    Vector3 g = HlmGoal();
+                    HouseboatLegMemoCore.Entry e;
+                    if (!HouseboatLegMemoCore.GoalKnown(g.x, g.y, g.z)) return false;  // HlmPost does not record it either
+                    if (!sHlm.Hit(id, start.x, start.y, start.z, g.x, g.y, g.z, SimClock.CurrentTicks, HlmKind(), out e)) return false;
+                    c[1379]++;
+                    c[1380] += e.Ms;
+                    HlmLog("answered, " + name + ", stands for " + e.Ms + " ms, goal " + (int)g.x + "," + (int)g.z);
+                    r = FailFast(RoutePlanResultType.FailedBecauseNoPathToDestination);
+                    leg = 0;  // answered: nothing to record after
+                    if (rescue) { Sim gs = HgrLegSim(); if (gs != null) HgrNote(gs, 0); }
+                    return true;
+                }
+                catch (Exception) { if (memo) c[1381]++; leg = 0; return false; }
+            }
+
+            // HlmPre as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            bool HlmPre_v036(Vector3 start, out RoutePlanResult r, out ulong leg, bool memo, bool rescue)
             {
                 r = default(RoutePlanResult);
                 leg = 0;
@@ -155,6 +190,32 @@ namespace Ts3Fixes
             // after the plan ran (leg != 0 from HlmPre): record a no-path failure that no Sim or vehicle blocked, and no cut
             // memo / rescue as in HlmPre: record the memo entry, mark the Sim of a gangway leg (HouseboatGangwayRescue.cs)
             void HlmPost(ulong leg, Vector3 start, RoutePlanResult r, int ms, bool cut, bool memo, bool rescue)
+            {
+                if (leg == 0 || r.mType != RoutePlanResultType.FailedBecauseNoPathToDestination) return;
+                if (cut || r.mBlockerType == RouteBlockerType.Sim || r.mBlockerType == RouteBlockerType.Vehicle)
+                {
+                    if (memo) { Sim ls = HgrLegSim(); HlmLog("skip record " + ms + " ms, " + (cut ? "cut" : "blocker " + r.mBlockerType) + (ls != null ? ", gangway leg, start " + HgrXz(start) + HgrWhere(ls) : "")); }
+                    return;
+                }
+                if (rescue) { Sim gs = HgrLegSim(); if (gs != null) HgrNote(gs, ms); }
+                if (!memo) return;
+                int[] c = PatchCounters();
+                try
+                {
+                    Vector3 g = HlmGoal();
+                    if (!HouseboatLegMemoCore.GoalKnown(g.x, g.y, g.z)) { HlmLog("skip record " + ms + " ms, the leg has no goal"); return; }
+                    long life = SimClock.ConvertToTicks(Instantiator.kHouseboatLegMemoHours, TimeUnit.Hours);
+                    sHlm.Record(leg, start.x, start.y, start.z, g.x, g.y, g.z, SimClock.CurrentTicks, life, ms, HlmKind());
+                    c[1378]++;
+                    Sim ls = HgrLegSim();
+                    HlmLog("recorded, router " + leg.ToString("X") + ", " + (ls != null ? "gangway" : "boat") + " leg " + ms + " ms no path, goal " + (int)g.x + "," + (int)g.z
+                        + ", " + Instantiator.kHouseboatLegMemoHours + " sim-h" + (ls != null ? ", start " + HgrXz(start) + HgrWhere(ls) : ""));
+                }
+                catch (Exception ex) { c[1381]++; HlmLog("error " + ex.GetType().Name); }
+            }
+
+            // HlmPost as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            void HlmPost_v036(ulong leg, Vector3 start, RoutePlanResult r, int ms, bool cut, bool memo, bool rescue)
             {
                 if (leg == 0 || r.mType != RoutePlanResultType.FailedBecauseNoPathToDestination) return;
                 if (cut || r.mBlockerType == RouteBlockerType.Sim || r.mBlockerType == RouteBlockerType.Vehicle)

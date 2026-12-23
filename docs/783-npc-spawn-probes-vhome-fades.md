@@ -107,7 +107,12 @@ in game; rerun `vhomefadewalk-force`.
   No spot or Go Here not queued: EA's fade at once. Counters 8714 walked, 8715 would, 8716 unseen, 8717 no spot / not
   queued, 8718 deferred fades, 8719 errors (both sites). Not covered: a save made mid-walk loads a role-less worker (the alarm
   is not saved).
-- Self-check `tools/selftest/vhomefadewalk` (32 inputs + 25 cases).
+- Review fixes on top (code only, not run in game): the walk before EA's fade is for a Sim that stands in the world and has no
+  parent, at all three sites (a boat's driver or a carried Sim keeps EA's fade); when EA's CleanUp throws, EA's fade runs at
+  once and the exception goes on; when CleanUp put the worker in a car or out of the world, EA's fade at once (8717); the
+  alarm asks again before every fade whether the worker is still a service household Sim with no home and in no other
+  service, else the fade is dropped and he stays.
+- Self-check `tools/selftest/vhomefadewalk` (64 inputs + 30 cases).
 - 2026-12-11 correction [verified, decompiled `DriveAwayInServiceCar.Run`]: when the drive-away itself fails (car and
   `WalkOffLot` both), its `finally` already fades the worker (`FadeOut(false, false)`) and `RemoveFromWorld`s him before
   `OnRouteFailed` -> `Exit()` reaches CleanUp, so the seen fade of that path is EA's `finally`, not CleanUp, and is not covered.
