@@ -270679,6 +270679,618 @@
     ]
   },
   {
+    "id": "workwake-force",
+    "bug": "a sleep that begins before the wake-up time of the job ends at that time; one that begins later runs until the Sim is rested. A sleep of free will also takes the rank of an order, so the way to work waits behind it (docs/9701)",
+    "fix": "ts3fixes WorkSleep.cs: workwake (default on, EA bug fix), docs/9701",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The Sim comes home from the night shift or stays up all night, falls into bed at 8:30 and has to be at work at 9:00: he sleeps through the shift, and the player only sees \"missing work\". Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 84020 up). on: 'verdict: FIXED' (fixed 84021 up). errors 84022 = 0.",
+    "switches": [
+      "workwake"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "workwake": false
+        },
+        "mustMatch": "\"workwake\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "workwake_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 60,
+        "note": "off arm: an NPC with a job whom autonomy sent to bed"
+      },
+      {
+        "cmd": "workwake_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks the NPC to go to work, as the push of the day does"
+      },
+      {
+        "cmd": "workwake_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WorkwakeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "workwake_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "workwake": true
+        },
+        "mustMatch": "\"workwake\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "workwake_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 60,
+        "note": "on arm: an NPC with a job whom autonomy sent to bed"
+      },
+      {
+        "cmd": "workwake_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks the NPC to go to work, as the push of the day does"
+      },
+      {
+        "cmd": "workwake_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WorkwakeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "workwake_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "workwake": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "workwake": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "workwake_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"workwake force (switch off): sleeps on while work waits True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"workwake force (switch on): sleeps on while work waits True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"workwake force (switch off): sleeps on while work waits True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"workwake force (switch on): sleeps on while work waits True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"workwake force (switch off): sleeps on while work waits True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"workwake force (switch on): sleeps on while work waits True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"workwake\":false": {
+        "match": [
+          "{\"workwake\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"workwake\":true}"
+        ]
+      },
+      "\"workwake\":true": {
+        "match": [
+          "{\"workwake\":true}"
+        ],
+        "noMatch": [
+          "{\"workwake\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "workwake result (switch off): would 84020=1, fixed 84021=0, errors 84022=0"
+        ],
+        "noMatch": [
+          "workwake result (switch on): would 84020=1, fixed 84021=1, errors 84022=0",
+          "workwake result (switch off): would 84020=0, fixed 84021=0, errors 84022=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "workwake result (switch on): would 84020=1, fixed 84021=1, errors 84022=0"
+        ],
+        "noMatch": [
+          "workwake result (switch off): would 84020=1, fixed 84021=0, errors 84022=0",
+          "workwake result (switch on): would 84020=1, fixed 84021=1, errors 84022=2",
+          "workwake result (switch on): would 84020=1, fixed 84021=0, errors 84022=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "alarmclockjob-force",
+    "bug": "one Sim has one ring, for the earlier of school and job. When a job begins, changes its level, is loaded or ends, EA sets the ring to the time of that job, or to 6:00, without a look at the other one (docs/9701)",
+    "fix": "ts3fixes WorkSleep.cs: alarmclockjob (default on, EA bug fix), docs/9701",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Part-time jobs start at 15:00 or later. A teen promoted at 19:00 gets the next ring the next afternoon and sleeps into school. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 84023 up). on: 'verdict: FIXED' (fixed 84024 up). errors 84025 = 0.",
+    "switches": [
+      "alarmclockjob"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmclockjob": false
+        },
+        "mustMatch": "\"alarmclockjob\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "alarmclockjob_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a job, a school and a set alarm clock"
+      },
+      {
+        "cmd": "alarmclockjob_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the last step of a promotion"
+      },
+      {
+        "cmd": "alarmclockjob_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlarmclockjobCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "alarmclockjob_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmclockjob": true
+        },
+        "mustMatch": "\"alarmclockjob\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "alarmclockjob_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a job, a school and a set alarm clock"
+      },
+      {
+        "cmd": "alarmclockjob_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the last step of a promotion"
+      },
+      {
+        "cmd": "alarmclockjob_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlarmclockjobCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "alarmclockjob_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmclockjob": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmclockjob": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "alarmclockjob_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"alarmclockjob force (switch off): the clock misses the next school morning True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alarmclockjob force (switch on): the clock misses the next school morning True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"alarmclockjob force (switch off): the clock misses the next school morning True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"alarmclockjob force (switch on): the clock misses the next school morning True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alarmclockjob force (switch off): the clock misses the next school morning True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"alarmclockjob force (switch on): the clock misses the next school morning True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"alarmclockjob\":false": {
+        "match": [
+          "{\"alarmclockjob\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"alarmclockjob\":true}"
+        ]
+      },
+      "\"alarmclockjob\":true": {
+        "match": [
+          "{\"alarmclockjob\":true}"
+        ],
+        "noMatch": [
+          "{\"alarmclockjob\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "alarmclockjob result (switch off): would 84023=1, fixed 84024=0, errors 84025=0"
+        ],
+        "noMatch": [
+          "alarmclockjob result (switch on): would 84023=1, fixed 84024=1, errors 84025=0",
+          "alarmclockjob result (switch off): would 84023=0, fixed 84024=0, errors 84025=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "alarmclockjob result (switch on): would 84023=1, fixed 84024=1, errors 84025=0"
+        ],
+        "noMatch": [
+          "alarmclockjob result (switch off): would 84023=1, fixed 84024=0, errors 84025=0",
+          "alarmclockjob result (switch on): would 84023=1, fixed 84024=1, errors 84025=2",
+          "alarmclockjob result (switch on): would 84023=1, fixed 84024=0, errors 84025=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "alarmclockdayoff-force",
+    "bug": "the clock takes its time from the job or the school, but rings on every day of the week (docs/9701)",
+    "fix": "ts3fixes WorkSleep.cs: alarmclockdayoff (default on, improvement: the ring already follows the job), docs/9701",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The clock wakes the Sim, and everybody in the room, at 6:00 on Sunday, on paid leave and on holidays. The player has to unset it each Friday and set it again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 84026 up). on: 'verdict: FIXED' (fixed 84027 up). errors 84028 = 0.",
+    "switches": [
+      "alarmclockdayoff"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmclockdayoff": false
+        },
+        "mustMatch": "\"alarmclockdayoff\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "alarmclockdayoff_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a set alarm clock and a day off"
+      },
+      {
+        "cmd": "alarmclockdayoff_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the clock reach its time"
+      },
+      {
+        "cmd": "alarmclockdayoff_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlarmclockdayoffCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "alarmclockdayoff_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmclockdayoff": true
+        },
+        "mustMatch": "\"alarmclockdayoff\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "alarmclockdayoff_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a set alarm clock and a day off"
+      },
+      {
+        "cmd": "alarmclockdayoff_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the clock reach its time"
+      },
+      {
+        "cmd": "alarmclockdayoff_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlarmclockdayoffCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "alarmclockdayoff_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmclockdayoff": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmclockdayoff": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "alarmclockdayoff_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"alarmclockdayoff force (switch off): the clock rings on a day off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alarmclockdayoff force (switch on): the clock rings on a day off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"alarmclockdayoff force (switch off): the clock rings on a day off True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"alarmclockdayoff force (switch on): the clock rings on a day off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alarmclockdayoff force (switch off): the clock rings on a day off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"alarmclockdayoff force (switch on): the clock rings on a day off True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"alarmclockdayoff\":false": {
+        "match": [
+          "{\"alarmclockdayoff\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"alarmclockdayoff\":true}"
+        ]
+      },
+      "\"alarmclockdayoff\":true": {
+        "match": [
+          "{\"alarmclockdayoff\":true}"
+        ],
+        "noMatch": [
+          "{\"alarmclockdayoff\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "alarmclockdayoff result (switch off): would 84026=1, fixed 84027=0, errors 84028=0"
+        ],
+        "noMatch": [
+          "alarmclockdayoff result (switch on): would 84026=1, fixed 84027=1, errors 84028=0",
+          "alarmclockdayoff result (switch off): would 84026=0, fixed 84027=0, errors 84028=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "alarmclockdayoff result (switch on): would 84026=1, fixed 84027=1, errors 84028=0"
+        ],
+        "noMatch": [
+          "alarmclockdayoff result (switch off): would 84026=1, fixed 84027=0, errors 84028=0",
+          "alarmclockdayoff result (switch on): would 84026=1, fixed 84027=1, errors 84028=2",
+          "alarmclockdayoff result (switch on): would 84026=1, fixed 84027=0, errors 84028=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,617 +274475,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "workwake-force",
-    "bug": "a sleep that begins before the wake-up time of the job ends at that time; one that begins later runs until the Sim is rested. A sleep of free will also takes the rank of an order, so the way to work waits behind it (docs/9701)",
-    "fix": "ts3fixes WorkSleep.cs: workwake (default on, EA bug fix), docs/9701",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The Sim comes home from the night shift or stays up all night, falls into bed at 8:30 and has to be at work at 9:00: he sleeps through the shift, and the player only sees \"missing work\". Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 84020 up). on: 'verdict: FIXED' (fixed 84021 up). errors 84022 = 0.",
-    "switches": [
-      "workwake"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "workwake": false
-        },
-        "mustMatch": "\"workwake\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "workwake_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 60,
-        "note": "off arm: an NPC with a job whom autonomy sent to bed"
-      },
-      {
-        "cmd": "workwake_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks the NPC to go to work, as the push of the day does"
-      },
-      {
-        "cmd": "workwake_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WorkwakeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "workwake_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "workwake": true
-        },
-        "mustMatch": "\"workwake\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "workwake_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 60,
-        "note": "on arm: an NPC with a job whom autonomy sent to bed"
-      },
-      {
-        "cmd": "workwake_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks the NPC to go to work, as the push of the day does"
-      },
-      {
-        "cmd": "workwake_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WorkwakeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "workwake_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "workwake": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "workwake": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "workwake_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"workwake force (switch off): sleeps on while work waits True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"workwake force (switch on): sleeps on while work waits True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"workwake force (switch off): sleeps on while work waits True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"workwake force (switch on): sleeps on while work waits True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"workwake force (switch off): sleeps on while work waits True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"workwake force (switch on): sleeps on while work waits True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"workwake\":false": {
-        "match": [
-          "{\"workwake\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"workwake\":true}"
-        ]
-      },
-      "\"workwake\":true": {
-        "match": [
-          "{\"workwake\":true}"
-        ],
-        "noMatch": [
-          "{\"workwake\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "workwake result (switch off): would 84020=1, fixed 84021=0, errors 84022=0"
-        ],
-        "noMatch": [
-          "workwake result (switch on): would 84020=1, fixed 84021=1, errors 84022=0",
-          "workwake result (switch off): would 84020=0, fixed 84021=0, errors 84022=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "workwake result (switch on): would 84020=1, fixed 84021=1, errors 84022=0"
-        ],
-        "noMatch": [
-          "workwake result (switch off): would 84020=1, fixed 84021=0, errors 84022=0",
-          "workwake result (switch on): would 84020=1, fixed 84021=1, errors 84022=2",
-          "workwake result (switch on): would 84020=1, fixed 84021=0, errors 84022=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "alarmclockjob-force",
-    "bug": "one Sim has one ring, for the earlier of school and job. When a job begins, changes its level, is loaded or ends, EA sets the ring to the time of that job, or to 6:00, without a look at the other one (docs/9701)",
-    "fix": "ts3fixes WorkSleep.cs: alarmclockjob (default on, EA bug fix), docs/9701",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Part-time jobs start at 15:00 or later. A teen promoted at 19:00 gets the next ring the next afternoon and sleeps into school. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 84023 up). on: 'verdict: FIXED' (fixed 84024 up). errors 84025 = 0.",
-    "switches": [
-      "alarmclockjob"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "alarmclockjob": false
-        },
-        "mustMatch": "\"alarmclockjob\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "alarmclockjob_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with a job, a school and a set alarm clock"
-      },
-      {
-        "cmd": "alarmclockjob_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs the last step of a promotion"
-      },
-      {
-        "cmd": "alarmclockjob_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AlarmclockjobCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "alarmclockjob_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "alarmclockjob": true
-        },
-        "mustMatch": "\"alarmclockjob\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "alarmclockjob_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with a job, a school and a set alarm clock"
-      },
-      {
-        "cmd": "alarmclockjob_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs the last step of a promotion"
-      },
-      {
-        "cmd": "alarmclockjob_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AlarmclockjobCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "alarmclockjob_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "alarmclockjob": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "alarmclockjob": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "alarmclockjob_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"alarmclockjob force (switch off): the clock misses the next school morning True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"alarmclockjob force (switch on): the clock misses the next school morning True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"alarmclockjob force (switch off): the clock misses the next school morning True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"alarmclockjob force (switch on): the clock misses the next school morning True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"alarmclockjob force (switch off): the clock misses the next school morning True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"alarmclockjob force (switch on): the clock misses the next school morning True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"alarmclockjob\":false": {
-        "match": [
-          "{\"alarmclockjob\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"alarmclockjob\":true}"
-        ]
-      },
-      "\"alarmclockjob\":true": {
-        "match": [
-          "{\"alarmclockjob\":true}"
-        ],
-        "noMatch": [
-          "{\"alarmclockjob\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "alarmclockjob result (switch off): would 84023=1, fixed 84024=0, errors 84025=0"
-        ],
-        "noMatch": [
-          "alarmclockjob result (switch on): would 84023=1, fixed 84024=1, errors 84025=0",
-          "alarmclockjob result (switch off): would 84023=0, fixed 84024=0, errors 84025=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "alarmclockjob result (switch on): would 84023=1, fixed 84024=1, errors 84025=0"
-        ],
-        "noMatch": [
-          "alarmclockjob result (switch off): would 84023=1, fixed 84024=0, errors 84025=0",
-          "alarmclockjob result (switch on): would 84023=1, fixed 84024=1, errors 84025=2",
-          "alarmclockjob result (switch on): would 84023=1, fixed 84024=0, errors 84025=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "alarmclockdayoff-force",
-    "bug": "the clock takes its time from the job or the school, but rings on every day of the week (docs/9701)",
-    "fix": "ts3fixes WorkSleep.cs: alarmclockdayoff (default on, improvement: the ring already follows the job), docs/9701",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The clock wakes the Sim, and everybody in the room, at 6:00 on Sunday, on paid leave and on holidays. The player has to unset it each Friday and set it again. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 84026 up). on: 'verdict: FIXED' (fixed 84027 up). errors 84028 = 0.",
-    "switches": [
-      "alarmclockdayoff"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "alarmclockdayoff": false
-        },
-        "mustMatch": "\"alarmclockdayoff\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "alarmclockdayoff_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with a set alarm clock and a day off"
-      },
-      {
-        "cmd": "alarmclockdayoff_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the clock reach its time"
-      },
-      {
-        "cmd": "alarmclockdayoff_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AlarmclockdayoffCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "alarmclockdayoff_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "alarmclockdayoff": true
-        },
-        "mustMatch": "\"alarmclockdayoff\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "alarmclockdayoff_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with a set alarm clock and a day off"
-      },
-      {
-        "cmd": "alarmclockdayoff_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the clock reach its time"
-      },
-      {
-        "cmd": "alarmclockdayoff_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AlarmclockdayoffCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "alarmclockdayoff_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "alarmclockdayoff": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "alarmclockdayoff": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "alarmclockdayoff_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"alarmclockdayoff force (switch off): the clock rings on a day off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"alarmclockdayoff force (switch on): the clock rings on a day off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"alarmclockdayoff force (switch off): the clock rings on a day off True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"alarmclockdayoff force (switch on): the clock rings on a day off True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"alarmclockdayoff force (switch off): the clock rings on a day off True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"alarmclockdayoff force (switch on): the clock rings on a day off True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"alarmclockdayoff\":false": {
-        "match": [
-          "{\"alarmclockdayoff\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"alarmclockdayoff\":true}"
-        ]
-      },
-      "\"alarmclockdayoff\":true": {
-        "match": [
-          "{\"alarmclockdayoff\":true}"
-        ],
-        "noMatch": [
-          "{\"alarmclockdayoff\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "alarmclockdayoff result (switch off): would 84026=1, fixed 84027=0, errors 84028=0"
-        ],
-        "noMatch": [
-          "alarmclockdayoff result (switch on): would 84026=1, fixed 84027=1, errors 84028=0",
-          "alarmclockdayoff result (switch off): would 84026=0, fixed 84027=0, errors 84028=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "alarmclockdayoff result (switch on): would 84026=1, fixed 84027=1, errors 84028=0"
-        ],
-        "noMatch": [
-          "alarmclockdayoff result (switch off): would 84026=1, fixed 84027=0, errors 84028=0",
-          "alarmclockdayoff result (switch on): would 84026=1, fixed 84027=1, errors 84028=2",
-          "alarmclockdayoff result (switch on): would 84026=1, fixed 84027=0, errors 84028=0"
-        ]
-      }
-    }
   }
 ]
