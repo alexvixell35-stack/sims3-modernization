@@ -130,7 +130,7 @@ namespace Ts3Fixes
             try
             {
                 npc.Contactable = false;
-                ((WnlRetestFn)Delegate.CreateDelegate(typeof(WnlRetestFn), m, sWnlRetest))(p, 1, timeout, done);  // bind-ok: EA's concrete RetestNode; Invoke on the hooked method threw TargetException (12-22 load)
+                ((WnlRetestFn)Fixes.Bind(typeof(WnlRetestFn), m, sWnlRetest))(p, 1, timeout, done);  // bind-ok: EA's concrete RetestNode; Invoke on the hooked method threw TargetException (12-22 load)
             }
             finally { npc.Contactable = was; }
             bool dropped = timeout.Contains(p);
