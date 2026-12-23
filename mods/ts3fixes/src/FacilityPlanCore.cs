@@ -103,16 +103,17 @@ namespace Ts3Fixes
         //   curEta              its own object; bestEta: the best other object of the kind (kInfinite: none);
         //   bestFree            that object is free now (no user, no line)
         //   minutesToUrgent     its need's urgent level; minutesToAccident: kInfinite for needs without one
+        //   waited              sim-minutes in this line so far (only a player's order asks)
         public static int Decide(bool on, bool human, bool autonomous, bool inScope, bool cooldownOk, float curEta, float bestEta, bool bestFree,
-            float minutesToUrgent, float minutesToAccident, out int why)
+            float minutesToUrgent, float minutesToAccident, float waited, out int why)
         {
             why = kWhyNone;
             if (!human) { why = kWhyNotHuman; return kWait; }
             bool better = bestEta < kInfinite && Better(bestEta, curEta);
             if (!autonomous)
             {
-                // a player's order keeps its object unless it waits long and an identical free one exists
-                if (!(better && bestFree && curEta >= kPlayerLongMinutes)) { why = kWhyPlayer; return kWait; }
+                // a player's order keeps its object until it has waited kPlayerLongMinutes and another one of the same kind is free
+                if (!(better && bestFree && waited >= kPlayerLongMinutes)) { why = kWhyPlayer; return kWait; }
             }
             if (!better && minutesToAccident < curEta) { why = kWhyUrgentNoBetter; return kKeepEa; }
             if (!cooldownOk) { why = kWhyCooldown; return kWait; }

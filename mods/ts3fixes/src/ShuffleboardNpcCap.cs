@@ -17,8 +17,8 @@ namespace Ts3Fixes
     // so a Sim playing alone never reaches game over: the rounds go on until a motive or an outside cancel ends them. With two
     // teams game over (kNumberOfRounds rounds) ends every player, and autonomy may pick Join again at once.
     // Fix: at a round start (a Play continuation that finds mShouldRestart or mShouldClearRound set, before EA's RouteToPlay
-    // and SetupForNewGame), the board's streak is judged by ShuffleboardNpcCapCore. When every Sim using the board is a
-    // non-exempt NPC and the streak is capped (kShuffleboardNpcCapGames games of EA's kNumberOfRounds rounds, or
+    // and SetupForNewGame), the board's streak is judged by ShuffleboardNpcCapCore. When no Sim plays
+    // here by the player's order and the streak is capped (kShuffleboardNpcCapGames games of EA's kNumberOfRounds rounds, or
     // kShuffleboardNpcCapHours sim-hours, or the night window kShuffleboardNpcCapNightFrom..To with a round done), the Play
     // ends by EA's own path for a Sim that cannot play on: Shuffleboard.Quit(Actor) and return true (what Run does when
     // RouteToPlay leaves an exit reason). Nothing has entered the state machine yet, so no animation is cut. Play.Cleanup
@@ -26,8 +26,10 @@ namespace Ts3Fixes
     // With every player gone mTeams is null, and the next Join sets mShouldRestart: SetupForNewGame(true) resets the board
     // (pucks, rounds) as after any EA quit. An ended Sim's autonomous Join tests on any board fail for
     // kShuffleboardNpcCapCooldownHours, so autonomy does not restart the streak at once; user-directed joins are EA's.
-    // Household rule (docs/1024): a cap, not a teleport or fake, so it applies to every player, household and selected included.
-    // Counters [4090] Plays ended, [4091] round starts left to EA for an exempt player, [4092] errors, [4093] autonomous
+    // Household rule (docs/1024, docs/12238): a cap, not a teleport or fake, so games that Sims start themselves have it, household
+    // included. A game the player ordered is never ended: while a Sim plays (or is on his way to play) here by order, no round start
+    // is judged and nobody at the board is sent away. Up to v0.3.6 the cap took ordered games too, and each new order within the hour.
+    // Counters [4090] Plays ended, [4091] round starts left to EA because the player ordered the game, [4092] errors, [4093] autonomous
     // re-joins refused during the cooldown. Log "shuffleboardnpccap: ...", at most 10 a real minute.
     public static partial class Fixes
     {
@@ -60,7 +62,7 @@ namespace Ts3Fixes
             if (sSncLogged++ < 10) DiagLine("shuffleboardnpccap: " + s);
         }
 
-        static bool SncExempt(Sim s) { return false; }  // docs/1024: a cap applies to every Sim
+        static bool SncExempt(Sim s) { return false; }  // docs/1024: the pause before he may pick another game himself applies to every Sim
 
         static long SncTicks(float hours) { return hours > 0f ? SimClock.ConvertToTicks(hours, TimeUnit.Hours) : 0; }
 
@@ -76,16 +78,8 @@ namespace Ts3Fixes
             return t;
         }
 
-        // the first exempt Sim using the board (the actor counts too), or null when every player is a non-exempt NPC
-        static Sim SncExemptPlayer(Sim actor, Shuffleboard board)
-        {
-            if (SncExempt(actor)) return actor;
-            List<Sim> users = board.ActorsUsingMe;
-            if (users != null)
-                for (int i = 0; i < users.Count; i++)
-                    if (users[i] != null && users[i] != actor && SncExempt(users[i])) return users[i];
-            return null;
-        }
+        // the Sim whose order of the player keeps this game going, or null when nobody plays here by order (docs/12238)
+        static Sim SncExemptPlayer(Sim actor, Shuffleboard board) { return PordBoardOrder(actor, board); }
 
         // true = this Play ends here (the Sim has quit the board)
         static bool SncBefore(InteractionInstance play)
