@@ -1127,6 +1127,9 @@ namespace Ts3Fixes
                 case "tripcostreset": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrvCarHook), 2), EpLive(typeof(TrvCountHook), 2)), EpLive(typeof(TrvDayHook), 1)), EpLive(typeof(TrvDeedsHook), 1)), EpLive(typeof(TrvMergeHook), 1)), EpLive(typeof(TrvPortalHook), 1)), EpLive(typeof(TrvVanHook), 2));
                 case "tripdeadjob": return EpLive(typeof(TrdBackHook), 0);
                 case "tripgravehome": return EpJoin(EpLive(typeof(TrdBackHook), 0), EpLive(typeof(TrdExportHook), 0));
+                case "tripgrowbed": return EpLive(typeof(TgrBackHook), 0);
+                case "tripgrowpreg": return EpJoin(EpLive(typeof(TgrBackHook), 0), EpLive(typeof(TgrPregHook), 0));
+                case "tripgrowwish": return EpLive(typeof(TgrSelectHook), 0, "sTgrPromises", sTgrPromises, null);
                 case "tripregnancymerge": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "tripregnancymergehh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "tripwidow": return EpLive(typeof(TrdBackHook), 0);

@@ -783,6 +783,7 @@ namespace Ts3Fixes
             ApplySmallParty();         // SmallParty.cs (docs/12242): igloohelper, partyfriendodds, giftturnkeep; hooks only when on at load
             ApplyComplaints4();        // Complaints4.cs (docs/12244): roachunreachable, snackpaid, famekeep; hooks only when on at load
             ApplyTraitCancel();        // TraitCancel.cs (docs/12246): traitcancel, fundraiserhost; hooks only when on at load
+            ApplyTripGrow();           // TripGrow.cs (docs/12248): tripgrowwish, tripgrowpreg, tripgrowbed; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2130,7 +2131,8 @@ namespace Ts3Fixes
         // [114980-114988] igloohelper / partyfriendodds / giftturnkeep (SmallParty.cs, docs/12242; block 114980-115009): would / fixed / errors each, in that order.
         // [115020-115028] roachunreachable / snackpaid / famekeep (Complaints4.cs, docs/12244; block 115020-115049): would / fixed / errors each, in that order.
         // [115080-115085] traitcancel / fundraiserhost (TraitCancel.cs, docs/12246; block 115080-115109): would / fixed / errors each, in that order.
-        const int kCounterSlots = 115140;
+        // [115140-115148] tripgrowwish / tripgrowpreg / tripgrowbed (TripGrow.cs, docs/12248; block 115140-115169): would / fixed / errors each, in that order.
+        const int kCounterSlots = 115170;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3060,6 +3062,9 @@ namespace Ts3Fixes
                 case "famekeep": return Instantiator.kFamekeep;  // Complaints4.cs (docs/12244): story progression does not take a fame level from families the player has played, off
                 case "traitcancel": return Instantiator.kTraitcancel;  // TraitCancel.cs (docs/12246): Escape or Cancel in the trait dialog of a birthday or a birth asks EA's own question before the trait is lost, ON (EA bug fix)
                 case "fundraiserhost": return Instantiator.kFundraiserhost;  // TraitCancel.cs (docs/12246): the trait Legendary Host counts at a campaign fundraiser as at EA's other parties, ON (EA bug fix)
+                case "tripgrowwish": return Instantiator.kTripgrowwish;  // TripGrow.cs (docs/12248): promised wishes survive when a Sim changed age on a trip or joined the family there, ON (EA bug fix)
+                case "tripgrowpreg": return Instantiator.kTripgrowpreg;  // TripGrow.cs (docs/12248): a pregnancy survives when the Sim changed age on the trip, ON (EA bug fix)
+                case "tripgrowbed": return Instantiator.kTripgrowbed;  // TripGrow.cs (docs/12248): the bed of a Sim who changed age on a trip is still his, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

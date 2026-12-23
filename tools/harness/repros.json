@@ -326134,5 +326134,1152 @@
         ]
       }
     }
+  },
+  {
+    "id": "tripgrowwish-force",
+    "bug": "the way home puts the wishes into the Sim's record, but unpacks them only when his body at home is still there. A Sim whose age changed gets a new body later, and in the home town a new body starts with an empty wish list and the stored one is thrown away (docs/12248)",
+    "fix": "ts3fixes TripGrow.cs: tripgrowwish (default on, EA bug fix), docs/12248",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A birthday in Oasis Landing, where Sims age, or a birthday cake on a holiday or at university. All promised wishes are gone at home, also those from before the trip; brothers and sisters who did not age keep theirs. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115140 up). on: 'verdict: FIXED' (fixed 115141 up). errors 115142 = 0.",
+    "switches": [
+      "tripgrowwish"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripgrowwish": false
+        },
+        "mustMatch": "\"tripgrowwish\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tripgrowwish_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a test Sim joins the active household and promises two wishes"
+      },
+      {
+        "cmd": "tripgrowwish_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: her body is destroyed as in the import and EA's last step of the way home makes the new one"
+      },
+      {
+        "cmd": "tripgrowwish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripgrowwishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripgrowwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripgrowwish": true
+        },
+        "mustMatch": "\"tripgrowwish\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tripgrowwish_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a test Sim joins the active household and promises two wishes"
+      },
+      {
+        "cmd": "tripgrowwish_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: her body is destroyed as in the import and EA's last step of the way home makes the new one"
+      },
+      {
+        "cmd": "tripgrowwish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripgrowwishCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripgrowwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripgrowwish": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tripgrowwish": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tripgrowwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tripgrowwish force (switch off): 2 promised wishes on the trip, 0 at home; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripgrowwish force (switch on): 2 promised wishes on the trip, 0 at home; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tripgrowwish force (switch off): 2 promised wishes on the trip, 0 at home; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tripgrowwish force (switch on): 2 promised wishes on the trip, 0 at home; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripgrowwish force (switch off): 2 promised wishes on the trip, 0 at home; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tripgrowwish force (switch on): 2 promised wishes on the trip, 0 at home; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tripgrowwish\":false": {
+        "match": [
+          "{\"tripgrowwish\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tripgrowwish\":true}"
+        ]
+      },
+      "\"tripgrowwish\":true": {
+        "match": [
+          "{\"tripgrowwish\":true}"
+        ],
+        "noMatch": [
+          "{\"tripgrowwish\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tripgrowwish result (switch off): would 115140=1, fixed 115141=0, errors 115142=0"
+        ],
+        "noMatch": [
+          "tripgrowwish result (switch on): would 115140=1, fixed 115141=1, errors 115142=0",
+          "tripgrowwish result (switch off): would 115140=0, fixed 115141=0, errors 115142=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tripgrowwish result (switch on): would 115140=1, fixed 115141=1, errors 115142=0"
+        ],
+        "noMatch": [
+          "tripgrowwish result (switch off): would 115140=1, fixed 115141=0, errors 115142=0",
+          "tripgrowwish result (switch on): would 115140=1, fixed 115141=1, errors 115142=2",
+          "tripgrowwish result (switch on): would 115140=1, fixed 115141=0, errors 115142=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tripgrowpreg-force",
+    "bug": "a pregnancy that began on the trip is started again on the body at home. When the age changed there is no body at that moment, and the call throws. The exception ends the whole import, so the travellers after her count as dead (docs/12248)",
+    "fix": "ts3fixes TripGrow.cs: tripgrowpreg (default on, EA bug fix), docs/12248",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A birthday on the trip, then a pregnancy, then home at once. Rare. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115143 up). on: 'verdict: FIXED' (fixed 115144 up). errors 115145 = 0.",
+    "switches": [
+      "tripgrowpreg"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripgrowpreg": false
+        },
+        "mustMatch": "\"tripgrowpreg\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tripgrowpreg_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a test Sim joins the active household"
+      },
+      {
+        "cmd": "tripgrowpreg_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: she comes home as if older and five hours pregnant, through EA's own merge and last step"
+      },
+      {
+        "cmd": "tripgrowpreg_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripgrowpregCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripgrowpreg_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripgrowpreg": true
+        },
+        "mustMatch": "\"tripgrowpreg\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tripgrowpreg_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a test Sim joins the active household"
+      },
+      {
+        "cmd": "tripgrowpreg_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: she comes home as if older and five hours pregnant, through EA's own merge and last step"
+      },
+      {
+        "cmd": "tripgrowpreg_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripgrowpregCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripgrowpreg_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripgrowpreg": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tripgrowpreg": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tripgrowpreg_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tripgrowpreg force (switch off): EA's merge threw NullReferenceException; pregnant at home False, hour none (on the trip 5), the new body carries it on False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripgrowpreg force (switch on): EA's merge threw NullReferenceException; pregnant at home False, hour none (on the trip 5), the new body carries it on False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tripgrowpreg force (switch off): EA's merge threw NullReferenceException; pregnant at home False, hour none (on the trip 5), the new body carries it on False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tripgrowpreg force (switch on): EA's merge threw NullReferenceException; pregnant at home False, hour none (on the trip 5), the new body carries it on False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripgrowpreg force (switch off): EA's merge threw NullReferenceException; pregnant at home False, hour none (on the trip 5), the new body carries it on False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tripgrowpreg force (switch on): EA's merge threw NullReferenceException; pregnant at home False, hour none (on the trip 5), the new body carries it on False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tripgrowpreg\":false": {
+        "match": [
+          "{\"tripgrowpreg\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tripgrowpreg\":true}"
+        ]
+      },
+      "\"tripgrowpreg\":true": {
+        "match": [
+          "{\"tripgrowpreg\":true}"
+        ],
+        "noMatch": [
+          "{\"tripgrowpreg\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tripgrowpreg result (switch off): would 115143=1, fixed 115144=0, errors 115145=0"
+        ],
+        "noMatch": [
+          "tripgrowpreg result (switch on): would 115143=1, fixed 115144=1, errors 115145=0",
+          "tripgrowpreg result (switch off): would 115143=0, fixed 115144=0, errors 115145=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tripgrowpreg result (switch on): would 115143=1, fixed 115144=1, errors 115145=0"
+        ],
+        "noMatch": [
+          "tripgrowpreg result (switch off): would 115143=1, fixed 115144=0, errors 115145=0",
+          "tripgrowpreg result (switch on): would 115143=1, fixed 115144=1, errors 115145=2",
+          "tripgrowpreg result (switch on): would 115143=1, fixed 115144=0, errors 115145=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tripgrowbed-force",
+    "bug": "a bed stores the body of its owner, not the person. The way home destroys the old body without telling the bed, so the bed belongs to a body that is gone (docs/12248)",
+    "fix": "ts3fixes TripGrow.cs: tripgrowbed (default on, EA bug fix), docs/12248",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Any trip with a birthday. A single bed is then used by nobody on his own, until the player sends a Sim to it. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115146 up). on: 'verdict: FIXED' (fixed 115147 up). errors 115148 = 0.",
+    "switches": [
+      "tripgrowbed"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripgrowbed": false
+        },
+        "mustMatch": "\"tripgrowbed\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tripgrowbed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "off arm: a test Sim joins the active household and gets a bed of the home lot"
+      },
+      {
+        "cmd": "tripgrowbed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: her body is destroyed as in the import and EA's last step of the way home makes the new one"
+      },
+      {
+        "cmd": "tripgrowbed_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripgrowbedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripgrowbed_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripgrowbed": true
+        },
+        "mustMatch": "\"tripgrowbed\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tripgrowbed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 3,
+        "note": "on arm: a test Sim joins the active household and gets a bed of the home lot"
+      },
+      {
+        "cmd": "tripgrowbed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: her body is destroyed as in the import and EA's last step of the way home makes the new one"
+      },
+      {
+        "cmd": "tripgrowbed_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TripgrowbedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tripgrowbed_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripgrowbed": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tripgrowbed": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tripgrowbed_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tripgrowbed force (switch off): single bed: owner a body that is gone, may sleep there on her own False, knows it as her bed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripgrowbed force (switch on): single bed: owner a body that is gone, may sleep there on her own False, knows it as her bed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tripgrowbed force (switch off): single bed: owner a body that is gone, may sleep there on her own False, knows it as her bed False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tripgrowbed force (switch on): single bed: owner a body that is gone, may sleep there on her own False, knows it as her bed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripgrowbed force (switch off): single bed: owner a body that is gone, may sleep there on her own False, knows it as her bed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tripgrowbed force (switch on): single bed: owner a body that is gone, may sleep there on her own False, knows it as her bed False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tripgrowbed\":false": {
+        "match": [
+          "{\"tripgrowbed\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tripgrowbed\":true}"
+        ]
+      },
+      "\"tripgrowbed\":true": {
+        "match": [
+          "{\"tripgrowbed\":true}"
+        ],
+        "noMatch": [
+          "{\"tripgrowbed\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tripgrowbed result (switch off): would 115146=1, fixed 115147=0, errors 115148=0"
+        ],
+        "noMatch": [
+          "tripgrowbed result (switch on): would 115146=1, fixed 115147=1, errors 115148=0",
+          "tripgrowbed result (switch off): would 115146=0, fixed 115147=0, errors 115148=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tripgrowbed result (switch on): would 115146=1, fixed 115147=1, errors 115148=0"
+        ],
+        "noMatch": [
+          "tripgrowbed result (switch off): would 115146=1, fixed 115147=0, errors 115148=0",
+          "tripgrowbed result (switch on): would 115146=1, fixed 115147=1, errors 115148=2",
+          "tripgrowbed result (switch on): would 115146=1, fixed 115147=0, errors 115148=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tripgrow-save",
+    "bug": "What a Sim who grew on a trip brought home has to be there after a save and a load (docs/12248)",
+    "fix": "ts3fixes TripGrow.cs: all three switches on (their default), docs/12248",
+    "save": "Baseline-BP-Spring",
+    "note": "Save-relevant: has to pass before the merge. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "Before and after the load: 2 promised wishes, pregnant, the bed is hers; no script error.",
+    "switches": [
+      "tripgrowwish",
+      "tripgrowpreg",
+      "tripgrowbed"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripgrowwish": true,
+          "tripgrowpreg": true,
+          "tripgrowbed": true
+        },
+        "waitS": 1,
+        "note": "all three on"
+      },
+      {
+        "cmd": "tripgrow_trip",
+        "args": {
+          "op": "start"
+        },
+        "waitS": 3,
+        "note": "a test Sim with two promised wishes and a bed"
+      },
+      {
+        "cmd": "tripgrow_trip",
+        "args": {
+          "op": "return"
+        },
+        "waitS": 3,
+        "note": "she comes home as if older and pregnant"
+      },
+      {
+        "cmd": "tripgrow_trip",
+        "args": {
+          "op": "count"
+        },
+        "waitS": 3,
+        "note": "before the save",
+        "mustMatch": "promised wishes 2, pregnant True .*bed hers, beds of a body that is gone no"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Cleanup-Test-BP-tripgrow"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Cleanup-Test-BP-tripgrow.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Cleanup-Test-BP-tripgrow.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load it in the same session"
+      },
+      {
+        "cmd": "tripgrow_trip",
+        "args": {
+          "op": "count"
+        },
+        "waitS": 3,
+        "note": "after the load",
+        "mustMatch": "promised wishes 2, pregnant True .*bed hers, beds of a body that is gone no"
+      }
+    ],
+    "cleanup": [],
+    "regexCases": {
+      "promised wishes 2, pregnant True .*bed hers, beds of a body that is gone no": {
+        "match": [
+          "{\"line\": \"tripgrow count: adult True, walks True, promised wishes 2, pregnant True (hour 5), bed hers, beds of a body that is gone no; counters wish | pregnancy | bed: 0/1/0 | 0/1/0 | 0/2/0\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripgrow count: adult True, walks True, promised wishes 0, pregnant True (hour 5), bed hers, beds of a body that is gone no; counters wish | pregnancy | bed: x\"}",
+          "{\"line\": \"tripgrow count: adult True, walks True, promised wishes 2, pregnant False (hour none), bed hers, beds of a body that is gone no; counters wish | pregnancy | bed: x\"}",
+          "{\"line\": \"tripgrow count: adult True, walks True, promised wishes 2, pregnant True (hour 5), bed not hers, beds of a body that is gone yes; counters wish | pregnancy | bed: x\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tripgrow-saveoff",
+    "bug": "Measures how long the bed stays locked without the fix: what a save and a load make of an owner whose body is gone (docs/12248)",
+    "fix": "none (all three switches off)",
+    "save": "Baseline-BP-Spring",
+    "note": "A measurement without a verdict: read the last line. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "\"beds of a body that is gone\": yes before the save; after the load yes = the lock lasts, no = a load ends it.",
+    "switches": [
+      "tripgrowwish",
+      "tripgrowpreg",
+      "tripgrowbed"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripgrowwish": false,
+          "tripgrowpreg": false,
+          "tripgrowbed": false
+        },
+        "waitS": 1,
+        "note": "all three off"
+      },
+      {
+        "cmd": "tripgrow_trip",
+        "args": {
+          "op": "start"
+        },
+        "waitS": 3,
+        "note": "a test Sim with two promised wishes and a bed"
+      },
+      {
+        "cmd": "tripgrow_trip",
+        "args": {
+          "op": "return"
+        },
+        "waitS": 3,
+        "note": "she comes home as if older"
+      },
+      {
+        "cmd": "tripgrow_trip",
+        "args": {
+          "op": "count"
+        },
+        "waitS": 3,
+        "note": "before the save"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Cleanup-Test-BP-tripgrowoff"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Cleanup-Test-BP-tripgrowoff.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Cleanup-Test-BP-tripgrowoff.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load it in the same session"
+      },
+      {
+        "cmd": "tripgrow_trip",
+        "args": {
+          "op": "count"
+        },
+        "waitS": 3,
+        "note": "after the load"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripgrowwish": true,
+          "tripgrowpreg": true,
+          "tripgrowbed": true
+        },
+        "waitS": 1,
+        "note": "all three on"
+      }
+    ],
+    "cleanup": [],
+    "regexCases": {}
+  },
+  {
+    "id": "tripgrow-trip",
+    "bug": "A real trip on which a Sim grows older and becomes pregnant (docs/12248)",
+    "fix": "ts3fixes TripGrow.cs: all three switches on (their default), docs/12248",
+    "save": "Baseline-BP-Spring",
+    "note": "Save-relevant, and the only one with a real trip: run it last and alone. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "At home: adult, 2 promised wishes, pregnant, the bed is hers; no script error.",
+    "switches": [
+      "tripgrowwish",
+      "tripgrowpreg",
+      "tripgrowbed"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tripgrowwish": true,
+          "tripgrowpreg": true,
+          "tripgrowbed": true
+        },
+        "waitS": 1,
+        "note": "all three on"
+      },
+      {
+        "cmd": "tripgrow_trip",
+        "args": {
+          "op": "start"
+        },
+        "waitS": 10,
+        "note": "a test Sim with two promised wishes and a bed joins the household"
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household"
+        },
+        "waitS": 1,
+        "note": "needs at max (a tired Sim drops the queued trip)"
+      },
+      {
+        "cmd": "travel_vacation",
+        "args": {
+          "world": "france",
+          "days": 2,
+          "clear_recovery": true
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": true
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "out to France"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "tripgrow_trip",
+        "args": {
+          "op": "grow"
+        },
+        "waitS": 20,
+        "note": "she becomes an adult in France"
+      },
+      {
+        "cmd": "tripgrow_trip",
+        "args": {
+          "op": "pregnant"
+        },
+        "waitS": 3,
+        "note": "and pregnant"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600
+        },
+        "note": "no world switch is running"
+      },
+      {
+        "cmd": "travel_home",
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "on_vacation",
+              "equals": false
+            },
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "back home"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "live mode"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "a moment at home"
+      },
+      {
+        "cmd": "tripgrow_trip",
+        "args": {
+          "op": "count"
+        },
+        "waitS": 3,
+        "note": "at home",
+        "mustMatch": "promised wishes 2, pregnant True .*bed hers, beds of a body that is gone no"
+      }
+    ],
+    "cleanup": [],
+    "regexCases": {
+      "promised wishes 2, pregnant True .*bed hers, beds of a body that is gone no": {
+        "match": [
+          "{\"line\": \"tripgrow count: adult True, walks True, promised wishes 2, pregnant True (hour 5), bed hers, beds of a body that is gone no; counters wish | pregnancy | bed: 0/1/0 | 0/1/0 | 0/2/0\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripgrow count: adult True, walks True, promised wishes 0, pregnant True (hour 5), bed hers, beds of a body that is gone no; counters wish | pregnancy | bed: x\"}",
+          "{\"line\": \"tripgrow count: adult True, walks True, promised wishes 2, pregnant False (hour none), bed hers, beds of a body that is gone no; counters wish | pregnancy | bed: x\"}",
+          "{\"line\": \"tripgrow count: adult True, walks True, promised wishes 2, pregnant True (hour 5), bed not hers, beds of a body that is gone yes; counters wish | pregnancy | bed: x\"}"
+        ]
+      }
+    }
   }
 ]
