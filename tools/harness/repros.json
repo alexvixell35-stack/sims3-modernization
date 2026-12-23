@@ -270679,6 +270679,1434 @@
     ]
   },
   {
+    "id": "hologroupgenre-force",
+    "bug": "the show reads its genre only from the definition for one Sim; the orders for a group and for a companion carry the genre in definitions of their own, and without a genre there is no moodlet (docs/8405)",
+    "fix": "ts3fixes FutureObjects.cs: hologroupgenre (default on, EA bug fix), docs/8405",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Everybody in the group pays, and nobody gets \"Saw a Great Holo-Adventure\" or \"Saw a Terrible Holo-Adventure\". Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71130 up). on: 'verdict: FIXED' (fixed 71131 up). errors 71132 = 0.",
+    "switches": [
+      "hologroupgenre"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hologroupgenre": false
+        },
+        "mustMatch": "\"hologroupgenre\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hologroupgenre_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC and a holo theatre"
+      },
+      {
+        "cmd": "hologroupgenre_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets him see a holo-adventure to its end with the order for a group"
+      },
+      {
+        "cmd": "hologroupgenre_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HologroupgenreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hologroupgenre_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hologroupgenre": true
+        },
+        "mustMatch": "\"hologroupgenre\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hologroupgenre_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC and a holo theatre"
+      },
+      {
+        "cmd": "hologroupgenre_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets him see a holo-adventure to its end with the order for a group"
+      },
+      {
+        "cmd": "hologroupgenre_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HologroupgenreCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hologroupgenre_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hologroupgenre": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hologroupgenre": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hologroupgenre_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hologroupgenre force (switch off): after a holo-adventure with a group: seen to the end True, genre None, moodlet False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hologroupgenre force (switch on): after a holo-adventure with a group: seen to the end True, genre None, moodlet False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hologroupgenre force (switch off): after a holo-adventure with a group: seen to the end True, genre None, moodlet False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hologroupgenre force (switch on): after a holo-adventure with a group: seen to the end True, genre None, moodlet False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hologroupgenre force (switch off): after a holo-adventure with a group: seen to the end True, genre None, moodlet False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hologroupgenre force (switch on): after a holo-adventure with a group: seen to the end True, genre None, moodlet False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"hologroupgenre\":false": {
+        "match": [
+          "{\"hologroupgenre\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hologroupgenre\":true}"
+        ]
+      },
+      "\"hologroupgenre\":true": {
+        "match": [
+          "{\"hologroupgenre\":true}"
+        ],
+        "noMatch": [
+          "{\"hologroupgenre\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hologroupgenre result (switch off): would 71130=1, fixed 71131=0, errors 71132=0"
+        ],
+        "noMatch": [
+          "hologroupgenre result (switch on): would 71130=1, fixed 71131=1, errors 71132=0",
+          "hologroupgenre result (switch off): would 71130=0, fixed 71131=0, errors 71132=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hologroupgenre result (switch on): would 71130=1, fixed 71131=1, errors 71132=0"
+        ],
+        "noMatch": [
+          "hologroupgenre result (switch off): would 71130=1, fixed 71131=0, errors 71132=0",
+          "hologroupgenre result (switch on): would 71130=1, fixed 71131=1, errors 71132=2",
+          "hologroupgenre result (switch on): would 71130=1, fixed 71131=0, errors 71132=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hologroupprice-force",
+    "bug": "the loop over the group adds the price of the one who asks each time, while at the door each Sim pays for himself (docs/8405)",
+    "fix": "ts3fixes FutureObjects.cs: hologroupprice (default on, EA bug fix), docs/8405",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With Complimentary Entertainment on one Sim the menu shows a wrong sum, and the test for enough money refuses a group that could pay (or lets one in that cannot). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71133 up). on: 'verdict: FIXED' (fixed 71134 up). errors 71135 = 0.",
+    "switches": [
+      "hologroupprice"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hologroupprice": false
+        },
+        "mustMatch": "\"hologroupprice\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hologroupprice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a group of two Sims of another household, one with free entertainment"
+      },
+      {
+        "cmd": "hologroupprice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: reads the menu entry for the group"
+      },
+      {
+        "cmd": "hologroupprice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HologrouppriceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hologroupprice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hologroupprice": true
+        },
+        "mustMatch": "\"hologroupprice\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hologroupprice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a group of two Sims of another household, one with free entertainment"
+      },
+      {
+        "cmd": "hologroupprice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: reads the menu entry for the group"
+      },
+      {
+        "cmd": "hologroupprice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HologrouppriceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hologroupprice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hologroupprice": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hologroupprice": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hologroupprice_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hologroupprice force (switch off): one Sim pays 50, the other gets in free; the menu says 'Attend Holo-Adventure with Group (100)'; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hologroupprice force (switch on): one Sim pays 50, the other gets in free; the menu says 'Attend Holo-Adventure with Group (100)'; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hologroupprice force (switch off): one Sim pays 50, the other gets in free; the menu says 'Attend Holo-Adventure with Group (100)'; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hologroupprice force (switch on): one Sim pays 50, the other gets in free; the menu says 'Attend Holo-Adventure with Group (100)'; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hologroupprice force (switch off): one Sim pays 50, the other gets in free; the menu says 'Attend Holo-Adventure with Group (100)'; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hologroupprice force (switch on): one Sim pays 50, the other gets in free; the menu says 'Attend Holo-Adventure with Group (100)'; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"hologroupprice\":false": {
+        "match": [
+          "{\"hologroupprice\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hologroupprice\":true}"
+        ]
+      },
+      "\"hologroupprice\":true": {
+        "match": [
+          "{\"hologroupprice\":true}"
+        ],
+        "noMatch": [
+          "{\"hologroupprice\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hologroupprice result (switch off): would 71133=1, fixed 71134=0, errors 71135=0"
+        ],
+        "noMatch": [
+          "hologroupprice result (switch on): would 71133=1, fixed 71134=1, errors 71135=0",
+          "hologroupprice result (switch off): would 71133=0, fixed 71134=0, errors 71135=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hologroupprice result (switch on): would 71133=1, fixed 71134=1, errors 71135=0"
+        ],
+        "noMatch": [
+          "hologroupprice result (switch off): would 71133=1, fixed 71134=0, errors 71135=0",
+          "hologroupprice result (switch on): would 71133=1, fixed 71134=1, errors 71135=2",
+          "hologroupprice result (switch on): would 71133=1, fixed 71134=0, errors 71135=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "synthprogramdone-force",
+    "bug": "the result of the timed work is only passed on to EndCommodityUpdates; the recipe, the notice and the count for the challenge come in any case. \"Improve Meal Quality\" right below has the test (docs/8405)",
+    "fix": "ts3fixes FutureObjects.cs: synthprogramdone (default on, EA bug fix; it closes a shortcut some players may use), docs/8405",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Cancel after a second: the recipe is there, and one of the 20 for the challenge is counted. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71136 up). on: 'verdict: FIXED' (fixed 71137 up). errors 71138 = 0.",
+    "switches": [
+      "synthprogramdone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "synthprogramdone": false
+        },
+        "mustMatch": "\"synthprogramdone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "synthprogramdone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: an adult NPC and a food synthesizer"
+      },
+      {
+        "cmd": "synthprogramdone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "off arm: begins \"Program Recipe\" and cancels it at once"
+      },
+      {
+        "cmd": "synthprogramdone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SynthprogramdoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "synthprogramdone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "synthprogramdone": true
+        },
+        "mustMatch": "\"synthprogramdone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "synthprogramdone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: an adult NPC and a food synthesizer"
+      },
+      {
+        "cmd": "synthprogramdone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "on arm: begins \"Program Recipe\" and cancels it at once"
+      },
+      {
+        "cmd": "synthprogramdone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SynthprogramdoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "synthprogramdone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "synthprogramdone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "synthprogramdone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "synthprogramdone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"synthprogramdone force (switch off): after a cancelled Program Recipe: the machine knows it True, counted for the challenge 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"synthprogramdone force (switch on): after a cancelled Program Recipe: the machine knows it True, counted for the challenge 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"synthprogramdone force (switch off): after a cancelled Program Recipe: the machine knows it True, counted for the challenge 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"synthprogramdone force (switch on): after a cancelled Program Recipe: the machine knows it True, counted for the challenge 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"synthprogramdone force (switch off): after a cancelled Program Recipe: the machine knows it True, counted for the challenge 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"synthprogramdone force (switch on): after a cancelled Program Recipe: the machine knows it True, counted for the challenge 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"synthprogramdone\":false": {
+        "match": [
+          "{\"synthprogramdone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"synthprogramdone\":true}"
+        ]
+      },
+      "\"synthprogramdone\":true": {
+        "match": [
+          "{\"synthprogramdone\":true}"
+        ],
+        "noMatch": [
+          "{\"synthprogramdone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "synthprogramdone result (switch off): would 71136=1, fixed 71137=0, errors 71138=0"
+        ],
+        "noMatch": [
+          "synthprogramdone result (switch on): would 71136=1, fixed 71137=1, errors 71138=0",
+          "synthprogramdone result (switch off): would 71136=0, fixed 71137=0, errors 71138=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "synthprogramdone result (switch on): would 71136=1, fixed 71137=1, errors 71138=0"
+        ],
+        "noMatch": [
+          "synthprogramdone result (switch off): would 71136=1, fixed 71137=0, errors 71138=0",
+          "synthprogramdone result (switch on): would 71136=1, fixed 71137=1, errors 71138=2",
+          "synthprogramdone result (switch on): would 71136=1, fixed 71137=0, errors 71138=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "futureupgradecarry-force",
+    "bug": "neither class writes its upgrades to the data that EA uses for a packed object, unlike the machines with an upgrade component (docs/8405)",
+    "fix": "ts3fixes FutureObjects.cs: futureupgradecarry (default on, EA bug fix), docs/8405",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Move with the furniture, or place a saved house: programmed recipes, meal quality, Power Cleanse and the colour of the shower are gone. A normal save keeps them. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71142 up). on: 'verdict: FIXED' (fixed 71143 up). errors 71144 = 0.",
+    "switches": [
+      "futureupgradecarry"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "futureupgradecarry": false
+        },
+        "mustMatch": "\"futureupgradecarry\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "futureupgradecarry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a food synthesizer"
+      },
+      {
+        "cmd": "futureupgradecarry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: teaches it a recipe and two steps of meal quality, writes it out and reads it back, as packing does"
+      },
+      {
+        "cmd": "futureupgradecarry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureupgradecarryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "futureupgradecarry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "futureupgradecarry": true
+        },
+        "mustMatch": "\"futureupgradecarry\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "futureupgradecarry_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a food synthesizer"
+      },
+      {
+        "cmd": "futureupgradecarry_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: teaches it a recipe and two steps of meal quality, writes it out and reads it back, as packing does"
+      },
+      {
+        "cmd": "futureupgradecarry_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FutureupgradecarryCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "futureupgradecarry_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "futureupgradecarry": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "futureupgradecarry": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "futureupgradecarry_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"futureupgradecarry force (switch off): after packing: the recipe is still known False, meal quality step 0 of 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"futureupgradecarry force (switch on): after packing: the recipe is still known False, meal quality step 0 of 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"futureupgradecarry force (switch off): after packing: the recipe is still known False, meal quality step 0 of 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"futureupgradecarry force (switch on): after packing: the recipe is still known False, meal quality step 0 of 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"futureupgradecarry force (switch off): after packing: the recipe is still known False, meal quality step 0 of 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"futureupgradecarry force (switch on): after packing: the recipe is still known False, meal quality step 0 of 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"futureupgradecarry\":false": {
+        "match": [
+          "{\"futureupgradecarry\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"futureupgradecarry\":true}"
+        ]
+      },
+      "\"futureupgradecarry\":true": {
+        "match": [
+          "{\"futureupgradecarry\":true}"
+        ],
+        "noMatch": [
+          "{\"futureupgradecarry\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "futureupgradecarry result (switch off): would 71142=1, fixed 71143=0, errors 71144=0"
+        ],
+        "noMatch": [
+          "futureupgradecarry result (switch on): would 71142=1, fixed 71143=1, errors 71144=0",
+          "futureupgradecarry result (switch off): would 71142=0, fixed 71143=0, errors 71144=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "futureupgradecarry result (switch on): would 71142=1, fixed 71143=1, errors 71144=0"
+        ],
+        "noMatch": [
+          "futureupgradecarry result (switch off): would 71142=1, fixed 71143=0, errors 71144=0",
+          "futureupgradecarry result (switch on): would 71142=1, fixed 71143=1, errors 71144=2",
+          "futureupgradecarry result (switch on): would 71142=1, fixed 71143=0, errors 71144=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sonicjetreset-force",
+    "bug": "DoReset stops only the front jet; the side jets of \"Power Cleanse\" stop only at an event of the animation (docs/8405)",
+    "fix": "ts3fixes FutureObjects.cs: sonicjetreset (default on, EA bug fix), docs/8405",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim is reset in the shower: the side jets go on for good. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71145 up). on: 'verdict: FIXED' (fixed 71146 up). errors 71147 = 0.",
+    "switches": [
+      "sonicjetreset"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sonicjetreset": false
+        },
+        "mustMatch": "\"sonicjetreset\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sonicjetreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a sonic shower"
+      },
+      {
+        "cmd": "sonicjetreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 10,
+        "note": "off arm: turns all jets on and resets the shower"
+      },
+      {
+        "cmd": "sonicjetreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SonicjetresetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sonicjetreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sonicjetreset": true
+        },
+        "mustMatch": "\"sonicjetreset\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sonicjetreset_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a sonic shower"
+      },
+      {
+        "cmd": "sonicjetreset_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 10,
+        "note": "on arm: turns all jets on and resets the shower"
+      },
+      {
+        "cmd": "sonicjetreset_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SonicjetresetCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sonicjetreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sonicjetreset": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sonicjetreset": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sonicjetreset_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sonicjetreset force (switch off): after a reset of the shower: front jet on False, side jets on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sonicjetreset force (switch on): after a reset of the shower: front jet on False, side jets on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sonicjetreset force (switch off): after a reset of the shower: front jet on False, side jets on True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sonicjetreset force (switch on): after a reset of the shower: front jet on False, side jets on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sonicjetreset force (switch off): after a reset of the shower: front jet on False, side jets on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sonicjetreset force (switch on): after a reset of the shower: front jet on False, side jets on True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"sonicjetreset\":false": {
+        "match": [
+          "{\"sonicjetreset\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sonicjetreset\":true}"
+        ]
+      },
+      "\"sonicjetreset\":true": {
+        "match": [
+          "{\"sonicjetreset\":true}"
+        ],
+        "noMatch": [
+          "{\"sonicjetreset\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sonicjetreset result (switch off): would 71145=1, fixed 71146=0, errors 71147=0"
+        ],
+        "noMatch": [
+          "sonicjetreset result (switch on): would 71145=1, fixed 71146=1, errors 71147=0",
+          "sonicjetreset result (switch off): would 71145=0, fixed 71146=0, errors 71147=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sonicjetreset result (switch on): would 71145=1, fixed 71146=1, errors 71147=0"
+        ],
+        "noMatch": [
+          "sonicjetreset result (switch off): would 71145=1, fixed 71146=0, errors 71147=0",
+          "sonicjetreset result (switch on): would 71145=1, fixed 71146=1, errors 71147=2",
+          "sonicjetreset result (switch on): would 71145=1, fixed 71146=0, errors 71147=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cleanupbase-force",
+    "bug": "the Cleanup of the two does not call the one of EA's base class, which gives the object free and removes the progress meter and running motive changes (docs/8405)",
+    "fix": "ts3fixes FutureObjects.cs: cleanupbase (default on, EA bug fix), docs/8405",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: An error or a reset in the middle leaves the shower or the bag in use and the meter over the Sim. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71148 up). on: 'verdict: FIXED' (fixed 71149 up). errors 71150 = 0.",
+    "switches": [
+      "cleanupbase"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanupbase": false
+        },
+        "mustMatch": "\"cleanupbase\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cleanupbase_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC and a sonic shower"
+      },
+      {
+        "cmd": "cleanupbase_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: breaks off a \"Power Cleanse\" upgrade after its start"
+      },
+      {
+        "cmd": "cleanupbase_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CleanupbaseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cleanupbase_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanupbase": true
+        },
+        "mustMatch": "\"cleanupbase\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cleanupbase_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC and a sonic shower"
+      },
+      {
+        "cmd": "cleanupbase_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: breaks off a \"Power Cleanse\" upgrade after its start"
+      },
+      {
+        "cmd": "cleanupbase_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CleanupbaseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cleanupbase_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanupbase": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanupbase": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cleanupbase_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cleanupbase force (switch off): after a broken off upgrade the shower is still in use True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cleanupbase force (switch on): after a broken off upgrade the shower is still in use True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cleanupbase force (switch off): after a broken off upgrade the shower is still in use True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cleanupbase force (switch on): after a broken off upgrade the shower is still in use True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cleanupbase force (switch off): after a broken off upgrade the shower is still in use True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cleanupbase force (switch on): after a broken off upgrade the shower is still in use True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"cleanupbase\":false": {
+        "match": [
+          "{\"cleanupbase\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cleanupbase\":true}"
+        ]
+      },
+      "\"cleanupbase\":true": {
+        "match": [
+          "{\"cleanupbase\":true}"
+        ],
+        "noMatch": [
+          "{\"cleanupbase\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cleanupbase result (switch off): would 71148=1, fixed 71149=0, errors 71150=0"
+        ],
+        "noMatch": [
+          "cleanupbase result (switch on): would 71148=1, fixed 71149=1, errors 71150=0",
+          "cleanupbase result (switch off): would 71148=0, fixed 71149=0, errors 71150=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cleanupbase result (switch on): would 71148=1, fixed 71149=1, errors 71150=0"
+        ],
+        "noMatch": [
+          "cleanupbase result (switch off): would 71148=1, fixed 71149=0, errors 71150=0",
+          "cleanupbase result (switch on): would 71148=1, fixed 71149=1, errors 71150=2",
+          "cleanupbase result (switch on): would 71148=1, fixed 71149=0, errors 71150=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "almanacqueststeps-force",
+    "bug": "the lists of \"in progress\" quests hold the first two of the four steps, and for the way back to normal only the first of two (docs/8405)",
+    "fix": "ts3fixes FutureObjects.cs: almanacqueststeps (default on, EA bug fix), docs/8405",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: On step 3 or 4 the almanac offers the same quest again as if it were new. A click cancels the running step and starts at step 1. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 71151 up). on: 'verdict: FIXED' (fixed 71152 up). errors 71153 = 0.",
+    "switches": [
+      "almanacqueststeps"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "almanacqueststeps": false
+        },
+        "mustMatch": "\"almanacqueststeps\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "almanacqueststeps_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: nothing to prepare"
+      },
+      {
+        "cmd": "almanacqueststeps_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts the active Sim on the third step of the dystopia quest for the length of one question to the almanac"
+      },
+      {
+        "cmd": "almanacqueststeps_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlmanacqueststepsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "almanacqueststeps_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "almanacqueststeps": true
+        },
+        "mustMatch": "\"almanacqueststeps\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "almanacqueststeps_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: nothing to prepare"
+      },
+      {
+        "cmd": "almanacqueststeps_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts the active Sim on the third step of the dystopia quest for the length of one question to the almanac"
+      },
+      {
+        "cmd": "almanacqueststeps_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlmanacqueststepsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "almanacqueststeps_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "almanacqueststeps": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "almanacqueststeps": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "almanacqueststeps_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"almanacqueststeps force (switch off): on the third step of the dystopia quest the almanac says it is in progress False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"almanacqueststeps force (switch on): on the third step of the dystopia quest the almanac says it is in progress False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"almanacqueststeps force (switch off): on the third step of the dystopia quest the almanac says it is in progress False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"almanacqueststeps force (switch on): on the third step of the dystopia quest the almanac says it is in progress False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"almanacqueststeps force (switch off): on the third step of the dystopia quest the almanac says it is in progress False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"almanacqueststeps force (switch on): on the third step of the dystopia quest the almanac says it is in progress False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"almanacqueststeps\":false": {
+        "match": [
+          "{\"almanacqueststeps\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"almanacqueststeps\":true}"
+        ]
+      },
+      "\"almanacqueststeps\":true": {
+        "match": [
+          "{\"almanacqueststeps\":true}"
+        ],
+        "noMatch": [
+          "{\"almanacqueststeps\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "almanacqueststeps result (switch off): would 71151=1, fixed 71152=0, errors 71153=0"
+        ],
+        "noMatch": [
+          "almanacqueststeps result (switch on): would 71151=1, fixed 71152=1, errors 71153=0",
+          "almanacqueststeps result (switch off): would 71151=0, fixed 71152=0, errors 71153=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "almanacqueststeps result (switch on): would 71151=1, fixed 71152=1, errors 71153=0"
+        ],
+        "noMatch": [
+          "almanacqueststeps result (switch off): would 71151=1, fixed 71152=0, errors 71153=0",
+          "almanacqueststeps result (switch on): would 71151=1, fixed 71152=1, errors 71153=2",
+          "almanacqueststeps result (switch on): would 71151=1, fixed 71152=0, errors 71153=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1433 +275291,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "hologroupgenre-force",
-    "bug": "the show reads its genre only from the definition for one Sim; the orders for a group and for a companion carry the genre in definitions of their own, and without a genre there is no moodlet (docs/8405)",
-    "fix": "ts3fixes FutureObjects.cs: hologroupgenre (default on, EA bug fix), docs/8405",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Everybody in the group pays, and nobody gets \"Saw a Great Holo-Adventure\" or \"Saw a Terrible Holo-Adventure\". Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 71130 up). on: 'verdict: FIXED' (fixed 71131 up). errors 71132 = 0.",
-    "switches": [
-      "hologroupgenre"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hologroupgenre": false
-        },
-        "mustMatch": "\"hologroupgenre\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "hologroupgenre_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC and a holo theatre"
-      },
-      {
-        "cmd": "hologroupgenre_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets him see a holo-adventure to its end with the order for a group"
-      },
-      {
-        "cmd": "hologroupgenre_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HologroupgenreCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "hologroupgenre_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hologroupgenre": true
-        },
-        "mustMatch": "\"hologroupgenre\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "hologroupgenre_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC and a holo theatre"
-      },
-      {
-        "cmd": "hologroupgenre_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets him see a holo-adventure to its end with the order for a group"
-      },
-      {
-        "cmd": "hologroupgenre_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HologroupgenreCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "hologroupgenre_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hologroupgenre": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "hologroupgenre": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "hologroupgenre_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"hologroupgenre force (switch off): after a holo-adventure with a group: seen to the end True, genre None, moodlet False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"hologroupgenre force (switch on): after a holo-adventure with a group: seen to the end True, genre None, moodlet False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"hologroupgenre force (switch off): after a holo-adventure with a group: seen to the end True, genre None, moodlet False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"hologroupgenre force (switch on): after a holo-adventure with a group: seen to the end True, genre None, moodlet False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"hologroupgenre force (switch off): after a holo-adventure with a group: seen to the end True, genre None, moodlet False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"hologroupgenre force (switch on): after a holo-adventure with a group: seen to the end True, genre None, moodlet False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"hologroupgenre\":false": {
-        "match": [
-          "{\"hologroupgenre\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"hologroupgenre\":true}"
-        ]
-      },
-      "\"hologroupgenre\":true": {
-        "match": [
-          "{\"hologroupgenre\":true}"
-        ],
-        "noMatch": [
-          "{\"hologroupgenre\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "hologroupgenre result (switch off): would 71130=1, fixed 71131=0, errors 71132=0"
-        ],
-        "noMatch": [
-          "hologroupgenre result (switch on): would 71130=1, fixed 71131=1, errors 71132=0",
-          "hologroupgenre result (switch off): would 71130=0, fixed 71131=0, errors 71132=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "hologroupgenre result (switch on): would 71130=1, fixed 71131=1, errors 71132=0"
-        ],
-        "noMatch": [
-          "hologroupgenre result (switch off): would 71130=1, fixed 71131=0, errors 71132=0",
-          "hologroupgenre result (switch on): would 71130=1, fixed 71131=1, errors 71132=2",
-          "hologroupgenre result (switch on): would 71130=1, fixed 71131=0, errors 71132=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "hologroupprice-force",
-    "bug": "the loop over the group adds the price of the one who asks each time, while at the door each Sim pays for himself (docs/8405)",
-    "fix": "ts3fixes FutureObjects.cs: hologroupprice (default on, EA bug fix), docs/8405",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: With Complimentary Entertainment on one Sim the menu shows a wrong sum, and the test for enough money refuses a group that could pay (or lets one in that cannot). Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 71133 up). on: 'verdict: FIXED' (fixed 71134 up). errors 71135 = 0.",
-    "switches": [
-      "hologroupprice"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hologroupprice": false
-        },
-        "mustMatch": "\"hologroupprice\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "hologroupprice_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a group of two Sims of another household, one with free entertainment"
-      },
-      {
-        "cmd": "hologroupprice_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: reads the menu entry for the group"
-      },
-      {
-        "cmd": "hologroupprice_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HologrouppriceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "hologroupprice_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hologroupprice": true
-        },
-        "mustMatch": "\"hologroupprice\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "hologroupprice_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a group of two Sims of another household, one with free entertainment"
-      },
-      {
-        "cmd": "hologroupprice_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: reads the menu entry for the group"
-      },
-      {
-        "cmd": "hologroupprice_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HologrouppriceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "hologroupprice_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hologroupprice": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "hologroupprice": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "hologroupprice_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"hologroupprice force (switch off): one Sim pays 50, the other gets in free; the menu says 'Attend Holo-Adventure with Group (100)'; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"hologroupprice force (switch on): one Sim pays 50, the other gets in free; the menu says 'Attend Holo-Adventure with Group (100)'; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"hologroupprice force (switch off): one Sim pays 50, the other gets in free; the menu says 'Attend Holo-Adventure with Group (100)'; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"hologroupprice force (switch on): one Sim pays 50, the other gets in free; the menu says 'Attend Holo-Adventure with Group (100)'; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"hologroupprice force (switch off): one Sim pays 50, the other gets in free; the menu says 'Attend Holo-Adventure with Group (100)'; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"hologroupprice force (switch on): one Sim pays 50, the other gets in free; the menu says 'Attend Holo-Adventure with Group (100)'; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"hologroupprice\":false": {
-        "match": [
-          "{\"hologroupprice\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"hologroupprice\":true}"
-        ]
-      },
-      "\"hologroupprice\":true": {
-        "match": [
-          "{\"hologroupprice\":true}"
-        ],
-        "noMatch": [
-          "{\"hologroupprice\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "hologroupprice result (switch off): would 71133=1, fixed 71134=0, errors 71135=0"
-        ],
-        "noMatch": [
-          "hologroupprice result (switch on): would 71133=1, fixed 71134=1, errors 71135=0",
-          "hologroupprice result (switch off): would 71133=0, fixed 71134=0, errors 71135=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "hologroupprice result (switch on): would 71133=1, fixed 71134=1, errors 71135=0"
-        ],
-        "noMatch": [
-          "hologroupprice result (switch off): would 71133=1, fixed 71134=0, errors 71135=0",
-          "hologroupprice result (switch on): would 71133=1, fixed 71134=1, errors 71135=2",
-          "hologroupprice result (switch on): would 71133=1, fixed 71134=0, errors 71135=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "synthprogramdone-force",
-    "bug": "the result of the timed work is only passed on to EndCommodityUpdates; the recipe, the notice and the count for the challenge come in any case. \"Improve Meal Quality\" right below has the test (docs/8405)",
-    "fix": "ts3fixes FutureObjects.cs: synthprogramdone (default on, EA bug fix; it closes a shortcut some players may use), docs/8405",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Cancel after a second: the recipe is there, and one of the 20 for the challenge is counted. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 71136 up). on: 'verdict: FIXED' (fixed 71137 up). errors 71138 = 0.",
-    "switches": [
-      "synthprogramdone"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "synthprogramdone": false
-        },
-        "mustMatch": "\"synthprogramdone\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "synthprogramdone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "off arm: an adult NPC and a food synthesizer"
-      },
-      {
-        "cmd": "synthprogramdone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 90,
-        "note": "off arm: begins \"Program Recipe\" and cancels it at once"
-      },
-      {
-        "cmd": "synthprogramdone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SynthprogramdoneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "synthprogramdone_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "synthprogramdone": true
-        },
-        "mustMatch": "\"synthprogramdone\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "synthprogramdone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "on arm: an adult NPC and a food synthesizer"
-      },
-      {
-        "cmd": "synthprogramdone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 90,
-        "note": "on arm: begins \"Program Recipe\" and cancels it at once"
-      },
-      {
-        "cmd": "synthprogramdone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SynthprogramdoneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "synthprogramdone_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "synthprogramdone": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "synthprogramdone": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "synthprogramdone_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"synthprogramdone force (switch off): after a cancelled Program Recipe: the machine knows it True, counted for the challenge 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"synthprogramdone force (switch on): after a cancelled Program Recipe: the machine knows it True, counted for the challenge 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"synthprogramdone force (switch off): after a cancelled Program Recipe: the machine knows it True, counted for the challenge 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"synthprogramdone force (switch on): after a cancelled Program Recipe: the machine knows it True, counted for the challenge 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"synthprogramdone force (switch off): after a cancelled Program Recipe: the machine knows it True, counted for the challenge 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"synthprogramdone force (switch on): after a cancelled Program Recipe: the machine knows it True, counted for the challenge 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"synthprogramdone\":false": {
-        "match": [
-          "{\"synthprogramdone\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"synthprogramdone\":true}"
-        ]
-      },
-      "\"synthprogramdone\":true": {
-        "match": [
-          "{\"synthprogramdone\":true}"
-        ],
-        "noMatch": [
-          "{\"synthprogramdone\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "synthprogramdone result (switch off): would 71136=1, fixed 71137=0, errors 71138=0"
-        ],
-        "noMatch": [
-          "synthprogramdone result (switch on): would 71136=1, fixed 71137=1, errors 71138=0",
-          "synthprogramdone result (switch off): would 71136=0, fixed 71137=0, errors 71138=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "synthprogramdone result (switch on): would 71136=1, fixed 71137=1, errors 71138=0"
-        ],
-        "noMatch": [
-          "synthprogramdone result (switch off): would 71136=1, fixed 71137=0, errors 71138=0",
-          "synthprogramdone result (switch on): would 71136=1, fixed 71137=1, errors 71138=2",
-          "synthprogramdone result (switch on): would 71136=1, fixed 71137=0, errors 71138=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "futureupgradecarry-force",
-    "bug": "neither class writes its upgrades to the data that EA uses for a packed object, unlike the machines with an upgrade component (docs/8405)",
-    "fix": "ts3fixes FutureObjects.cs: futureupgradecarry (default on, EA bug fix), docs/8405",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Move with the furniture, or place a saved house: programmed recipes, meal quality, Power Cleanse and the colour of the shower are gone. A normal save keeps them. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 71142 up). on: 'verdict: FIXED' (fixed 71143 up). errors 71144 = 0.",
-    "switches": [
-      "futureupgradecarry"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "futureupgradecarry": false
-        },
-        "mustMatch": "\"futureupgradecarry\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "futureupgradecarry_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a food synthesizer"
-      },
-      {
-        "cmd": "futureupgradecarry_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: teaches it a recipe and two steps of meal quality, writes it out and reads it back, as packing does"
-      },
-      {
-        "cmd": "futureupgradecarry_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FutureupgradecarryCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "futureupgradecarry_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "futureupgradecarry": true
-        },
-        "mustMatch": "\"futureupgradecarry\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "futureupgradecarry_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a food synthesizer"
-      },
-      {
-        "cmd": "futureupgradecarry_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: teaches it a recipe and two steps of meal quality, writes it out and reads it back, as packing does"
-      },
-      {
-        "cmd": "futureupgradecarry_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FutureupgradecarryCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "futureupgradecarry_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "futureupgradecarry": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "futureupgradecarry": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "futureupgradecarry_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"futureupgradecarry force (switch off): after packing: the recipe is still known False, meal quality step 0 of 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"futureupgradecarry force (switch on): after packing: the recipe is still known False, meal quality step 0 of 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"futureupgradecarry force (switch off): after packing: the recipe is still known False, meal quality step 0 of 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"futureupgradecarry force (switch on): after packing: the recipe is still known False, meal quality step 0 of 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"futureupgradecarry force (switch off): after packing: the recipe is still known False, meal quality step 0 of 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"futureupgradecarry force (switch on): after packing: the recipe is still known False, meal quality step 0 of 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"futureupgradecarry\":false": {
-        "match": [
-          "{\"futureupgradecarry\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"futureupgradecarry\":true}"
-        ]
-      },
-      "\"futureupgradecarry\":true": {
-        "match": [
-          "{\"futureupgradecarry\":true}"
-        ],
-        "noMatch": [
-          "{\"futureupgradecarry\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "futureupgradecarry result (switch off): would 71142=1, fixed 71143=0, errors 71144=0"
-        ],
-        "noMatch": [
-          "futureupgradecarry result (switch on): would 71142=1, fixed 71143=1, errors 71144=0",
-          "futureupgradecarry result (switch off): would 71142=0, fixed 71143=0, errors 71144=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "futureupgradecarry result (switch on): would 71142=1, fixed 71143=1, errors 71144=0"
-        ],
-        "noMatch": [
-          "futureupgradecarry result (switch off): would 71142=1, fixed 71143=0, errors 71144=0",
-          "futureupgradecarry result (switch on): would 71142=1, fixed 71143=1, errors 71144=2",
-          "futureupgradecarry result (switch on): would 71142=1, fixed 71143=0, errors 71144=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "sonicjetreset-force",
-    "bug": "DoReset stops only the front jet; the side jets of \"Power Cleanse\" stop only at an event of the animation (docs/8405)",
-    "fix": "ts3fixes FutureObjects.cs: sonicjetreset (default on, EA bug fix), docs/8405",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim is reset in the shower: the side jets go on for good. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 71145 up). on: 'verdict: FIXED' (fixed 71146 up). errors 71147 = 0.",
-    "switches": [
-      "sonicjetreset"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sonicjetreset": false
-        },
-        "mustMatch": "\"sonicjetreset\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "sonicjetreset_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a sonic shower"
-      },
-      {
-        "cmd": "sonicjetreset_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 10,
-        "note": "off arm: turns all jets on and resets the shower"
-      },
-      {
-        "cmd": "sonicjetreset_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SonicjetresetCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "sonicjetreset_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sonicjetreset": true
-        },
-        "mustMatch": "\"sonicjetreset\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "sonicjetreset_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a sonic shower"
-      },
-      {
-        "cmd": "sonicjetreset_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 10,
-        "note": "on arm: turns all jets on and resets the shower"
-      },
-      {
-        "cmd": "sonicjetreset_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SonicjetresetCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "sonicjetreset_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sonicjetreset": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "sonicjetreset": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "sonicjetreset_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"sonicjetreset force (switch off): after a reset of the shower: front jet on False, side jets on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"sonicjetreset force (switch on): after a reset of the shower: front jet on False, side jets on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"sonicjetreset force (switch off): after a reset of the shower: front jet on False, side jets on True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"sonicjetreset force (switch on): after a reset of the shower: front jet on False, side jets on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"sonicjetreset force (switch off): after a reset of the shower: front jet on False, side jets on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"sonicjetreset force (switch on): after a reset of the shower: front jet on False, side jets on True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"sonicjetreset\":false": {
-        "match": [
-          "{\"sonicjetreset\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"sonicjetreset\":true}"
-        ]
-      },
-      "\"sonicjetreset\":true": {
-        "match": [
-          "{\"sonicjetreset\":true}"
-        ],
-        "noMatch": [
-          "{\"sonicjetreset\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "sonicjetreset result (switch off): would 71145=1, fixed 71146=0, errors 71147=0"
-        ],
-        "noMatch": [
-          "sonicjetreset result (switch on): would 71145=1, fixed 71146=1, errors 71147=0",
-          "sonicjetreset result (switch off): would 71145=0, fixed 71146=0, errors 71147=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "sonicjetreset result (switch on): would 71145=1, fixed 71146=1, errors 71147=0"
-        ],
-        "noMatch": [
-          "sonicjetreset result (switch off): would 71145=1, fixed 71146=0, errors 71147=0",
-          "sonicjetreset result (switch on): would 71145=1, fixed 71146=1, errors 71147=2",
-          "sonicjetreset result (switch on): would 71145=1, fixed 71146=0, errors 71147=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "cleanupbase-force",
-    "bug": "the Cleanup of the two does not call the one of EA's base class, which gives the object free and removes the progress meter and running motive changes (docs/8405)",
-    "fix": "ts3fixes FutureObjects.cs: cleanupbase (default on, EA bug fix), docs/8405",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: An error or a reset in the middle leaves the shower or the bag in use and the meter over the Sim. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 71148 up). on: 'verdict: FIXED' (fixed 71149 up). errors 71150 = 0.",
-    "switches": [
-      "cleanupbase"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cleanupbase": false
-        },
-        "mustMatch": "\"cleanupbase\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "cleanupbase_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC and a sonic shower"
-      },
-      {
-        "cmd": "cleanupbase_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: breaks off a \"Power Cleanse\" upgrade after its start"
-      },
-      {
-        "cmd": "cleanupbase_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CleanupbaseCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "cleanupbase_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cleanupbase": true
-        },
-        "mustMatch": "\"cleanupbase\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "cleanupbase_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC and a sonic shower"
-      },
-      {
-        "cmd": "cleanupbase_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: breaks off a \"Power Cleanse\" upgrade after its start"
-      },
-      {
-        "cmd": "cleanupbase_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CleanupbaseCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "cleanupbase_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cleanupbase": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "cleanupbase": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "cleanupbase_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"cleanupbase force (switch off): after a broken off upgrade the shower is still in use True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"cleanupbase force (switch on): after a broken off upgrade the shower is still in use True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"cleanupbase force (switch off): after a broken off upgrade the shower is still in use True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"cleanupbase force (switch on): after a broken off upgrade the shower is still in use True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"cleanupbase force (switch off): after a broken off upgrade the shower is still in use True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"cleanupbase force (switch on): after a broken off upgrade the shower is still in use True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"cleanupbase\":false": {
-        "match": [
-          "{\"cleanupbase\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"cleanupbase\":true}"
-        ]
-      },
-      "\"cleanupbase\":true": {
-        "match": [
-          "{\"cleanupbase\":true}"
-        ],
-        "noMatch": [
-          "{\"cleanupbase\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "cleanupbase result (switch off): would 71148=1, fixed 71149=0, errors 71150=0"
-        ],
-        "noMatch": [
-          "cleanupbase result (switch on): would 71148=1, fixed 71149=1, errors 71150=0",
-          "cleanupbase result (switch off): would 71148=0, fixed 71149=0, errors 71150=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "cleanupbase result (switch on): would 71148=1, fixed 71149=1, errors 71150=0"
-        ],
-        "noMatch": [
-          "cleanupbase result (switch off): would 71148=1, fixed 71149=0, errors 71150=0",
-          "cleanupbase result (switch on): would 71148=1, fixed 71149=1, errors 71150=2",
-          "cleanupbase result (switch on): would 71148=1, fixed 71149=0, errors 71150=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "almanacqueststeps-force",
-    "bug": "the lists of \"in progress\" quests hold the first two of the four steps, and for the way back to normal only the first of two (docs/8405)",
-    "fix": "ts3fixes FutureObjects.cs: almanacqueststeps (default on, EA bug fix), docs/8405",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: On step 3 or 4 the almanac offers the same quest again as if it were new. A click cancels the running step and starts at step 1. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 71151 up). on: 'verdict: FIXED' (fixed 71152 up). errors 71153 = 0.",
-    "switches": [
-      "almanacqueststeps"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "almanacqueststeps": false
-        },
-        "mustMatch": "\"almanacqueststeps\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "almanacqueststeps_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: nothing to prepare"
-      },
-      {
-        "cmd": "almanacqueststeps_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: puts the active Sim on the third step of the dystopia quest for the length of one question to the almanac"
-      },
-      {
-        "cmd": "almanacqueststeps_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AlmanacqueststepsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "almanacqueststeps_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "almanacqueststeps": true
-        },
-        "mustMatch": "\"almanacqueststeps\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "almanacqueststeps_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: nothing to prepare"
-      },
-      {
-        "cmd": "almanacqueststeps_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: puts the active Sim on the third step of the dystopia quest for the length of one question to the almanac"
-      },
-      {
-        "cmd": "almanacqueststeps_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.AlmanacqueststepsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "almanacqueststeps_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "almanacqueststeps": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "almanacqueststeps": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "almanacqueststeps_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"almanacqueststeps force (switch off): on the third step of the dystopia quest the almanac says it is in progress False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"almanacqueststeps force (switch on): on the third step of the dystopia quest the almanac says it is in progress False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"almanacqueststeps force (switch off): on the third step of the dystopia quest the almanac says it is in progress False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"almanacqueststeps force (switch on): on the third step of the dystopia quest the almanac says it is in progress False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"almanacqueststeps force (switch off): on the third step of the dystopia quest the almanac says it is in progress False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"almanacqueststeps force (switch on): on the third step of the dystopia quest the almanac says it is in progress False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"almanacqueststeps\":false": {
-        "match": [
-          "{\"almanacqueststeps\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"almanacqueststeps\":true}"
-        ]
-      },
-      "\"almanacqueststeps\":true": {
-        "match": [
-          "{\"almanacqueststeps\":true}"
-        ],
-        "noMatch": [
-          "{\"almanacqueststeps\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "almanacqueststeps result (switch off): would 71151=1, fixed 71152=0, errors 71153=0"
-        ],
-        "noMatch": [
-          "almanacqueststeps result (switch on): would 71151=1, fixed 71152=1, errors 71153=0",
-          "almanacqueststeps result (switch off): would 71151=0, fixed 71152=0, errors 71153=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "almanacqueststeps result (switch on): would 71151=1, fixed 71152=1, errors 71153=0"
-        ],
-        "noMatch": [
-          "almanacqueststeps result (switch off): would 71151=1, fixed 71152=0, errors 71153=0",
-          "almanacqueststeps result (switch on): would 71151=1, fixed 71152=1, errors 71153=2",
-          "almanacqueststeps result (switch on): would 71151=1, fixed 71152=0, errors 71153=0"
-        ]
-      }
-    }
   }
 ]
