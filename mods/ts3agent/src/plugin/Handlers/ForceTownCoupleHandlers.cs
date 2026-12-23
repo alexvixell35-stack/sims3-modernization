@@ -90,6 +90,7 @@ namespace Ts3Agent
                 float plain, date, talk, talkDate, other, otherDate;
                 string love, chat, love2 = null;
                 Sim third = null;
+                Relationship met = null;
                 int would, fix, err;
                 try
                 {
@@ -113,6 +114,8 @@ namespace Ts3Agent
                         if (t == a || t == b || t.Household == a.Household) continue;
                         h = GroupingSituation.StartGroupingSituation(a, t, false);
                         if (h == null) continue;
+                        // EA's factor asks for a relationship: strangers get one for the moment of the test
+                        if (Relationship.Get(a, t, false) == null) met = Relationship.Get(a, t, true);
                         if (!h.RomanticGrouping && h.Count == 2 && (love2 = FlgAction(a, t, true)) != null)
                         {
                             third = t;
@@ -120,10 +123,11 @@ namespace Ts3Agent
                             otherDate = FlgDateScore(h, a, t, love2);
                         }
                         FlgEnd(h, a); h = null;
+                        if (met != null) { Relationship.RemoveRelationship(met); met = null; }
                         if (third != null) break;
                     }
                 }
-                finally { FlgEnd(g, a); FlgEnd(h, a); }
+                finally { FlgEnd(g, a); FlgEnd(h, a); if (met != null) Relationship.RemoveRelationship(met); }
                 if (third == null) continue;
                 bool ctl = FlgSame(talk, talkDate) && FlgSame(other * factor, otherDate) && a.GetSituationOfType<GroupingSituation>() == null && b.GetSituationOfType<GroupingSituation>() == null;
                 bool bug = FlgSame(plain * factor, date), good = FlgSame(plain, date) && date > 0f;
