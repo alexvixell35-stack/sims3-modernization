@@ -1693,6 +1693,10 @@ namespace Ts3Fixes
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
 
+        [Tunable] public static bool kSpongeBathReset = true;  // ON by default; spongebathreset (docs/12349): a Sim reset at a sponge bath no longer leaves a sink that disgusts everybody for good
+        [Tunable] public static bool kGymAthletic = false;  // OFF by default (it takes a hidden bonus away); gymathletic (docs/12349): learning Athletic at the gym counts the gym moodlet's bonus once
+        [Tunable] public static bool kFireworksReset = true;  // ON by default; fireworksreset (docs/12349): a Sim reset on the way to "Launch several" gets the other fireworks back
+
         public const string Version = "0.1.1";
 
         // True once the tuning loader has written the fields (every ts3fixes tuning sets kInstantiator True). The static
