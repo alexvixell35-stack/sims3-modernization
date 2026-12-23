@@ -819,6 +819,7 @@ namespace Ts3Fixes
             ApplyBirths();       // Births.cs (docs/12282): birthleftfollower, pregdadback, trasheatcancel; hooks only when on at load
             ApplySmallLeads();       // SmallLeads.cs (docs/12283): petbathaway, npcmoveinbusy, couponorphan, harplasers; hooks only when on at load
             ApplySerenadeEnd();        // SerenadeEnd.cs (docs/12281): serenadeinuse, serenadeputback, tipjarqueued; hooks only when on at load
+            ApplyHomeGames();          // HomeGames.cs (docs/12276): consoletogether, dartsaccuse, dartswalk, dartstie, horseshoewalk; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2201,6 +2202,7 @@ namespace Ts3Fixes
         // [116093-116101] birthleftfollower / pregdadback / trasheatcancel (Births.cs, docs/12282; block 116093-116122): would / fixed / errors each, in that order.
         // [116123-116134] petbathaway / npcmoveinbusy / couponorphan / harplasers (SmallLeads.cs, docs/12283; block 116123-116152): would / fixed / errors each, in that order.
         // [116063-116071] serenadeinuse / serenadeputback / tipjarqueued (SerenadeEnd.cs, docs/12281; block 116063-116092): would / fixed / errors each, in that order.
+        // [115913-115927] consoletogether / dartsaccuse / dartswalk / dartstie / horseshoewalk (HomeGames.cs, docs/12276; block 115913-115942): would / fixed / errors each, in that order.
         const int kCounterSlots = 116153;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3258,6 +3260,11 @@ namespace Ts3Fixes
                 case "serenadeinuse": return Instantiator.kSerenadeinuse;  // SerenadeEnd.cs (docs/12281): a serenade that is cancelled or fails on the walk frees the instrument, also one stuck in a save, ON (EA bug fix)
                 case "serenadeputback": return Instantiator.kSerenadeputback;  // SerenadeEnd.cs (docs/12281): the instrument of a serenade goes back to its place, or into the pocket it came from, ON (EA bug fix)
                 case "tipjarqueued": return Instantiator.kTipjarqueued;  // SerenadeEnd.cs (docs/12281): cancelling a waiting order leaves the tip jar of the Sim who plays, ON (EA bug fix)
+                case "consoletogether": return Instantiator.kConsoletogether;  // HomeGames.cs (docs/12276): two Sims who start the console almost together both stay on the list of players, ON (EA bug fix)
+                case "dartsaccuse": return Instantiator.kDartsaccuse;  // HomeGames.cs (docs/12276): only a Sim who plays is accused over a rigged dartboard, ON (EA bug fix)
+                case "dartswalk": return Instantiator.kDartswalk;  // HomeGames.cs (docs/12276): a thrower who is cancelled or blocked on his walk leaves alone, and at once when cancelled, ON (EA bug fix)
+                case "dartstie": return Instantiator.kDartstie;  // HomeGames.cs (docs/12276): a tie at darts counts as a game for every player, ON (EA bug fix)
+                case "horseshoewalk": return Instantiator.kHorseshoewalk;  // HomeGames.cs (docs/12276): a player who is cancelled on his walk to the horseshoe court leaves at once, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

@@ -687,3 +687,8 @@ serenadeinuse_force,ForceSerenadeEndHandlers,Live,none: an NPC gets EA's serenad
 serenadeputback_force,ForceSerenadeEndHandlers,Live,none: an NPC gets EA's serenade order with a guitar placed for the test and it is cancelled (docs/12281 repro),stress,,handler,none
 tipjarqueued_force,ForceSerenadeEndHandlers,Live,none: an NPC plays for tips at a guitar placed for the test and a second NPC's waiting order is cancelled (docs/12281 repro),stress,,handler,none
 serenadeinuse_saveload,ForceSerenadeEndHandlers,Live,none (read: instruments whose list of users holds a Sim with no order at them; docs/12281),harness,,handler,live
+consoletogether_force,ForceHomeGamesHandlers,Live,none: an NPC plays on a console placed near him and a second one presses the remote (docs/12276 repro),stress,,handler,none
+dartsaccuse_force,ForceHomeGamesHandlers,Live,none: three NPCs end games at a dartboard out of the world (docs/12276 repro),stress,,handler,none
+dartswalk_force,ForceHomeGamesHandlers,Live,none: an NPC is cancelled on his walk to a dartboard placed near him (docs/12276 repro),stress,,handler,none
+dartstie_force,ForceHomeGamesHandlers,Live,none: a household Sim and an NPC end a game at a dartboard out of the world (docs/12276 repro),stress,,handler,none
+horseshoewalk_force,ForceHomeGamesHandlers,Live,none: an NPC is cancelled on his walk to a horseshoe court placed near him (docs/12276 repro),stress,,handler,none

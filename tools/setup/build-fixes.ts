@@ -356,6 +356,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSerenadeinuse value="True" />
     <kSerenadeputback value="True" />
     <kTipjarqueued value="True" />
+    <kConsoletogether value="True" />
+    <kDartsaccuse value="True" />
+    <kDartswalk value="True" />
+    <kDartstie value="True" />
+    <kHorseshoewalk value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

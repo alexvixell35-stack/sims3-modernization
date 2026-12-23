@@ -70,6 +70,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kSerenadeinuse = true;  // ON by default (EA bug fix); serenadeinuse (docs/12281): a serenade that is cancelled or fails on the walk frees the instrument, also one stuck in a save
         [Tunable] public static bool kSerenadeputback = true;  // ON by default (EA bug fix); serenadeputback (docs/12281): the instrument of a serenade goes back to its place, or into the pocket it came from
         [Tunable] public static bool kTipjarqueued = true;  // ON by default (EA bug fix); tipjarqueued (docs/12281): cancelling a waiting order leaves the tip jar of the Sim who plays
+        [Tunable] public static bool kConsoletogether = true;  // ON by default (EA bug fix); consoletogether (docs/12276): two Sims who start the console almost together both stay on the list of players
+        [Tunable] public static bool kDartsaccuse = true;  // ON by default (EA bug fix); dartsaccuse (docs/12276): only a Sim who plays is accused over a rigged dartboard
+        [Tunable] public static bool kDartswalk = true;  // ON by default (EA bug fix); dartswalk (docs/12276): a thrower who is cancelled or blocked on his walk leaves alone, and at once when cancelled
+        [Tunable] public static bool kDartstie = true;  // ON by default (EA bug fix); dartstie (docs/12276): a tie at darts counts as a game for every player
+        [Tunable] public static bool kHorseshoewalk = true;  // ON by default (EA bug fix); horseshoewalk (docs/12276): a player who is cancelled on his walk to the horseshoe court leaves at once
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened

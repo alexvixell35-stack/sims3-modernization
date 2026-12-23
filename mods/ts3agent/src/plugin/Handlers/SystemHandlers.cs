@@ -125,6 +125,7 @@ namespace Ts3Agent
             RegisterForceBirths(); // ForceBirthsHandlers.cs, repros birthleftfollower-force, pregdadback-force, trasheatcancel-force, pregdadback-save (docs/12282)
             RegisterForceSmallLeads(); // ForceSmallLeadsHandlers.cs, repros petbathaway-force, npcmoveinbusy-force, couponorphan-force, harplasers-force (docs/12283)
             RegisterForceSerenadeEnd(); // ForceSerenadeEndHandlers.cs, repros serenadeinuse-force, serenadeputback-force, tipjarqueued-force, serenadeinuse-saveload (docs/12281)
+            RegisterForceHomeGames(); // ForceHomeGamesHandlers.cs, repros consoletogether-force, dartsaccuse-force, dartswalk-force, dartstie-force, horseshoewalk-force (docs/12276)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)
