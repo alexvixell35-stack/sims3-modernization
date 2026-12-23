@@ -37,15 +37,14 @@ namespace Ts3Agent
         delegate void FotDay(AgingState s, List<AgingState> l, ref bool silent, bool noSchools);
         static readonly List<GameObject> sFotMade = new List<GameObject>();
         static Sim sFotSim;
-        static int sFotDays;
-        static GraduationType sFotType;
-        static AlmaMater sFotMater;
-        static bool sFotBug, sFotKeep;
+        static SimDescription sFotNpc;
+        static Household sFotHouse;
+        static bool sFotBug;
         static Sim sFotPlayed;
         static int sFotPlayedDays;
         static GraduationType sFotPlayedType;
         static readonly FieldInfo sFotGoing = typeof(School).GetField("sGraduatingSims", kFotAll);
-        static string sFotWhat, sFotName;
+        static string sFotWhat;
 
         static Delegate FotFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFotAll)); }  // bind-ok: EA's concrete method
 
@@ -96,6 +95,55 @@ namespace Ts3Agent
             return r;
         }
 
+        // A townsperson for the test, in a household of his own that nobody plays; the undo removes both. He is new, so his birthday
+        // was today and he has no diploma: set before he comes into the world, because EA gives a Sim without that day a diploma there.
+        static void FotTownsperson(School rec)
+        {
+            SimDescription d = Genetics.MakeSim(CASAgeGenderFlags.YoungAdult, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
+            if (d == null) throw new McpException("the game made no Sim for the test townsperson");
+            sFotNpc = d;
+            d.FirstName = "Pupil"; d.LastName = "Testtown";
+            d.UserDaysInCurrentAge = 0; d.GraduationType = GraduationType.None; d.AlmaMater = AlmaMater.None;
+            sFotHouse = Household.Create();
+            sFotHouse.SetName("Testtown");
+            sFotHouse.Add(d);
+            sFotSim = d.Instantiate(Household.ActiveHousehold.LotHome.EntryPoint());
+            if (sFotSim == null) throw new McpException("the test townsperson did not appear");
+            sFotSim.Autonomy.IncrementAutonomyDisabled();
+            sFotSim.InteractionQueue.CancelAllInteractions();
+            if (d.AgingState == null) AgingManager.Singleton.AddSimDescription(d);
+            if (d.CareerManager != null) d.CareerManager.GraduatedSchool = rec;
+            string bad = "";
+            if (!d.YoungAdult) bad += ", age is " + d.Age;
+            if (!d.IsHuman || d.IsGhost || d.IsAlien || d.IsRobot) bad += ", not a plain human";
+            if (sFotSim.IsSelectable) bad += ", he is played";
+            if (sFotSim.Inventory == null) bad += ", no inventory";
+            if (d.AgingState == null) bad += ", no aging state";
+            if (d.CareerManager == null) bad += ", no career manager";
+            else if (d.CareerManager.GraduatedSchool != rec) bad += ", the school record was not kept";
+            if (d.BoardingSchool != null) bad += ", has a boarding school record";
+            if (d.UserDaysInCurrentAge != 0) bad += ", days since the birthday " + d.UserDaysInCurrentAge;
+            if (d.GraduationType != GraduationType.None) bad += ", graduation is already " + d.GraduationType;
+            if (d.AlmaMater != AlmaMater.None) bad += ", alma mater is already " + d.AlmaMater;
+            if (bad != "") throw new McpException("the test townsperson does not fit: " + bad.Substring(2));
+        }
+
+        // The first played Sim who can stand for "marked by an earlier day change"; if there is none, what ruled each one out.
+        static Sim FotPlayed()
+        {
+            string why = "";
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (s == null || s.HasBeenDestroyed || !s.IsSelectable || !s.IsHuman) continue;
+                SimDescription d = s.SimDescription;
+                string bad = !s.InWorld ? "not in the world" : !d.YoungAdultOrAbove ? "age " + d.Age : d.IsGhost ? "a ghost" : d.AgingState == null ? "no aging state"
+                    : d.CareerManager == null ? "no career manager" : d.CareerManager.GraduatedSchool != null ? "has a school record of his own" : d.BoardingSchool != null ? "has a boarding school record" : null;
+                if (bad == null) return s;
+                why += "; " + bad;
+            }
+            throw new McpException("no played Sim fits: " + (why == "" ? "no played human at all" : why.Substring(2)));
+        }
+
         static void FotSetup(int part, Dictionary<string, object> r)
         {
             string sw = kFotSwitch[part];
@@ -114,18 +162,12 @@ namespace Ts3Agent
                     School rec = null;
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (s != null && s.SimDescription != null && s.School != null) { rec = s.School; break; }
                     if (rec == null) throw new McpException("no pupil in the world to borrow a school record from");
-                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                        if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdult && !s.SimDescription.IsGhost && !s.SimDescription.IsAlien && !s.SimDescription.IsRobot && s.SimDescription.AgingState != null
-                            && s.SimDescription.CareerManager != null && s.SimDescription.CareerManager.GraduatedSchool == null && s.SimDescription.BoardingSchool == null && s.SimDescription.UserDaysInCurrentAge != int.MaxValue) { sFotSim = s; break; }
-                    if (sFotSim == null) throw new McpException("no young adult NPC in the world");
-                    SimDescription d = sFotSim.SimDescription;
-                    sFotDays = d.UserDaysInCurrentAge; sFotType = d.GraduationType; sFotMater = d.AlmaMater; sFotName = d.AlmaMaterName; sFotKeep = true;
-                    d.UserDaysInCurrentAge = 0; d.GraduationType = GraduationType.None; d.AlmaMater = AlmaMater.None; d.CareerManager.GraduatedSchool = rec;
+                    if (!GameUtils.IsInstalled(ProductVersion.EP4)) throw new McpException("Generations is not installed: EA has no graduation then");
+                    if (Household.ActiveHousehold == null || Household.ActiveHousehold.LotHome == null) throw new McpException("no active household with a home lot");
                     if (sFotGoing.GetValue(null) != null) throw new McpException("a real graduation is planned in this save");
-                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                        if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsGhost && s.SimDescription.AgingState != null
-                            && s.SimDescription.CareerManager != null && s.SimDescription.CareerManager.GraduatedSchool == null && s.SimDescription.BoardingSchool == null) { sFotPlayed = s; break; }
-                    if (sFotPlayed == null) throw new McpException("no played Sim who is a young adult or older");
+                    Sim played = FotPlayed();
+                    FotTownsperson(rec);
+                    sFotPlayed = played;
                     // The played Sim was marked by an earlier day change: type NoSchool, record still there.
                     SimDescription p = sFotPlayed.SimDescription;
                     sFotPlayedDays = p.UserDaysInCurrentAge; sFotPlayedType = p.GraduationType;
@@ -210,11 +252,14 @@ namespace Ts3Agent
         {
             foreach (GameObject g in sFotMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFotMade.Clear();
-            if (sFotKeep && sFotSim != null)
+            if (sFotNpc != null)
             {
-                SimDescription d = sFotSim.SimDescription;
-                d.UserDaysInCurrentAge = sFotDays; d.GraduationType = sFotType; d.AlmaMater = sFotMater; d.AlmaMaterName = sFotName; d.CareerManager.GraduatedSchool = null;
+                if (sFotNpc.CareerManager != null) sFotNpc.CareerManager.GraduatedSchool = null;  // the pupil's record, only borrowed
+                if (sFotSim != null && !sFotSim.HasBeenDestroyed) { sFotSim.InteractionQueue.CancelAllInteractions(); sFotSim.Destroy(); }
+                if (sFotNpc.Household != null) sFotNpc.Household.RemoveSimKeepHousehold(sFotNpc);
+                sFotNpc.Dispose();
             }
+            if (sFotHouse != null) sFotHouse.Destroy();
             if (sFotPlayed != null)
             {
                 SimDescription p = sFotPlayed.SimDescription;
@@ -222,7 +267,7 @@ namespace Ts3Agent
                 sFotGoing.SetValue(null, null);
             }
             sFotPlayed = null;
-            sFotSim = null; sFotKeep = false; sFotBug = false; sFotWhat = null; sFotName = null;
+            sFotSim = null; sFotNpc = null; sFotHouse = null; sFotBug = false; sFotWhat = null;
             sFotSet = false; sFotBase = null;
         }
     }

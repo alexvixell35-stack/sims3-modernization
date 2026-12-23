@@ -270917,7 +270917,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a young adult NPC on the day after his birthday and a played Sim marked \"NoSchool\" earlier, both with a borrowed school record"
+        "note": "off arm: a young adult townsperson made for the test (removed again by the undo) on the day after the birthday and a played Sim marked \"NoSchool\" earlier, both with a borrowed school record"
       },
       {
         "cmd": "noschoolgraduate_force",
@@ -270969,7 +270969,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: a young adult NPC on the day after his birthday and a played Sim marked \"NoSchool\" earlier, both with a borrowed school record"
+        "note": "on arm: a young adult townsperson made for the test (removed again by the undo) on the day after the birthday and a played Sim marked \"NoSchool\" earlier, both with a borrowed school record"
       },
       {
         "cmd": "noschoolgraduate_force",
