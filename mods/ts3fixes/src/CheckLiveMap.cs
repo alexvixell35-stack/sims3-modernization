@@ -529,6 +529,7 @@ namespace Ts3Fixes
                 case "midlifetripmerge": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TrvCarHook), 2), EpLive(typeof(TrvCountHook), 2)), EpLive(typeof(TrvDayHook), 1)), EpLive(typeof(TrvDeedsHook), 1)), EpLive(typeof(TrvMergeHook), 1)), EpLive(typeof(TrvPortalHook), 1)), EpLive(typeof(TrvVanHook), 2));
                 case "midlifeuiending": return EpLive(typeof(BMuHook), 1, "sMuOwner", sMuOwner, null, "sMuLength", sMuLength, typeof(float), "sMuLength", sMuLength, "static", "sMcDate", sMcDate, null);
                 case "midlifewishsave": return EpLive(typeof(BMcHook), 2, "sMcWishes", sMcWishes, typeof(uint), "sMcDate", sMcDate, null, "sMcWishes", sMcWishes, null);
+                case "mindcontrolfx": return EpJoin(EpLive(typeof(LsocFxHook), 0), EpLive(typeof(LsocTheoryHook), 2));
                 case "minihomelot": return EpLive(typeof(MiniHomeLotHook), 1);
                 case "modsubclass": return EpLive(typeof(SvcRunHook), 1);
                 case "mooddrift": return EpLive(typeof(MdHook), 1, "sMdTarget", sMdTarget, null, "sMdValues", sMdValues, null);
@@ -913,6 +914,7 @@ namespace Ts3Fixes
                 case "tendskip": return EpLive(typeof(TsRouteHook), 0);
                 case "tendskiphh": return EpLive(typeof(TsRouteHook), 0);
                 case "termlenguard": return EpLive(typeof(TlCourseHook), 2);
+                case "theoryballoon": return EpJoin(EpLive(typeof(LsocFxHook), 0), EpLive(typeof(LsocTheoryHook), 2));
                 case "tileguard": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TgCreateHook), 0), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
                 case "tileguardhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TgCreateHook), 0), EpLive(typeof(TgMedHook), 0)), EpLive(typeof(TgNauseaHook), 0, "sTgNauseaJig", sTgNauseaJig, null)), EpLive(typeof(TgRainbowHook), 0)), EpLive(typeof(TgVisitHook), 0, "sTgGuest", sTgGuest, null));
                 case "timeralarmleak": return EpLive(typeof(W86TimerHook), 1);
