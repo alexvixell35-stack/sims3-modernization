@@ -270679,6 +270679,272 @@
     ]
   },
   {
+    "id": "pizzareceivestuck-force",
+    "bug": "PizzaDeliverySituation.ReceivePizza.Run sets DeliveredPizza = true and removes Receive Pizza from the worker before the walk to the door; a reset of the receiving Sim leaves both, and Waiting.TimeToLeave then re-arms its alarm forever: the pizza guy stands at the door for good and blocks new orders (docs/2528)",
+    "fix": "ts3fixes PizzaReceiveStuck.cs (switch pizzareceivestuck, tuning kPizzaReceiveStuck, default on): at Waiting.TimeToLeave with DeliveredPizza and no ReceivePizza active, EA's failure-path restore (box still held), EA's success tail (handed over) or EA's Leave (box gone); counters 14120 would, 13350 fixed (restored), 13353 errors",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: Waiting.TimeToLeave leaves only when !DeliveredPizza; otherwise it re-adds its ServiceLength alarm, and nothing else clears the flag: ReceivePizza has no Cleanup, only BeginSocialInteraction's false return restores the interaction and the flag, and a reset never gets there. The repro orders EA's pizza (PizzaDelivery.MakeServiceRequest, immediate) for the active household's lot, waits for the Waiting state with the box in the pizza guy's hand, then does what ReceivePizza.Run does before its walk (flag set, interaction removed) with no Sim running it (the reset), and invokes EA's private TimeToLeave once per arm; between the arms the step's undo gives back EA's failure-path state. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm pizzareceivestuck_would (14120) +1 and the delivery still Waiting with the flag set; on arm pizzareceivestuck_fixed (13350) +1 and the flag clear (EA's Leave).",
+    "switches": [
+      "pizzareceivestuck"
+    ],
+    "steps": [
+      {
+        "cmd": "autonomy",
+        "setup": true,
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "waitS": 5,
+        "note": "household home, autonomy off (nobody takes the pizza)"
+      },
+      {
+        "cmd": "set_speed",
+        "setup": true,
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 1,
+        "note": "the pizza guy's arrival at x3"
+      },
+      {
+        "cmd": "pizzareceivestuck_force",
+        "setup": true,
+        "args": {
+          "op": "request"
+        },
+        "waitS": 1,
+        "note": "EA's pizza order for the home lot",
+        "until": {
+          "cmd": "pizzareceivestuck_force",
+          "args": {
+            "op": "status"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "setup": true,
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "normal speed for the arms (TimeToLeave's own alarm is ServiceLength hours away)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pizzareceivestuck": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off (the hook stays installed)",
+        "mustMatch": "\"pizzareceivestuck\":false"
+      },
+      {
+        "cmd": "pizzareceivestuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: ReceivePizza's start, then the receiver reset"
+      },
+      {
+        "cmd": "pizzareceivestuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's TimeToLeave"
+      },
+      {
+        "cmd": "pizzareceivestuck_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm: still waiting, flag set",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PizzaReceiveStuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose, EA ran",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pizzareceivestuck": true
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "mustMatch": "\"pizzareceivestuck\":true"
+      },
+      {
+        "cmd": "pizzareceivestuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's failure-path state back"
+      },
+      {
+        "cmd": "pizzareceivestuck_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the same stuck state"
+      },
+      {
+        "cmd": "pizzareceivestuck_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the fix's TimeToLeave"
+      },
+      {
+        "cmd": "pizzareceivestuck_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm: flag clear, the pizza guy leaves",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PizzaReceiveStuckCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose, no errors",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pizzareceivestuck": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pizzareceivestuck": true
+        },
+        "waitS": 1,
+        "note": "default"
+      },
+      {
+        "cmd": "pizzareceivestuck_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "a stuck delivery from a failed arm gets EA's failure-path state back"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "note": "normal speed"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": true,
+          "teleport": false,
+          "motives": false,
+          "moodlets": false
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"pizzareceivestuck\":false": {
+        "match": [
+          "{\"pizzareceivestuck\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pizzareceivestuck\":true,\"x\":false}"
+        ]
+      },
+      "\"pizzareceivestuck\":true": {
+        "match": [
+          "{\"pizzareceivestuck\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"pizzareceivestuck\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"pizzareceivestuck force (switch off): after TimeToLeave the delivery is Waiting, delivered flag set, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"pizzareceivestuck force (switch on): after TimeToLeave the delivery is Leave, delivered flag clear, would +0, fixed +1, errors +0; verdict: FIXED\"}",
+          "{\"line\":\"pizzareceivestuck force (switch off): after TimeToLeave the delivery is Leave, delivered flag clear, would +0, fixed +1, errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"pizzareceivestuck force (switch on): after TimeToLeave the delivery is Leave, delivered flag clear, would +0, fixed +1, errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"pizzareceivestuck force (switch off): after TimeToLeave the delivery is Waiting, delivered flag set, would +1, fixed +0, errors +0; verdict: BROKEN\"}",
+          "{\"line\":\"pizzareceivestuck force (switch on): after TimeToLeave the delivery is Waiting, delivered flag set, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pizzareceivestuck result (switch off): would 14120=1, fixed 13350=0, errors 13353=0, handed 13351=0, gone 13352=0",
+          "\"pizzareceivestuck result (switch off): would 14120=1, fixed 13350=0, errors 13353=0, handed 13351=0, gone 13352=0\""
+        ],
+        "noMatch": [
+          "pizzareceivestuck result (switch off): would 14120=0, fixed 13350=0, errors 13353=0, handed 13351=0, gone 13352=0",
+          "pizzareceivestuck result (switch on): would 14120=1, fixed 13350=2, errors 13353=0, handed 13351=0, gone 13352=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pizzareceivestuck result (switch on): would 14120=1, fixed 13350=2, errors 13353=0, handed 13351=0, gone 13352=0",
+          "\"pizzareceivestuck result (switch on): would 14120=1, fixed 13350=2, errors 13353=0, handed 13351=0, gone 13352=0\""
+        ],
+        "noMatch": [
+          "pizzareceivestuck result (switch on): would 14120=1, fixed 13350=0, errors 13353=0, handed 13351=0, gone 13352=0",
+          "pizzareceivestuck result (switch on): would 14120=1, fixed 13350=2, errors 13353=1, handed 13351=0, gone 13352=0",
+          "pizzareceivestuck result (switch off): would 14120=1, fixed 13350=0, errors 13353=0, handed 13351=0, gone 13352=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,271 +274129,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "pizzareceivestuck-force",
-    "bug": "PizzaDeliverySituation.ReceivePizza.Run sets DeliveredPizza = true and removes Receive Pizza from the worker before the walk to the door; a reset of the receiving Sim leaves both, and Waiting.TimeToLeave then re-arms its alarm forever: the pizza guy stands at the door for good and blocks new orders (docs/2528)",
-    "fix": "ts3fixes PizzaReceiveStuck.cs (switch pizzareceivestuck, tuning kPizzaReceiveStuck, default on): at Waiting.TimeToLeave with DeliveredPizza and no ReceivePizza active, EA's failure-path restore (box still held), EA's success tail (handed over) or EA's Leave (box gone); counters 14120 would, 13350 fixed (restored), 13353 errors",
-    "save": "Baseline-SV-Spring",
-    "note": "Case trace: Waiting.TimeToLeave leaves only when !DeliveredPizza; otherwise it re-adds its ServiceLength alarm, and nothing else clears the flag: ReceivePizza has no Cleanup, only BeginSocialInteraction's false return restores the interaction and the flag, and a reset never gets there. The repro orders EA's pizza (PizzaDelivery.MakeServiceRequest, immediate) for the active household's lot, waits for the Waiting state with the box in the pizza guy's hand, then does what ReceivePizza.Run does before its walk (flag set, interaction removed) with no Sim running it (the reset), and invokes EA's private TimeToLeave once per arm; between the arms the step's undo gives back EA's failure-path state. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm pizzareceivestuck_would (14120) +1 and the delivery still Waiting with the flag set; on arm pizzareceivestuck_fixed (13350) +1 and the flag clear (EA's Leave).",
-    "switches": [
-      "pizzareceivestuck"
-    ],
-    "steps": [
-      {
-        "cmd": "autonomy",
-        "setup": true,
-        "args": {
-          "sim": "household",
-          "enabled": false
-        },
-        "waitS": 5,
-        "note": "household home, autonomy off (nobody takes the pizza)"
-      },
-      {
-        "cmd": "set_speed",
-        "setup": true,
-        "args": {
-          "speed": "ultra"
-        },
-        "waitS": 1,
-        "note": "the pizza guy's arrival at x3"
-      },
-      {
-        "cmd": "pizzareceivestuck_force",
-        "setup": true,
-        "args": {
-          "op": "request"
-        },
-        "waitS": 1,
-        "note": "EA's pizza order for the home lot",
-        "until": {
-          "cmd": "pizzareceivestuck_force",
-          "args": {
-            "op": "status"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 3,
-          "maxS": 600
-        }
-      },
-      {
-        "cmd": "set_speed",
-        "setup": true,
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 1,
-        "note": "normal speed for the arms (TimeToLeave's own alarm is ServiceLength hours away)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pizzareceivestuck": false
-        },
-        "waitS": 1,
-        "note": "off arm: runtime switch off (the hook stays installed)",
-        "mustMatch": "\"pizzareceivestuck\":false"
-      },
-      {
-        "cmd": "pizzareceivestuck_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: ReceivePizza's start, then the receiver reset"
-      },
-      {
-        "cmd": "pizzareceivestuck_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's TimeToLeave"
-      },
-      {
-        "cmd": "pizzareceivestuck_force",
-        "args": {
-          "op": "read"
-        },
-        "waitS": 1,
-        "note": "off arm: still waiting, flag set",
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PizzaReceiveStuckCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "note": "off arm: would counter rose, EA ran",
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pizzareceivestuck": true
-        },
-        "waitS": 1,
-        "note": "on arm",
-        "mustMatch": "\"pizzareceivestuck\":true"
-      },
-      {
-        "cmd": "pizzareceivestuck_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's failure-path state back"
-      },
-      {
-        "cmd": "pizzareceivestuck_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the same stuck state"
-      },
-      {
-        "cmd": "pizzareceivestuck_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the fix's TimeToLeave"
-      },
-      {
-        "cmd": "pizzareceivestuck_force",
-        "args": {
-          "op": "read"
-        },
-        "waitS": 1,
-        "note": "on arm: flag clear, the pizza guy leaves",
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PizzaReceiveStuckCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "note": "on arm: fixed counter rose, no errors",
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pizzareceivestuck": true
-        },
-        "waitS": 1,
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "pizzareceivestuck": true
-        },
-        "waitS": 1,
-        "note": "default"
-      },
-      {
-        "cmd": "pizzareceivestuck_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "a stuck delivery from a failed arm gets EA's failure-path state back"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "waitS": 1,
-        "note": "normal speed"
-      },
-      {
-        "cmd": "setup_sims",
-        "args": {
-          "autonomy": true,
-          "teleport": false,
-          "motives": false,
-          "moodlets": false
-        },
-        "waitS": 1,
-        "note": "autonomy back on"
-      }
-    ],
-    "regexCases": {
-      "\"pizzareceivestuck\":false": {
-        "match": [
-          "{\"pizzareceivestuck\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"pizzareceivestuck\":true,\"x\":false}"
-        ]
-      },
-      "\"pizzareceivestuck\":true": {
-        "match": [
-          "{\"pizzareceivestuck\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"pizzareceivestuck\":false,\"x\":true}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"pizzareceivestuck force (switch off): after TimeToLeave the delivery is Waiting, delivered flag set, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"pizzareceivestuck force (switch on): after TimeToLeave the delivery is Leave, delivered flag clear, would +0, fixed +1, errors +0; verdict: FIXED\"}",
-          "{\"line\":\"pizzareceivestuck force (switch off): after TimeToLeave the delivery is Leave, delivered flag clear, would +0, fixed +1, errors +0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"pizzareceivestuck force (switch on): after TimeToLeave the delivery is Leave, delivered flag clear, would +0, fixed +1, errors +0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"pizzareceivestuck force (switch off): after TimeToLeave the delivery is Waiting, delivered flag set, would +1, fixed +0, errors +0; verdict: BROKEN\"}",
-          "{\"line\":\"pizzareceivestuck force (switch on): after TimeToLeave the delivery is Waiting, delivered flag set, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "pizzareceivestuck result (switch off): would 14120=1, fixed 13350=0, errors 13353=0, handed 13351=0, gone 13352=0",
-          "\"pizzareceivestuck result (switch off): would 14120=1, fixed 13350=0, errors 13353=0, handed 13351=0, gone 13352=0\""
-        ],
-        "noMatch": [
-          "pizzareceivestuck result (switch off): would 14120=0, fixed 13350=0, errors 13353=0, handed 13351=0, gone 13352=0",
-          "pizzareceivestuck result (switch on): would 14120=1, fixed 13350=2, errors 13353=0, handed 13351=0, gone 13352=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "pizzareceivestuck result (switch on): would 14120=1, fixed 13350=2, errors 13353=0, handed 13351=0, gone 13352=0",
-          "\"pizzareceivestuck result (switch on): would 14120=1, fixed 13350=2, errors 13353=0, handed 13351=0, gone 13352=0\""
-        ],
-        "noMatch": [
-          "pizzareceivestuck result (switch on): would 14120=1, fixed 13350=0, errors 13353=0, handed 13351=0, gone 13352=0",
-          "pizzareceivestuck result (switch on): would 14120=1, fixed 13350=2, errors 13353=1, handed 13351=0, gone 13352=0",
-          "pizzareceivestuck result (switch off): would 14120=1, fixed 13350=0, errors 13353=0, handed 13351=0, gone 13352=0"
-        ]
-      }
-    }
   }
 ]
