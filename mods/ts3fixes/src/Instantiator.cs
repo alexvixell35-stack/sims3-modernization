@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kEvictwait = true;  // ON by default (EA bug fix); evictwait (docs/12170): a second Sim ordered to a busy shower, bath or computer waits for EA's limit, then takes a free one
+        [Tunable] public static bool kCookwait = true;  // ON by default (EA bug fix); cookwait (docs/12170): an ordered cook waits for a stove or grill before the half-made dish is put down
+        [Tunable] public static bool kCookotherstove = true;  // ON by default (EA bug fix); cookotherstove (docs/12170): an ordered cook takes another free stove or grill when the clicked one is busy
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

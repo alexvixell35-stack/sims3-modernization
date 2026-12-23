@@ -273863,5 +273863,833 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "evictwait-force",
+    "bug": "these objects join the line with a flag that ends the wait in its first round when the Sim in front has an order of the same rank. The waiting time EA wrote for them is only used against Sims with a lower rank (docs/12170)",
+    "fix": "ts3fixes WaitTurn.cs: evictwait (default on, EA bug fix), docs/12170",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two Sims of the family are ordered to the same shower: the second one walks there, shakes his head and drops the order. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112000 up). on: 'verdict: FIXED' (fixed 112001 up). errors 112002 = 0.",
+    "switches": [
+      "evictwait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "evictwait": false
+        },
+        "mustMatch": "\"evictwait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "evictwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: the first Sim is ordered to take a shower at home"
+      },
+      {
+        "cmd": "evictwait_force",
+        "args": {
+          "op": "do",
+          "what": "first"
+        },
+        "waitS": 1,
+        "note": "the first Sim is in the shower",
+        "until": {
+          "cmd": "evictwait_force",
+          "args": {
+            "op": "do",
+            "what": "first"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "evictwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim is ordered to the same shower; five minutes later the first one is told to stop"
+      },
+      {
+        "cmd": "evictwait_force",
+        "args": {
+          "op": "do",
+          "what": "end"
+        },
+        "waitS": 1,
+        "note": "the order ends",
+        "until": {
+          "cmd": "evictwait_force",
+          "args": {
+            "op": "do",
+            "what": "end"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "evictwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EvictwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "evictwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "evictwait": true
+        },
+        "mustMatch": "\"evictwait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "evictwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: the first Sim is ordered to take a shower at home"
+      },
+      {
+        "cmd": "evictwait_force",
+        "args": {
+          "op": "do",
+          "what": "first"
+        },
+        "waitS": 1,
+        "note": "the first Sim is in the shower",
+        "until": {
+          "cmd": "evictwait_force",
+          "args": {
+            "op": "do",
+            "what": "first"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "evictwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim is ordered to the same shower; five minutes later the first one is told to stop"
+      },
+      {
+        "cmd": "evictwait_force",
+        "args": {
+          "op": "do",
+          "what": "end"
+        },
+        "waitS": 1,
+        "note": "the order ends",
+        "until": {
+          "cmd": "evictwait_force",
+          "args": {
+            "op": "do",
+            "what": "end"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "evictwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EvictwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "evictwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "evictwait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "evictwait": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "evictwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"evictwait force (switch off): a second Sim is ordered to a busy shower: got his turn False, after 2 minutes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"evictwait force (switch on): a second Sim is ordered to a busy shower: got his turn False, after 2 minutes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"evictwait force (switch off): a second Sim is ordered to a busy shower: got his turn False, after 2 minutes; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"evictwait force (switch on): a second Sim is ordered to a busy shower: got his turn False, after 2 minutes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"evictwait force (switch off): a second Sim is ordered to a busy shower: got his turn False, after 2 minutes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"evictwait force (switch on): a second Sim is ordered to a busy shower: got his turn False, after 2 minutes; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"evictwait\":false": {
+        "match": [
+          "{\"evictwait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"evictwait\":true}"
+        ]
+      },
+      "\"evictwait\":true": {
+        "match": [
+          "{\"evictwait\":true}"
+        ],
+        "noMatch": [
+          "{\"evictwait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "evictwait result (switch off): would 112000=1, fixed 112001=0, errors 112002=0"
+        ],
+        "noMatch": [
+          "evictwait result (switch on): would 112000=1, fixed 112001=1, errors 112002=0",
+          "evictwait result (switch off): would 112000=0, fixed 112001=0, errors 112002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "evictwait result (switch on): would 112000=1, fixed 112001=1, errors 112002=0"
+        ],
+        "noMatch": [
+          "evictwait result (switch off): would 112000=1, fixed 112001=0, errors 112002=0",
+          "evictwait result (switch on): would 112000=1, fixed 112001=1, errors 112002=2",
+          "evictwait result (switch on): would 112000=1, fixed 112001=0, errors 112002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cookwait-force",
+    "bug": "the step tries the stove once. When it is in use, or already holds a dish, the pan goes to a counter and the order ends. There is no line for stoves and grills (docs/12170)",
+    "fix": "ts3fixes WaitTurn.cs: cookwait (default on, EA bug fix), docs/12170",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two Sims of the family are ordered to cook, and there is one stove: the second dish is prepared and then left on the counter. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112003 up). on: 'verdict: FIXED' (fixed 112004 up). errors 112005 = 0.",
+    "switches": [
+      "cookwait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cookwait": false
+        },
+        "mustMatch": "\"cookwait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cookwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: a pan with an easy dish beside the active Sim, every stove at home in use"
+      },
+      {
+        "cmd": "cookwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim is ordered to go on with the pan; five minutes later the stoves are let go"
+      },
+      {
+        "cmd": "cookwait_force",
+        "args": {
+          "op": "do",
+          "what": "end"
+        },
+        "waitS": 1,
+        "note": "the order ends",
+        "until": {
+          "cmd": "cookwait_force",
+          "args": {
+            "op": "do",
+            "what": "end"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "cookwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CookwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cookwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cookwait": true
+        },
+        "mustMatch": "\"cookwait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cookwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: a pan with an easy dish beside the active Sim, every stove at home in use"
+      },
+      {
+        "cmd": "cookwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim is ordered to go on with the pan; five minutes later the stoves are let go"
+      },
+      {
+        "cmd": "cookwait_force",
+        "args": {
+          "op": "do",
+          "what": "end"
+        },
+        "waitS": 1,
+        "note": "the order ends",
+        "until": {
+          "cmd": "cookwait_force",
+          "args": {
+            "op": "do",
+            "what": "end"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "cookwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CookwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cookwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cookwait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cookwait": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cookwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cookwait force (switch off): a cook with a pan is sent to a busy stove: pan on a stove False, on the other one False, after 2 minutes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cookwait force (switch on): a cook with a pan is sent to a busy stove: pan on a stove False, on the other one False, after 2 minutes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cookwait force (switch off): a cook with a pan is sent to a busy stove: pan on a stove False, on the other one False, after 2 minutes; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cookwait force (switch on): a cook with a pan is sent to a busy stove: pan on a stove False, on the other one False, after 2 minutes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cookwait force (switch off): a cook with a pan is sent to a busy stove: pan on a stove False, on the other one False, after 2 minutes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cookwait force (switch on): a cook with a pan is sent to a busy stove: pan on a stove False, on the other one False, after 2 minutes; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"cookwait\":false": {
+        "match": [
+          "{\"cookwait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cookwait\":true}"
+        ]
+      },
+      "\"cookwait\":true": {
+        "match": [
+          "{\"cookwait\":true}"
+        ],
+        "noMatch": [
+          "{\"cookwait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cookwait result (switch off): would 112003=1, fixed 112004=0, errors 112005=0"
+        ],
+        "noMatch": [
+          "cookwait result (switch on): would 112003=1, fixed 112004=1, errors 112005=0",
+          "cookwait result (switch off): would 112003=0, fixed 112004=0, errors 112005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cookwait result (switch on): would 112003=1, fixed 112004=1, errors 112005=0"
+        ],
+        "noMatch": [
+          "cookwait result (switch off): would 112003=1, fixed 112004=0, errors 112005=0",
+          "cookwait result (switch on): would 112003=1, fixed 112004=1, errors 112005=2",
+          "cookwait result (switch on): would 112003=1, fixed 112004=0, errors 112005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cookotherstove-force",
+    "bug": "with a clicked stove EA tries only that one. A cook who started at the fridge looks at every stove (docs/12170)",
+    "fix": "ts3fixes WaitTurn.cs: cookotherstove (default on, EA bug fix), docs/12170",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player clicks a stove for a dish, and somebody else has put a pan on it by the time the dish is ready for it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112006 up). on: 'verdict: FIXED' (fixed 112007 up). errors 112008 = 0.",
+    "switches": [
+      "cookotherstove"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 1,
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cookotherstove": false
+        },
+        "mustMatch": "\"cookotherstove\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cookotherstove_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: the same, with a second stove that is free"
+      },
+      {
+        "cmd": "cookotherstove_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim is ordered to go on with the pan, for the busy stove"
+      },
+      {
+        "cmd": "cookotherstove_force",
+        "args": {
+          "op": "do",
+          "what": "end"
+        },
+        "waitS": 1,
+        "note": "the order ends; in the off arm cookwait waits for its limit first",
+        "until": {
+          "cmd": "cookotherstove_force",
+          "args": {
+            "op": "do",
+            "what": "end"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 150
+        }
+      },
+      {
+        "cmd": "cookotherstove_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CookotherstoveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cookotherstove_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cookotherstove": true
+        },
+        "mustMatch": "\"cookotherstove\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cookotherstove_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: the same, with a second stove that is free"
+      },
+      {
+        "cmd": "cookotherstove_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim is ordered to go on with the pan, for the busy stove"
+      },
+      {
+        "cmd": "cookotherstove_force",
+        "args": {
+          "op": "do",
+          "what": "end"
+        },
+        "waitS": 1,
+        "note": "the order ends; in the off arm cookwait waits for its limit first",
+        "until": {
+          "cmd": "cookotherstove_force",
+          "args": {
+            "op": "do",
+            "what": "end"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 150
+        }
+      },
+      {
+        "cmd": "cookotherstove_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CookotherstoveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cookotherstove_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cookotherstove": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cookotherstove": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cookotherstove_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cookotherstove force (switch off): a cook with a pan is sent to a busy stove, another one is free: pan on a stove False, on the other one False, after 21 minutes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cookotherstove force (switch on): a cook with a pan is sent to a busy stove, another one is free: pan on a stove False, on the other one False, after 21 minutes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cookotherstove force (switch off): a cook with a pan is sent to a busy stove, another one is free: pan on a stove False, on the other one False, after 21 minutes; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cookotherstove force (switch on): a cook with a pan is sent to a busy stove, another one is free: pan on a stove False, on the other one False, after 21 minutes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cookotherstove force (switch off): a cook with a pan is sent to a busy stove, another one is free: pan on a stove False, on the other one False, after 21 minutes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cookotherstove force (switch on): a cook with a pan is sent to a busy stove, another one is free: pan on a stove False, on the other one False, after 21 minutes; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"cookotherstove\":false": {
+        "match": [
+          "{\"cookotherstove\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cookotherstove\":true}"
+        ]
+      },
+      "\"cookotherstove\":true": {
+        "match": [
+          "{\"cookotherstove\":true}"
+        ],
+        "noMatch": [
+          "{\"cookotherstove\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cookotherstove result (switch off): would 112006=1, fixed 112007=0, errors 112008=0"
+        ],
+        "noMatch": [
+          "cookotherstove result (switch on): would 112006=1, fixed 112007=1, errors 112008=0",
+          "cookotherstove result (switch off): would 112006=0, fixed 112007=0, errors 112008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cookotherstove result (switch on): would 112006=1, fixed 112007=1, errors 112008=0"
+        ],
+        "noMatch": [
+          "cookotherstove result (switch off): would 112006=1, fixed 112007=0, errors 112008=0",
+          "cookotherstove result (switch on): would 112006=1, fixed 112007=1, errors 112008=2",
+          "cookotherstove result (switch on): would 112006=1, fixed 112007=0, errors 112008=0"
+        ]
+      }
+    }
   }
 ]

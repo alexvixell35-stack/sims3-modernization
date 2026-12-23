@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro cookwait-force (2026-12-22): cookwait off then on (runtime switch, default on): the active Sim is ordered to go on with the pan; five minutes later the stoves are let go; off = BROKEN (would 112003), on = FIXED (fixed 112004). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-cookwait",
+      "note": "[est 8 min] cookwait off then on (runtime switch, default on): the active Sim is ordered to go on with the pan; five minutes later the stoves are let go; off = BROKEN (would 112003), on = FIXED (fixed 112004).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "cookwait-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCookwait(, |$)": 1,
+        "^ts3fixes: cookwait result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: cookwait result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: cookwait result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCookwait(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCookwait, kZzz",
+            "ts3fixes: settings on: kCookwait"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCookwaitX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: cookwait result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cookwait result (switch off): would 112003=1, fixed 112004=0, errors 112005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cookwait result (switch off): would 112003=0, fixed 112004=0, errors 112005=0",
+            "ts3fixes: cookwait result (switch on): would 112003=1, fixed 112004=1, errors 112005=0",
+            "cookwait result (switch off): would 112003=1, fixed 112004=0, errors 112005=0"
+          ]
+        },
+        "^ts3fixes: cookwait result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cookwait result (switch on): would 112003=1, fixed 112004=1, errors 112005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cookwait result (switch on): would 112003=1, fixed 112004=0, errors 112005=0",
+            "ts3fixes: cookwait result (switch off): would 112003=1, fixed 112004=0, errors 112005=0",
+            "cookwait result (switch on): would 112003=1, fixed 112004=1, errors 112005=0"
+          ]
+        },
+        "^ts3fixes: cookwait result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: cookwait result (switch on): would 112003=1, fixed 112004=1, errors 112005=2"
+          ],
+          "noMatch": [
+            "ts3fixes: cookwait result (switch on): would 112003=1, fixed 112004=1, errors 112005=0",
+            "ts3fixes: cookwait result (switch off): would 112003=1, fixed 112004=0, errors 112005=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
