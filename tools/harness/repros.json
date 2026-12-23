@@ -270679,6 +270679,741 @@
     ]
   },
   {
+    "id": "npcgrouphome-force",
+    "bug": "a group of townies never goes home. While Sims are in a group none of them may choose a place, home included, and nothing ends the group but a shift within 4 hours, Energy at -50, a bad mood or a quarrel; in bars EA holds the guests' Energy at 80, so tiredness never comes (docs/11501)",
+    "fix": "ts3fixes NightTown.cs: npcgrouphome (default on, EA bug fix), docs/11501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every visit of a family or couple (80% of the visits by Sims with company): Sim.IsSimInSituationWhichRulesOutMetaAutonomy, GroupingSituation.ValidateGroupCallback. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 102010 up). on: 'verdict: FIXED' (fixed 102011 up). errors 102012 = 0.",
+    "switches": [
+      "npcgrouphome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcgrouphome": false
+        },
+        "mustMatch": "\"npcgrouphome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "npcgrouphome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two townies nobody plays"
+      },
+      {
+        "cmd": "npcgrouphome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own check of a group that stands at a closed bar"
+      },
+      {
+        "cmd": "npcgrouphome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcgrouphomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "npcgrouphome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcgrouphome": true
+        },
+        "mustMatch": "\"npcgrouphome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "npcgrouphome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two townies nobody plays"
+      },
+      {
+        "cmd": "npcgrouphome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own check of a group that stands at a closed bar"
+      },
+      {
+        "cmd": "npcgrouphome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcgrouphomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "npcgrouphome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcgrouphome": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npcgrouphome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "npcgrouphome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"npcgrouphome force (switch off): two townies in a group at the closed DanceClubRave, may choose a place again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcgrouphome force (switch on): two townies in a group at the closed DanceClubRave, may choose a place again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"npcgrouphome force (switch off): two townies in a group at the closed DanceClubRave, may choose a place again True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"npcgrouphome force (switch on): two townies in a group at the closed DanceClubRave, may choose a place again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"npcgrouphome force (switch off): two townies in a group at the closed DanceClubRave, may choose a place again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"npcgrouphome force (switch on): two townies in a group at the closed DanceClubRave, may choose a place again True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"npcgrouphome\":false": {
+        "match": [
+          "{\"npcgrouphome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"npcgrouphome\":true}"
+        ]
+      },
+      "\"npcgrouphome\":true": {
+        "match": [
+          "{\"npcgrouphome\":true}"
+        ],
+        "noMatch": [
+          "{\"npcgrouphome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "npcgrouphome result (switch off): would 102010=1, fixed 102011=0, errors 102012=0"
+        ],
+        "noMatch": [
+          "npcgrouphome result (switch on): would 102010=1, fixed 102011=1, errors 102012=0",
+          "npcgrouphome result (switch off): would 102010=0, fixed 102011=0, errors 102012=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "npcgrouphome result (switch on): would 102010=1, fixed 102011=1, errors 102012=0"
+        ],
+        "noMatch": [
+          "npcgrouphome result (switch off): would 102010=1, fixed 102011=0, errors 102012=0",
+          "npcgrouphome result (switch on): would 102010=1, fixed 102011=1, errors 102012=2",
+          "npcgrouphome result (switch on): would 102010=1, fixed 102011=0, errors 102012=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "nightlifestay-force",
+    "bug": "two of EA's night rules work against each other: from 22:00 the bars and clubs ask for the most guests of the day, and from 22:00 every townie without a night shift gets a push of 3000 to go home, also before a day off. A guest comes in, does nothing and leaves again (docs/11501)",
+    "fix": "ts3fixes NightTown.cs: nightlifestay (default on, EA's own numbers of guests are met), docs/11501",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every evening. Readers of IsTimeForBed: GoHome.CalculateScore, GoToVirtualHomeMeta.CalculateScore, Lot.MakeSimDoSomethingAfterArrivingAtVenue, Autonomy.ConsiderSleepingEvenWhenNotSleepy. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 102013 up). on: 'verdict: FIXED' (fixed 102014 up). errors 102015 = 0.",
+    "switches": [
+      "nightlifestay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 23
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "bed time, the clubs are open"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nightlifestay": false
+        },
+        "mustMatch": "\"nightlifestay\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "nightlifestay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a townie nobody plays"
+      },
+      {
+        "cmd": "nightlifestay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's score to go home, for a townie without a job in an open bar at 23:00"
+      },
+      {
+        "cmd": "nightlifestay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NightlifestayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nightlifestay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nightlifestay": true
+        },
+        "mustMatch": "\"nightlifestay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "nightlifestay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a townie nobody plays"
+      },
+      {
+        "cmd": "nightlifestay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's score to go home, for a townie without a job in an open bar at 23:00"
+      },
+      {
+        "cmd": "nightlifestay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NightlifestayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nightlifestay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nightlifestay": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nightlifestay": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "nightlifestay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"nightlifestay force (switch off): Ann Lee, no job, late in an open DanceClubRave that wants guests: score to go home 0.4, bed time False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nightlifestay force (switch on): Ann Lee, no job, late in an open DanceClubRave that wants guests: score to go home 0.4, bed time False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"nightlifestay force (switch off): Ann Lee, no job, late in an open DanceClubRave that wants guests: score to go home 0.4, bed time False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"nightlifestay force (switch on): Ann Lee, no job, late in an open DanceClubRave that wants guests: score to go home 0.4, bed time False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nightlifestay force (switch off): Ann Lee, no job, late in an open DanceClubRave that wants guests: score to go home 0.4, bed time False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"nightlifestay force (switch on): Ann Lee, no job, late in an open DanceClubRave that wants guests: score to go home 0.4, bed time False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"nightlifestay\":false": {
+        "match": [
+          "{\"nightlifestay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"nightlifestay\":true}"
+        ]
+      },
+      "\"nightlifestay\":true": {
+        "match": [
+          "{\"nightlifestay\":true}"
+        ],
+        "noMatch": [
+          "{\"nightlifestay\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "nightlifestay result (switch off): would 102013=1, fixed 102014=0, errors 102015=0"
+        ],
+        "noMatch": [
+          "nightlifestay result (switch on): would 102013=1, fixed 102014=1, errors 102015=0",
+          "nightlifestay result (switch off): would 102013=0, fixed 102014=0, errors 102015=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "nightlifestay result (switch on): would 102013=1, fixed 102014=1, errors 102015=0"
+        ],
+        "noMatch": [
+          "nightlifestay result (switch off): would 102013=1, fixed 102014=0, errors 102015=0",
+          "nightlifestay result (switch on): would 102013=1, fixed 102014=1, errors 102015=2",
+          "nightlifestay result (switch on): would 102013=1, fixed 102014=0, errors 102015=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "town-evening-before",
+    "bug": "soak, not a forced case: what the bars and clubs look like from 18:00 to 04:00 (docs/11501)",
+    "fix": "arm before: npcgrouphome, nightlifestay off",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "npcgrouphome",
+      "nightlifestay"
+    ],
+    "note": "Read-only looks (town_evening). Compare the two arms by the lines 'town evening (arm) day hour H: venue'. Built 2026-12-22, not yet run in game.",
+    "expect": "ten 'all:' lines. After against before: lost groups and Sims at closed doors down to about 0, fewer short visits, guests from 22:00 on not above wanted by more than EA's own fraction rule allows.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "normal",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "optional": true,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 18
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "the evening begins"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcgrouphome": false
+        },
+        "mustMatch": "\"npcgrouphome\":false",
+        "waitS": 1,
+        "note": "arm before"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nightlifestay": false
+        },
+        "mustMatch": "\"nightlifestay\":false",
+        "waitS": 1,
+        "note": "arm before"
+      },
+      {
+        "cmd": "town_evening",
+        "args": {
+          "op": "start",
+          "hours": 10,
+          "arm": "before",
+          "player": true
+        },
+        "waitS": 2,
+        "mustMatch": "\"running\":\\s*true",
+        "note": "the player's Sim into the club that wants the most guests; a look every 10 sim-minutes, one line per venue and hour"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "town_evening",
+        "args": {
+          "op": "status"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "town_evening",
+          "args": {
+            "op": "status"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 20,
+          "maxS": 2400
+        },
+        "note": "18:00 to 04:00"
+      },
+      {
+        "cmd": "town_evening",
+        "args": {
+          "op": "status"
+        },
+        "mustMatch": "\"errors\":\\s*0\\b",
+        "note": "ten hours logged, no error"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "town_evening",
+        "args": {
+          "op": "stop"
+        },
+        "note": "stop looking"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcgrouphome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nightlifestay": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"running\":\\s*true": {
+        "match": [
+          "{\"running\": true,\"done\": false}"
+        ],
+        "noMatch": [
+          "{\"running\": false,\"done\": false}"
+        ]
+      },
+      "\"errors\":\\s*0\\b": {
+        "match": [
+          "{\"hours\": 10,\"errors\": 0,\"hour\": 4.1}"
+        ],
+        "noMatch": [
+          "{\"hours\": 10,\"errors\": 2,\"hour\": 4.1}"
+        ]
+      },
+      "\"npcgrouphome\":false": {
+        "match": [
+          "{\"npcgrouphome\":false}"
+        ],
+        "noMatch": [
+          "{\"npcgrouphome\":true}"
+        ]
+      },
+      "\"nightlifestay\":false": {
+        "match": [
+          "{\"nightlifestay\":false}"
+        ],
+        "noMatch": [
+          "{\"nightlifestay\":true}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "town-evening-after",
+    "bug": "soak, not a forced case: what the bars and clubs look like from 18:00 to 04:00 (docs/11501)",
+    "fix": "arm after: npcgrouphome, nightlifestay on",
+    "save": "Baseline-BP-Spring",
+    "switches": [
+      "npcgrouphome",
+      "nightlifestay"
+    ],
+    "note": "Read-only looks (town_evening). Compare the two arms by the lines 'town evening (arm) day hour H: venue'. Built 2026-12-22, not yet run in game.",
+    "expect": "ten 'all:' lines. After against before: lost groups and Sims at closed doors down to about 0, fewer short visits, guests from 22:00 on not above wanted by more than EA's own fraction rule allows.",
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "normal",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "optional": true,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 18
+        },
+        "setup": true,
+        "waitS": 2,
+        "note": "the evening begins"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcgrouphome": true
+        },
+        "mustMatch": "\"npcgrouphome\":true",
+        "waitS": 1,
+        "note": "arm after"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nightlifestay": true
+        },
+        "mustMatch": "\"nightlifestay\":true",
+        "waitS": 1,
+        "note": "arm after"
+      },
+      {
+        "cmd": "town_evening",
+        "args": {
+          "op": "start",
+          "hours": 10,
+          "arm": "after",
+          "player": true
+        },
+        "waitS": 2,
+        "mustMatch": "\"running\":\\s*true",
+        "note": "the player's Sim into the club that wants the most guests; a look every 10 sim-minutes, one line per venue and hour"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "fast"
+        },
+        "waitS": 5
+      },
+      {
+        "cmd": "town_evening",
+        "args": {
+          "op": "status"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "town_evening",
+          "args": {
+            "op": "status"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 20,
+          "maxS": 2400
+        },
+        "note": "18:00 to 04:00"
+      },
+      {
+        "cmd": "town_evening",
+        "args": {
+          "op": "status"
+        },
+        "mustMatch": "\"errors\":\\s*0\\b",
+        "note": "ten hours logged, no error"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "town_evening",
+        "args": {
+          "op": "stop"
+        },
+        "note": "stop looking"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npcgrouphome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nightlifestay": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"running\":\\s*true": {
+        "match": [
+          "{\"running\": true,\"done\": false}"
+        ],
+        "noMatch": [
+          "{\"running\": false,\"done\": false}"
+        ]
+      },
+      "\"errors\":\\s*0\\b": {
+        "match": [
+          "{\"hours\": 10,\"errors\": 0,\"hour\": 4.1}"
+        ],
+        "noMatch": [
+          "{\"hours\": 10,\"errors\": 2,\"hour\": 4.1}"
+        ]
+      },
+      "\"npcgrouphome\":true": {
+        "match": [
+          "{\"npcgrouphome\":true}"
+        ],
+        "noMatch": [
+          "{\"npcgrouphome\":false}"
+        ]
+      },
+      "\"nightlifestay\":true": {
+        "match": [
+          "{\"nightlifestay\":true}"
+        ],
+        "noMatch": [
+          "{\"nightlifestay\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,740 +274598,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "npcgrouphome-force",
-    "bug": "a group of townies never goes home. While Sims are in a group none of them may choose a place, home included, and nothing ends the group but a shift within 4 hours, Energy at -50, a bad mood or a quarrel; in bars EA holds the guests' Energy at 80, so tiredness never comes (docs/11501)",
-    "fix": "ts3fixes NightTown.cs: npcgrouphome (default on, EA bug fix), docs/11501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every visit of a family or couple (80% of the visits by Sims with company): Sim.IsSimInSituationWhichRulesOutMetaAutonomy, GroupingSituation.ValidateGroupCallback. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 102010 up). on: 'verdict: FIXED' (fixed 102011 up). errors 102012 = 0.",
-    "switches": [
-      "npcgrouphome"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "npcgrouphome": false
-        },
-        "mustMatch": "\"npcgrouphome\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "npcgrouphome_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two townies nobody plays"
-      },
-      {
-        "cmd": "npcgrouphome_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's own check of a group that stands at a closed bar"
-      },
-      {
-        "cmd": "npcgrouphome_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NpcgrouphomeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "npcgrouphome_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "npcgrouphome": true
-        },
-        "mustMatch": "\"npcgrouphome\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "npcgrouphome_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two townies nobody plays"
-      },
-      {
-        "cmd": "npcgrouphome_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's own check of a group that stands at a closed bar"
-      },
-      {
-        "cmd": "npcgrouphome_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NpcgrouphomeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "npcgrouphome_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "npcgrouphome": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "npcgrouphome": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "npcgrouphome_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"npcgrouphome force (switch off): two townies in a group at the closed DanceClubRave, may choose a place again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"npcgrouphome force (switch on): two townies in a group at the closed DanceClubRave, may choose a place again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"npcgrouphome force (switch off): two townies in a group at the closed DanceClubRave, may choose a place again True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"npcgrouphome force (switch on): two townies in a group at the closed DanceClubRave, may choose a place again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"npcgrouphome force (switch off): two townies in a group at the closed DanceClubRave, may choose a place again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"npcgrouphome force (switch on): two townies in a group at the closed DanceClubRave, may choose a place again True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"npcgrouphome\":false": {
-        "match": [
-          "{\"npcgrouphome\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"npcgrouphome\":true}"
-        ]
-      },
-      "\"npcgrouphome\":true": {
-        "match": [
-          "{\"npcgrouphome\":true}"
-        ],
-        "noMatch": [
-          "{\"npcgrouphome\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "npcgrouphome result (switch off): would 102010=1, fixed 102011=0, errors 102012=0"
-        ],
-        "noMatch": [
-          "npcgrouphome result (switch on): would 102010=1, fixed 102011=1, errors 102012=0",
-          "npcgrouphome result (switch off): would 102010=0, fixed 102011=0, errors 102012=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "npcgrouphome result (switch on): would 102010=1, fixed 102011=1, errors 102012=0"
-        ],
-        "noMatch": [
-          "npcgrouphome result (switch off): would 102010=1, fixed 102011=0, errors 102012=0",
-          "npcgrouphome result (switch on): would 102010=1, fixed 102011=1, errors 102012=2",
-          "npcgrouphome result (switch on): would 102010=1, fixed 102011=0, errors 102012=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "nightlifestay-force",
-    "bug": "two of EA's night rules work against each other: from 22:00 the bars and clubs ask for the most guests of the day, and from 22:00 every townie without a night shift gets a push of 3000 to go home, also before a day off. A guest comes in, does nothing and leaves again (docs/11501)",
-    "fix": "ts3fixes NightTown.cs: nightlifestay (default on, EA's own numbers of guests are met), docs/11501",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every evening. Readers of IsTimeForBed: GoHome.CalculateScore, GoToVirtualHomeMeta.CalculateScore, Lot.MakeSimDoSomethingAfterArrivingAtVenue, Autonomy.ConsiderSleepingEvenWhenNotSleepy. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 102013 up). on: 'verdict: FIXED' (fixed 102014 up). errors 102015 = 0.",
-    "switches": [
-      "nightlifestay"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 23
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "bed time, the clubs are open"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nightlifestay": false
-        },
-        "mustMatch": "\"nightlifestay\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "nightlifestay_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a townie nobody plays"
-      },
-      {
-        "cmd": "nightlifestay_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's score to go home, for a townie without a job in an open bar at 23:00"
-      },
-      {
-        "cmd": "nightlifestay_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NightlifestayCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "nightlifestay_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nightlifestay": true
-        },
-        "mustMatch": "\"nightlifestay\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "nightlifestay_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a townie nobody plays"
-      },
-      {
-        "cmd": "nightlifestay_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's score to go home, for a townie without a job in an open bar at 23:00"
-      },
-      {
-        "cmd": "nightlifestay_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NightlifestayCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "nightlifestay_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nightlifestay": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "nightlifestay": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "nightlifestay_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"nightlifestay force (switch off): Ann Lee, no job, late in an open DanceClubRave that wants guests: score to go home 0.4, bed time False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"nightlifestay force (switch on): Ann Lee, no job, late in an open DanceClubRave that wants guests: score to go home 0.4, bed time False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"nightlifestay force (switch off): Ann Lee, no job, late in an open DanceClubRave that wants guests: score to go home 0.4, bed time False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"nightlifestay force (switch on): Ann Lee, no job, late in an open DanceClubRave that wants guests: score to go home 0.4, bed time False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"nightlifestay force (switch off): Ann Lee, no job, late in an open DanceClubRave that wants guests: score to go home 0.4, bed time False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"nightlifestay force (switch on): Ann Lee, no job, late in an open DanceClubRave that wants guests: score to go home 0.4, bed time False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"nightlifestay\":false": {
-        "match": [
-          "{\"nightlifestay\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"nightlifestay\":true}"
-        ]
-      },
-      "\"nightlifestay\":true": {
-        "match": [
-          "{\"nightlifestay\":true}"
-        ],
-        "noMatch": [
-          "{\"nightlifestay\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "nightlifestay result (switch off): would 102013=1, fixed 102014=0, errors 102015=0"
-        ],
-        "noMatch": [
-          "nightlifestay result (switch on): would 102013=1, fixed 102014=1, errors 102015=0",
-          "nightlifestay result (switch off): would 102013=0, fixed 102014=0, errors 102015=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "nightlifestay result (switch on): would 102013=1, fixed 102014=1, errors 102015=0"
-        ],
-        "noMatch": [
-          "nightlifestay result (switch off): would 102013=1, fixed 102014=0, errors 102015=0",
-          "nightlifestay result (switch on): would 102013=1, fixed 102014=1, errors 102015=2",
-          "nightlifestay result (switch on): would 102013=1, fixed 102014=0, errors 102015=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "town-evening-before",
-    "bug": "soak, not a forced case: what the bars and clubs look like from 18:00 to 04:00 (docs/11501)",
-    "fix": "arm before: npcgrouphome, nightlifestay off",
-    "save": "Baseline-BP-Spring",
-    "switches": [
-      "npcgrouphome",
-      "nightlifestay"
-    ],
-    "note": "Read-only looks (town_evening). Compare the two arms by the lines 'town evening (arm) day hour H: venue'. Built 2026-12-22, not yet run in game.",
-    "expect": "ten 'all:' lines. After against before: lost groups and Sims at closed doors down to about 0, fewer short visits, guests from 22:00 on not above wanted by more than EA's own fraction rule allows.",
-    "steps": [
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": true,
-          "speed": "normal",
-          "dialogs": true
-        },
-        "waitS": 2,
-        "optional": true,
-        "setup": true,
-        "note": "messages are answered"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 18
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "the evening begins"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "npcgrouphome": false
-        },
-        "mustMatch": "\"npcgrouphome\":false",
-        "waitS": 1,
-        "note": "arm before"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nightlifestay": false
-        },
-        "mustMatch": "\"nightlifestay\":false",
-        "waitS": 1,
-        "note": "arm before"
-      },
-      {
-        "cmd": "town_evening",
-        "args": {
-          "op": "start",
-          "hours": 10,
-          "arm": "before",
-          "player": true
-        },
-        "waitS": 2,
-        "mustMatch": "\"running\":\\s*true",
-        "note": "the player's Sim into the club that wants the most guests; a look every 10 sim-minutes, one line per venue and hour"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "fast"
-        },
-        "waitS": 5
-      },
-      {
-        "cmd": "town_evening",
-        "args": {
-          "op": "status"
-        },
-        "waitS": 5,
-        "until": {
-          "cmd": "town_evening",
-          "args": {
-            "op": "status"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 20,
-          "maxS": 2400
-        },
-        "note": "18:00 to 04:00"
-      },
-      {
-        "cmd": "town_evening",
-        "args": {
-          "op": "status"
-        },
-        "mustMatch": "\"errors\":\\s*0\\b",
-        "note": "ten hours logged, no error"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "town_evening",
-        "args": {
-          "op": "stop"
-        },
-        "note": "stop looking"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "npcgrouphome": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nightlifestay": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\"running\":\\s*true": {
-        "match": [
-          "{\"running\": true,\"done\": false}"
-        ],
-        "noMatch": [
-          "{\"running\": false,\"done\": false}"
-        ]
-      },
-      "\"errors\":\\s*0\\b": {
-        "match": [
-          "{\"hours\": 10,\"errors\": 0,\"hour\": 4.1}"
-        ],
-        "noMatch": [
-          "{\"hours\": 10,\"errors\": 2,\"hour\": 4.1}"
-        ]
-      },
-      "\"npcgrouphome\":false": {
-        "match": [
-          "{\"npcgrouphome\":false}"
-        ],
-        "noMatch": [
-          "{\"npcgrouphome\":true}"
-        ]
-      },
-      "\"nightlifestay\":false": {
-        "match": [
-          "{\"nightlifestay\":false}"
-        ],
-        "noMatch": [
-          "{\"nightlifestay\":true}"
-        ]
-      }
-    }
-  },
-  {
-    "id": "town-evening-after",
-    "bug": "soak, not a forced case: what the bars and clubs look like from 18:00 to 04:00 (docs/11501)",
-    "fix": "arm after: npcgrouphome, nightlifestay on",
-    "save": "Baseline-BP-Spring",
-    "switches": [
-      "npcgrouphome",
-      "nightlifestay"
-    ],
-    "note": "Read-only looks (town_evening). Compare the two arms by the lines 'town evening (arm) day hour H: venue'. Built 2026-12-22, not yet run in game.",
-    "expect": "ten 'all:' lines. After against before: lost groups and Sims at closed doors down to about 0, fewer short visits, guests from 22:00 on not above wanted by more than EA's own fraction rule allows.",
-    "steps": [
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": true,
-          "speed": "normal",
-          "dialogs": true
-        },
-        "waitS": 2,
-        "optional": true,
-        "setup": true,
-        "note": "messages are answered"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 18
-        },
-        "setup": true,
-        "waitS": 2,
-        "note": "the evening begins"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "npcgrouphome": true
-        },
-        "mustMatch": "\"npcgrouphome\":true",
-        "waitS": 1,
-        "note": "arm after"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nightlifestay": true
-        },
-        "mustMatch": "\"nightlifestay\":true",
-        "waitS": 1,
-        "note": "arm after"
-      },
-      {
-        "cmd": "town_evening",
-        "args": {
-          "op": "start",
-          "hours": 10,
-          "arm": "after",
-          "player": true
-        },
-        "waitS": 2,
-        "mustMatch": "\"running\":\\s*true",
-        "note": "the player's Sim into the club that wants the most guests; a look every 10 sim-minutes, one line per venue and hour"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "fast"
-        },
-        "waitS": 5
-      },
-      {
-        "cmd": "town_evening",
-        "args": {
-          "op": "status"
-        },
-        "waitS": 5,
-        "until": {
-          "cmd": "town_evening",
-          "args": {
-            "op": "status"
-          },
-          "all": [
-            {
-              "path": "done",
-              "equals": true
-            }
-          ],
-          "everyS": 20,
-          "maxS": 2400
-        },
-        "note": "18:00 to 04:00"
-      },
-      {
-        "cmd": "town_evening",
-        "args": {
-          "op": "status"
-        },
-        "mustMatch": "\"errors\":\\s*0\\b",
-        "note": "ten hours logged, no error"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "town_evening",
-        "args": {
-          "op": "stop"
-        },
-        "note": "stop looking"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "npcgrouphome": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "nightlifestay": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\"running\":\\s*true": {
-        "match": [
-          "{\"running\": true,\"done\": false}"
-        ],
-        "noMatch": [
-          "{\"running\": false,\"done\": false}"
-        ]
-      },
-      "\"errors\":\\s*0\\b": {
-        "match": [
-          "{\"hours\": 10,\"errors\": 0,\"hour\": 4.1}"
-        ],
-        "noMatch": [
-          "{\"hours\": 10,\"errors\": 2,\"hour\": 4.1}"
-        ]
-      },
-      "\"npcgrouphome\":true": {
-        "match": [
-          "{\"npcgrouphome\":true}"
-        ],
-        "noMatch": [
-          "{\"npcgrouphome\":false}"
-        ]
-      },
-      "\"nightlifestay\":true": {
-        "match": [
-          "{\"nightlifestay\":true}"
-        ],
-        "noMatch": [
-          "{\"nightlifestay\":false}"
-        ]
-      }
-    }
   }
 ]
