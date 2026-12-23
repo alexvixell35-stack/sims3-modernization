@@ -343,3 +343,10 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+lampkeep_force,ForceGenieLampHandlers,Live,"none (forced repro, test set-up): the selected Sim gets a lamp with one wish left and a genie; writes the lamp to EA's travel stream, makes it again from it and runs EA's Rub test (docs/7200)",stress,,handler,none
+itemstatekeep_force,ForceGenieLampHandlers,Live,"none (forced repro, test set-up): a spoiled mermadic kelp in the selected Sim's inventory; writes the kelp to EA's travel stream and makes it again from it (docs/7200)",stress,,handler,none
+showlampgift_force,ForceGenieLampHandlers,Live,"none (forced repro, test set-up): a stage, and the selected Sim without a lamp; runs the step after EA's CompletedShowCallback with a legendary result (docs/7200)",stress,,handler,none
+lampquestagain_force,ForceGenieLampHandlers,Live,"none (forced repro, test set-up): a summoned genie, no wish left and no freeing quest; runs EA's Make a Wish test (docs/7200)",stress,,handler,none
+raisedeadlist_force,ForceGenieLampHandlers,Live,"none (forced repro, test set-up): nothing to set up: no urn on the active lot; gives EA's enabled entry to the list step while the window would be empty (docs/7200)",stress,,handler,none
+ltrorder_force,ForceGenieLampHandlers,Live,"none (forced repro, test set-up): a summoned genie who is an enemy; runs EA's BuildListOfWishes (docs/7200)",stress,,handler,none
+geniefreehome_force,ForceGenieLampHandlers,Live,"none (forced repro, test set-up): a household of eight and its genie, made for the test; runs EA's OnFreedFromLamp for the full household (docs/7200)",stress,,handler,none

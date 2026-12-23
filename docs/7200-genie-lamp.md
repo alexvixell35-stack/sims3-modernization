@@ -107,7 +107,7 @@ point:** `lampkeep` and `itemstatekeep` count when the stream has taken the valu
 |---|---|---|---|
 | `lampkeep-force` | a lamp with one wish and a genie goes through EA's stream, then EA's Rub test runs | fresh lamp | same wishes and genie |
 | `itemstatekeep-force` | the same with spoiled kelp | good | spoiled |
-| `showlampgift-force` | the step after a legendary show | no lamp | lamp |
+| `showlampgift-force` | the step after a legendary show; the agent step makes a show stage by its key if the town has none (the buy catalogue does not list it), undo removes it | no lamp | lamp |
 | `lampquestagain-force` | Make a Wish at 0 wishes without the quest | refused | allowed |
 | `raisedeadlist-force` | EA's enabled entry, nobody to raise | enabled | greyed out |
 | `ltrorder-force` | the list of wishes of an enemy genie | freeing enabled | greyed out |

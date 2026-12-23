@@ -59,6 +59,7 @@ namespace Ts3Agent
         static SimDescription sGlfDesc;
         static GameObject sGlfOld, sGlfNew;
         static ShowStage sGlfStage;
+        static readonly List<GameObject> sGlfMade = new List<GameObject>();
         static Household sGlfHome;
         static bool sGlfBug;
         static string sGlfWhat;
@@ -164,7 +165,7 @@ namespace Ts3Agent
             if (part == 2)
             {
                 foreach (ShowStage s in Sims3.Gameplay.Queries.GetObjects<ShowStage>()) if (s != null && !s.HasBeenDestroyed && s.InWorld) { sGlfStage = s; break; }
-                if (sGlfStage == null) throw new McpException("showlampgift_force: no stage in the world (the repro's buy_object step buys one)");
+                if (sGlfStage == null) sGlfStage = ForceShowStageMake(sGlfMade, false, r);
                 if (sGlfSim.Inventory.ContainsType(typeof(GenieLamp), 1) || sGlfStage.PerforingSimCanGetGenieLampAsGift != AlarmHandle.kInvalidHandle) throw new McpException("showlampgift_force: the Sim or the stage had a lamp already");
             }
             if (part == 6)
@@ -243,6 +244,8 @@ namespace Ts3Agent
         {
             if (sGlfStage != null && sGlfNew != null) { sGlfStage.RemoveAlarm(sGlfStage.PerforingSimCanGetGenieLampAsGift); sGlfStage.PerforingSimCanGetGenieLampAsGift = AlarmHandle.kInvalidHandle; }
             foreach (GameObject o in new GameObject[] { sGlfOld, sGlfNew }) if (o != null && !o.HasBeenDestroyed) o.Destroy();
+            foreach (GameObject o in sGlfMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
+            sGlfMade.Clear();
             if (sGlfDesc != null)
             {
                 Household h = sGlfDesc.Household;
