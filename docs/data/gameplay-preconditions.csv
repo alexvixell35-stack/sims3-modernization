@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+petputupitems_force,ForcePetShowerHandlers,Live,none: a new dog of the played family is taken away by the social worker with two things in its inventory (docs/12304 repro),stress,,handler,none
+petputupfree_force,ForcePetShowerHandlers,Live,none: the social worker's visit for a new dog of the played family ends after she has taken hold of it (docs/12304 repro),stress,,handler,none
+showerwoohoowait_force,ForcePetShowerHandlers,Live,none: another Sim is ordered to WooHoo with the selected Sim in the shower and has trips to make first (docs/12304 repro),stress,,handler,none
+showerwoohoofail_force,ForcePetShowerHandlers,Live,none: WooHoo in the shower is cancelled while the others are sent out (docs/12304 repro),stress,,handler,none
