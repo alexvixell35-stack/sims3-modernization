@@ -270679,6 +270679,1768 @@
     ]
   },
   {
+    "id": "shuffleorder-force",
+    "bug": "shuffleboardnpccap ended a shuffleboard game the player had ordered, and each new order within the hour (docs/12238)",
+    "fix": "ts3fixes PlayerOrders.cs: shuffleorder (repair of a released switch, always on; the runtime name exists for this repro), docs/12238",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim ordered to play shuffleboard walks away after two games and does so again at every new order. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114860 up). on: 'verdict: FIXED' (fixed 114861 up). errors 114862 = 0.",
+    "switches": [
+      "shuffleorder"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "the poll counts sim-minutes"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shuffleorder": false
+        },
+        "mustMatch": "\"shuffleorder\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "shuffleorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: an idle shuffleboard and a household Sim are picked"
+      },
+      {
+        "cmd": "shuffleorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the board's streak is filled up to the cap and the rule is asked for the next throw of an ordered game, in one step; control: the same Sim playing on his own"
+      },
+      {
+        "cmd": "shuffleorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShuffleorderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "shuffleorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shuffleorder": true
+        },
+        "mustMatch": "\"shuffleorder\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "shuffleorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: an idle shuffleboard and a household Sim are picked"
+      },
+      {
+        "cmd": "shuffleorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the board's streak is filled up to the cap and the rule is asked for the next throw of an ordered game, in one step; control: the same Sim playing on his own"
+      },
+      {
+        "cmd": "shuffleorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShuffleorderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "shuffleorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "shuffleorder": true
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "shuffleorder": true
+        },
+        "note": "back to the default"
+      },
+      {
+        "cmd": "shuffleorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"shuffleorder force (switch off): after 17 rounds the cap is reached; the ordered game is ended True; control, his own game: ended True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"shuffleorder force (switch on): after 17 rounds the cap is reached; the ordered game is ended False; control, his own game: ended True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"shuffleorder force (switch off): after 17 rounds the cap is reached; the ordered game is ended True; control, his own game: ended True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"shuffleorder force (switch on): after 17 rounds the cap is reached; the ordered game is ended False; control, his own game: ended True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"shuffleorder force (switch off): after 17 rounds the cap is reached; the ordered game is ended True; control, his own game: ended True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"shuffleorder force (switch on): after 17 rounds the cap is reached; the ordered game is ended False; control, his own game: ended True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"shuffleorder\":false": {
+        "match": [
+          "{\"shuffleorder\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"shuffleorder\":true}"
+        ]
+      },
+      "\"shuffleorder\":true": {
+        "match": [
+          "{\"shuffleorder\":true}"
+        ],
+        "noMatch": [
+          "{\"shuffleorder\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "shuffleorder result (switch off): would 114860=1, fixed 114861=0, errors 114862=0"
+        ],
+        "noMatch": [
+          "shuffleorder result (switch on): would 114860=1, fixed 114861=1, errors 114862=0",
+          "shuffleorder result (switch off): would 114860=0, fixed 114861=0, errors 114862=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "shuffleorder result (switch on): would 114860=1, fixed 114861=1, errors 114862=0"
+        ],
+        "noMatch": [
+          "shuffleorder result (switch off): would 114860=1, fixed 114861=0, errors 114862=0",
+          "shuffleorder result (switch on): would 114860=1, fixed 114861=1, errors 114862=2",
+          "shuffleorder result (switch on): would 114860=1, fixed 114861=0, errors 114862=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "toiletorder-force",
+    "bug": "facilityplan with showerpeeplan turned an ordered Use Toilet at a busy toilet into a shower (docs/12238)",
+    "fix": "ts3fixes PlayerOrders.cs: toiletorder (repair of a released switch, always on; the runtime name exists for this repro), docs/12238",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player orders a Sim to a busy toilet; the Sim undresses and takes a shower. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114872 up). on: 'verdict: FIXED' (fixed 114873 up). errors 114874 = 0.",
+    "switches": [
+      "toiletorder"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "the poll counts sim-minutes"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toiletorder": false,
+          "facilityhhwait": false
+        },
+        "mustMatch": "\"toiletorder\":false",
+        "waitS": 1,
+        "note": "arm off: facilityhhwait stays off in both arms, so that only toiletorder differs"
+      },
+      {
+        "cmd": "toiletorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: a second Sim is ordered to a toilet at home, the other toilets are taken, a free shower stands in the open"
+      },
+      {
+        "cmd": "toiletorder_force",
+        "args": {
+          "op": "do",
+          "what": "first"
+        },
+        "waitS": 1,
+        "note": "off arm: the start is reached",
+        "until": {
+          "cmd": "toiletorder_force",
+          "args": {
+            "op": "do",
+            "what": "first"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "toiletorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim is ordered to use the busy toilet"
+      },
+      {
+        "cmd": "toiletorder_force",
+        "args": {
+          "op": "do",
+          "what": "end"
+        },
+        "waitS": 1,
+        "note": "off arm: the case has come to its end",
+        "until": {
+          "cmd": "toiletorder_force",
+          "args": {
+            "op": "do",
+            "what": "end"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "toiletorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToiletorderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "toiletorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toiletorder": true,
+          "facilityhhwait": false
+        },
+        "mustMatch": "\"toiletorder\":true",
+        "waitS": 1,
+        "note": "arm on: facilityhhwait stays off in both arms, so that only toiletorder differs"
+      },
+      {
+        "cmd": "toiletorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: a second Sim is ordered to a toilet at home, the other toilets are taken, a free shower stands in the open"
+      },
+      {
+        "cmd": "toiletorder_force",
+        "args": {
+          "op": "do",
+          "what": "first"
+        },
+        "waitS": 1,
+        "note": "on arm: the start is reached",
+        "until": {
+          "cmd": "toiletorder_force",
+          "args": {
+            "op": "do",
+            "what": "first"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "toiletorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim is ordered to use the busy toilet"
+      },
+      {
+        "cmd": "toiletorder_force",
+        "args": {
+          "op": "do",
+          "what": "end"
+        },
+        "waitS": 1,
+        "note": "on arm: the case has come to its end",
+        "until": {
+          "cmd": "toiletorder_force",
+          "args": {
+            "op": "do",
+            "what": "end"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "toiletorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToiletorderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "toiletorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toiletorder": true,
+          "facilityhhwait": true
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "toiletorder": true,
+          "facilityhhwait": true
+        },
+        "note": "back to the default"
+      },
+      {
+        "cmd": "toiletorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"toiletorder force (switch off): ordered to use the busy toilet, a shower is free: sent to the shower instead True, still waiting for the toilet False, after 1.0 sim-minutes in the line; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"toiletorder force (switch on): ordered to use the busy toilet, a shower is free: sent to the shower instead False, still waiting for the toilet True, after 4.0 sim-minutes in the line; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"toiletorder force (switch off): ordered to use the busy toilet, a shower is free: sent to the shower instead True, still waiting for the toilet False, after 1.0 sim-minutes in the line; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"toiletorder force (switch on): ordered to use the busy toilet, a shower is free: sent to the shower instead False, still waiting for the toilet True, after 4.0 sim-minutes in the line; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"toiletorder force (switch off): ordered to use the busy toilet, a shower is free: sent to the shower instead True, still waiting for the toilet False, after 1.0 sim-minutes in the line; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"toiletorder force (switch on): ordered to use the busy toilet, a shower is free: sent to the shower instead False, still waiting for the toilet True, after 4.0 sim-minutes in the line; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"toiletorder\":false": {
+        "match": [
+          "{\"toiletorder\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"toiletorder\":true}"
+        ]
+      },
+      "\"toiletorder\":true": {
+        "match": [
+          "{\"toiletorder\":true}"
+        ],
+        "noMatch": [
+          "{\"toiletorder\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "toiletorder result (switch off): would 114872=1, fixed 114873=0, errors 114874=0"
+        ],
+        "noMatch": [
+          "toiletorder result (switch on): would 114872=1, fixed 114873=1, errors 114874=0",
+          "toiletorder result (switch off): would 114872=0, fixed 114873=0, errors 114874=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "toiletorder result (switch on): would 114872=1, fixed 114873=1, errors 114874=0"
+        ],
+        "noMatch": [
+          "toiletorder result (switch off): would 114872=1, fixed 114873=0, errors 114874=0",
+          "toiletorder result (switch on): would 114872=1, fixed 114873=1, errors 114874=2",
+          "toiletorder result (switch on): would 114872=1, fixed 114873=0, errors 114874=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "facilityhhwait-force",
+    "bug": "facilityplanhh moved an ordered Sim to another shower as soon as a wait of 10 sim-minutes was predicted, not after 10 minutes waited (docs/12238)",
+    "fix": "ts3fixes PlayerOrders.cs: facilityhhwait (repair of a released switch, always on; the runtime name exists for this repro), docs/12238",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player orders a Sim to the shower upstairs; after a minute he turns round and goes to the one downstairs. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114875 up). on: 'verdict: FIXED' (fixed 114876 up). errors 114877 = 0.",
+    "switches": [
+      "facilityhhwait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "the poll counts sim-minutes"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "facilityhhwait": false
+        },
+        "mustMatch": "\"facilityhhwait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "facilityhhwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: a second Sim is ordered to a shower at home, a second shower stands free in the open"
+      },
+      {
+        "cmd": "facilityhhwait_force",
+        "args": {
+          "op": "do",
+          "what": "first"
+        },
+        "waitS": 1,
+        "note": "off arm: the start is reached",
+        "until": {
+          "cmd": "facilityhhwait_force",
+          "args": {
+            "op": "do",
+            "what": "first"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "facilityhhwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim is ordered to the busy shower"
+      },
+      {
+        "cmd": "facilityhhwait_force",
+        "args": {
+          "op": "do",
+          "what": "end"
+        },
+        "waitS": 1,
+        "note": "off arm: the case has come to its end",
+        "until": {
+          "cmd": "facilityhhwait_force",
+          "args": {
+            "op": "do",
+            "what": "end"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "facilityhhwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FacilityhhwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "facilityhhwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "facilityhhwait": true
+        },
+        "mustMatch": "\"facilityhhwait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "facilityhhwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: a second Sim is ordered to a shower at home, a second shower stands free in the open"
+      },
+      {
+        "cmd": "facilityhhwait_force",
+        "args": {
+          "op": "do",
+          "what": "first"
+        },
+        "waitS": 1,
+        "note": "on arm: the start is reached",
+        "until": {
+          "cmd": "facilityhhwait_force",
+          "args": {
+            "op": "do",
+            "what": "first"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "facilityhhwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim is ordered to the busy shower"
+      },
+      {
+        "cmd": "facilityhhwait_force",
+        "args": {
+          "op": "do",
+          "what": "end"
+        },
+        "waitS": 1,
+        "note": "on arm: the case has come to its end",
+        "until": {
+          "cmd": "facilityhhwait_force",
+          "args": {
+            "op": "do",
+            "what": "end"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "facilityhhwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FacilityhhwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "facilityhhwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "facilityhhwait": true
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "facilityhhwait": true
+        },
+        "note": "back to the default"
+      },
+      {
+        "cmd": "facilityhhwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"facilityhhwait force (switch off): ordered to a busy shower, another one is free: moved over True, after 1.0 sim-minutes really waited; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"facilityhhwait force (switch on): ordered to a busy shower, another one is free: moved over True, after 10.0 sim-minutes really waited; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"facilityhhwait force (switch off): ordered to a busy shower, another one is free: moved over True, after 1.0 sim-minutes really waited; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"facilityhhwait force (switch on): ordered to a busy shower, another one is free: moved over True, after 10.0 sim-minutes really waited; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"facilityhhwait force (switch off): ordered to a busy shower, another one is free: moved over True, after 1.0 sim-minutes really waited; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"facilityhhwait force (switch on): ordered to a busy shower, another one is free: moved over True, after 10.0 sim-minutes really waited; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"facilityhhwait\":false": {
+        "match": [
+          "{\"facilityhhwait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"facilityhhwait\":true}"
+        ]
+      },
+      "\"facilityhhwait\":true": {
+        "match": [
+          "{\"facilityhhwait\":true}"
+        ],
+        "noMatch": [
+          "{\"facilityhhwait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "facilityhhwait result (switch off): would 114875=1, fixed 114876=0, errors 114877=0"
+        ],
+        "noMatch": [
+          "facilityhhwait result (switch on): would 114875=1, fixed 114876=1, errors 114877=0",
+          "facilityhhwait result (switch off): would 114875=0, fixed 114876=0, errors 114877=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "facilityhhwait result (switch on): would 114875=1, fixed 114876=1, errors 114877=0"
+        ],
+        "noMatch": [
+          "facilityhhwait result (switch off): would 114875=1, fixed 114876=0, errors 114877=0",
+          "facilityhhwait result (switch on): would 114875=1, fixed 114876=1, errors 114877=2",
+          "facilityhhwait result (switch on): would 114875=1, fixed 114876=0, errors 114877=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "slotretryend-force",
+    "bug": "slotretry let an order to a seat nobody can reach end without EA's balloon and shrug: its last retry, the only loud one, never ran (docs/12238)",
+    "fix": "ts3fixes PlayerOrders.cs: slotretryend (repair of a released switch, always on; the runtime name exists for this repro), docs/12238",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player orders a Sim to a seat he cannot reach; the order vanishes and the Sim shows nothing. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114863 up). on: 'verdict: FIXED' (fixed 114864 up). errors 114865 = 0.",
+    "switches": [
+      "slotretryend"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "the poll counts sim-minutes"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slotretryend": false
+        },
+        "mustMatch": "\"slotretryend\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "slotretryend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: a chair at home whose standing places are blocked"
+      },
+      {
+        "cmd": "slotretryend_force",
+        "args": {
+          "op": "do",
+          "what": "first"
+        },
+        "waitS": 1,
+        "note": "off arm: the start is reached",
+        "until": {
+          "cmd": "slotretryend_force",
+          "args": {
+            "op": "do",
+            "what": "first"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "slotretryend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim is ordered to sit on it"
+      },
+      {
+        "cmd": "slotretryend_force",
+        "args": {
+          "op": "do",
+          "what": "end"
+        },
+        "waitS": 1,
+        "note": "off arm: the case has come to its end",
+        "until": {
+          "cmd": "slotretryend_force",
+          "args": {
+            "op": "do",
+            "what": "end"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "slotretryend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlotretryendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "slotretryend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slotretryend": true
+        },
+        "mustMatch": "\"slotretryend\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "slotretryend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: a chair at home whose standing places are blocked"
+      },
+      {
+        "cmd": "slotretryend_force",
+        "args": {
+          "op": "do",
+          "what": "first"
+        },
+        "waitS": 1,
+        "note": "on arm: the start is reached",
+        "until": {
+          "cmd": "slotretryend_force",
+          "args": {
+            "op": "do",
+            "what": "first"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "slotretryend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim is ordered to sit on it"
+      },
+      {
+        "cmd": "slotretryend_force",
+        "args": {
+          "op": "do",
+          "what": "end"
+        },
+        "waitS": 1,
+        "note": "on arm: the case has come to its end",
+        "until": {
+          "cmd": "slotretryend_force",
+          "args": {
+            "op": "do",
+            "what": "end"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
+      },
+      {
+        "cmd": "slotretryend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SlotretryendCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "slotretryend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "slotretryend": true
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "slotretryend": true
+        },
+        "note": "back to the default"
+      },
+      {
+        "cmd": "slotretryend_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"slotretryend force (switch off): ordered to a chair nobody can reach: the \\\"can't get there\\\" balloon was seen False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"slotretryend force (switch on): ordered to a chair nobody can reach: the \\\"can't get there\\\" balloon was seen True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"slotretryend force (switch off): ordered to a chair nobody can reach: the \\\"can't get there\\\" balloon was seen False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"slotretryend force (switch on): ordered to a chair nobody can reach: the \\\"can't get there\\\" balloon was seen True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"slotretryend force (switch off): ordered to a chair nobody can reach: the \\\"can't get there\\\" balloon was seen False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"slotretryend force (switch on): ordered to a chair nobody can reach: the \\\"can't get there\\\" balloon was seen True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"slotretryend\":false": {
+        "match": [
+          "{\"slotretryend\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"slotretryend\":true}"
+        ]
+      },
+      "\"slotretryend\":true": {
+        "match": [
+          "{\"slotretryend\":true}"
+        ],
+        "noMatch": [
+          "{\"slotretryend\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "slotretryend result (switch off): would 114863=1, fixed 114864=0, errors 114865=0"
+        ],
+        "noMatch": [
+          "slotretryend result (switch on): would 114863=1, fixed 114864=1, errors 114865=0",
+          "slotretryend result (switch off): would 114863=0, fixed 114864=0, errors 114865=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "slotretryend result (switch on): would 114863=1, fixed 114864=1, errors 114865=0"
+        ],
+        "noMatch": [
+          "slotretryend result (switch off): would 114863=1, fixed 114864=0, errors 114865=0",
+          "slotretryend result (switch on): would 114863=1, fixed 114864=1, errors 114865=2",
+          "slotretryend result (switch on): would 114863=1, fixed 114864=0, errors 114865=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "trashorder-force",
+    "bug": "trashoutsidefallback sent an ordered Sim to the indoor can for 4 sim-hours after one failed walk to the outdoor can (docs/12238)",
+    "fix": "ts3fixes PlayerOrders.cs: trashorder (repair of a released switch, always on; the runtime name exists for this repro), docs/12238",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The player orders a Sim to take the rubbish out; he puts it into the kitchen bin. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114869 up). on: 'verdict: FIXED' (fixed 114870 up). errors 114871 = 0.",
+    "switches": [
+      "trashorder"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "the poll counts sim-minutes"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trashorder": false
+        },
+        "mustMatch": "\"trashorder\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "trashorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: the outdoor can at home"
+      },
+      {
+        "cmd": "trashorder_force",
+        "args": {
+          "op": "do",
+          "what": "first"
+        },
+        "waitS": 1,
+        "note": "off arm: the start is reached",
+        "until": {
+          "cmd": "trashorder_force",
+          "args": {
+            "op": "do",
+            "what": "first"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "trashorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the lot is remembered as after one failed walk; the active Sim is ordered to take a rubbish pile outside"
+      },
+      {
+        "cmd": "trashorder_force",
+        "args": {
+          "op": "do",
+          "what": "end"
+        },
+        "waitS": 1,
+        "note": "off arm: the case has come to its end",
+        "until": {
+          "cmd": "trashorder_force",
+          "args": {
+            "op": "do",
+            "what": "end"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "trashorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrashorderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "trashorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trashorder": true
+        },
+        "mustMatch": "\"trashorder\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "trashorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: the outdoor can at home"
+      },
+      {
+        "cmd": "trashorder_force",
+        "args": {
+          "op": "do",
+          "what": "first"
+        },
+        "waitS": 1,
+        "note": "on arm: the start is reached",
+        "until": {
+          "cmd": "trashorder_force",
+          "args": {
+            "op": "do",
+            "what": "first"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "trashorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the lot is remembered as after one failed walk; the active Sim is ordered to take a rubbish pile outside"
+      },
+      {
+        "cmd": "trashorder_force",
+        "args": {
+          "op": "do",
+          "what": "end"
+        },
+        "waitS": 1,
+        "note": "on arm: the case has come to its end",
+        "until": {
+          "cmd": "trashorder_force",
+          "args": {
+            "op": "do",
+            "what": "end"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "trashorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TrashorderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "trashorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "trashorder": true
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "trashorder": true
+        },
+        "note": "back to the default"
+      },
+      {
+        "cmd": "trashorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"trashorder force (switch off): ordered to take rubbish outside on a remembered lot: units more in the outdoor can 0, the pile still there False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"trashorder force (switch on): ordered to take rubbish outside on a remembered lot: units more in the outdoor can 1, the pile still there False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"trashorder force (switch off): ordered to take rubbish outside on a remembered lot: units more in the outdoor can 0, the pile still there False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"trashorder force (switch on): ordered to take rubbish outside on a remembered lot: units more in the outdoor can 1, the pile still there False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"trashorder force (switch off): ordered to take rubbish outside on a remembered lot: units more in the outdoor can 0, the pile still there False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"trashorder force (switch on): ordered to take rubbish outside on a remembered lot: units more in the outdoor can 1, the pile still there False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"trashorder\":false": {
+        "match": [
+          "{\"trashorder\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"trashorder\":true}"
+        ]
+      },
+      "\"trashorder\":true": {
+        "match": [
+          "{\"trashorder\":true}"
+        ],
+        "noMatch": [
+          "{\"trashorder\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "trashorder result (switch off): would 114869=1, fixed 114870=0, errors 114871=0"
+        ],
+        "noMatch": [
+          "trashorder result (switch on): would 114869=1, fixed 114870=1, errors 114871=0",
+          "trashorder result (switch off): would 114869=0, fixed 114870=0, errors 114871=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "trashorder result (switch on): would 114869=1, fixed 114870=1, errors 114871=0"
+        ],
+        "noMatch": [
+          "trashorder result (switch off): would 114869=1, fixed 114870=0, errors 114871=0",
+          "trashorder result (switch on): would 114869=1, fixed 114870=1, errors 114871=2",
+          "trashorder result (switch on): would 114869=1, fixed 114870=0, errors 114871=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "visitfamily-force",
+    "bug": "the visit shortcut left out EA's pick of family who come along, so unseen townies always arrived alone (docs/12238)",
+    "fix": "ts3fixes PlayerOrders.cs: visitfamily (repair of a released switch, always on; the runtime name exists for this repro), docs/12238",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Community lots fill with single townies; no couple or family arrives together. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114866 up). on: 'verdict: FIXED' (fixed 114867 up). errors 114868 = 0.",
+    "switches": [
+      "visitfamily"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "the poll counts sim-minutes"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "visitfamily": false
+        },
+        "mustMatch": "\"visitfamily\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "visitfamily_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: two unseen townies of one household wait at home"
+      },
+      {
+        "cmd": "visitfamily_force",
+        "args": {
+          "op": "do",
+          "what": "first"
+        },
+        "waitS": 1,
+        "note": "off arm: the start is reached",
+        "until": {
+          "cmd": "visitfamily_force",
+          "args": {
+            "op": "do",
+            "what": "first"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "visitfamily_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one of them visits a community lot far away on his own; EA's roll for company (80 % in the shipped tuning) is forced to yes"
+      },
+      {
+        "cmd": "visitfamily_force",
+        "args": {
+          "op": "do",
+          "what": "end"
+        },
+        "waitS": 1,
+        "note": "off arm: the case has come to its end",
+        "until": {
+          "cmd": "visitfamily_force",
+          "args": {
+            "op": "do",
+            "what": "end"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "visitfamily_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VisitfamilyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "visitfamily_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "visitfamily": true
+        },
+        "mustMatch": "\"visitfamily\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "visitfamily_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: two unseen townies of one household wait at home"
+      },
+      {
+        "cmd": "visitfamily_force",
+        "args": {
+          "op": "do",
+          "what": "first"
+        },
+        "waitS": 1,
+        "note": "on arm: the start is reached",
+        "until": {
+          "cmd": "visitfamily_force",
+          "args": {
+            "op": "do",
+            "what": "first"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "visitfamily_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one of them visits a community lot far away on his own; EA's roll for company (80 % in the shipped tuning) is forced to yes"
+      },
+      {
+        "cmd": "visitfamily_force",
+        "args": {
+          "op": "do",
+          "what": "end"
+        },
+        "waitS": 1,
+        "note": "on arm: the case has come to its end",
+        "until": {
+          "cmd": "visitfamily_force",
+          "args": {
+            "op": "do",
+            "what": "end"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "visitfamily_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VisitfamilyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "visitfamily_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 5,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "visitfamily": true
+        },
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "visitfamily": true
+        },
+        "note": "back to the default"
+      },
+      {
+        "cmd": "visitfamily_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"visitfamily force (switch off): an unseen townie visits a community lot, EA's roll for company forced to yes: he arrived True, his housemate is there too False, in a group False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"visitfamily force (switch on): an unseen townie visits a community lot, EA's roll for company forced to yes: he arrived True, his housemate is there too True, in a group True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"visitfamily force (switch off): an unseen townie visits a community lot, EA's roll for company forced to yes: he arrived True, his housemate is there too False, in a group False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"visitfamily force (switch on): an unseen townie visits a community lot, EA's roll for company forced to yes: he arrived True, his housemate is there too True, in a group True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"visitfamily force (switch off): an unseen townie visits a community lot, EA's roll for company forced to yes: he arrived True, his housemate is there too False, in a group False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"visitfamily force (switch on): an unseen townie visits a community lot, EA's roll for company forced to yes: he arrived True, his housemate is there too True, in a group True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"visitfamily\":false": {
+        "match": [
+          "{\"visitfamily\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"visitfamily\":true}"
+        ]
+      },
+      "\"visitfamily\":true": {
+        "match": [
+          "{\"visitfamily\":true}"
+        ],
+        "noMatch": [
+          "{\"visitfamily\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "visitfamily result (switch off): would 114866=1, fixed 114867=0, errors 114868=0"
+        ],
+        "noMatch": [
+          "visitfamily result (switch on): would 114866=1, fixed 114867=1, errors 114868=0",
+          "visitfamily result (switch off): would 114866=0, fixed 114867=0, errors 114868=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "visitfamily result (switch on): would 114866=1, fixed 114867=1, errors 114868=0"
+        ],
+        "noMatch": [
+          "visitfamily result (switch off): would 114866=1, fixed 114867=0, errors 114868=0",
+          "visitfamily result (switch on): would 114866=1, fixed 114867=1, errors 114868=2",
+          "visitfamily result (switch on): would 114866=1, fixed 114867=0, errors 114868=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1767 +275625,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "shuffleorder-force",
-    "bug": "shuffleboardnpccap ended a shuffleboard game the player had ordered, and each new order within the hour (docs/12238)",
-    "fix": "ts3fixes PlayerOrders.cs: shuffleorder (repair of a released switch, always on; the runtime name exists for this repro), docs/12238",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim ordered to play shuffleboard walks away after two games and does so again at every new order. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 114860 up). on: 'verdict: FIXED' (fixed 114861 up). errors 114862 = 0.",
-    "switches": [
-      "shuffleorder"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "the poll counts sim-minutes"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "shuffleorder": false
-        },
-        "mustMatch": "\"shuffleorder\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "shuffleorder_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "off arm: an idle shuffleboard and a household Sim are picked"
-      },
-      {
-        "cmd": "shuffleorder_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the board's streak is filled up to the cap and the rule is asked for the next throw of an ordered game, in one step; control: the same Sim playing on his own"
-      },
-      {
-        "cmd": "shuffleorder_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ShuffleorderCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "shuffleorder_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "shuffleorder": true
-        },
-        "mustMatch": "\"shuffleorder\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "shuffleorder_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "on arm: an idle shuffleboard and a household Sim are picked"
-      },
-      {
-        "cmd": "shuffleorder_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the board's streak is filled up to the cap and the rule is asked for the next throw of an ordered game, in one step; control: the same Sim playing on his own"
-      },
-      {
-        "cmd": "shuffleorder_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ShuffleorderCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "shuffleorder_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "shuffleorder": true
-        },
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "shuffleorder": true
-        },
-        "note": "back to the default"
-      },
-      {
-        "cmd": "shuffleorder_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"shuffleorder force (switch off): after 17 rounds the cap is reached; the ordered game is ended True; control, his own game: ended True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"shuffleorder force (switch on): after 17 rounds the cap is reached; the ordered game is ended False; control, his own game: ended True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"shuffleorder force (switch off): after 17 rounds the cap is reached; the ordered game is ended True; control, his own game: ended True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"shuffleorder force (switch on): after 17 rounds the cap is reached; the ordered game is ended False; control, his own game: ended True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"shuffleorder force (switch off): after 17 rounds the cap is reached; the ordered game is ended True; control, his own game: ended True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"shuffleorder force (switch on): after 17 rounds the cap is reached; the ordered game is ended False; control, his own game: ended True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"shuffleorder\":false": {
-        "match": [
-          "{\"shuffleorder\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"shuffleorder\":true}"
-        ]
-      },
-      "\"shuffleorder\":true": {
-        "match": [
-          "{\"shuffleorder\":true}"
-        ],
-        "noMatch": [
-          "{\"shuffleorder\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "shuffleorder result (switch off): would 114860=1, fixed 114861=0, errors 114862=0"
-        ],
-        "noMatch": [
-          "shuffleorder result (switch on): would 114860=1, fixed 114861=1, errors 114862=0",
-          "shuffleorder result (switch off): would 114860=0, fixed 114861=0, errors 114862=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "shuffleorder result (switch on): would 114860=1, fixed 114861=1, errors 114862=0"
-        ],
-        "noMatch": [
-          "shuffleorder result (switch off): would 114860=1, fixed 114861=0, errors 114862=0",
-          "shuffleorder result (switch on): would 114860=1, fixed 114861=1, errors 114862=2",
-          "shuffleorder result (switch on): would 114860=1, fixed 114861=0, errors 114862=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "toiletorder-force",
-    "bug": "facilityplan with showerpeeplan turned an ordered Use Toilet at a busy toilet into a shower (docs/12238)",
-    "fix": "ts3fixes PlayerOrders.cs: toiletorder (repair of a released switch, always on; the runtime name exists for this repro), docs/12238",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player orders a Sim to a busy toilet; the Sim undresses and takes a shower. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 114872 up). on: 'verdict: FIXED' (fixed 114873 up). errors 114874 = 0.",
-    "switches": [
-      "toiletorder"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "the poll counts sim-minutes"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "toiletorder": false,
-          "facilityhhwait": false
-        },
-        "mustMatch": "\"toiletorder\":false",
-        "waitS": 1,
-        "note": "arm off: facilityhhwait stays off in both arms, so that only toiletorder differs"
-      },
-      {
-        "cmd": "toiletorder_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "off arm: a second Sim is ordered to a toilet at home, the other toilets are taken, a free shower stands in the open"
-      },
-      {
-        "cmd": "toiletorder_force",
-        "args": {
-          "op": "do",
-          "what": "first"
-        },
-        "waitS": 1,
-        "note": "off arm: the start is reached",
-        "until": {
-          "cmd": "toiletorder_force",
-          "args": {
-            "op": "do",
-            "what": "first"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 90
-        }
-      },
-      {
-        "cmd": "toiletorder_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the active Sim is ordered to use the busy toilet"
-      },
-      {
-        "cmd": "toiletorder_force",
-        "args": {
-          "op": "do",
-          "what": "end"
-        },
-        "waitS": 1,
-        "note": "off arm: the case has come to its end",
-        "until": {
-          "cmd": "toiletorder_force",
-          "args": {
-            "op": "do",
-            "what": "end"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 60
-        }
-      },
-      {
-        "cmd": "toiletorder_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ToiletorderCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "toiletorder_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "toiletorder": true,
-          "facilityhhwait": false
-        },
-        "mustMatch": "\"toiletorder\":true",
-        "waitS": 1,
-        "note": "arm on: facilityhhwait stays off in both arms, so that only toiletorder differs"
-      },
-      {
-        "cmd": "toiletorder_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "on arm: a second Sim is ordered to a toilet at home, the other toilets are taken, a free shower stands in the open"
-      },
-      {
-        "cmd": "toiletorder_force",
-        "args": {
-          "op": "do",
-          "what": "first"
-        },
-        "waitS": 1,
-        "note": "on arm: the start is reached",
-        "until": {
-          "cmd": "toiletorder_force",
-          "args": {
-            "op": "do",
-            "what": "first"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 90
-        }
-      },
-      {
-        "cmd": "toiletorder_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the active Sim is ordered to use the busy toilet"
-      },
-      {
-        "cmd": "toiletorder_force",
-        "args": {
-          "op": "do",
-          "what": "end"
-        },
-        "waitS": 1,
-        "note": "on arm: the case has come to its end",
-        "until": {
-          "cmd": "toiletorder_force",
-          "args": {
-            "op": "do",
-            "what": "end"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 60
-        }
-      },
-      {
-        "cmd": "toiletorder_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ToiletorderCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "toiletorder_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "toiletorder": true,
-          "facilityhhwait": true
-        },
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "toiletorder": true,
-          "facilityhhwait": true
-        },
-        "note": "back to the default"
-      },
-      {
-        "cmd": "toiletorder_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"toiletorder force (switch off): ordered to use the busy toilet, a shower is free: sent to the shower instead True, still waiting for the toilet False, after 1.0 sim-minutes in the line; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"toiletorder force (switch on): ordered to use the busy toilet, a shower is free: sent to the shower instead False, still waiting for the toilet True, after 4.0 sim-minutes in the line; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"toiletorder force (switch off): ordered to use the busy toilet, a shower is free: sent to the shower instead True, still waiting for the toilet False, after 1.0 sim-minutes in the line; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"toiletorder force (switch on): ordered to use the busy toilet, a shower is free: sent to the shower instead False, still waiting for the toilet True, after 4.0 sim-minutes in the line; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"toiletorder force (switch off): ordered to use the busy toilet, a shower is free: sent to the shower instead True, still waiting for the toilet False, after 1.0 sim-minutes in the line; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"toiletorder force (switch on): ordered to use the busy toilet, a shower is free: sent to the shower instead False, still waiting for the toilet True, after 4.0 sim-minutes in the line; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"toiletorder\":false": {
-        "match": [
-          "{\"toiletorder\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"toiletorder\":true}"
-        ]
-      },
-      "\"toiletorder\":true": {
-        "match": [
-          "{\"toiletorder\":true}"
-        ],
-        "noMatch": [
-          "{\"toiletorder\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "toiletorder result (switch off): would 114872=1, fixed 114873=0, errors 114874=0"
-        ],
-        "noMatch": [
-          "toiletorder result (switch on): would 114872=1, fixed 114873=1, errors 114874=0",
-          "toiletorder result (switch off): would 114872=0, fixed 114873=0, errors 114874=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "toiletorder result (switch on): would 114872=1, fixed 114873=1, errors 114874=0"
-        ],
-        "noMatch": [
-          "toiletorder result (switch off): would 114872=1, fixed 114873=0, errors 114874=0",
-          "toiletorder result (switch on): would 114872=1, fixed 114873=1, errors 114874=2",
-          "toiletorder result (switch on): would 114872=1, fixed 114873=0, errors 114874=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "facilityhhwait-force",
-    "bug": "facilityplanhh moved an ordered Sim to another shower as soon as a wait of 10 sim-minutes was predicted, not after 10 minutes waited (docs/12238)",
-    "fix": "ts3fixes PlayerOrders.cs: facilityhhwait (repair of a released switch, always on; the runtime name exists for this repro), docs/12238",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player orders a Sim to the shower upstairs; after a minute he turns round and goes to the one downstairs. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 114875 up). on: 'verdict: FIXED' (fixed 114876 up). errors 114877 = 0.",
-    "switches": [
-      "facilityhhwait"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "the poll counts sim-minutes"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "facilityhhwait": false
-        },
-        "mustMatch": "\"facilityhhwait\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "facilityhhwait_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "off arm: a second Sim is ordered to a shower at home, a second shower stands free in the open"
-      },
-      {
-        "cmd": "facilityhhwait_force",
-        "args": {
-          "op": "do",
-          "what": "first"
-        },
-        "waitS": 1,
-        "note": "off arm: the start is reached",
-        "until": {
-          "cmd": "facilityhhwait_force",
-          "args": {
-            "op": "do",
-            "what": "first"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 90
-        }
-      },
-      {
-        "cmd": "facilityhhwait_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the active Sim is ordered to the busy shower"
-      },
-      {
-        "cmd": "facilityhhwait_force",
-        "args": {
-          "op": "do",
-          "what": "end"
-        },
-        "waitS": 1,
-        "note": "off arm: the case has come to its end",
-        "until": {
-          "cmd": "facilityhhwait_force",
-          "args": {
-            "op": "do",
-            "what": "end"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 60
-        }
-      },
-      {
-        "cmd": "facilityhhwait_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FacilityhhwaitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "facilityhhwait_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "facilityhhwait": true
-        },
-        "mustMatch": "\"facilityhhwait\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "facilityhhwait_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "on arm: a second Sim is ordered to a shower at home, a second shower stands free in the open"
-      },
-      {
-        "cmd": "facilityhhwait_force",
-        "args": {
-          "op": "do",
-          "what": "first"
-        },
-        "waitS": 1,
-        "note": "on arm: the start is reached",
-        "until": {
-          "cmd": "facilityhhwait_force",
-          "args": {
-            "op": "do",
-            "what": "first"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 90
-        }
-      },
-      {
-        "cmd": "facilityhhwait_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the active Sim is ordered to the busy shower"
-      },
-      {
-        "cmd": "facilityhhwait_force",
-        "args": {
-          "op": "do",
-          "what": "end"
-        },
-        "waitS": 1,
-        "note": "on arm: the case has come to its end",
-        "until": {
-          "cmd": "facilityhhwait_force",
-          "args": {
-            "op": "do",
-            "what": "end"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 60
-        }
-      },
-      {
-        "cmd": "facilityhhwait_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FacilityhhwaitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "facilityhhwait_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "facilityhhwait": true
-        },
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "facilityhhwait": true
-        },
-        "note": "back to the default"
-      },
-      {
-        "cmd": "facilityhhwait_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"facilityhhwait force (switch off): ordered to a busy shower, another one is free: moved over True, after 1.0 sim-minutes really waited; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"facilityhhwait force (switch on): ordered to a busy shower, another one is free: moved over True, after 10.0 sim-minutes really waited; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"facilityhhwait force (switch off): ordered to a busy shower, another one is free: moved over True, after 1.0 sim-minutes really waited; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"facilityhhwait force (switch on): ordered to a busy shower, another one is free: moved over True, after 10.0 sim-minutes really waited; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"facilityhhwait force (switch off): ordered to a busy shower, another one is free: moved over True, after 1.0 sim-minutes really waited; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"facilityhhwait force (switch on): ordered to a busy shower, another one is free: moved over True, after 10.0 sim-minutes really waited; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"facilityhhwait\":false": {
-        "match": [
-          "{\"facilityhhwait\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"facilityhhwait\":true}"
-        ]
-      },
-      "\"facilityhhwait\":true": {
-        "match": [
-          "{\"facilityhhwait\":true}"
-        ],
-        "noMatch": [
-          "{\"facilityhhwait\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "facilityhhwait result (switch off): would 114875=1, fixed 114876=0, errors 114877=0"
-        ],
-        "noMatch": [
-          "facilityhhwait result (switch on): would 114875=1, fixed 114876=1, errors 114877=0",
-          "facilityhhwait result (switch off): would 114875=0, fixed 114876=0, errors 114877=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "facilityhhwait result (switch on): would 114875=1, fixed 114876=1, errors 114877=0"
-        ],
-        "noMatch": [
-          "facilityhhwait result (switch off): would 114875=1, fixed 114876=0, errors 114877=0",
-          "facilityhhwait result (switch on): would 114875=1, fixed 114876=1, errors 114877=2",
-          "facilityhhwait result (switch on): would 114875=1, fixed 114876=0, errors 114877=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "slotretryend-force",
-    "bug": "slotretry let an order to a seat nobody can reach end without EA's balloon and shrug: its last retry, the only loud one, never ran (docs/12238)",
-    "fix": "ts3fixes PlayerOrders.cs: slotretryend (repair of a released switch, always on; the runtime name exists for this repro), docs/12238",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player orders a Sim to a seat he cannot reach; the order vanishes and the Sim shows nothing. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 114863 up). on: 'verdict: FIXED' (fixed 114864 up). errors 114865 = 0.",
-    "switches": [
-      "slotretryend"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "the poll counts sim-minutes"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "slotretryend": false
-        },
-        "mustMatch": "\"slotretryend\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "slotretryend_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "off arm: a chair at home whose standing places are blocked"
-      },
-      {
-        "cmd": "slotretryend_force",
-        "args": {
-          "op": "do",
-          "what": "first"
-        },
-        "waitS": 1,
-        "note": "off arm: the start is reached",
-        "until": {
-          "cmd": "slotretryend_force",
-          "args": {
-            "op": "do",
-            "what": "first"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 90
-        }
-      },
-      {
-        "cmd": "slotretryend_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the active Sim is ordered to sit on it"
-      },
-      {
-        "cmd": "slotretryend_force",
-        "args": {
-          "op": "do",
-          "what": "end"
-        },
-        "waitS": 1,
-        "note": "off arm: the case has come to its end",
-        "until": {
-          "cmd": "slotretryend_force",
-          "args": {
-            "op": "do",
-            "what": "end"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 60
-        }
-      },
-      {
-        "cmd": "slotretryend_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SlotretryendCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "slotretryend_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "slotretryend": true
-        },
-        "mustMatch": "\"slotretryend\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "slotretryend_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "on arm: a chair at home whose standing places are blocked"
-      },
-      {
-        "cmd": "slotretryend_force",
-        "args": {
-          "op": "do",
-          "what": "first"
-        },
-        "waitS": 1,
-        "note": "on arm: the start is reached",
-        "until": {
-          "cmd": "slotretryend_force",
-          "args": {
-            "op": "do",
-            "what": "first"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 90
-        }
-      },
-      {
-        "cmd": "slotretryend_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the active Sim is ordered to sit on it"
-      },
-      {
-        "cmd": "slotretryend_force",
-        "args": {
-          "op": "do",
-          "what": "end"
-        },
-        "waitS": 1,
-        "note": "on arm: the case has come to its end",
-        "until": {
-          "cmd": "slotretryend_force",
-          "args": {
-            "op": "do",
-            "what": "end"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 60
-        }
-      },
-      {
-        "cmd": "slotretryend_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SlotretryendCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "slotretryend_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "slotretryend": true
-        },
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "slotretryend": true
-        },
-        "note": "back to the default"
-      },
-      {
-        "cmd": "slotretryend_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"slotretryend force (switch off): ordered to a chair nobody can reach: the \\\"can't get there\\\" balloon was seen False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"slotretryend force (switch on): ordered to a chair nobody can reach: the \\\"can't get there\\\" balloon was seen True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"slotretryend force (switch off): ordered to a chair nobody can reach: the \\\"can't get there\\\" balloon was seen False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"slotretryend force (switch on): ordered to a chair nobody can reach: the \\\"can't get there\\\" balloon was seen True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"slotretryend force (switch off): ordered to a chair nobody can reach: the \\\"can't get there\\\" balloon was seen False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"slotretryend force (switch on): ordered to a chair nobody can reach: the \\\"can't get there\\\" balloon was seen True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"slotretryend\":false": {
-        "match": [
-          "{\"slotretryend\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"slotretryend\":true}"
-        ]
-      },
-      "\"slotretryend\":true": {
-        "match": [
-          "{\"slotretryend\":true}"
-        ],
-        "noMatch": [
-          "{\"slotretryend\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "slotretryend result (switch off): would 114863=1, fixed 114864=0, errors 114865=0"
-        ],
-        "noMatch": [
-          "slotretryend result (switch on): would 114863=1, fixed 114864=1, errors 114865=0",
-          "slotretryend result (switch off): would 114863=0, fixed 114864=0, errors 114865=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "slotretryend result (switch on): would 114863=1, fixed 114864=1, errors 114865=0"
-        ],
-        "noMatch": [
-          "slotretryend result (switch off): would 114863=1, fixed 114864=0, errors 114865=0",
-          "slotretryend result (switch on): would 114863=1, fixed 114864=1, errors 114865=2",
-          "slotretryend result (switch on): would 114863=1, fixed 114864=0, errors 114865=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "trashorder-force",
-    "bug": "trashoutsidefallback sent an ordered Sim to the indoor can for 4 sim-hours after one failed walk to the outdoor can (docs/12238)",
-    "fix": "ts3fixes PlayerOrders.cs: trashorder (repair of a released switch, always on; the runtime name exists for this repro), docs/12238",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The player orders a Sim to take the rubbish out; he puts it into the kitchen bin. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 114869 up). on: 'verdict: FIXED' (fixed 114870 up). errors 114871 = 0.",
-    "switches": [
-      "trashorder"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "the poll counts sim-minutes"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "trashorder": false
-        },
-        "mustMatch": "\"trashorder\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "trashorder_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "off arm: the outdoor can at home"
-      },
-      {
-        "cmd": "trashorder_force",
-        "args": {
-          "op": "do",
-          "what": "first"
-        },
-        "waitS": 1,
-        "note": "off arm: the start is reached",
-        "until": {
-          "cmd": "trashorder_force",
-          "args": {
-            "op": "do",
-            "what": "first"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 90
-        }
-      },
-      {
-        "cmd": "trashorder_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the lot is remembered as after one failed walk; the active Sim is ordered to take a rubbish pile outside"
-      },
-      {
-        "cmd": "trashorder_force",
-        "args": {
-          "op": "do",
-          "what": "end"
-        },
-        "waitS": 1,
-        "note": "off arm: the case has come to its end",
-        "until": {
-          "cmd": "trashorder_force",
-          "args": {
-            "op": "do",
-            "what": "end"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 120
-        }
-      },
-      {
-        "cmd": "trashorder_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TrashorderCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "trashorder_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "trashorder": true
-        },
-        "mustMatch": "\"trashorder\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "trashorder_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "on arm: the outdoor can at home"
-      },
-      {
-        "cmd": "trashorder_force",
-        "args": {
-          "op": "do",
-          "what": "first"
-        },
-        "waitS": 1,
-        "note": "on arm: the start is reached",
-        "until": {
-          "cmd": "trashorder_force",
-          "args": {
-            "op": "do",
-            "what": "first"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 90
-        }
-      },
-      {
-        "cmd": "trashorder_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the lot is remembered as after one failed walk; the active Sim is ordered to take a rubbish pile outside"
-      },
-      {
-        "cmd": "trashorder_force",
-        "args": {
-          "op": "do",
-          "what": "end"
-        },
-        "waitS": 1,
-        "note": "on arm: the case has come to its end",
-        "until": {
-          "cmd": "trashorder_force",
-          "args": {
-            "op": "do",
-            "what": "end"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 120
-        }
-      },
-      {
-        "cmd": "trashorder_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TrashorderCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "trashorder_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "trashorder": true
-        },
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "trashorder": true
-        },
-        "note": "back to the default"
-      },
-      {
-        "cmd": "trashorder_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"trashorder force (switch off): ordered to take rubbish outside on a remembered lot: units more in the outdoor can 0, the pile still there False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"trashorder force (switch on): ordered to take rubbish outside on a remembered lot: units more in the outdoor can 1, the pile still there False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"trashorder force (switch off): ordered to take rubbish outside on a remembered lot: units more in the outdoor can 0, the pile still there False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"trashorder force (switch on): ordered to take rubbish outside on a remembered lot: units more in the outdoor can 1, the pile still there False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"trashorder force (switch off): ordered to take rubbish outside on a remembered lot: units more in the outdoor can 0, the pile still there False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"trashorder force (switch on): ordered to take rubbish outside on a remembered lot: units more in the outdoor can 1, the pile still there False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"trashorder\":false": {
-        "match": [
-          "{\"trashorder\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"trashorder\":true}"
-        ]
-      },
-      "\"trashorder\":true": {
-        "match": [
-          "{\"trashorder\":true}"
-        ],
-        "noMatch": [
-          "{\"trashorder\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "trashorder result (switch off): would 114869=1, fixed 114870=0, errors 114871=0"
-        ],
-        "noMatch": [
-          "trashorder result (switch on): would 114869=1, fixed 114870=1, errors 114871=0",
-          "trashorder result (switch off): would 114869=0, fixed 114870=0, errors 114871=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "trashorder result (switch on): would 114869=1, fixed 114870=1, errors 114871=0"
-        ],
-        "noMatch": [
-          "trashorder result (switch off): would 114869=1, fixed 114870=0, errors 114871=0",
-          "trashorder result (switch on): would 114869=1, fixed 114870=1, errors 114871=2",
-          "trashorder result (switch on): would 114869=1, fixed 114870=0, errors 114871=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "visitfamily-force",
-    "bug": "the visit shortcut left out EA's pick of family who come along, so unseen townies always arrived alone (docs/12238)",
-    "fix": "ts3fixes PlayerOrders.cs: visitfamily (repair of a released switch, always on; the runtime name exists for this repro), docs/12238",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Community lots fill with single townies; no couple or family arrives together. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 114866 up). on: 'verdict: FIXED' (fixed 114867 up). errors 114868 = 0.",
-    "switches": [
-      "visitfamily"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "the poll counts sim-minutes"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "visitfamily": false
-        },
-        "mustMatch": "\"visitfamily\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "visitfamily_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "off arm: two unseen townies of one household wait at home"
-      },
-      {
-        "cmd": "visitfamily_force",
-        "args": {
-          "op": "do",
-          "what": "first"
-        },
-        "waitS": 1,
-        "note": "off arm: the start is reached",
-        "until": {
-          "cmd": "visitfamily_force",
-          "args": {
-            "op": "do",
-            "what": "first"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 90
-        }
-      },
-      {
-        "cmd": "visitfamily_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: one of them visits a community lot far away on his own; EA's roll for company (80 % in the shipped tuning) is forced to yes"
-      },
-      {
-        "cmd": "visitfamily_force",
-        "args": {
-          "op": "do",
-          "what": "end"
-        },
-        "waitS": 1,
-        "note": "off arm: the case has come to its end",
-        "until": {
-          "cmd": "visitfamily_force",
-          "args": {
-            "op": "do",
-            "what": "end"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 120
-        }
-      },
-      {
-        "cmd": "visitfamily_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.VisitfamilyCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "visitfamily_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "visitfamily": true
-        },
-        "mustMatch": "\"visitfamily\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "visitfamily_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 2,
-        "note": "on arm: two unseen townies of one household wait at home"
-      },
-      {
-        "cmd": "visitfamily_force",
-        "args": {
-          "op": "do",
-          "what": "first"
-        },
-        "waitS": 1,
-        "note": "on arm: the start is reached",
-        "until": {
-          "cmd": "visitfamily_force",
-          "args": {
-            "op": "do",
-            "what": "first"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 90
-        }
-      },
-      {
-        "cmd": "visitfamily_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: one of them visits a community lot far away on his own; EA's roll for company (80 % in the shipped tuning) is forced to yes"
-      },
-      {
-        "cmd": "visitfamily_force",
-        "args": {
-          "op": "do",
-          "what": "end"
-        },
-        "waitS": 1,
-        "note": "on arm: the case has come to its end",
-        "until": {
-          "cmd": "visitfamily_force",
-          "args": {
-            "op": "do",
-            "what": "end"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 120
-        }
-      },
-      {
-        "cmd": "visitfamily_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.VisitfamilyCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "visitfamily_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 5,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "visitfamily": true
-        },
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "visitfamily": true
-        },
-        "note": "back to the default"
-      },
-      {
-        "cmd": "visitfamily_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"visitfamily force (switch off): an unseen townie visits a community lot, EA's roll for company forced to yes: he arrived True, his housemate is there too False, in a group False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"visitfamily force (switch on): an unseen townie visits a community lot, EA's roll for company forced to yes: he arrived True, his housemate is there too True, in a group True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"visitfamily force (switch off): an unseen townie visits a community lot, EA's roll for company forced to yes: he arrived True, his housemate is there too False, in a group False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"visitfamily force (switch on): an unseen townie visits a community lot, EA's roll for company forced to yes: he arrived True, his housemate is there too True, in a group True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"visitfamily force (switch off): an unseen townie visits a community lot, EA's roll for company forced to yes: he arrived True, his housemate is there too False, in a group False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"visitfamily force (switch on): an unseen townie visits a community lot, EA's roll for company forced to yes: he arrived True, his housemate is there too True, in a group True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"visitfamily\":false": {
-        "match": [
-          "{\"visitfamily\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"visitfamily\":true}"
-        ]
-      },
-      "\"visitfamily\":true": {
-        "match": [
-          "{\"visitfamily\":true}"
-        ],
-        "noMatch": [
-          "{\"visitfamily\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "visitfamily result (switch off): would 114866=1, fixed 114867=0, errors 114868=0"
-        ],
-        "noMatch": [
-          "visitfamily result (switch on): would 114866=1, fixed 114867=1, errors 114868=0",
-          "visitfamily result (switch off): would 114866=0, fixed 114867=0, errors 114868=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "visitfamily result (switch on): would 114866=1, fixed 114867=1, errors 114868=0"
-        ],
-        "noMatch": [
-          "visitfamily result (switch off): would 114866=1, fixed 114867=0, errors 114868=0",
-          "visitfamily result (switch on): would 114866=1, fixed 114867=1, errors 114868=2",
-          "visitfamily result (switch on): would 114866=1, fixed 114867=0, errors 114868=0"
-        ]
-      }
-    }
   }
 ]
