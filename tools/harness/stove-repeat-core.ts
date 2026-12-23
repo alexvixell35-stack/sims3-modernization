@@ -10,5 +10,5 @@ const out = join(ROOT, 'build', 'selftest');
 mkdirSync(out, { recursive: true });
 const exe = join(out, 'stoverepeat-test.exe');
 execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`,
-  join(ROOT, 'tools', 'selftest', 'stoverepeat', 'StoveRepeatTest.cs'), join(ROOT, 'mods', 'ts3agent', 'src', 'plugin', 'StoveRepeatCore.cs')], { stdio: 'inherit' });
-execFileSync(exe, [], { stdio: 'inherit' });
+  join(ROOT, 'tools', 'selftest', 'stoverepeat', 'StoveRepeatTest.cs'), join(ROOT, 'mods', 'ts3agent', 'src', 'plugin', 'StoveRepeatCore.cs')], { windowsHide: true, stdio: 'inherit' });
+execFileSync(exe, [], { windowsHide: true, stdio: 'inherit' });

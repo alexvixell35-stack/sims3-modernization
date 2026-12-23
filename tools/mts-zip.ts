@@ -17,14 +17,26 @@ import { parseArgs } from 'node:util';
 const ROOT = resolve(import.meta.dirname, '..');
 const DOS_DATE = { y: 2026, m: 10, d: 23 }; // release day; the time of day is 00:00
 
-type Kind = 'package' | 'asi' | 'ini' | 'readme';
+type Kind = 'package' | 'asi' | 'ini' | 'readme' | 'runner' | 'runnercs' | 'agent' | 'manifest';
 // zip path -> [input kind, required input basename]
 export const ALLOW: Record<string, [Kind, string]> = {
   'Game/Bin/ts3native.asi': ['asi', 'ts3native.asi'],
   'Game/Bin/ts3native.ini': ['ini', 'ts3native.ini'],
   'Mods/Packages/ts3fixes.package': ['package', 'ts3fixes.package'],
   'README.txt': ['readme', 'README.txt'],
+  // docs/368: the benchmark the Apex launcher calls (runner + its C# source + the bench-only test agent) and the generic tools manifest
+  'Game/Bin/ts3modernization/bench/TS3Bench.ps1': ['runner', 'TS3Bench.ps1'],
+  'Game/Bin/ts3modernization/bench/TS3Bench.cs': ['runnercs', 'TS3Bench.cs'],
+  'Game/Bin/ts3modernization/bench/ts3agent.package': ['agent', 'ts3agent.package'],
+  'Game/Bin/ts3native.tools.json': ['manifest', 'ts3native.tools.json'],
 };
+
+// docs/368: Game\Bin\ts3native.tools.json. The launcher lists tools from it; adding a tool = one entry here + a runner that honours the progress / result protocol.
+export function toolsManifest(version: string): string {
+  return JSON.stringify({ schema: 1, version, tools: [{ id: 'benchmark', title: 'Benchmark', description: 'Runs a short automated test on a throwaway copy of one of your saves and reports frame rate and hitches; your saves are never changed.', minutes: 14,
+    runner: 'ts3modernization/bench/TS3Bench.ps1', args: ['-Launcher'], options: [{ id: 'quick', label: 'Quick (Modernization on)', args: ['-Arms', 'on'], minutes: 14 }, { id: 'compare', label: 'Compare on/off', args: ['-Arms', 'ab'], minutes: 28 }],
+    result: 'bench-v1', needsGameClosed: true, drivesGame: true }] }, null, 2) + '\n';
+}
 const SHORTCUTS = ['GoHome', 'BuildingTrip', 'LotTrip', 'VirtualHome'];
 
 // Throws with a reason when a file must not ship; returns the bytes to store.
@@ -32,6 +44,15 @@ export function vet(kind: Kind, name: string, buf: Buffer, version: string): Buf
   const want = Object.values(ALLOW).find(([k]) => k === kind)![1];
   if (name !== want) throw new Error(`${kind}: input must be named ${want}, got ${name} (allow-list)`);
   const s = buf.toString('latin1');
+  if (kind === 'runner' || kind === 'runnercs' || kind === 'manifest') {
+    if (/[\\/]Users[\\/]|\0/i.test(s)) throw new Error(`${kind}: personal path or binary content`);
+    if (kind === 'manifest') { const m = JSON.parse(s); if (m.schema !== 1 || !m.tools?.length) throw new Error('manifest: bad shape'); }
+    return buf;
+  }
+  if (kind === 'agent') {
+    if (s.slice(0, 4) !== 'DBPF' || !s.includes('Ts3Agent') || !s.includes('session_lock')) throw new Error('agent: not the bench ts3agent package (DBPF + Ts3Agent + session_lock)');
+    return buf;
+  }
   if (kind === 'package') {
     if (s.slice(0, 4) !== 'DBPF') throw new Error('package: not a DBPF package');
     if (!s.includes('Ts3Fixes')) throw new Error('package: no Ts3Fixes assembly');
@@ -116,7 +137,7 @@ export function releaseHashes(md: string, version: string): Record<string, strin
 }
 
 export function build(inputs: Record<Kind, string>, version: string): { zip: Buffer; files: [string, Buffer][] } {
-  const files: [string, Buffer][] = Object.entries(ALLOW).map(([zp, [kind]]) => [zp, vet(kind, basename(inputs[kind]), readFileSync(inputs[kind]), version)]);
+  const files: [string, Buffer][] = Object.entries(ALLOW).map(([zp, [kind]]) => kind === 'manifest' ? [zp, vet(kind, 'ts3native.tools.json', Buffer.from(toolsManifest(version)), version)] : [zp, vet(kind, basename(inputs[kind]), readFileSync(inputs[kind]), version)]);
   const z = zip(files);
   const back = unzip(z);
   if (back.size !== files.length || files.some(([n, b]) => !back.get(n)?.equals(b))) throw new Error('zip read-back mismatch');
@@ -130,13 +151,16 @@ function selfCheck() {
     const w = (name: string, b: Buffer | string) => { const p = join(dir, name); writeFileSync(p, b); return p; };
     const pe = Buffer.alloc(0x200); pe.write('MZ', 0, 'latin1'); pe.writeUInt32LE(0x80, 0x3c); pe.write('PE\0\0', 0x80, 'latin1'); pe.writeUInt16LE(0x14c, 0x84); pe.write('ts3native 0.0.0', 0x100, 'latin1');
     const pkg = 'DBPF....Ts3Fixes' + SHORTCUTS.map((k) => `<k${k}Shortcut value="True" />`).join('');
-    const inputs: Record<Kind, string> = { package: w('ts3fixes.package', pkg), asi: w('ts3native.asi', pe), ini: w('ts3native.ini', '[GC]\nEnabled=1\n[RouteAsync]\nEnabled=1\n'), readme: w('README.txt', 'v{VERSION}\nline\n') };
+    const inputs: Record<Kind, string> = { package: w('ts3fixes.package', pkg), asi: w('ts3native.asi', pe), ini: w('ts3native.ini', '[GC]\nEnabled=1\n[RouteAsync]\nEnabled=1\n'), readme: w('README.txt', 'v{VERSION}\nline\n'), runner: w('TS3Bench.ps1', '# runner\n'), runnercs: w('TS3Bench.cs', '// cs\n'), agent: w('ts3agent.package', 'DBPF..Ts3Agent..session_lock'), manifest: '' };
     const a = build(inputs, '9.9.9'), b = build(inputs, '9.9.9');
     if (!a.zip.equals(b.zip)) throw new Error('self-check: not deterministic');
     const back = unzip(a.zip);
     if ([...back.keys()].join() !== Object.keys(ALLOW).sort().join()) throw new Error('self-check: entry list');
     if (back.get('README.txt')!.toString() !== 'v9.9.9\r\nline\r\n') throw new Error('self-check: readme version/CRLF');
+    if (JSON.parse(back.get('Game/Bin/ts3native.tools.json')!.toString()).tools[0].id !== 'benchmark') throw new Error('self-check: manifest');
     const refuse = (what: string, f: () => unknown) => { try { f(); } catch { return; } throw new Error(`self-check: accepted ${what}`); };
+    refuse('runner with a home path', () => vet('runner', 'TS3Bench.ps1', Buffer.from('C:\\Users\\<user>\\a'), '1'));
+    refuse('agent without session_lock', () => vet('agent', 'ts3agent.package', Buffer.from('DBPF Ts3Agent'), '1'));
     refuse('ts3agent.package', () => vet('package', 'ts3agent.package', Buffer.from(pkg), '1'));
     refuse('package with Ts3Agent', () => vet('package', 'ts3fixes.package', Buffer.from(pkg + 'Ts3Agent'), '1'));
     refuse('package with PortalPlanTest', () => vet('package', 'ts3fixes.package', Buffer.from(pkg + 'PortalPlanTest'), '1'));
@@ -159,6 +183,9 @@ const { values: o } = parseArgs({ options: {
   asi: { type: 'string', default: join(ROOT, 'native', 'ts3native', 'out', 'ts3native.asi') },
   ini: { type: 'string', default: join(ROOT, 'native', 'ts3native', 'out', 'ts3native.ini') },
   readme: { type: 'string', default: join(ROOT, 'release', 'mts', 'README.txt') },
+  runner: { type: 'string', default: join(ROOT, 'tools', 'player', 'ts3-kit', 'tools', 'TS3Bench.ps1') },
+  runnercs: { type: 'string', default: join(ROOT, 'tools', 'player', 'ts3-kit', 'tools', 'TS3Bench.cs') },
+  agent: { type: 'string', default: join(ROOT, 'build', 'ts3agent.package') },   // the bench build (builds.json ts3agent.package.m1121b or newer: session_lock + notify)
   version: { type: 'string', default: '0.1.5' },
   out: { type: 'string', default: join(ROOT, 'release', 'mts', 'out') },
   final: { type: 'boolean' }, 'self-check': { type: 'boolean' },
@@ -166,7 +193,7 @@ const { values: o } = parseArgs({ options: {
 
 if (o['self-check']) selfCheck();
 else {
-  const { zip: z, files } = build({ package: o.package!, asi: o.asi!, ini: o.ini!, readme: o.readme! }, o.version!);
+  const { zip: z, files } = build({ package: o.package!, asi: o.asi!, ini: o.ini!, readme: o.readme!, runner: o.runner!, runnercs: o.runnercs!, agent: o.agent!, manifest: '' }, o.version!);
   const want = releaseHashes(readFileSync(join(ROOT, 'docs', 'RELEASE.md'), 'utf8'), o.version!);
   let bad = 0;
   for (const [zp, data] of files) {

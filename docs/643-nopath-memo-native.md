@@ -376,3 +376,10 @@ Sunset Valley new game, one room with one door (build_layout), Bea inside, Bo at
   follower go when EA's find-the-obstacle replan succeeds (`dropped`).
 
 Repro entry: `nopathmemo-stale-force` (repros.json; the by-hand sequence, not yet run as an entry).
+
+## 9. Proof status of `npmfuzzy` / `npmhousehold` (2026-12-21)
+
+No forced repro: what these switches change runs only in this PR's ts3native memo (built by CI), and the tested asi the
+queues use has no NoPathMemo. The ts3fixes side only forwards the switches (op 38) and marks player commands (op 39).
+`NpmCheck result` now logs one `npmfuzzy result (switch on|off, npmhousehold on|off)` line with counters 4240-4243; the
+memo's own would / served counts are the native `route nopath memo: fuzzy ... recorded N served N` lines.

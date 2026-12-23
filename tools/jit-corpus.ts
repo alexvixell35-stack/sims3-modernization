@@ -1120,6 +1120,46 @@ const KB2 = `
             return s;
         }
     }
+    // LazyRetVt (docs/537 §35) exceptions: Dictionary Enumerator.get_Current (ret.vt, KeyValuePair newobj, lazy CurrentSlot ->
+    // VerifyState) throwing "out of sync"; a throw two lazy levels under a ret.vt body. JitQLR is not listed: an interpreted
+    // caller with the try around the loop, as ErrorTrap's Inventories.CheckInventory (BP 11-29 etspread stall)
+    public static class JitKLR
+    {
+        static int Deep(int k) { if (k == 0) throw new InvalidOperationException("deep"); return 100 / k; }
+        static int Mid(int k) { return Deep(k) + 1; }
+        public static JitTPt Mk(int k) { int v = Mid(k); return new JitTPt(v, k, 3); }
+        public static KeyValuePair<uint, JitTPt> Cur(Dictionary<uint, JitTPt>.Enumerator e) { return e.Current; }
+        public static int Run(int n)
+        {
+            int s = 0;
+            for (int k = -2; k < n; k++) { try { s = s * 31 + Mk(k).Sum(); } catch (InvalidOperationException) { s += 7; } }
+            return s;
+        }
+    }
+    public static class JitQLR
+    {
+        public static int Inv(int n, int bump)
+        {
+            Dictionary<uint, JitTPt> d = new Dictionary<uint, JitTPt>(); Dictionary<uint, string> r = new Dictionary<uint, string>();
+            for (int i = 0; i < n; i++) { d[(uint)i] = new JitTPt(i, i * 2, 1); r[(uint)i] = (i & 1) == 0 ? "a" : null; }
+            int s = 0, seen = 0;
+            try
+            {
+                foreach (KeyValuePair<uint, JitTPt> kv in d) { s = s * 31 + kv.Value.Sum() + (int)kv.Key; if (++seen == bump) d[(uint)(n + seen)] = new JitTPt(1, 1, 1); }
+            }
+            catch (InvalidOperationException) { s += 1000; }
+            try
+            {
+                foreach (KeyValuePair<uint, string> kv in r) { s = s * 31 + (kv.Value == null ? 1 : 2); if (++seen == bump + n) r.Remove(kv.Key); }
+            }
+            catch (InvalidOperationException) { s += 2000; }
+            Dictionary<uint, JitTPt>.Enumerator e = d.GetEnumerator();
+            e.MoveNext(); d[(uint)(n + 77)] = new JitTPt(2, 2, 2);
+            try { s += JitKLR.Cur(e).Value.Sum(); } catch (InvalidOperationException) { s += 3000; }  // get_Current itself throws
+            try { s += e.Current.Value.Sum(); } catch (InvalidOperationException) { s += 4000; }
+            return s + seen;
+        }
+    }
 `;
 const NEWVT_CASES: Case[] = [
   { name: 'JitKN.Sizes (B2b newobj of 1-, 7-, 12-, 20-byte structs and one with references; stored, passed, returned, boxed, in arrays and fields; a ctor with : this())', body: `JitKN o = new JitKN(); ${T('JitKN.Sizes(o, 40)')} ${T('JitKN.Sizes(null, 2)')}` },
@@ -1127,9 +1167,11 @@ const NEWVT_CASES: Case[] = [
   { name: 'JitKN.Chain / ChainThrow (B2b newobj inside ctors four deep under a lazy chain three deep; the innermost ctor divides by zero)', body: `${T('JitKN.Chain(24)')} ${T('JitKN.ChainThrow(8)')} ${T('JitKN.ChainThrow(9)')}` },
   { name: 'JitKN.Guid (B2b ObjectGuid and an ObjectGuid-like struct via newobj, compared and stored in an array; a Dictionary<ObjectGuid, int> made here gave one verify MISMATCH with NewVt on and off, fresh-object pairing)', body: `ObjectGuid[] a = new ObjectGuid[5]; ${T('JitKN.Guid(a, 40)')}` },
   { name: 'JitKN.Coll (B2b foreach over List / Dictionary: Enumerator and KeyValuePair newobj; KeyValuePair of struct key and value)', body: T('JitKN.Coll(30)') },
+  { name: 'JitKLR.Run (LazyRetVt: a throw two lazy levels under a ret.vt body, caught by the caller)', body: T('JitKLR.Run(6)') },
+  { name: 'JitQLR.Inv (LazyRetVt: Dictionary get_Current / MoveNext "out of sync" mid-loop, try around the loop as ErrorTrap CheckInventory)', body: `${T('JitQLR.Inv(12, 5)')} ${T('JitQLR.Inv(3, 1)')} ${T('JitQLR.Inv(1, 9)')}` },
 ];
 // ctors by full name: "Class.*" (JitListed) splits at the last dot, so it never matches "Class..ctor"
-const NEWVT_LIST = ['JitKN.*', 'JitN20.*', 'JitN1..ctor', 'JitN7..ctor', 'JitN20..ctor', 'JitNRef..ctor', 'JitNPart..ctor', 'JitNThr..ctor', 'JitNMid..ctor', 'JitNOut..ctor', 'JitNDeep..ctor', 'JitNGuid..ctor', 'JitTPt..ctor', 'JitKey..ctor'];
+const NEWVT_LIST = ['JitKN.*', 'JitKLR.*', 'JitN20.*', 'JitN1..ctor', 'JitN7..ctor', 'JitN20..ctor', 'JitNRef..ctor', 'JitNPart..ctor', 'JitNThr..ctor', 'JitNMid..ctor', 'JitNOut..ctor', 'JitNDeep..ctor', 'JitNGuid..ctor', 'JitTPt..ctor', 'JitKey..ctor'];
 // ---- handoff C3 (MONOHOST_JITFASTCOPY=1) and LDSFLDA (MONOHOST_JITLDSFLDA=1). C3: Array.Copy (in kJitList) calls the FastCopy
 // icall: int, float, double, long, byte, enum, struct-without-references arrays (the inline memmove path), overlapping copies in
 // one array, lengths 0 to 16, the 3-arg overload; reference, struct-with-references, widening, boxing, unboxing, enum-to-int and
@@ -1463,7 +1505,93 @@ const CL_CASES: Case[] = [
   { name: 'JitKCL.Edges (C5 every 5-arg / 3-arg Array.Copy edge: argument throws, boxing, widening, both catch handlers, one rank-2 array both directions)', body: `int[,] g = new int[2, 3], g2 = new int[2, 2]; ${T('JitKCL.Edges(g, g2, 12)')}` },
 ];
 const CL_LIST = ['JitKCL.*'];
-export const cases = (): Case[] => [...kernelCases(), ...STMT_CASES, ...bclCases(), ...CLAUSE_CASES, ...LAZY_CASES, ...ACCESSOR_CASES, ...EXIT_CASES, ...VTOPS_CASES, ...NEWVT_CASES, ...C3_CASES, ...CL_CASES, ...RT_CASES, ...Y_CASES];
+// ---- docs/537 §39: I8Tmpl (MONOHOST_JITI8=1) and YbInline (MONOHOST_JITYBI=1) ----
+// JitKI8: every i8 compare-and-branch, signed and unsigned, on edge values (Int64 Max / Min, 0, -1, the 0x7FFFFFFF / 0x80000000
+// boundaries, values that differ only in the high dword). An if compiles to the inverse branch, so S covers the ten ops in the
+// short form and L in the long form (a block over 127 IL bytes between the branch and its target).
+// JitKYB: the shapes YbInline inlines (JYB_TESTKEY in the host): a static leaf over a static field (GameUtils.IsInstalled's),
+// an early-return guard of an instance method with a try in its body (Lot.UpdateDoorPrivacy's), a null receiver, List.Count.
+const PAD = (v: string) => Array.from({ length: 12 }, (_, i) => `r = r * 31 + (int)(${v} >> ${i + 1}) + ${i * 7 + 3};`).join(' ');
+const KYB = `
+    public static class JitKI8
+    {
+        static readonly long[] V = new long[] { 0L, 1L, -1L, 2L, long.MaxValue, long.MinValue, long.MinValue + 1, 0x7FFFFFFFL, 0x80000000L, 0xFFFFFFFFL,
+            0x100000000L, 0x7FFFFFFFFFFFFFFEL, 0x500000007L, 0x600000007L, unchecked((long)0xFFFFFFFF00000007UL), 7L, unchecked((long)0x8000000000000007UL),
+            0x7FFFFFFF00000000L, unchecked((long)0xFFFFFFFF00000000UL), unchecked((long)0x80000000FFFFFFFFUL) };
+        static int S(long a, long b)
+        {
+            int r = 0; ulong ua = (ulong)a, ub = (ulong)b;
+            if (a == b) r |= 1; if (a != b) r |= 2; if (a < b) r |= 4; if (a >= b) r |= 8; if (a > b) r |= 16; if (a <= b) r |= 32;
+            if (ua < ub) r |= 64; if (ua >= ub) r |= 128; if (ua > ub) r |= 256; if (ua <= ub) r |= 512;
+            if (a == 0x100000000L) r |= 1024; if (a < -0x100000001L) r |= 2048; if (ua > 0x8000000000000000UL) r |= 4096;
+            return r;
+        }
+        static int L(long a, long b)
+        {
+            int r = 1; ulong ua = (ulong)a, ub = (ulong)b;
+            if (a == b) { ${PAD('a')} }
+            if (a != b) { ${PAD('b')} }
+            if (a < b) { ${PAD('a')} }
+            if (a >= b) { ${PAD('b')} }
+            if (a > b) { ${PAD('a')} }
+            if (a <= b) { ${PAD('b')} }
+            if (ua < ub) { ${PAD('a')} }
+            if (ua >= ub) { ${PAD('b')} }
+            if (ua > ub) { ${PAD('a')} }
+            if (ua <= ub) { ${PAD('b')} }
+            return r;
+        }
+        public static long Run(int n)
+        {
+            long h = 17;
+            for (int k = 0; k < n; k++)
+                for (int i = 0; i < V.Length; i++)
+                    for (int j = 0; j < V.Length; j++) h = h * 31 + S(V[i], V[j]) * 7 + L(V[i], V[j]);
+            return h;
+        }
+    }
+    public static class JitKYB
+    {
+        static int sFlags = 0x4010;
+        static bool IsIn(int v) { return (sFlags & v) != 0; }
+        public static long Run(int n)
+        {
+            long r = 0; sFlags = 0x4010;  // each run starts from the same flags (the corpus runs a case three times)
+            List<int> list = new List<int>();
+            JitKYBO a = new JitKYBO(), b = new JitKYBO(), z = null;
+            for (int i = 0; i < n; i++)
+            {
+                if (IsIn(0x4000)) r += 3; if (IsIn(0x10)) r += 5; if (IsIn(1 << (i & 31))) r += 7 + i; if (!IsIn(0)) r += 11;
+                if ((i & 3) == 0) sFlags ^= 1 << (i & 15);
+                a.mNeed = (i % 3) == 0; b.mNeed = (i % 5) == 0;
+                a.Upd(); b.Upd(); a.Upd();
+                r = r * 31 + a.count + b.count * 7;
+                try { z.Upd(); r += 100; } catch (NullReferenceException) { r += 13; }
+                list.Add(i);
+                r += list.Count;
+            }
+            return r;
+        }
+    }
+    public class JitKYBO
+    {
+        public bool mNeed; public int count;
+        public void Upd()
+        {
+            if (mNeed)
+            {
+                try { count++; if (count % 7 == 3) throw new InvalidOperationException(); } catch (InvalidOperationException) { count += 100; }
+                mNeed = false;
+            }
+        }
+    }
+`;
+const YB_CASES: Case[] = [
+  { name: 'JitKI8.Run (docs/537 §39 I8Tmpl: the ten i8 compare-and-branches, short and long forms, signed and unsigned, on 20 edge values)', body: T('JitKI8.Run(2)') },
+  { name: 'JitKYB.Run (docs/537 §39 YbInline: a static leaf over a static field, an early-return guard with a try in the body, a null receiver, List.Count)', body: T('JitKYB.Run(60)') },
+];
+const YB_LIST = ['JitKI8.*', 'JitKYB.*', 'JitKYBO.*'];
+export const cases = (): Case[] => [...kernelCases(), ...STMT_CASES, ...bclCases(), ...CLAUSE_CASES, ...LAZY_CASES, ...ACCESSOR_CASES, ...EXIT_CASES, ...VTOPS_CASES, ...NEWVT_CASES, ...C3_CASES, ...CL_CASES, ...RT_CASES, ...Y_CASES, ...YB_CASES];
 
 // ---- C# ----
 export function generate(): string {
@@ -1492,6 +1620,7 @@ ${KB1.replace(/^\n|\n$/g, '')}
 ${KB2.replace(/^\n|\n$/g, '')}
 ${KC3.replace(/^\n|\n$/g, '')}
 ${KRT.replace(/^\n|\n$/g, '')}
+${KYB.replace(/^\n|\n$/g, '')}
 ${KCL.replace(/^\n|\n$/g, '')}
     public struct JitKey : IEquatable<JitKey>
     {
@@ -1639,7 +1768,7 @@ ${cs.map((k, i) => `                case ${i}: // ${k.name}
 export function jitList(src: string): string {
   const m = /kJitList\[\] = \{([\s\S]*?)\};/.exec(src);
   if (!m) throw new Error('kJitList not found in monohost-jit.cpp');
-  return [...m[1].replace(/\/\/[^\n]*/g, '').matchAll(/"([^"]+)"/g)].map(x => x[1]).concat('JitK.*', 'JitKO.*', 'JitKL.*', 'JitKLPt.*', 'JitKV.*', 'JitKV2.*', 'JitKV3.*', 'JitKX.*', 'JitKT.*', 'JitKTF.*', 'JitKCV.*', 'JitKI.*', 'JitKIN.*', 'JitIN.*', 'JitINS.*', 'JitIND.*', 'JitC5A.*', 'JitRKey.*', 'JitRKey2.*', 'JitTPt.*', 'JitTBig.*', ...ACCESSORS.map(a => a[3]), ...Y_ACCESSORS.map(a => a[3]), ...KA_LIST, ...VTOPS_LIST, ...C2_LIST, ...NEWVT_LIST, ...C3_LIST, ...CL_LIST, ...RT_LIST).join(',');
+  return [...m[1].replace(/\/\/[^\n]*/g, '').matchAll(/"([^"]+)"/g)].map(x => x[1]).concat('JitK.*', 'JitKO.*', 'JitKL.*', 'JitKLPt.*', 'JitKV.*', 'JitKV2.*', 'JitKV3.*', 'JitKX.*', 'JitKT.*', 'JitKTF.*', 'JitKCV.*', 'JitKI.*', 'JitKIN.*', 'JitIN.*', 'JitINS.*', 'JitIND.*', 'JitC5A.*', 'JitRKey.*', 'JitRKey2.*', 'JitTPt.*', 'JitTBig.*', ...ACCESSORS.map(a => a[3]), ...Y_ACCESSORS.map(a => a[3]), ...KA_LIST, ...VTOPS_LIST, ...C2_LIST, ...NEWVT_LIST, ...C3_LIST, ...CL_LIST, ...RT_LIST, ...YB_LIST).join(',');
 }
 
 // ---- report ----
@@ -1707,7 +1836,7 @@ function selfCheck() {
   try { disk = readFileSync(OUT, 'utf8'); } catch { /* missing = stale */ }
   ok(disk.replace(/\r\n/g, '\n') === g.replace(/\r\n/g, '\n'), 'native/monohost/JitCorpus.cs is up to date (node tools/jit-corpus.ts --write)');
   const src = 'static const char* const kJitList[] = {\n    // c\n    "A.B", "C`2.D",\n    "E.F",\n};';
-  ok(jitList(src) === 'A.B,C`2.D,E.F,JitK.*,JitKO.*,JitKL.*,JitKLPt.*,JitKV.*,JitKV2.*,JitKV3.*,JitKX.*,JitKT.*,JitKTF.*,JitKCV.*,JitKI.*,JitKIN.*,JitIN.*,JitINS.*,JitIND.*,JitC5A.*,JitRKey.*,JitRKey2.*,JitTPt.*,JitTBig.*,' + [...ACCESSORS, ...Y_ACCESSORS].map(a => a[3]).join(',') + ',' + [...KA_LIST, ...VTOPS_LIST, ...C2_LIST, ...NEWVT_LIST, ...C3_LIST, ...CL_LIST, ...RT_LIST].join(','), 'kJitList parse');
+  ok(jitList(src) === 'A.B,C`2.D,E.F,JitK.*,JitKO.*,JitKL.*,JitKLPt.*,JitKV.*,JitKV2.*,JitKV3.*,JitKX.*,JitKT.*,JitKTF.*,JitKCV.*,JitKI.*,JitKIN.*,JitIN.*,JitINS.*,JitIND.*,JitC5A.*,JitRKey.*,JitRKey2.*,JitTPt.*,JitTBig.*,' + [...ACCESSORS, ...Y_ACCESSORS].map(a => a[3]).join(',') + ',' + [...KA_LIST, ...VTOPS_LIST, ...C2_LIST, ...NEWVT_LIST, ...C3_LIST, ...CL_LIST, ...RT_LIST, ...YB_LIST].join(','), 'kJitList parse');
   const live = jitList(readFileSync(resolve(ROOT, 'native/monohost/monohost-jit.cpp'), 'utf8'));
   ok(live.split(',').length <= 256 && live.length < 8192, 'compile list fits monohost (g_jitNames[256], g_jitListBuf[8192])');
   ok(new Set(ACCESSORS.map(a => a[1])).size === ACCESSORS.length && ACCESSORS.every(a => /^\w+Case$/.test(a[1]) && a[2] > 0), 'accessor table');
