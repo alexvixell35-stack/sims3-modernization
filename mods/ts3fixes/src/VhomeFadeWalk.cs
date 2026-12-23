@@ -35,6 +35,61 @@ namespace Ts3Fixes
     // [8509] spare.
     public static partial class Fixes
     {
+        // SfwPoll of v0.3.6, used only by the kept released bodies
+        static void SfwPoll(Sim w, InteractionInstance go, DateAndTime start)
+        {
+            try
+            {
+                bool gone = w == null || w.HasBeenDestroyed || w.InteractionQueue == null;
+                bool over = gone || !w.InteractionQueue.HasInteraction(go);
+                bool seen = !gone && VfwSeen(w);
+                if (!VhomeFadeWalkCore.FadeNow(over, seen, SimClock.ElapsedTime(TimeUnit.Minutes, start))) return;
+                if (w != null) SfwStop(w.ObjectId.Value);
+                if (gone) return;
+                if (!over) w.InteractionQueue.CancelInteraction(go, false);
+                PatchCounters()[8718]++;
+                SfwFade(w);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[8719]++; if (w != null) SfwStop(w.ObjectId.Value); }
+        }
+        // SfwWalkOff of v0.3.6, used only by the kept released bodies
+        static void SfwWalkOff(Sim w)
+        {
+            int[] c = PatchCounters();
+            bool queued = false;
+            try
+            {
+                Vector3 spot;
+                if (!w.HasBeenDestroyed && VfwRoadSpot(w.Position, out spot))
+                {
+                    Terrain.GoHere go = Terrain.GoHere.SameLotSingleton.CreateInstance(Terrain.Singleton, w, new InteractionPriority(InteractionPriorityLevel.High), true, false) as Terrain.GoHere;
+                    if (go != null)
+                    {
+                        go.SetDestination(spot, Terrain.GoHere.DestinationType.OnTerrain);
+                        queued = w.InteractionQueue.AddNext(go);
+                    }
+                    if (queued)
+                    {
+                        ulong id = w.ObjectId.Value;
+                        DateAndTime start = SimClock.CurrentTime();
+                        AlarmHandle old;
+                        if (sSfwAlarms.TryGetValue(id, out old)) AlarmManager.Global.RemoveAlarm(old);
+                        if (sSfwAlarms.Count >= 32) SfwFlushDead();
+                        // no owner: a reset of the worker must not drop the alarm (the fade would never run)
+                        sSfwAlarms[id] = AlarmManager.Global.AddAlarmRepeating(1f, TimeUnit.Minutes, delegate { SfwPoll(w, go, start); }, 1f, TimeUnit.Minutes,
+                            "ts3fixes servicefadewalk", AlarmType.NeverPersisted, null);
+                        c[8714]++;
+                        VfwLog(w, w.LotCurrent, "service ended: walks toward an off-screen road spot " + (spot - w.Position).Length().ToString("0") + " m away, EA's fade after");
+                        return;
+                    }
+                }
+                c[8717]++;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { c[8719]++; }
+            if (!queued) SfwFade(w);
+        }
         static bool sVfwPatched;
         static bool sVfwForceFail;  // repro only (VhomeFadeWalkForce "fail"): EA's route of the test Sim's run answers false unplanned
         static readonly Dictionary<ulong, KeyValuePair<Sim, Lot>> sVfwCtx = new Dictionary<ulong, KeyValuePair<Sim, Lot>>();
@@ -53,6 +108,7 @@ namespace Ts3Fixes
         // destroyed while its task sleeps), so an entry can outlive its run: capped, and dead Sims are never acted on.
         internal static bool VfwEnter(Sim sim, Lot target)
         {
+            WhOpenVh(sim);  // vhomewalk's count before EA's Run, for the walk-style hand-over at a save (WalkHand.cs); VirtualHomeHook is the only caller
             if (!sVfwPatched || sim == null) return false;
             if (sVfwCtx.Count >= 64) sVfwCtx.Clear();
             sVfwCtx[Simulator.CurrentTask.Value] = new KeyValuePair<Sim, Lot>(sim, target);
@@ -82,7 +138,7 @@ namespace Ts3Fixes
             try
             {
                 if (sim.HasBeenDestroyed) return;
-                bool household = sim.IsInActiveHousehold || sim.IsSelectable || IsPlayerSim(sim);
+                bool household = false;  // docs/1024: an ordinary walk before EA's fade, every Sim
                 int v = VhomeFadeWalkCore.Decide(ShortcutOn("vhomefadewalk"), true, household, sim.LotCurrent != target, VfwStanding(sim), VfwSeen(sim));
                 if (v == VhomeFadeWalkCore.kExempt) return;
                 if (v == VhomeFadeWalkCore.kUnseen) { c[8502]++; return; }
@@ -241,7 +297,7 @@ namespace Ts3Fixes
                 if (sim.HasBeenDestroyed || sim.SimDescription == null) return;
                 InteractionInstance ia = sim.CurrentInteraction;
                 if (ia == null || ia.GetType() != typeof(Sim.GoToVirtualHome) || Simulator.CurrentTask != sim.ObjectId) return;
-                bool household = sim.IsInActiveHousehold || sim.IsSelectable || IsPlayerSim(sim);
+                bool household = false;  // docs/1024: an ordinary walk before EA's fade, every Sim
                 int v = VhomeFadeWalkCore.Decide(ShortcutOn("vhomefadewalk"), true, household, true, VfwStanding(sim), VfwSeen(sim));
                 if (v == VhomeFadeWalkCore.kExempt) return;
                 if (v == VhomeFadeWalkCore.kUnseen) { c[8712]++; return; }
@@ -264,16 +320,17 @@ namespace Ts3Fixes
         // walk is over, nobody sees the worker, or after 30 sim-minutes. Unseen workers and every other case: EA as is.
         // Hook installed only when the switch is on at load (stacks over serviceshowalarm's CleanUp swap).
         // Counters [8714] walked off (on), [8715] would (off), [8716] unseen (EA's fade), [8717] no road spot, Go Here not
-        // queued or the worker no longer standing after CleanUp (EA's fade at once), [8718] deferred fades run (walk over / unseen / cap); [8719] errors (shared with §5's
-        // outer fade, 8710-8713).
+        // queued or the worker no longer standing after CleanUp (EA's fade at once), [8718] deferred fades run (walk over / unseen / cap);
+        // [8719] errors (shared with §5's outer fade, 8710-8713).
         static readonly FieldInfo sSfwCleanup = typeof(ServiceSituation).GetField("mCleanupBehavior", kInstAll);
+        static bool sSfwPatched;  // the CleanUp hook is in (repro gate)
         static readonly Dictionary<ulong, AlarmHandle> sSfwAlarms = new Dictionary<ulong, AlarmHandle>();
 
         static void ApplyServiceFadeWalk()
         {
             if (!ShortcutOn("servicefadewalk")) { AppliedLog().Add("servicefadewalk: off at load, not patched"); return; }
             if (sSsDestroy == null || sSfwCleanup == null || sSsShow == null) { AppliedLog().Add("servicefadewalk: not found: ServiceSituation fields"); return; }
-            Patch(typeof(ServiceSituation), "CleanUp", Type.EmptyTypes, typeof(SfwCleanHook), "CleanHook", "CleanOrig");
+            sSfwPatched = Patch(typeof(ServiceSituation), "CleanUp", Type.EmptyTypes, typeof(SfwCleanHook), "CleanHook", "CleanOrig");
         }
 
         public class SfwCleanHook
@@ -296,6 +353,18 @@ namespace Ts3Fixes
                 if (!w.HasBeenDestroyed && !VfwStanding(w)) { PatchCounters()[8717]++; SfwFade(w); return; }
                 SfwWalkOff(w, ss);
             }
+
+            // CleanHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void CleanHook_v036()
+            {
+                ServiceSituation ss = (ServiceSituation)(object)this;
+                Sim w = SfwDecide(ss);
+                if (w == null) { CleanOrig(); return; }
+                sSsDestroy.SetValue(ss, false);  // EA's CleanUp, all but the fade in place
+                try { CleanOrig(); }
+                finally { sSsDestroy.SetValue(ss, true); }
+                SfwWalkOff(w);
+            }
             public void CleanOrig() { } // receives ServiceSituation.CleanUp (or serviceshowalarm's hook over it)
         }
 
@@ -311,7 +380,7 @@ namespace Ts3Fixes
                 AlarmHandle show = (AlarmHandle)sSsShow.GetValue(ss);
                 bool pendingShow = show != AlarmHandle.kInvalidHandle && AlarmManager.Global.GetTimeLeft(show, TimeUnit.Minutes) > 0f;
                 bool live = GameStates.IsLiveState && !GameStates.IsTravelling && !GameStates.IsWorldShuttingDown;
-                bool household = w.IsInActiveHousehold || w.IsSelectable || IsPlayerSim(w);
+                bool household = false;  // docs/1024: an ordinary walk before EA's fade, every Sim
                 bool onLot = w.LotCurrent != null && !w.LotCurrent.IsWorldLot;
                 bool special = (ServiceSituation.ServiceCleanupBehavior)sSfwCleanup.GetValue(ss) != ServiceSituation.ServiceCleanupBehavior.None;
                 // standing: not in a car, and still in the world. EA's DriveAwayInServiceCar.Run fades and removes the worker
@@ -368,13 +437,13 @@ namespace Ts3Fixes
         }
 
         // The worker is still the one EA's CleanUp would have faded: no other service situation took him, still a service
-        // household Sim with no virtual home, not a household / selectable Sim.
+        // household Sim with no virtual home (EA's own test; no household exemption, docs/1024).
         static bool SfwStillFade(Sim w, ServiceSituation ended)
         {
             if (w.SimDescription == null) return false;
             ServiceSituation now = ServiceSituation.FindServiceSituationInvolving(w);
             return VhomeFadeWalkCore.StillFade(now != null && now != ended, w.Household != null && w.Household.IsServiceNpcHousehold,
-                w.SimDescription.VirtualLotHome != null, w.IsInActiveHousehold || w.IsSelectable || IsPlayerSim(w));
+                w.SimDescription.VirtualLotHome != null);
         }
 
         static void SfwPoll(Sim w, InteractionInstance go, DateAndTime start, ServiceSituation ended)
@@ -439,6 +508,35 @@ namespace Ts3Fixes
         static Lot sVfwPrevHome;
         static Vector3 sVfwStart;
         static bool sVfwBorrowed;  // the test Sim was already in the world (setup's fallback)
+        // farthest distance moved since "go", sampled every 0.25 sim-minute: EA's fade after the walk can come before a later
+        // state read (sfwforce1211b: walked 32 m, gone 10 s later)
+        static float sVfwMax;
+        // last sampled position: a jump of over 100 m in one 0.25 sim-minute sample is EA's removal moving the Sim out of
+        // sight, not a walk (sfwforce1211c: max moved 1702.6 m on the off arm's fade); tracking ends there
+        static Vector3 sVfwLast;
+        const float kVfwJumpM = 100f;
+        static AlarmHandle sVfwTrack = AlarmHandle.kInvalidHandle;
+        static bool VfwTestGone() { return sVfwTest == null || sVfwTest.HasBeenDestroyed || !sVfwTest.InWorld; }
+        static void VfwStopTrack()
+        {
+            if (sVfwTrack != AlarmHandle.kInvalidHandle) AlarmManager.Global.RemoveAlarm(sVfwTrack);
+            sVfwTrack = AlarmHandle.kInvalidHandle;
+        }
+        static void VfwSample()
+        {
+            try
+            {
+                if (sVfwTrack == AlarmHandle.kInvalidHandle) return;
+                if (VfwTestGone()) { VfwStopTrack(); return; }
+                Vector3 at = sVfwTest.Position;
+                if ((at - sVfwLast).Length() > kVfwJumpM) { VfwStopTrack(); return; }
+                sVfwLast = at;
+                float d = (at - sVfwStart).Length();
+                if (d > sVfwMax) sVfwMax = d;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { VfwStopTrack(); }
+        }
         static readonly FieldInfo sVfwHomeField = typeof(SimDescription).GetField("mVirtualLotHome", kInstAll);
 
         public static object VhomeFadeWalkForce(string what)
@@ -459,27 +557,44 @@ namespace Ts3Fixes
                             if (sVfwTest == null || sVfwTest.HasBeenDestroyed || sVfwDesc == null) return "error: no test Sim (setup first)";
                             Lot home = sVfwDesc.VirtualLotHome;
                             sVfwStart = sVfwTest.Position;
+                            sVfwLast = sVfwStart;
+                            sVfwMax = 0f;
+                            VfwStopTrack();
+                            sVfwTrack = AlarmManager.Global.AddAlarmRepeating(0.25f, TimeUnit.Minutes, VfwSample, 0.25f, TimeUnit.Minutes,
+                                "ts3fixes vhomefadewalk-force track", AlarmType.NeverPersisted, null);
                             InteractionInstance ia = Sim.GoToVirtualHome.GoToVirtualHomeInternal.Singleton.CreateInstance(home, sVfwTest,
                                 new InteractionPriority(InteractionPriorityLevel.High), false, true);
                             bool queued = sVfwTest.InteractionQueue.AddNext(ia);
                             return "go: queued=" + queued + " " + sVfwTest.FullName + " to " + VfwLotFacts(home) + ", seen=" + (UfWhy(sVfwTest) != 0) + "; " + counters;
                         }
+                    case "poll":
+                        {
+                            VfwSample();
+                            Dictionary<string, object> r = new Dictionary<string, object>();
+                            r["gone"] = VfwTestGone();
+                            r["max_moved"] = sVfwMax;
+                            r["walked"] = c[8500];
+                            r["would"] = c[8501];
+                            return r;
+                        }
                     case "state":
                         {
+                            VfwSample();
                             bool gone = sVfwTest == null || sVfwTest.HasBeenDestroyed;
                             return "state: gone=" + gone + (gone ? "" : ", moved " + (sVfwTest.Position - sVfwStart).Length().ToString("0.0") + " m, seen=" + (UfWhy(sVfwTest) != 0)
-                                + ", interaction " + (sVfwTest.CurrentInteraction != null ? sVfwTest.CurrentInteraction.GetType().Name : "none")) + "; " + counters;
+                                + ", interaction " + (sVfwTest.CurrentInteraction != null ? sVfwTest.CurrentInteraction.GetType().Name : "none")) + ", max moved " + sVfwMax.ToString("0.0") + " m; " + counters;
                         }
                     case "restore":
                         {
                             sVfwForceFail = false;
+                            VfwStopTrack();
                             if (sVfwDesc != null && sVfwHomeField != null) sVfwHomeField.SetValue(sVfwDesc, sVfwPrevHome);
                             if (sVfwTest != null && !sVfwTest.HasBeenDestroyed && !sVfwBorrowed) sVfwTest.Destroy();  // a borrowed townie stays
                             sVfwTest = null; sVfwDesc = null; sVfwPrevHome = null; sVfwBorrowed = false;
                             return "restored; " + counters;
                         }
                 }
-                return "VhomeFadeWalkForce <setup|fail on|fail off|go|state|restore|result>";
+                return "VhomeFadeWalkForce <setup|fail on|fail off|go|poll|state|restore|result>";
             }
             catch (Exception e) { c[8504]++; return "error: " + e.GetType().Name + " " + e.Message; }
         }

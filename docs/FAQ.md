@@ -4,10 +4,10 @@ Short answers to the questions players ask most, each with the page that has the
 
 ## Is it safe for my saves?
 
-- **Nothing of ours is stored in your saves** [verified]. Neither `ts3fixes.package` nor `ts3native` adds objects, fields or data of its own to a save file. Where a feature has to remember something per save, it writes a small text file under `Documents\Electronic Arts\The Sims 3\ts3native\` instead, which you can read or delete.
-- **You can remove it any time** [verified for v0.3.0]. In the v0.3.0 release tests, a save made with our mods loaded in the unmodded game and with the previous release, and saves made without our mods loaded with it ([CHANGELOG.md](../CHANGELOG.md), v0.3.0 "Tested").
+- **We put no data of our own in your saves, but a save can hold the names of some of our functions** [verified]. The game writes down what each busy Sim is doing, and one of our functions can be part of that. Where a feature has to remember something per save, it writes a small text file under `Documents\Electronic Arts\The Sims 3\ts3native\` instead, which you can read or delete.
+- **Removing the mod.** Back up `Documents\Electronic Arts\The Sims 3\Saves` first. If you come from an older version, load the save once with v0.3.5 or newer and save it before you delete the files. Sims who were busy at the last save may start over once the first time you load it without the mod. Your saves keep loading without the mod [verified for v0.3.0]: in the v0.3.0 release tests, a save made with our mods loaded in the unmodded game and with the previous release, and saves made without our mods loaded with it ([CHANGELOG.md](../CHANGELOG.md), v0.3.0 "Tested").
 - **What can change inside a save:** a few EA bug fixes that are on by default clean up the game's own leftovers while you play (references to Sims who died or left, relationship entries that came apart, an old spouse link after a new marriage, alarms for Sims who are gone). The game saves that cleaner state in its own format, the way it would without the bug, and the cleanup stays when you remove the mod. These passed the save test bundle before v0.3.0 [verified]. The bigger clean-ups (`kSaveCleanup`, `kSaveCleanupAggressive`, `[SaveSlim]`) are **off**.
-- **Your household is not touched.** The speed-ups that skip or shorten work (shorter walks, skipped animations, route limits) only apply to Sims you don't control and can't see. Your household and the selected Sim always get the game's own behaviour (rule in [AGENTS.md](../AGENTS.md), audit in [docs/249](249-household-sims-audit.md)).
+- **What applies to your household** [verified in code]**:** since v0.3.6 most fixes and limits also cover your own Sims. What your household and the selected Sim never get are moves to another spot without walking, made-up results, and changes to save data other than repairs of the game's own bugs (rule in [AGENTS.md](../AGENTS.md), site list in [docs/1024](1024-household-exemptions-narrowed.md)).
 
 Full list: [docs/PLAYERS.md, Save safety](PLAYERS.md#save-safety). Keep a backup of `Documents\Electronic Arts\The Sims 3\` anyway, as with any mod.
 
@@ -80,3 +80,7 @@ dotnet run --project tools/mod_conflicts
 ```
 
 Without a folder it scans the game it finds; add a folder path to scan another one, `--offline` to skip its one download of the hook table. Exit code 1 means it found a conflict. Details: [tools/mod_conflicts/README.md](https://github.com/loinyx/Sims3-ApexRadiance/blob/main/tools/mod_conflicts/README.md). A WARNING there is a hint, not proof of a clash. Our own static scan of popular mods against our mods is in [COMPATIBILITY.md](COMPATIBILITY.md).
+
+## What is `Mods\ts3modernization-retired`?
+
+When an update retires a file we shipped earlier (renamed or removed), `[Cleanup] RetiredModules` moves the old copy there (never deletes it) so it stops loading next to its replacement. Only files on our own list with a matching hash are moved; set `RetiredModules=0` in `ts3native.ini` to turn it off. The folder is not read by the game; delete it whenever you like.

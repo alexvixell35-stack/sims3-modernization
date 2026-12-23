@@ -38,11 +38,11 @@ namespace Ts3Fixes
 
         // The deferred fade destroys the worker, so the facts ServiceDecide took are read again at every poll (review 12-11
         // H2): otherService: a service situation other than the ended one holds the worker now (a new request took him);
-        // serviceHousehold / virtualHome / household as in EA's fade branch and ServiceDecide. False = the fade is off for
-        // good (the alarm stops, the worker stays).
-        public static bool StillFade(bool otherService, bool serviceHousehold, bool virtualHome, bool household)
+        // serviceHousehold / virtualHome as in EA's fade branch (a worker who moved in is no service household Sim any more).
+        // False = the fade is off for good (the alarm stops, the worker stays).
+        public static bool StillFade(bool otherService, bool serviceHousehold, bool virtualHome)
         {
-            return !otherService && serviceHousehold && !virtualHome && !household;
+            return !otherService && serviceHousehold && !virtualHome;
         }
 
         // The road spot EA's own off-screen search gave. EA's service code (Service.GetPositionNearLotCorners) asks 30 m first,

@@ -27,7 +27,7 @@ if (!run(sa, '')) process.exit(1);
 const shape: [string, boolean][] = [
   ['switch default off', /\[Tunable\] public static bool kCloudedSaveComplete = false;/.test(inst) && bf.includes('<kCloudedSaveComplete value="False" />')],
   ['gate: cloudedborn + kCloudedSaveComplete', /static bool ScOn\(\) \{ return ShortcutOn\("cloudedborn"\) && Instantiator\.kCloudedSaveComplete; \}/.test(sa)],
-  ['game save: page in before the flush and EA, re-cloud queue after', /List<ulong> sc = ScPageInAll\(\);[^]{0,120}CbSaveFlush\(bIsTravelling\);[^]{0,120}uint r = SaveGameOrig\(info, bIsTravelling\);\s+ScAfterSave\(sc, bIsTravelling, r, ms\);/.test(born)],
+  ['game save: page in before the flush and EA, re-cloud queue after', /List<ulong> sc = ScPageInAll\(\);[^]{0,120}CbSaveFlush\(bIsTravelling\);[^]{0,120}uint r = SaveGameOrig\(info, bIsTravelling\);\s+SaveNamesLog\("save"\);\s+ScAfterSave\(sc, bIsTravelling, r, ms\);/.test(born)],
   ['travel save: page in at once, no re-cloud', /SaveTravelHook\(\) \{[^}]*ScPageInAll\(\); CbSaveFlush\(true\);[^}]*ScAfterSave\(sc, true, r, ms\);/.test(born) && /travel \|\| !RecloudOn\(\)/.test(sa)],
   ['no page-out in the save window', /sRcSaving = true;[^]{0,800}finally \{ sRcSaving = rcSaving; \}/.test(sa)],
   ['re-cloud waits for saves, checks and the hold', /if \(sScQueue\.Count == 0 \|\| sScHold \|\| sRcJob != null \|\| sRcSaving \|\| sCbSaving \|\| SaveInProgress\(\)\) return;/.test(sa) && /if \(pending\) return;/.test(sa)],
