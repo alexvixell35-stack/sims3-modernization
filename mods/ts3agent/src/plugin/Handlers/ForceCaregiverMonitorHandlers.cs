@@ -20,25 +20,25 @@ namespace Ts3Agent
     {
         static void RegisterForceCaregiverMonitor() { Dispatcher.Register("caregivermonitor_force", ForceCaregiverMonitor); }
 
-        static Household sCgfHh;
-        static Lot sCgfLot;
-        static int[] sCgfBase, sCgfAfter;
-        static string sCgfAfterState = "";
-        const int kCgfSkip = 38240, kCgfWould = 38241, kCgfErr = 38242;
-        static readonly FieldInfo sCgfMonitors = typeof(Household).GetField("mCaregiverRoutingMonitors", BindingFlags.Instance | BindingFlags.NonPublic);
+        static Household sCgfqHh;
+        static Lot sCgfqLot;
+        static int[] sCgfqBase, sCgfqAfter;
+        static string sCgfqAfterState = "";
+        const int kCgfqSkip = 38240, kCgfqWould = 38241, kCgfqErr = 38242;
+        static readonly FieldInfo sCgfqMonitors = typeof(Household).GetField("mCaregiverRoutingMonitors", BindingFlags.Instance | BindingFlags.NonPublic);
 
-        static int[] CgfCounters()
+        static int[] CgfqCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kCgfErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kCgfqErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
-        static bool CgfExists()
+        static bool CgfqExists()
         {
-            if (sCgfMonitors == null) throw new McpException("caregivermonitor_force: Household.mCaregiverRoutingMonitors not found");
-            Dictionary<Lot, CaregiverRoutingMonitor> d = sCgfMonitors.GetValue(sCgfHh) as Dictionary<Lot, CaregiverRoutingMonitor>;
-            return d != null && d.ContainsKey(sCgfLot);
+            if (sCgfqMonitors == null) throw new McpException("caregivermonitor_force: Household.mCaregiverRoutingMonitors not found");
+            Dictionary<Lot, CaregiverRoutingMonitor> d = sCgfqMonitors.GetValue(sCgfqHh) as Dictionary<Lot, CaregiverRoutingMonitor>;
+            return d != null && d.ContainsKey(sCgfqLot);
         }
 
         static object ForceCaregiverMonitor(Args a)
@@ -49,32 +49,32 @@ namespace Ts3Agent
             {
                 Household hh = Household.ActiveHousehold;
                 if (hh == null || hh.LotHome == null) throw new McpException("caregivermonitor_force: no active household with a home lot");
-                sCgfHh = hh; sCgfLot = hh.LotHome;
-                if (CgfExists()) throw new McpException("caregivermonitor_force: a caregiver monitor is already running for the home lot");
-                sCgfBase = (int[])CgfCounters().Clone(); sCgfAfter = null;
+                sCgfqHh = hh; sCgfqLot = hh.LotHome;
+                if (CgfqExists()) throw new McpException("caregivermonitor_force: a caregiver monitor is already running for the home lot");
+                sCgfqBase = (int[])CgfqCounters().Clone(); sCgfqAfter = null;
                 Dictionary<string, object> r = Util.Obj();
-                r["household"] = hh.Name; r["lot"] = sCgfLot.LotId;
+                r["household"] = hh.Name; r["lot"] = sCgfqLot.LotId;
                 return r;
             }
-            if (sCgfHh == null || sCgfBase == null) throw new McpException("caregivermonitor_force: run op setup first");
+            if (sCgfqHh == null || sCgfqBase == null) throw new McpException("caregivermonitor_force: run op setup first");
             if (op == "trigger")
             {
-                sCgfBase = (int[])CgfCounters().Clone();
-                try { CaregiverRoutingMonitor.StartMonitoring(sCgfHh, sCgfLot); }
-                finally { sCgfAfter = (int[])CgfCounters().Clone(); sCgfAfterState = CgfExists() ? "present" : "absent"; }
+                sCgfqBase = (int[])CgfqCounters().Clone();
+                try { CaregiverRoutingMonitor.StartMonitoring(sCgfqHh, sCgfqLot); }
+                finally { sCgfqAfter = (int[])CgfqCounters().Clone(); sCgfqAfterState = CgfqExists() ? "present" : "absent"; }
                 Dictionary<string, object> t = Util.Obj();
-                t["monitor_after"] = sCgfAfterState;
+                t["monitor_after"] = sCgfqAfterState;
                 return t;
             }
             if (op != "read") throw new McpException("caregivermonitor_force: op setup|trigger|read");
-            if (sCgfAfter == null) throw new McpException("caregivermonitor_force: run op trigger before read");
-            int[] c = sCgfAfter, b = sCgfBase;
-            int w = c[kCgfWould] - b[kCgfWould], s = c[kCgfSkip] - b[kCgfSkip], err = c[kCgfErr] - b[kCgfErr];
+            if (sCgfqAfter == null) throw new McpException("caregivermonitor_force: run op trigger before read");
+            int[] c = sCgfqAfter, b = sCgfqBase;
+            int w = c[kCgfqWould] - b[kCgfqWould], s = c[kCgfqSkip] - b[kCgfqSkip], err = c[kCgfqErr] - b[kCgfqErr];
             bool? on = ModOn("caregivermonitorlazy");
-            bool absent = sCgfAfterState == "absent";
+            bool absent = sCgfqAfterState == "absent";
             string verdict = err > 0 ? "NOBUG" : absent && w >= 1 && s == 0 ? "BROKEN" : absent && s >= 1 && w == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "caregivermonitor force (lazy " + (on == true ? "on" : "off") + "): " + sCgfHh.Name + "; monitor after: " + sCgfAfterState
+            res["line"] = "caregivermonitor force (lazy " + (on == true ? "on" : "off") + "): " + sCgfqHh.Name + "; monitor after: " + sCgfqAfterState
                 + "; would " + w + ", skipped " + s + ", errors " + err + "; verdict: " + verdict;
             res["would_38241"] = w; res["skipped_38240"] = s; res["errors_38242"] = err;
             return res;
