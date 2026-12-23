@@ -37,6 +37,7 @@ Each kind of error is written to ts3native.log once, with its text.
 - Fix: on the same event every boat in the pocket that belongs to this home takes EA's `Park(home, sim)` when a post is free. A boat that was in the pocket when he left home stays there (the player put it there), and so do windsurfing boards and the made-up boats of NPCs.
 - How: the mooring runs in a task of its own, not inside the lot-change event: `MooringPost.ParkVehicle` pushes Sims off the footprint and waits for them. The task asks everything again. One try: when the boat has no post afterwards, or EA's code throws, it goes back into the pocket, a post reserved by the try is freed, and the boat is left alone until the Sim's next trip.
 - Soak of 2026-12-22 (first version, mooring inside the event): 1 fixed, 31 counted as errors. That counter mixed "no post after Park" with exceptions; which of them it was is not known. They are counted apart now.
+- Free play of 2026-12-23 (Bridgeport, 152 Sim hours): 588 errors, 0 fixed, all the same InvalidCastException at the first line of `FmbMoorLater`. EA's `Inventory.FindAll<IOwnableVehicle, BoatOwnable>` gave a vehicle that is no boat, although its code asks `obj is U`; why the game's Mono does that is not known. So a Sim with another vehicle in the pocket threw at each homecoming, before any boat was looked at. The same line ran when he left home, outside a `try`: the exception would then end EA's lot change early (from the code, not seen in the log). Now all vehicles in the pocket are taken with the one-class `FindAll` and asked with `as BoatOwnable`, and the leaving part has its own `try`.
 
 ## boatreboard
 
@@ -89,4 +90,6 @@ Each kind of error is written to ts3native.log once, with its text.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0. `boathomepark-force` has a third part: switch on, a home without a free post,
-expected `verdict: KEPT` (the boat stays in the pocket, no counter moves).
+expected `verdict: KEPT` (the boat stays in the pocket, no counter moves). A car lies beside the boat in every part, the read line says what
+EA's two-class `FindAll` gives for that pocket, and in the on arm he leaves home again with the car in the pocket (`leave`, `left`:
+`verdict: KEPT` when EA's lot change ran to its last line).

@@ -221,6 +221,19 @@ namespace Ts3Fixes
             Sim.OnLotChangedEvent += sFmbListener;
         }
 
+        // The boats in the pocket. Not EA's FindAll<IOwnableVehicle, BoatOwnable>: in the game its list held a vehicle that is no boat
+        // (free play of 12-23: 588 InvalidCastExceptions), although EA's code asks "obj is U".
+        static List<BoatOwnable> FmbPocket(Sim sim)
+        {
+            List<BoatOwnable> boats = new List<BoatOwnable>();
+            foreach (IOwnableVehicle v in sim.Inventory.FindAll<IOwnableVehicle>(false))
+            {
+                BoatOwnable b = v as BoatOwnable;
+                if (b != null) boats.Add(b);
+            }
+            return boats;
+        }
+
         static void FmbLotChanged(Sim sim, Lot oldLot, Lot newLot)
         {
             Lot home = sim != null && !sim.HasBeenDestroyed && !sim.IsPet && sim.Inventory != null ? sim.LotHome : null;
@@ -228,13 +241,16 @@ namespace Ts3Fixes
             ulong id = sim.ObjectId.Value;
             if (oldLot == home)
             {
-                List<ulong> with = new List<ulong>();
-                foreach (IOwnableVehicle v in sim.Inventory.FindAll<IOwnableVehicle, BoatOwnable>(false))
+                sFmbCarried.Remove(id);
+                try
                 {
-                    ulong boat = ((BoatOwnable)v).ObjectId.Value;
-                    if (!sFmbNoPost.Remove(boat)) with.Add(boat);  // a new trip: a boat that got no post has its next try when he is back
+                    List<ulong> with = new List<ulong>();
+                    foreach (BoatOwnable b in FmbPocket(sim))
+                        if (!sFmbNoPost.Remove(b.ObjectId.Value)) with.Add(b.ObjectId.Value);  // a new trip: a boat that got no post has its next try when he is back
+                    sFmbCarried[id] = with;
                 }
-                sFmbCarried[id] = with;
+                catch (ResetException) { throw; }
+                catch (Exception e) { FmbThrew("boathomepark", kFmbPark, e); }
                 return;
             }
             List<ulong> carried;
@@ -282,9 +298,8 @@ namespace Ts3Fixes
         static void FmbMoorLater(Sim sim, Lot home, List<ulong> carried)
         {
             List<BoatOwnable> boats = null;
-            foreach (IOwnableVehicle v in sim.Inventory.FindAll<IOwnableVehicle, BoatOwnable>(false))
+            foreach (BoatOwnable b in FmbPocket(sim))
             {
-                BoatOwnable b = (BoatOwnable)v;
                 if (!FmbMoorNow(sim, home, carried, b)) continue;
                 if (boats == null) boats = new List<BoatOwnable>();
                 boats.Add(b);
