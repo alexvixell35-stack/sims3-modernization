@@ -1,0 +1,303 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.SimIFace;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.Careers;
+using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Objects.CookingObjects;
+using Sims3.Gameplay.Objects.Electronics;
+using Sims3.Gameplay.Objects.FoodObjects;
+using Sims3.Gameplay.Objects.HobbiesSkills;
+using Sims3.Gameplay.Objects.RabbitHoles;
+using Sims3.Gameplay.Utilities;
+using Sims3.UI;
+using Sims3.UI.CAS;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/12228 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
+    // Test objects are made for the test and destroyed again; the active Sim's job is put back.
+    public static partial class Handlers
+    {
+        static void RegisterForceClickCosts()
+        {
+            Dispatcher.Register("nearstation_force", delegate (Args a) { return FckRun(a, 0); });
+            Dispatcher.Register("phonerefusenote_force", delegate (Args a) { return FckRun(a, 1); });
+            Dispatcher.Register("freegamenote_force", delegate (Args a) { return FckRun(a, 2); });
+            Dispatcher.Register("swipetell_force", delegate (Args a) { return FckRun(a, 3); });
+        }
+
+        static readonly string[] kFckSwitch = { "nearstation", "phonerefusenote", "freegamenote", "swipetell" };
+        static readonly int[] kFckWould = { 114400, 114403, 114406, 114409 };
+        const BindingFlags kFckAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFckBase;
+        static bool sFckSet;
+        // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
+        static Sim FckPick(params Sim[] not)
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
+                    && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
+                    && !s.IsSleeping && s.Household != null && s.Parent == null)
+                {
+                    s.InteractionQueue.CancelAllInteractions();
+                    return s;
+                }
+            throw new McpException("no idle adult NPC on a lot");
+        }
+
+        delegate bool FckPre();
+        delegate InteractionDefinition FckDirect(SimDescription who, bool group, bool opportunity, bool household);
+        delegate void FckDo();
+        delegate Phone.Call.ConversationBehavior FckOutcome(string p, float a, float b, float c, float d, float hit, bool show, IMiniSimDescription who, bool showFail);
+        static readonly List<GameObject> sFckMade = new List<GameObject>();
+        static Sim sFckSim, sFckOther;
+        static GameObject sFckBusy;
+        static Stadium sFckStadium;
+        static Occupation sFckJob;
+        static bool sFckBug, sFckNote, sFckJobSet;
+        static string sFckWhat;
+        static void FckSet(object o, Type t, string f, object v)
+        {
+            FieldInfo i = null;
+            for (; t != null && i == null; t = t.BaseType) i = t.GetField(f, kFckAll | BindingFlags.DeclaredOnly);
+            if (i == null) throw new McpException("field not found: " + f);
+            i.SetValue(o, v);
+        }
+        static Delegate FckFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFckAll)); }  // bind-ok: EA's concrete methods
+        static InteractionInstance FckMake(Type t, IGameObject target, Sim actor)
+        {
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFckAll | BindingFlags.DeclaredOnly).GetValue(null);
+            return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+        }
+
+        static Phone.Call FckMakeCall(Sim a, Sim other)
+        {
+            Type over = typeof(Phone).GetNestedType("CallInviteOver", kFckAll);
+            FckDirect direct = (FckDirect)Delegate.CreateDelegate(typeof(FckDirect), over.GetMethod("CreateDirectCall", kFckAll | BindingFlags.DeclaredOnly, null, new Type[] { typeof(SimDescription), typeof(bool), typeof(bool), typeof(bool) }, null));  // bind-ok: static
+            Phone.Call c = direct(other.SimDescription, false, false, false).CreateInstance(a.Inventory.Find<Phone>(), a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true) as Phone.Call;
+            if (c == null) throw new McpException("the test call could not be made");
+            return c;
+        }
+
+        delegate void FckEnd(TraitFunctions.SwipeSomething i);
+        // The step of the fix that follows EA's Run (the walk itself is left out).
+        static void FckSwipeEnd(TraitFunctions.SwipeSomething i)
+        {
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = asm.GetType("Ts3Fixes.Fixes", false);
+                if (t != null) ((FckEnd)Delegate.CreateDelegate(typeof(FckEnd), t.GetMethod("ClkSwipeEnd")))(i);  // bind-ok: our own static method
+            }
+        }
+
+        // A level of the career that counts won and lost games.
+        static CareerLevel FckWinLevel(ProSports job)
+        {
+            foreach (Dictionary<int, CareerLevel> branch in job.CareerLevels.Values)
+                foreach (CareerLevel l in branch.Values)
+                {
+                    FckSet(job, typeof(Career), "mCurLevel", l);
+                    if (job.HasWinLossRecordMetric()) return l;
+                }
+            throw new McpException("no level with a win and loss record");
+        }
+
+        // EA's boxes are off while this runs, so that none of them stops the test; the fix is told to go on all the same.
+        static void FckQuiet(FckDo what)
+        {
+            Type t = null;
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies()) if (t == null) t = asm.GetType("Ts3Fixes.Fixes", false);
+            FieldInfo test = t == null ? null : t.GetField("ClkTestRun"), note = t == null ? null : t.GetField("ClkNote");
+            if (test == null || note == null) throw new McpException("Fixes.ClkTestRun not found (older ts3fixes package)");
+            bool was = ModalDialog.EnableModalDialogs;
+            note.SetValue(null, null);
+            test.SetValue(null, true);
+            ModalDialog.EnableModalDialogs = false;
+            try { what(); }
+            finally { ModalDialog.EnableModalDialogs = was; test.SetValue(null, false); }
+            sFckNote = note.GetValue(null) != null;
+        }
+
+        static object FckRun(Args a, int part)
+        {
+            RequireLive();
+            string sw = kFckSwitch[part], op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "setup") { FckUndo(); sFckSet = true; FckSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFckSet; FckUndo(); return r; }
+            if (!sFckSet) throw new McpException(sw + "_force: run op setup first");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 114411) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger") { sFckBase = (int[])c.Clone(); FckTrigger(part, r); return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (sFckBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFckWould[part];
+            int would = c[ws] - sFckBase[ws], fixd = c[ws + 1] - sFckBase[ws + 1], err = c[ws + 2] - sFckBase[ws + 2];
+            bool bug;
+            string detail = FckRead(part, out bug);
+            bool? on = ModOn(sw);
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        static void FckSetup(int part, Dictionary<string, object> r)
+        {
+            string sw = kFckSwitch[part];
+            switch (sw)
+            {
+                case "nearstation":
+                {
+                    Sim a = Sim.ActiveActor;
+                    if (a == null || a.LotCurrent == null || a.LotCurrent.IsWorldLot || a.InteractionQueue == null) throw new McpException("the active Sim is not on a lot");
+                    sFckSim = a;
+                    for (int n = 0; n < 2; n++)
+                    {
+                        ScienceResearchStation s = GlobalFunctions.CreateObjectOutOfWorld("scienceResearchStation", ProductVersion.EP9) as ScienceResearchStation;
+                        if (s == null) throw new McpException("no research station (University Life is not installed)");
+                        sFckMade.Add(s);
+                        Vector3 pos, fwd;
+                        World.FindGoodLocationParams fp = new World.FindGoodLocationParams(a.Position);
+                        if (!GlobalFunctions.FindGoodLocation(s, fp, out pos, out fwd)) throw new McpException("no place for the test stations: move the active Sim to an open spot");
+                        s.SetPosition(pos);
+                        s.SetForward(fwd);
+                        s.AddToWorld();
+                    }
+                    r["stations"] = Sims3.Gameplay.Queries.GetObjects<IResearchStation>(a.LotCurrent).Length;
+                    break;
+                }
+                case "phonerefusenote":
+                {
+                    sFckSim = Sim.ActiveActor;
+                    if (sFckSim == null || sFckSim.Inventory == null || sFckSim.Inventory.Find<Phone>() == null) throw new McpException("no active Sim with a phone");
+                    sFckOther = FckPick(sFckSim);
+                    break;
+                }
+                case "freegamenote":
+                {
+                    sFckSim = Sim.ActiveActor;
+                    if (sFckSim == null) throw new McpException("no active Sim");
+                    Stadium[] st = Sims3.Gameplay.Queries.GetObjects<Stadium>();
+                    if (st.Length == 0) throw new McpException("no stadium in this town");
+                    sFckStadium = st[0];
+                    sFckJob = sFckSim.CareerManager.Occupation;
+                    sFckJobSet = true;
+                    ProSports job = CareerManager.GetStaticOccupation(OccupationNames.ProfessionalSports).Clone() as ProSports;
+                    if (job == null) throw new McpException("no sports career");
+                    FckSet(sFckSim.CareerManager, typeof(CareerManager), "mJob", job);
+                    FckSet(job, typeof(Career), "mCurLevel", FckWinLevel(job));
+                    break;
+                }
+                case "swipetell":
+                {
+                    sFckSim = Sim.ActiveActor;
+                    if (sFckSim == null || sFckSim.LotCurrent == null || sFckSim.LotCurrent.IsWorldLot) throw new McpException("the active Sim is not on a lot");
+                    foreach (Sim s in sFckSim.LotCurrent.GetSims()) if (s != sFckSim && s.RabbitHoleCurrent == null) sFckOther = s;
+                    if (sFckOther == null) throw new McpException("nobody else is on this lot: send the active Sim to a lot with people");
+                    break;
+                }
+            }
+        }
+
+        static void FckTrigger(int part, Dictionary<string, object> r)
+        {
+            string sw = kFckSwitch[part];
+            switch (sw)
+            {
+                case "nearstation":
+                {
+                    IResearchStation[] all = Sims3.Gameplay.Queries.GetObjects<IResearchStation>(sFckSim.LotCurrent);
+                    if (all.Length < 2) throw new McpException("only " + all.Length + " research station on the lot");
+                    sFckBusy = all[0] as GameObject;
+                    sFckBusy.AddToUseList(sFckSim);
+                    Herb h = null;
+                    foreach (IngredientData d in IngredientData.IngredientDataList)
+                    {
+                        Ingredient g = Ingredient.Create(d);
+                        h = g as Herb;
+                        if (h != null) break;
+                        if (g != null) g.Destroy();
+                    }
+                    if (h == null) throw new McpException("no herb could be made");
+                    sFckMade.Add(h);
+                    if (!sFckSim.Inventory.TryToAdd(h)) throw new McpException("the herb does not fit into the bag");
+                    sFckSim.InteractionQueue.CancelAllInteractions();
+                    InteractionInstance i = FckMake(typeof(Herb.HerbalMedicineExperiment), h, sFckSim);
+                    if (!sFckSim.InteractionQueue.Add(i)) throw new McpException("the test order was not accepted (Science skill too low, or the herb is not valid)");
+                    if (sFckSim.InteractionQueue.GetHeadInteraction() != i) throw new McpException("the test order is not the next one: the Sim must stand idle");
+                    i.Test();
+                    IResearchStation got = ((Herb.HerbalMedicineExperiment)i).ResearchStation;
+                    sFckSim.InteractionQueue.CancelAllInteractions();
+                    bool free = got != null && !got.InUse && !got.Repairable.Broken;
+                    sFckBug = !free;
+                    sFckWhat = "an experiment from the bag, first station taken, another one free: own station chosen " + (got != null) + ", it is free and works " + free;
+                    break;
+                }
+                case "phonerefusenote":
+                {
+                    Phone.Call c = FckMakeCall(sFckSim, sFckOther);
+                    MethodInfo m = null;
+                    foreach (MethodInfo x in typeof(Phone.Call).GetMethods(kFckAll)) if (x.Name == "DetermineCallOutcome" && x.GetParameters().Length == 9) m = x;
+                    FckOutcome ask = (FckOutcome)Delegate.CreateDelegate(typeof(FckOutcome), c, m);  // bind-ok: EA's concrete method
+                    Phone.Call.ConversationBehavior b = Phone.Call.ConversationBehavior.Chat;
+                    FckQuiet(delegate { b = ask("InviteOver", 0f, 100f, 0f, 0f, 0f, true, sFckOther.SimDescription, true); });
+                    if (b == Phone.Call.ConversationBehavior.Chat) throw new McpException("the test Sim did not refuse (partner of the active Sim, or the active Sim calls on his own)");
+                    sFckBug = !sFckNote;
+                    sFckWhat = "a Sim refuses an invitation: shown as a notice in the corner " + sFckNote;
+                    break;
+                }
+                case "freegamenote":
+                {
+                    InteractionInstance i = FckMake(typeof(Stadium.AttendGame), sFckStadium, sFckSim);
+                    FckPre pre = (FckPre)FckFn(typeof(FckPre), i, typeof(Stadium.AttendGame), "InRabbitholePreLoop");
+                    bool ok = false;
+                    FckQuiet(delegate { ok = pre(); });
+                    if (!ok) throw new McpException("the visit was refused: the test Sim did not count as a sports player");
+                    sFckBug = !sFckNote;
+                    sFckWhat = "a sports player enters the stadium for free: shown as a notice in the corner " + sFckNote;
+                    break;
+                }
+                case "swipetell":
+                {
+                    TraitFunctions.SwipeSomething i = new TraitFunctions.SwipeSomething();
+                    InteractionDefinition d = (InteractionDefinition)Activator.CreateInstance(typeof(TraitFunctions.SwipeSomething).GetNestedType("Definition", kFckAll));
+                    InteractionInstanceParameters ip = new InteractionInstanceParameters(new InteractionObjectPair(d, Terrain.Singleton), sFckSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    i.Init(ref ip);
+                    FckSet(i, typeof(TraitFunctions.SwipeSomething), "Destination", sFckOther.Position);
+                    sFckSim.ClearExitReasons();
+                    FckQuiet(delegate { FckSwipeEnd(i); });
+                    sFckBug = !sFckNote;
+                    sFckWhat = "a swipe ends because somebody is in the room: reason shown " + sFckNote;
+                    break;
+                }
+            }
+        }
+
+        static string FckRead(int part, out bool bug)
+        {
+            bug = sFckBug;
+            return sFckWhat;
+        }
+
+        static void FckUndo()
+        {
+            if (sFckBusy != null && sFckSim != null && sFckBusy.IsActorUsingMe(sFckSim)) sFckBusy.RemoveFromUseList(sFckSim);
+            if (sFckJobSet && sFckSim != null) FckSet(sFckSim.CareerManager, typeof(CareerManager), "mJob", sFckJob);
+            foreach (GameObject g in sFckMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
+            sFckMade.Clear();
+            sFckSim = null; sFckOther = null; sFckBusy = null; sFckStadium = null; sFckJob = null; sFckJobSet = false; sFckWhat = null; sFckBug = false; sFckNote = false;
+            sFckSet = false; sFckBase = null;
+        }
+    }
+}

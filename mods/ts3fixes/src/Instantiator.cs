@@ -154,6 +154,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kPartyswitchlot = true;  // ON by default (decided by the user); partyswitchlot (docs/12230): a party of a family that is not played goes on without its notices
         [Tunable] public static bool kMenutestends = true;  // ON by default (EA bug fix); menutestends (docs/12225): opening the menu of the store's grill, oven, lemonade stand, produce stand or register no longer ends what a tired or full-bladder Sim is doing, and the grey reason names the need
         [Tunable] public static bool kHolodiscuser = true;  // ON by default (EA bug fix); holodiscuser (docs/12225): a Holo Disc that lies in the world asks the Sim who uses it which forms are unlocked, not its last user
+        [Tunable] public static bool kNearstation = true;  // ON by default (EA bug fix); nearstation (docs/12228): experiments, samples and gems from the bag go to the nearest free station that works
+        [Tunable] public static bool kPhonerefusenote = true;  // ON by default (fewer clicks); phonerefusenote (docs/12228): a refused call or invitation is a corner notice instead of a box that stops the game
+        [Tunable] public static bool kFreegamenote = true;  // ON by default (fewer clicks); freegamenote (docs/12228): the free entry of a sports player's family is a corner notice
+        [Tunable] public static bool kSwipetell = true;  // ON by default (EA bug fix); swipetell (docs/12228): a swipe that stops because somebody is in the room says so
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

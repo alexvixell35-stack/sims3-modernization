@@ -760,6 +760,7 @@ namespace Ts3Fixes
             ApplyEmptyHouse();         // EmptyHouse.cs (docs/12193): stayoveralone, mailwaitletter; hooks only when on at load
             ApplyDateParty();          // DateParty.cs (docs/12230): partybuffstay, dateownleave, datehalfresult, dateageup, partyswitchlot; hooks only when on at load
             ApplyMenuTest();           // MenuTest.cs (docs/12225): menutestends, holodiscuser; hooks only when on at load
+            ApplyClickCosts();         // ClickCosts.cs (docs/12228): nearstation, phonerefusenote, freegamenote, swipetell; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2159,6 +2160,7 @@ namespace Ts3Fixes
         // [113130-113135] stayoveralone / mailwaitletter (EmptyHouse.cs, docs/12193; block 113130-113149): would / fixed / errors each, in that order.
         // [114550-114564] partybuffstay / dateownleave / datehalfresult / dateageup / partyswitchlot (DateParty.cs, docs/12230; block 114550-114599): would / fixed / errors each, in that order.
         // [114250-114255] menutestends / holodiscuser (MenuTest.cs, docs/12225; block 114250-114299): would / fixed / errors each, in that order.
+        // [114400-114411] nearstation / phonerefusenote / freegamenote / swipetell (ClickCosts.cs, docs/12228; block 114400-114449): would / fixed / errors each, in that order.
         const int kCounterSlots = 114600;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3025,6 +3027,10 @@ namespace Ts3Fixes
                 case "partyswitchlot": return Instantiator.kPartyswitchlot;  // DateParty.cs (docs/12230): a party of a family that is not played goes on without its notices, ON (decided by the user)
                 case "menutestends": return Instantiator.kMenutestends;  // MenuTest.cs (docs/12225): opening the menu of the store's grill, oven, lemonade stand, produce stand or register no longer ends what a tired or full-bladder Sim is doing, and the grey reason names the need, ON (EA bug fix)
                 case "holodiscuser": return Instantiator.kHolodiscuser;  // MenuTest.cs (docs/12225): a Holo Disc that lies in the world asks the Sim who uses it which forms are unlocked, not its last user, ON (EA bug fix)
+                case "nearstation": return Instantiator.kNearstation;  // ClickCosts.cs (docs/12228): experiments, samples and gems from the bag go to the nearest free station that works, ON (EA bug fix)
+                case "phonerefusenote": return Instantiator.kPhonerefusenote;  // ClickCosts.cs (docs/12228): a refused call or invitation is a corner notice instead of a box that stops the game, ON (fewer clicks)
+                case "freegamenote": return Instantiator.kFreegamenote;  // ClickCosts.cs (docs/12228): the free entry of a sports player's family is a corner notice, ON (fewer clicks)
+                case "swipetell": return Instantiator.kSwipetell;  // ClickCosts.cs (docs/12228): a swipe that stops because somebody is in the room says so, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)
