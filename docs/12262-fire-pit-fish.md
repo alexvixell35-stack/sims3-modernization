@@ -62,5 +62,6 @@ Repros `firepitfish-force` and `petbathhere-force`, queues `force-<switch>-1223`
 
 - `firepitfish-force` runs EA's skewer and clean-up for an NPC, with fish taken from his inventory the way `Roast` does it. Nobody sits down
   and eats. Controls: an unroasted fish is back in the inventory, a fish on the ground stays. Still to do by hand: a real meal.
+  The result is read one step after the clean-up, because the game takes destroyed objects away only at the end of the tick.
 - `petbathhere-force` places a tub near an NPC who is away from a home without pets, makes a cat there and a small dog beside him, and asks for
   EA's menu entry. Nobody is bathed. The pets and the tub are removed afterwards.

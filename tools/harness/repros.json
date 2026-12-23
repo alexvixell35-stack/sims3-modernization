@@ -270683,7 +270683,7 @@
     "bug": "FirePit.Skewer.AddItem hangs a filet on the skewer and keeps the fish only in a field; Roast.Cleanup destroys the skewer and the filet, nobody destroys the fish (docs/12262)",
     "fix": "ts3fixes FirePitFish.cs: firepitfish (default on, EA bug fix), docs/12262",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a Sim roasts a fish at the fire pit and eats it; the fish object stays in the world for good, far outside the map. EA's own skewer and clean-up run for an NPC, with the fish taken from his inventory as Roast does it; nobody sits down and eats. Two controls: a fish that was not roasted is back in the inventory, a fish that was put down stays. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: a Sim roasts a fish at the fire pit and eats it; the fish object stays in the world for good, far outside the map. EA's own skewer and clean-up run for an NPC, with the fish taken from his inventory as Roast does it; nobody sits down and eats. Two controls: a fish that was not roasted is back in the inventory, a fish that was put down stays. The result is read one step after the clean-up. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 115523 up). on: 'verdict: FIXED' (fixed 115524 up). errors 115525 = 0.",
     "switches": [
       "firepitfish"
