@@ -56,3 +56,7 @@ repros `ForceMealsLeftHandlers.cs`. No tuning value changes, no numbers of our o
 `<switch>-force` with the queues `force-<switch>-1223`; `platecancelspoil-save` (queue of the same name) reads the timer before and after a
 save and a load. `stovepotclear-force` needs a package with the switch on. The microwave, the bowl, the frying pan and the baking dish
 have no repro of their own: they share the code with the grill and the pot.
+
+First game run (2026-12-23): no verdict for `putawaynohome` and `platecancelspoil`, both faults of the test. The fridge of the test was asked
+for in the tick it was placed, and nobody checked that it stood on the community lot; now it must stand there, it is placed a step earlier
+and EA's list of the lot must know it. The meal from the grill was looked for on the lot the cook is on, but he had walked on; now the whole world is searched.

@@ -115,7 +115,7 @@ namespace Ts3Agent
             string sw = kFmlsSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
             if (part == 0 && op == "count") { r["line"] = "marked dish: " + FmlsState(FmlsMarked()); return r; }
-            if (op == "setup") { FmlsUndo(); sFmlsSet = true; sFmlsCook = FmlsPick(); return r; }
+            if (op == "setup") { FmlsUndo(); sFmlsSet = true; sFmlsCook = FmlsPick(); if (part == 1) FmlsColdPlace(); return r; }
             if (op == "undo") { r["undone"] = sFmlsSet; FmlsUndo(); return r; }
             if (!sFmlsSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
@@ -173,7 +173,7 @@ namespace Ts3Agent
             raw.CookingProcess.CookTimeLeftMinutes = 2f;
             raw.ParentToSlot(grill, Grill.kContainmentSlot);
             sFmlsOld.Clear();
-            sFmlsOld.AddRange(cook.LotCurrent.GetObjects<ServingContainer>());
+            sFmlsOld.AddRange(Sims3.Gameplay.Queries.GetObjects<ServingContainer>());
             sFmlsCut = false; sFmlsDish = null;
             sFmlsEar = EventTracker.AddListener(EventTypeId.kGrilled, delegate (Event e) { sFmlsCut = true; sFmlsCook.AddExitReason(ExitReason.UserCanceled); return ListenerAction.Remove; }, cook);
             if (!cook.InteractionQueue.Add(FmlsOrder(FmlsType("Grillable_Grill"), raw, cook))) throw new McpException("the order was not taken");
@@ -182,10 +182,10 @@ namespace Ts3Agent
         static void FmlsPlated()
         {
             if (sFmlsDish == null && sFmlsCut)
-                foreach (ServingContainer s in sFmlsCook.LotCurrent.GetObjects<ServingContainer>())
-                    if (!sFmlsOld.Contains(s) && s.CookingProcess != null && s.CookingProcess.Preparer == sFmlsCook.SimDescription) sFmlsDish = s;
-            if (sFmlsDish == null || sFmlsDish.CookingProcess.FoodState == FoodCookState.Burnt)
-                throw new McpException("no good meal from the grill (setup failure, no verdict; run again): cancelled while plating " + sFmlsCut + ", he does " + (sFmlsCook.CurrentInteraction == null ? "nothing" : sFmlsCook.CurrentInteraction.GetType().Name));
+                foreach (ServingContainer s in Sims3.Gameplay.Queries.GetObjects<ServingContainer>())  // not only his lot: he walks on after the cancel
+                    if (!sFmlsOld.Contains(s) && s.CookingProcess != null && s.CookingProcess.PreparerId == sFmlsCook.SimDescription.SimDescriptionId) sFmlsDish = s;
+            if (sFmlsDish == null || sFmlsDish.HasBeenDestroyed || sFmlsDish.CookingProcess == null || sFmlsDish.CookingProcess.FoodState == FoodCookState.Burnt)
+                throw new McpException((sFmlsDish == null ? "no meal from the grill" : sFmlsDish.HasBeenDestroyed || sFmlsDish.CookingProcess == null ? "the meal is gone again" : "the meal is burnt") + " (setup failure, no verdict; run again): cancelled while plating " + sFmlsCut + ", he does " + (sFmlsCook.CurrentInteraction == null ? "nothing" : sFmlsCook.CurrentInteraction.GetType().Name));
         }
 
         static ServingContainer FmlsMarked()
@@ -202,30 +202,59 @@ namespace Ts3Agent
 
         // ---- putawaynohome: EA's own test, on a community lot and on a household's lot ------------------------------------------
 
-        static void FmlsAway()
+        static Lot sFmlsTown, sFmlsHome;
+        static Fridge sFmlsCold;
+
+        // Placed one step before the question: the engine's list of a lot's objects may not know a new one in the same tick.
+        static void FmlsColdPlace()
         {
             Lot town = null, home = null;
+            Fridge cold = null, new1 = null;
             foreach (Lot l in LotManager.AllLots)
-            {
-                if (l == null || l.IsWorldLot) continue;
-                if (l.IsCommunityLot && l.Household == null && town == null && l.GetSharedFridgeInventory() == null) town = l;
-                if (l.Household != null && home == null && l.GetObjects<Fridge>().Length > 0) home = l;
-            }
-            if (town == null || home == null) throw new McpException("no community lot, or no home with a fridge");
-            FmlsReal<Fridge>("fridge", town.EntryPoint());
-            bool there = FmlsOffered(town), ours = FmlsOffered(home);
+                if (l != null && !l.IsWorldLot && l.Household != null && home == null && l.GetObjects<Fridge>().Length > 0) home = l;
+            if (home == null) throw new McpException("no home with a fridge (setup failure, no verdict)");
+            // EA's test asks for a fridge on the dish's own lot; a free place near a lot's entry can belong to the street or to the next lot
+            for (int pass = 0; pass < 2 && cold == null; pass++)
+                foreach (Lot l in LotManager.AllLots)
+                {
+                    if (l == null || l.IsWorldLot || !l.IsCommunityLot || l.Household != null || l.GetSharedFridgeInventory() != null) continue;
+                    if (pass == 0) { foreach (Fridge f in l.GetObjects<Fridge>()) if (f.InWorld) cold = f; }
+                    else
+                    {
+                        if (new1 == null) new1 = FmlsReal<Fridge>("fridge", l.EntryPoint());
+                        List<Vector3> spots = new List<Vector3>();
+                        spots.Add(l.EntryPoint());
+                        foreach (GameObject o in l.GetObjects<GameObject>()) { if (o.InWorld && !(o is Sim)) spots.Add(o.Position); if (spots.Count > 5) break; }
+                        foreach (Vector3 v in spots)
+                        {
+                            World.FindGoodLocationParams at = new World.FindGoodLocationParams(v);
+                            if (cold == null && GlobalFunctions.PlaceAtGoodLocation(new1, at, false) && new1.LotCurrent == l) cold = new1;
+                        }
+                    }
+                    if (cold != null) { town = l; break; }
+                }
+            if (town == null) throw new McpException("no community lot takes a fridge (setup failure, no verdict)");
+            sFmlsTown = town; sFmlsHome = home; sFmlsCold = cold;
+        }
+
+        static void FmlsAway()
+        {
+            Lot town = sFmlsTown, home = sFmlsHome;
+            Fridge cold = sFmlsCold;
+            if (cold == null || cold.HasBeenDestroyed || Array.IndexOf(town.GetObjects<Fridge>(), cold) < 0) throw new McpException("the engine does not list the fridge on the community lot (setup failure, no verdict)");
+            bool there = FmlsOffered(town, cold.Position), ours = FmlsOffered(home, home.GetObjects<Fridge>()[0].Position);
             if (!ours) throw new McpException("the dish is refused on a household's lot too (setup failure, no verdict)");
             sFmlsBad = there;
             sFmlsLine = "offered on the community lot " + there + ", on a household lot " + ours;
         }
 
-        static bool FmlsOffered(Lot at)
+        static bool FmlsOffered(Lot at, Vector3 near)
         {
             Recipe food = FmlsRecipe("a group meal", false, delegate (Recipe r) { return !string.IsNullOrEmpty(r.ModelsAndMaterials.GroupServingFull); });
             ServingContainer dish = food.CreateFinishedFood(Recipe.MealQuantity.Group, Sims3.Gameplay.Objects.Quality.Nice) as ServingContainer;
             if (dish == null) throw new McpException("no dish");
             sFmlsMade.Add(dish);
-            FmlsPlace(dish, at.EntryPoint());
+            FmlsPlace(dish, near);
             if (dish.LotCurrent != at) throw new McpException("the dish is not on the lot (setup failure, no verdict)");
             return FmlsOrder(typeof(ServingContainer.PutAwayLeftovers), dish, sFmlsCook).Test();
         }
@@ -259,6 +288,7 @@ namespace Ts3Agent
             if (sFmlsDish != null && !sFmlsDish.HasBeenDestroyed) sFmlsDish.Destroy();
             for (int k = sFmlsMade.Count - 1; k >= 0; k--) if (sFmlsMade[k] != null && !sFmlsMade[k].HasBeenDestroyed) sFmlsMade[k].Destroy();
             sFmlsMade.Clear(); sFmlsOld.Clear();
+            sFmlsTown = sFmlsHome = null; sFmlsCold = null;
             sFmlsDish = null; sFmlsCook = null; sFmlsBase = null; sFmlsLine = null;
             sFmlsSet = sFmlsCut = sFmlsMayRaw = sFmlsMayBurnt = false;
         }
