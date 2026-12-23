@@ -156,6 +156,7 @@ namespace Ts3Fixes
                 case "ceremonylisten": return EpLive(typeof(DfCeremonyHook), 1);
                 case "ceremonylistenhh": return EpLive(typeof(DfCeremonyHook), 1);
                 case "ceremonyspot": return EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(EventCrowdRingHook), 1));
+                case "chatcallnews": return EpJoin(EpJoin(EpLive(typeof(TgoCallHook), 1), EpLive(typeof(TgoTalkHook), 1)), EpLive(typeof(TgoWeddingHook), 1));
                 case "chessdefeated": return EpLive(typeof(B12CdHook), 1, "sCdRank", sCdRank, typeof(int), "sCdBest", sCdBest, typeof(int), "sCdWho", sCdWho, null, "sCdBest", sCdBest, null);
                 case "chestuselist": return EpLive(typeof(ChestUseListHook), 0);
                 case "cleandefer": return EpLive(typeof(CdHook), 1);
@@ -363,6 +364,8 @@ namespace Ts3Fixes
                 case "goalhhexempt": return EpLive(typeof(RouteBackoffHook), 4);
                 case "gohereboatlist": return EpLive(typeof(B12GbHook), 2, "sGbBoat", sGbBoat, null, "sGbTrain", sGbTrain, null);
                 case "goodbyepure": return EpLive(typeof(BGbHook), 1);
+                case "gossipface": return EpJoin(EpJoin(EpLive(typeof(TgoCallHook), 1), EpLive(typeof(TgoTalkHook), 1)), EpLive(typeof(TgoWeddingHook), 1));
+                case "gossipwedding": return EpJoin(EpJoin(EpLive(typeof(TgoCallHook), 1), EpLive(typeof(TgoTalkHook), 1)), EpLive(typeof(TgoWeddingHook), 1));
                 case "gotoworkstale": return EpLive(typeof(GoToWorkStaleHook), 1);
                 case "gradvisitors": return EpLive(typeof(GradVisitorHook), 0);
                 case "groupchatpriority": return EpJoin(EpJoin(EpLive(typeof(GcpChatHook), 0), EpLive(typeof(GcpMountedHook), 0)), EpLive(typeof(GcpSeatedHook), 0));
@@ -583,6 +586,7 @@ namespace Ts3Fixes
                 case "npcanimalbigpark": return EpLive(typeof(SpnParkHook), 1);
                 case "npccarexit": return EpLive(typeof(NpcExitHook), 1);
                 case "npcdriverpool": return EpLive(typeof(NpcDriverPoolHook), 1);
+                case "npcgossip": return EpJoin(EpJoin(EpLive(typeof(TgoCallHook), 1), EpLive(typeof(TgoTalkHook), 1)), EpLive(typeof(TgoWeddingHook), 1));
                 case "npcloopexit": return EpLive(typeof(NleLoopHook), 0);
                 case "npcpopcensus": return EpJoin(EpJoin(EpLive(typeof(NpcPopInstHook), 0), EpLive(typeof(NpcPopRoleHook), 0)), EpLive(typeof(NpcPopTaskHook), 0));
                 case "npcseasonalparty": return EpLive(typeof(SeasonalPartyHook), 1);

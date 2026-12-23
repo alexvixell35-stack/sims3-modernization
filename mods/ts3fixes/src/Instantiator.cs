@@ -361,6 +361,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kUfoGemWeightsHh = false;   // ufogemweightshh: ufogemweights for household and selected Sims too (with ufogemweights)
         [Tunable] public static bool kHorseThoughtBalloon = false;  // horsethoughtballoon (docs/2028): the horse's thought balloon when fed a harvestable shows at the shipped 75%, not always (EA rolls the percent as a 0-1 chance); never household, selected or unknown-scope Sims
         [Tunable] public static bool kHorseThoughtBalloonHh = false;   // horsethoughtballoonhh: horsethoughtballoon for household and selected Sims too (with horsethoughtballoon)
+        [Tunable] public static bool kNpcGossip = true;  // ON by default; npcgossip (docs/12381): a neighbour who gossips with a played Sim by free will tells a true piece of town news in EA's text, at most one in 4 Sim hours
+        [Tunable] public static bool kGossipWedding = true;  // ON by default; gossipwedding (docs/12381): a wedding in town becomes gossip as births and deaths do
+        [Tunable] public static bool kGossipFace = true;  // ON by default; gossipface (docs/12381): gossip shows the portrait of the one who tells it
+        [Tunable] public static bool kChatCallNews = true;  // ON by default; chatcallnews (docs/12381): a friend's chat call brings one true piece of town news
+        [Tunable] public static bool kGossipSaved = true;  // ON by default; gossipsaved (docs/12381): after a load the gossip list is filled from the saved newspaper
         [Tunable] public static bool kVampireDangerOnEnter = false;  // vampiredangeronenter (docs/2029, default OFF: EA intent unclear): the danger reaction to a vampire runs when Hunted is added, not when the Sim leaves the vampire's range or the broadcaster ends; never household, selected or unknown-scope Sims
         [Tunable] public static bool kVampireDangerOnEnterHh = false;   // vampiredangeronenterhh: vampiredangeronenter for household and selected Sims too (with vampiredangeronenter)
         [Tunable] public static bool kShyCountFilter = false;  // shycountfilter (docs/2029), default OFF (intent unclear): Feeling Shy counts a non-friend as EA's Loner test counts a Sim (child or older, human, same room), not babies, toddlers or Sims in other rooms; never household, selected or unknown-scope Sims

@@ -453,6 +453,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kUnseenRelax value="True" />
     <kIaFailMemo value="False" />
     <kBoatTrip value="True" />
+    <kNpcGossip value="True" />
+    <kGossipWedding value="True" />
+    <kGossipFace value="True" />
+    <kChatCallNews value="True" />
+    <kGossipSaved value="True" />
     <kBoatPlace value="True" />
     <kBoatPlaceMaxM value="24" />
     <kRetryScope value="True" />
