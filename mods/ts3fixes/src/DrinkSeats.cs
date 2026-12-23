@@ -47,6 +47,7 @@ namespace Ts3Fixes
 
         sealed class DskTry { public ulong Id; public IGameObject Seat; }
         static readonly Dictionary<ulong, DskTry> sDskTried = new Dictionary<ulong, DskTry>();  // Sim -> the seat he was last sent to for an order
+        static readonly Dictionary<ulong, InteractionInstance> sDskGlass = new Dictionary<ulong, InteractionInstance>();  // Sim -> the drink a seat near him is looked for
         static readonly Dictionary<ulong, InteractionInstance> sDskDue = new Dictionary<ulong, InteractionInstance>();  // Sim -> the watch in which a sip is due
 
         static void ApplyDrinkSeats()
@@ -80,6 +81,7 @@ namespace Ts3Fixes
             {
                 Patch(typeof(FutureBar.FutureBarGlass), "PushDrinkAsContinuation", new Type[] { typeof(Sim) }, typeof(DskFutureGlassHook), "PushHook", "PushOrig");
                 Patch(typeof(JuiceKeg.Glass), "PushDrinkAsContinuation", new Type[] { typeof(Sim) }, typeof(DskKegGlassHook), "PushHook", "PushOrig");
+                Patch(typeof(Sim.StandingPosture), "GetTransition", new Type[] { typeof(InteractionInstance) }, typeof(DskStandingHook), "TransitionHook", "TransitionOrig");
             }
         }
 
@@ -502,8 +504,67 @@ namespace Ts3Fixes
 
         // ---- glassrows
 
-        // Does this Sim get the rows? One who sits keeps his seat. One who stands looks for a seat, but not at a party (a keg).
+        // Does this Sim get the rows? One who sits keeps his seat. One who stands looks for a seat near him, but not at a party (a keg).
         internal static bool DskRowsFor(bool sits, bool party) { return sits || !party; }
+
+        // The rows for a Sim who stands: the seat for him is looked for here, near him (DskNearSeat). Standing above 1 is EA's "always stay on
+        // your feet" (Posture.FindTransitionInteraction), so EA's own search, which weighs all seats of the lot, never sends him through the
+        // house or up the elevator with the glass (r22-sv2b, 2026-12-23). Once he sits, the Sitting row keeps him there.
+        static PreconditionOptions DskStayRows(PosturePreconditionOptionsData juice)
+        {
+            PosturePreconditionOptionsData d = new PosturePreconditionOptionsData();
+            foreach (PosturePreconditionSetData o in juice.Options) if (o.Commodity != CommodityKind.Standing) d.AddOption(o);
+            d.AddOption(new PosturePreconditionSetData(CommodityKind.Standing, 2f));
+            return new PreconditionOptions(d);
+        }
+
+        // EA's search for the best seat, with only the seats near him in it (DskNear); null when there is none.
+        static InteractionInstance DskNearSeat(Sim s, InteractionInstance drink, PosturePreconditionOptionsData juice)
+        {
+            if (s.Autonomy == null || s.LotCurrent == null || s.LotCurrent.IsWorldLot) return null;
+            bool any = false;
+            foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>(s.LotCurrent, s.RoomId)) if (o != null && o.InWorld && DskFreePlaces(o) > 0 && DskFits(o, s, 0)) { any = true; break; }
+            if (!any) return null;  // no search when nothing fits
+            Posture.FindTransitionInteractionHelper score = new Posture.FindTransitionInteractionHelper(drink, drink.Target);
+            foreach (PreconditionSet r in new PreconditionOptions(juice).Sets) if (r.Commodity == CommodityKind.Sitting) score.mSet = r;
+            if (score.mSet == null) return null;
+            try
+            {
+                s.Autonomy.InteractionScorer.InteractionModifier = delegate (InteractionObjectPair iop) { return DskFits(iop.Target as GameObject, s, 0) ? score.CalculatePostureCheckScore(iop) : 0f; };
+                s.Autonomy.OverrideInteractionParameters = drink.GetInteractionParameters().CloneForPostureTransition();
+                InteractionInstance sit = s.Autonomy.FindBestActionForCommodityOnLot(CommodityKind.Sitting, s.LotCurrent, AutonomySearchType.PostureTransition);
+                return sit is Sit && DskFits(sit.Target as GameObject, s, 0) ? sit : null;
+            }
+            finally
+            {
+                s.Autonomy.InteractionScorer.InteractionModifier = null;
+                s.Autonomy.OverrideInteractionParameters = null;
+            }
+        }
+
+        // Asked once per glass, when the drink of a Sim who stands is about to start: the walk to a seat near him, or null (he drinks on his feet).
+        static InteractionInstance DskGlassSeat(InteractionInstance drink)
+        {
+            try
+            {
+                Sim s = drink.InstanceActor as Sim;
+                InteractionInstance due;
+                if (s == null || !sDskGlass.TryGetValue(s.ObjectId.Value, out due)) return null;
+                sDskGlass.Remove(s.ObjectId.Value);
+                PosturePreconditionOptionsData d = due == drink && ShortcutOn("glassrows") && !DskWaits(s, drink) ? DskJuiceRows() : null;
+                return d != null ? DskNearSeat(s, drink, d) : null;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kDskRows + 2]++; return null; }
+        }
+
+        // Is something else waiting behind the drink (an order of the player)? Then he drinks where he is and gets on with it.
+        static bool DskWaits(Sim s, InteractionInstance drink)
+        {
+            int n = 0;
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (n++ > 0 && i != drink) return true;
+            return false;
+        }
 
         // The drink just queued for this glass has no posture rows in the tuning: EA then lets the Sim stand up for it. It gets those of
         // the base game's juice, which has the same drinking animation (Loop Drink Glass). The tuning itself is not touched.
@@ -518,11 +579,27 @@ namespace Ts3Fixes
                 if (!ShortcutOn("glassrows")) { PatchCounters()[kDskRows]++; return; }
                 PosturePreconditionOptionsData d = DskJuiceRows();
                 if (d == null) return;
-                drink.PosturePreconditions = new PreconditionOptions(d);
+                bool sits = s.Posture is SittingPosture;
+                drink.PosturePreconditions = sits ? new PreconditionOptions(d) : DskStayRows(d);
+                if (!sits)
+                {
+                    if (sDskGlass.Count > 200) sDskGlass.Clear();
+                    sDskGlass[s.ObjectId.Value] = drink;  // the seat is looked for when the drink is about to start
+                }
                 PatchCounters()[kDskRows + 1]++;
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kDskRows + 2]++; }
+        }
+
+        public class DskStandingHook
+        {
+            public InteractionInstance TransitionHook(InteractionInstance interaction)
+            {
+                InteractionInstance seat = sDskGlass.Count > 0 && interaction is EatHeldFood ? DskGlassSeat(interaction) : null;
+                return seat ?? TransitionOrig(interaction);
+            }
+            public InteractionInstance TransitionOrig(InteractionInstance interaction) { return null; }
         }
 
         public class DskFutureGlassHook

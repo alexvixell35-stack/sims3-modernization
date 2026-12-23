@@ -253,6 +253,13 @@ namespace Ts3Agent
 
         static void FdsSitOn(GameObject seat) { FdsOrder(Sit.Singleton.CreateInstance(seat, sFdsSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true)); }
 
+        // A stool of the bar he does not sit on: the game refuses the order to sit where a Sim sits already (Sit.Definition.Test, r22-sv2b).
+        static GameObject FdsOtherStool()
+        {
+            foreach (GameObject g in sFdsSeats) if (g is Sims3.Gameplay.Objects.Seating.ChairBarStool && g.Parent == sFdsBar && !g.InUse && g != sFdsSim.Posture.Container) return g;
+            throw new McpException("no free stool at the bar of the test");
+        }
+
         static Glass FdsHeld() { return sFdsSim.GetObjectInRightHand() as Glass; }
 
         static void FdsWatchTv()
@@ -377,7 +384,7 @@ namespace Ts3Agent
                         FdsNote("takes a stool at the bar before the nearer sofa (" + (FdsSeat() ?? "stands") + ")", FdsSeat() != null && sFdsSim.Posture.Container.Parent == sFdsBar);
                         FdsGoAway();
                         FdsJobNow(delegate { Glass h = FdsHeld(); if (h != null) h.PutGlassAway(); });
-                        FdsSitOn(sFdsStool);
+                        FdsSitOn(FdsOtherStool());
                         return;
                     case 2: FdsServed(); return;
                     default: FdsNote("one who sits on a stool keeps it for his drink (" + (FdsSeat() ?? "stands") + ")", FdsSeat() != null && sFdsSim.Posture.Container.Parent == sFdsBar && FdsHeld() != null); return;

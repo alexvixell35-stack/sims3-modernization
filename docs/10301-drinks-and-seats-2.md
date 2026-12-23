@@ -21,8 +21,11 @@ decompiled] unless marked otherwise.
 - Do the animations fit: yes. Both glasses run EA's `EatHeldFood` with the state `Loop Drink Glass`, the same as the base game's juice, which
   EA lets a Sim drink in a seat (Sitting 1, Standing 0.3). `EatHeldFood` sets the pose for chair, sofa and bar stool.
 - Fix: after `PushDrinkAsContinuation` of the two glasses the queued drink, and only that one, gets the rows of `EatHeldFood` on `Bar+Glass`
-  from the loaded tuning. EA's own search does the rest. At a party a Sim who stands keeps standing (a keg party); one who sits keeps his
-  seat. A SimBot's Servo Juice is another interaction and stays as it is.
+  from the loaded tuning. One who sits keeps his seat. For one who stands the best seat near him is looked for with EA's scoring, once, when the
+  drink is about to start: the same room and at most 10 m away (EA's `Bar.MakeDrink.kMaxDistanceToMoveAwayWhenFinished`, as in `drinksit`).
+  With no seat there, at a party, or with an order waiting behind the drink he drinks on his feet, as EA has it. Without that limit EA's search
+  weighs every seat of the lot: in r22-sv2b he got up from beside the free test sofa and was in the elevator 22 s later. A SimBot's Servo Juice is
+  another interaction and stays as it is.
 
 ## Bar stools: who sits, who keeps the stool
 
@@ -99,3 +102,8 @@ run yet.
 
 Expected: off `verdict: BROKEN`, on `verdict: FIXED`, errors 0. Not in a repro: a whole order with a bartender, the movie screen, a professional
 bar with counters.
+
+Third run (r22-sv2b-0100, 2026-12-23, an older commit): `glassrows` off BROKEN; on: he keeps the seat with the glass of the future bar; with the keg's
+glass the fix did act (fixed 2, the walk to a seat began), but to a seat far away, so he was still under way at the end. Corrected as above.
+`drinkstools` off BROKEN; on: he took the bar stool and drank there (STATE lines), then the test ordered him to sit on the stool he sat on, which EA
+refuses. A fault of the step, not of `drinksit`; it now names the other stool. Neither corrected version has run yet.
