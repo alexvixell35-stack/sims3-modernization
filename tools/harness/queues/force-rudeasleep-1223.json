@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro rudeasleep-force (2026-12-23): rudeasleep off then on (runtime switch, default on): a guest misbehaves while the host has the sleeping mark; off = BROKEN (would 114923), on = FIXED (fixed 114924). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-rudeasleep",
+      "note": "[est 8 min] rudeasleep off then on (runtime switch, default on): a guest misbehaves while the host has the sleeping mark; off = BROKEN (would 114923), on = FIXED (fixed 114924).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "rudeasleep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRudeasleep(, |$)": 1,
+        "^ts3fixes: rudeasleep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: rudeasleep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: rudeasleep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRudeasleep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRudeasleep, kZzz",
+            "ts3fixes: settings on: kRudeasleep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRudeasleepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: rudeasleep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rudeasleep result (switch off): would 114923=1, fixed 114924=0, errors 114925=0"
+          ],
+          "noMatch": [
+            "ts3fixes: rudeasleep result (switch off): would 114923=0, fixed 114924=0, errors 114925=0",
+            "ts3fixes: rudeasleep result (switch on): would 114923=1, fixed 114924=1, errors 114925=0",
+            "rudeasleep result (switch off): would 114923=1, fixed 114924=0, errors 114925=0"
+          ]
+        },
+        "^ts3fixes: rudeasleep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rudeasleep result (switch on): would 114923=1, fixed 114924=1, errors 114925=0"
+          ],
+          "noMatch": [
+            "ts3fixes: rudeasleep result (switch on): would 114923=1, fixed 114924=0, errors 114925=0",
+            "ts3fixes: rudeasleep result (switch off): would 114923=1, fixed 114924=0, errors 114925=0",
+            "rudeasleep result (switch on): would 114923=1, fixed 114924=1, errors 114925=0"
+          ]
+        },
+        "^ts3fixes: rudeasleep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: rudeasleep result (switch on): would 114923=1, fixed 114924=1, errors 114925=2"
+          ],
+          "noMatch": [
+            "ts3fixes: rudeasleep result (switch on): would 114923=1, fixed 114924=1, errors 114925=0",
+            "ts3fixes: rudeasleep result (switch off): would 114923=1, fixed 114924=0, errors 114925=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

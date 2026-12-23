@@ -9,6 +9,8 @@ namespace Ts3Fixes
     // a fix runs, so a changed tuning file takes effect at the next game start.
     public class Instantiator
     {
+        [Tunable] public static bool kStayfamily = true;  // ON by default (EA bug fix); stayfamily (docs/12240): who may stay the night stays when the visit of a relative ends by the hour or by distress
+        [Tunable] public static bool kRudeasleep = true;  // ON by default (EA bug fix); rudeasleep (docs/12240): a host who sleeps is not sent to a guest who misbehaves
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
