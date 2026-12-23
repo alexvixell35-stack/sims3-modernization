@@ -69,7 +69,7 @@ namespace Ts3Agent
                 if (any == null) continue;
                 if (o == null || (t == typeof(Piano) ? !(o is Piano) || o is KeyBoard : o.GetType() != t)) { any.Destroy(); continue; }  // a keyboard joins the list only after the walk
                 sFsrnMade.Add(o);
-                if (!GlobalFunctions.PlaceAtGoodLocation(o, new World.FindGoodLocationParams(at), false)) throw new McpException("setup: no room for the " + t.Name + " near the test Sim");
+                FrspPlace(o, at, t != typeof(Piano));  // a guitar outside: tips are allowed there, and EA needs room for the player
                 return o;
             }
             throw new McpException("setup: no " + t.Name + " in the catalogue");
@@ -107,8 +107,15 @@ namespace Ts3Agent
             if (c == null || c.Length <= 116071) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFsrnBase = (int[])c.Clone(); sFsrnActed = false; FsrnTrigger(part); return r; }
             if (sFsrnBase == null) throw new McpException(sw + "_force: run op trigger first");
+            if (op == "ready")
+            {
+                Sim s = sFsrnSims[0];
+                if (!s.InteractionQueue.HasInteraction(sFsrnOrder)) throw new McpException("setup: his order ended before the test could cancel anything, he does " + FsrnDoes(s) + ", the other one " + FsrnDoes(sFsrnSims[1]));
+                r["ready"] = s.CurrentInteraction == sFsrnOrder && (part == 1 ? s.GetObjectInRightHand() == (object)sFsrnTool : FsrnJar() != null);
+                return r;
+            }
             if (op == "act") { FsrnAct(part); sFsrnActed = true; return r; }
-            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|act|read|undo");
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|ready|act|read|undo");
             if (!sFsrnActed) throw new McpException(sw + "_force: run op act before read");
             bool bad;
             string line = FsrnRead(part, out bad);
@@ -127,6 +134,12 @@ namespace Ts3Agent
             sFsrnTool = FsrnReal(part == 0 ? typeof(Piano) : typeof(Guitar), one.Position);
             sFsrnPlace = sFsrnTool.Position;
             if (part == 0) sFsrnTool.SetPosition(new Vector3(sFsrnPlace.x, sFsrnPlace.y + 40f, sFsrnPlace.z));  // out of reach: the walk fails every time
+            else
+            {
+                if (part == 1 && sFsrnTool.LotCurrent != one.LotHome) throw new McpException("setup: no room for the guitar at his home");
+                FrspStand(one, sFsrnPlace);
+                if (part == 2) FrspStand(two, sFsrnPlace);
+            }
             if (part < 2)
             {
                 sFsrnOrder = FsrnMake(FsrnDef(typeof(BandInstrument), "Serenade"), two, one);
@@ -134,7 +147,7 @@ namespace Ts3Agent
                 one.SkillManager.AddElement(sFsrnTool.SkillName);  // EA's menu asks for the skill
             }
             else sFsrnOrder = FsrnMake(FsrnDef(typeof(Guitar), "PlayForTips"), sFsrnTool, one);
-            if (!one.InteractionQueue.Add(sFsrnOrder)) throw new McpException("setup: the order was not taken");
+            if (!one.InteractionQueue.Add(sFsrnOrder)) throw new McpException("setup: the order was not taken" + FrspWhy(sFsrnOrder, one));
         }
 
         static object FsrnJar() { return typeof(BandInstrument).GetField("mTipJar", kFsrnAll).GetValue(sFsrnTool); }
@@ -156,7 +169,11 @@ namespace Ts3Agent
             if (!sFsrnJarBefore || one.CurrentInteraction != sFsrnOrder) throw new McpException("setup: no performance for tips, he does " + FsrnDoes(one) + ", jar " + sFsrnJarBefore);
             // the order of a second Sim waits behind another one and is cancelled before it starts
             InteractionInstance wait = FsrnMake(FsrnDef(typeof(Guitar), "Play"), sFsrnTool, two);
-            if (!two.InteractionQueue.Add(wait)) throw new McpException("setup: the second order was not taken");
+            // EA refuses an order at an instrument in use, so a player gives it before the first Sim begins. That state is made here: the order is
+            // put on the list behind what the second Sim does, without the test.
+            FieldInfo lf = typeof(Sims3.Gameplay.ActorSystems.InteractionQueue).GetField("mInteractionList", kFsrnAll);
+            if (lf == null) throw new McpException("setup: InteractionQueue.mInteractionList not found");
+            ((List<InteractionInstance>)lf.GetValue(two.InteractionQueue)).Add(wait);
             if (two.CurrentInteraction == wait) throw new McpException("setup: the second order runs already");
             two.InteractionQueue.CancelInteraction(wait.Id);
             if (two.InteractionQueue.HasInteraction(wait)) throw new McpException("setup: the second order is still on the list");
@@ -232,6 +249,7 @@ namespace Ts3Agent
                     o.Destroy();
                 }
             sFsrnMade.Clear();
+            FrspBack();
             sFsrnSims[0] = sFsrnSims[1] = null;
             sFsrnTool = null; sFsrnOrder = null; sFsrnBase = null;
             sFsrnSet = sFsrnActed = false;

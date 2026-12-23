@@ -270683,7 +270683,7 @@
     "bug": "BandInstrument.Serenade puts the Sim on the list of the instrument's users before the walk and leaves without taking him off when the walk fails (docs/12281)",
     "fix": "ts3fixes SerenadeEnd.cs: serenadeinuse (default on, EA bug fix), docs/12281",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a Sim is sent to serenade at the piano, the way is blocked or the order is cancelled on the walk: the piano says in use until the game is patched, also after a load. EA's own order runs in an NPC's own task at a real piano that hangs 40 m up for the test, so the walk fails every time. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: a Sim is sent to serenade at the piano, the way is blocked or the order is cancelled on the walk: the piano says in use until the game is patched, also after a load. EA's own order runs in an NPC's own task at a real piano that hangs 40 m up for the test, so the walk fails every time. Built 2026-12-23 from code, changed after a run without a verdict, not run since.",
     "expect": "off: 'verdict: BROKEN' (would 116063 up). on: 'verdict: FIXED' (fixed 116064 up). errors 116065 = 0.",
     "switches": [
       "serenadeinuse"
@@ -270903,7 +270903,7 @@
     "bug": "BandInstrument.Serenade returns before DonePlaying when the listener does not come, so the instrument is never put away (docs/12281)",
     "fix": "ts3fixes SerenadeEnd.cs: serenadeputback (default on, EA bug fix), docs/12281",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a Sim takes the guitar from its stand to serenade somebody, the order is cancelled while he waits: he keeps the guitar in his hand. EA's own order runs in an NPC's own task with a guitar placed for the test; the listener is on another lot, so he waits. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: a Sim takes the guitar from its stand to serenade somebody, the order is cancelled while he waits: he keeps the guitar in his hand. EA's own order runs in an NPC's own task with a guitar placed for the test; the listener is on another lot, so he waits. Built 2026-12-23 from code, changed after a run without a verdict, not run since.",
     "expect": "off: 'verdict: BROKEN' (would 116066 up). on: 'verdict: FIXED' (fixed 116067 up). errors 116068 = 0.",
     "switches": [
       "serenadeputback"
@@ -270940,8 +270940,22 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 25,
-        "note": "off arm: one of them takes a guitar placed for the test, waits for the other with it, and the order is cancelled"
+        "waitS": 1,
+        "note": "off arm: one of them takes a guitar placed for the test, waits for the other with it, and the order is cancelled; waits until he holds the guitar",
+        "until": {
+          "cmd": "serenadeputback_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
       },
       {
         "cmd": "serenadeputback_force",
@@ -271000,8 +271014,22 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 25,
-        "note": "on arm: one of them takes a guitar placed for the test, waits for the other with it, and the order is cancelled"
+        "waitS": 1,
+        "note": "on arm: one of them takes a guitar placed for the test, waits for the other with it, and the order is cancelled; waits until he holds the guitar",
+        "until": {
+          "cmd": "serenadeputback_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        }
       },
       {
         "cmd": "serenadeputback_force",
@@ -271123,7 +271151,7 @@
     "bug": "the clean-up of an order at an instrument destroys the instrument's tip jar and its marks, also when the order never ran and another Sim is playing (docs/12281)",
     "fix": "ts3fixes SerenadeEnd.cs: tipjarqueued (default on, EA bug fix), docs/12281",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: a Sim plays for tips, another one has an order at the same guitar waiting and it is cancelled: the tip jar of the player disappears. EA's own orders run in the NPCs' own tasks at a guitar placed for the test. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: a Sim plays for tips, another one has an order at the same guitar waiting and it is cancelled: the tip jar of the player disappears. EA's own orders run in the NPCs' own tasks at a guitar placed for the test. Built 2026-12-23 from code, changed after a run without a verdict, not run since.",
     "expect": "off: 'verdict: BROKEN' (would 116069 up). on: 'verdict: FIXED' (fixed 116070 up). errors 116071 = 0.",
     "switches": [
       "tipjarqueued"
@@ -271160,8 +271188,22 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 90,
-        "note": "off arm: one of them plays for tips and the waiting order of the other is cancelled"
+        "waitS": 1,
+        "note": "off arm: one of them plays for tips and the waiting order of the other is cancelled; waits until the tip jar stands",
+        "until": {
+          "cmd": "tipjarqueued_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "tipjarqueued_force",
@@ -271220,8 +271262,22 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 90,
-        "note": "on arm: one of them plays for tips and the waiting order of the other is cancelled"
+        "waitS": 1,
+        "note": "on arm: one of them plays for tips and the waiting order of the other is cancelled; waits until the tip jar stands",
+        "until": {
+          "cmd": "tipjarqueued_force",
+          "args": {
+            "op": "ready"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
       },
       {
         "cmd": "tipjarqueued_force",
