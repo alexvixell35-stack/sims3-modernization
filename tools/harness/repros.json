@@ -270679,6 +270679,701 @@
     ]
   },
   {
+    "id": "alarmpartner-force",
+    "bug": "a Sim who is up before the alarm and in another room has his clock wake the sleepers in the bedroom (EA wrote it so; an option, docs/12305)",
+    "fix": "ts3fixes NightSpeed.cs: alarmpartner (default OFF, an option for the player), docs/12305",
+    "save": "Baseline-BP-Spring",
+    "note": "Option, not a bug fix: EA wrote that a clock nobody turns off wakes the room. Forced in one go; Sims are only marked asleep. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116556 up). on: 'verdict: FIXED' (fixed 116557 up). errors 116558 = 0.",
+    "switches": [
+      "alarmpartner"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmpartner": false
+        },
+        "mustMatch": "\"alarmpartner\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "alarmpartner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "alarmpartner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "alarmpartner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlarmpartnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "alarmpartner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmpartner": true
+        },
+        "mustMatch": "\"alarmpartner\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "alarmpartner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "alarmpartner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "alarmpartner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AlarmpartnerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "alarmpartner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmpartner": false
+        },
+        "mustMatch": "\"alarmpartner\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "alarmpartner": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "alarmpartner_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"alarmpartner force (switch off): owner up in another room: the sleeper is disturbed True; owner asleep in another room: disturbed True; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alarmpartner force (switch on): owner up in another room: the sleeper is disturbed False; owner asleep in another room: disturbed True; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"alarmpartner force (switch off): owner up in another room: the sleeper is disturbed True; owner asleep in another room: disturbed True; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"alarmpartner force (switch on): owner up in another room: the sleeper is disturbed False; owner asleep in another room: disturbed True; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alarmpartner force (switch off): owner up in another room: the sleeper is disturbed True; owner asleep in another room: disturbed True; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"alarmpartner force (switch on): owner up in another room: the sleeper is disturbed False; owner asleep in another room: disturbed True; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"alarmpartner\":false": {
+        "match": [
+          "{\"alarmpartner\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"alarmpartner\":true}"
+        ]
+      },
+      "\"alarmpartner\":true": {
+        "match": [
+          "{\"alarmpartner\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"alarmpartner\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "alarmpartner result (switch off): would 116556=1, fixed 116557=0, errors 116558=0"
+        ],
+        "noMatch": [
+          "alarmpartner result (switch on): would 116556=0, fixed 116557=1, errors 116558=0",
+          "alarmpartner result (switch off): would 116556=0, fixed 116557=0, errors 116558=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "alarmpartner result (switch on): would 116556=0, fixed 116557=1, errors 116558=0"
+        ],
+        "noMatch": [
+          "alarmpartner result (switch off): would 116556=1, fixed 116557=0, errors 116558=0",
+          "alarmpartner result (switch on): would 116556=0, fixed 116557=1, errors 116558=2",
+          "alarmpartner result (switch on): would 116556=0, fixed 116557=0, errors 116558=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "autospeedswitch-force",
+    "bug": "after a switch of the family the night speed the game chose stays with the family that was left, so the family played now gets the wrong speed (docs/12305)",
+    "fix": "ts3fixes NightSpeed.cs: autospeedswitch (default on, EA bug fix), docs/12305",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: switch to a family that is awake; the next Sim in town who sleeps or wakes sets the speed back to 1, or the new family's night never speeds up. Forced in one go; Sims are only marked asleep, no game time passes. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116553 up). on: 'verdict: FIXED' (fixed 116554 up). errors 116555 = 0.",
+    "switches": [
+      "autospeedswitch"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autospeedswitch": false
+        },
+        "mustMatch": "\"autospeedswitch\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "autospeedswitch_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "autospeedswitch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "autospeedswitch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutospeedswitchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "autospeedswitch_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autospeedswitch": true
+        },
+        "mustMatch": "\"autospeedswitch\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "autospeedswitch_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "autospeedswitch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "autospeedswitch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutospeedswitchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "autospeedswitch_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autospeedswitch": true
+        },
+        "mustMatch": "\"autospeedswitch\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autospeedswitch": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "autospeedswitch_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"autospeedswitch force (switch off): after the switch Triple, chosen Double becomes Normal, the new family's night Triple; chosen Triple at the switch Triple, later Normal; in pause Pause, then Triple; to a family asleep Triple, still the night speed True; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"autospeedswitch force (switch on): after the switch Normal, chosen Double becomes Double, the new family's night Triple; chosen Triple at the switch Triple, later Triple; in pause Pause, then Normal; to a family asleep Triple, still the night speed True; would 0, fixed 3, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"autospeedswitch force (switch off): after the switch Triple, chosen Double becomes Normal, the new family's night Triple; chosen Triple at the switch Triple, later Normal; in pause Pause, then Triple; to a family asleep Triple, still the night speed True; would 3, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"autospeedswitch force (switch on): after the switch Normal, chosen Double becomes Double, the new family's night Triple; chosen Triple at the switch Triple, later Triple; in pause Pause, then Normal; to a family asleep Triple, still the night speed True; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"autospeedswitch force (switch off): after the switch Triple, chosen Double becomes Normal, the new family's night Triple; chosen Triple at the switch Triple, later Normal; in pause Pause, then Triple; to a family asleep Triple, still the night speed True; would 3, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"autospeedswitch force (switch on): after the switch Normal, chosen Double becomes Double, the new family's night Triple; chosen Triple at the switch Triple, later Triple; in pause Pause, then Normal; to a family asleep Triple, still the night speed True; would 0, fixed 3, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"autospeedswitch\":false": {
+        "match": [
+          "{\"autospeedswitch\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"autospeedswitch\":true}"
+        ]
+      },
+      "\"autospeedswitch\":true": {
+        "match": [
+          "{\"autospeedswitch\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"autospeedswitch\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "autospeedswitch result (switch off): would 116553=3, fixed 116554=0, errors 116555=0"
+        ],
+        "noMatch": [
+          "autospeedswitch result (switch on): would 116553=0, fixed 116554=3, errors 116555=0",
+          "autospeedswitch result (switch off): would 116553=0, fixed 116554=0, errors 116555=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "autospeedswitch result (switch on): would 116553=0, fixed 116554=3, errors 116555=0"
+        ],
+        "noMatch": [
+          "autospeedswitch result (switch off): would 116553=3, fixed 116554=0, errors 116555=0",
+          "autospeedswitch result (switch on): would 116553=0, fixed 116554=3, errors 116555=2",
+          "autospeedswitch result (switch on): would 116553=0, fixed 116554=0, errors 116555=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "autospeedswitch-load",
+    "bug": "a night speed flag left over at a load makes the game put a save made in pause to speed 1 (docs/12305)",
+    "fix": "ts3fixes NightSpeed.cs: autospeedswitch (default on, EA bug fix), docs/12305",
+    "save": "Baseline-BP-Spring",
+    "note": "Save test with a scratch save (Repro-h1223-nightspeed, deleted at the end); has to pass before the merge. The flag is set by hand (autospeedswitch_force op leave), no Sim is asleep. Whether the patches choice survives the load in the same session is not known: the '(switch ...)' in the line shows it. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (flag left over True, saved speed Pause, after the load Normal). on: 'verdict: FIXED' (after the load Pause). 'no flag was left over' = NOBUG: the flag does not survive a load (correct the doc).",
+    "switches": [
+      "autospeedswitch"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, the family is awake"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1,
+        "setup": true,
+        "note": "saved in pause"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1223-nightspeed"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-nightspeed.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autospeedswitch": false
+        },
+        "mustMatch": "\"autospeedswitch\":false",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm off"
+      },
+      {
+        "cmd": "autospeedswitch_force",
+        "args": {
+          "op": "leave"
+        },
+        "waitS": 1,
+        "note": "off arm: the flag of a night speed is left over (needs pause and an awake Sim)"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-nightspeed.sims3",
+          "reload": true
+        },
+        "waitS": 20,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-nightspeed.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "off arm: the save is loaded"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups of the load are cleared"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutospeedswitchCheck",
+          "args": [
+            "load"
+          ]
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "max": 400,
+        "note": "off arm: what the load did with the leftover flag (also in ts3native.log)"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1,
+        "note": "paused again: the first load left the game running"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "autospeedswitch": true
+        },
+        "mustMatch": "\"autospeedswitch\":true",
+        "waitS": 1,
+        "timeoutS": 60,
+        "note": "arm on"
+      },
+      {
+        "cmd": "autospeedswitch_force",
+        "args": {
+          "op": "leave"
+        },
+        "waitS": 1,
+        "note": "on arm: the flag of a night speed is left over (needs pause and an awake Sim)"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-nightspeed.sims3",
+          "reload": true
+        },
+        "waitS": 20,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-nightspeed.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "on arm: the save is loaded"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups of the load are cleared"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AutospeedswitchCheck",
+          "args": [
+            "load"
+          ]
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "max": 400,
+        "note": "on arm: what the load did with the leftover flag (also in ts3native.log)"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-nightspeed"
+          ]
+        },
+        "optional": true,
+        "note": "the scratch save goes"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "autospeedswitch": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "autospeedswitch_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "only in memory"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"autospeedswitch load (switch off): flag left over True, saved speed Pause, after the load Normal; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"autospeedswitch load (switch on): flag left over True, saved speed Pause, after the load Pause; verdict: FIXED\"}",
+          "{\"line\": \"autospeedswitch load (switch off): flag left over True, saved speed Pause, after the load Normal; verdict: NOBUG\"}",
+          "{\"line\": \"autospeedswitch load: no flag was left over; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"autospeedswitch load (switch on): flag left over True, saved speed Pause, after the load Pause; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"autospeedswitch load (switch off): flag left over True, saved speed Pause, after the load Normal; verdict: BROKEN\"}",
+          "{\"line\": \"autospeedswitch load (switch on): flag left over True, saved speed Pause, after the load Pause; verdict: NOBUG\"}",
+          "{\"line\": \"autospeedswitch load: no flag was left over; verdict: NOBUG\"}"
+        ]
+      },
+      "\"autospeedswitch\":false": {
+        "match": [
+          "{\"autospeedswitch\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"autospeedswitch\":true}"
+        ]
+      },
+      "\"autospeedswitch\":true": {
+        "match": [
+          "{\"autospeedswitch\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"autospeedswitch\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

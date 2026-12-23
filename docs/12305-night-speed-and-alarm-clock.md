@@ -43,6 +43,18 @@ That also holds for a switch away from a sleeping family and straight back.
 - With it on: when the owner is awake and on the home lot, his clock rings but disturbs nobody. Asleep in another room, or away from home: as EA has it.
 - Sleepers with their own alarm still get up by it.
 
+## Repros (none has run in game)
+
+Save Baseline-BP-Spring, hour 10. Each result line also goes to ts3native.log.
+
+- `alarmpartner-force` (queue force-alarmpartner-1223): switch off, then on. Off: owner up in another room, the sleeper is disturbed (verdict BROKEN, would 116556 up); on: not disturbed (FIXED, fixed 116557 up); asleep in another room both arms are disturbed. errors 116558 = 0. Setup and trigger have a second between them (the rooms).
+- `autospeedswitch-force` (queue force-autospeedswitch-1223): switch off, then on. Off: after the switch the game's own Triple stays (BROKEN, would 116553 up), a chosen Double becomes Normal; on: Normal after the switch, a chosen speed stays, pause stays pause (FIXED, fixed 116554 up). errors 116555 = 0.
+- `autospeedswitch-load` (queue autospeedswitch-load-1223): a save test with a scratch save (Repro-h1223-nightspeed, deleted at the end). Saved in pause, the flag is left over by hand (`autospeedswitch_force` op `leave`), the save is loaded. Off: the game puts Normal (BROKEN); on: Pause (FIXED). "no flag was left over" is NOBUG and means the flag does not survive a load: then this section of the doc is wrong. **Don't merge yet until the save test has passed.** Not known: whether the switch choice survives the load in the same session; the "(switch ...)" in the line shows it.
+
+A pass needs a verdict: off BROKEN and on FIXED. NOBUG or a "setup:" line is no result.
+
+Not covered: Sims are only marked asleep, no game time passes, so the window in which the clock holds the speed is not tested; a real night is.
+
 ## Overlap
 
 - `alarmmodernwake` (docs/9900, #1788) gives the modern clock the waking it lacks, and it takes over this branch too: without `alarmpartner` a modern clock then wakes the partner as well. Both fit together. `alarmmodernwake` disturbs the room through the same method of EA, where `alarmpartner` steps in, in any order of the hooks. Without #1788 the modern clock wakes nobody, and `alarmpartner` matters for the cheap clock only.

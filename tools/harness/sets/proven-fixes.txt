@@ -8,7 +8,7 @@
 
 # +1 2026-12-09: reachmemofirehh, s2606 reachmemo-fire 3 off/on cycles, medians EA plan calls 80 -> 17, planner ms 5,971 -> 1,487, every reachable fire put out, 0 errors (docs/721 §4).
 reachmemofirehh
-# autospeedswitch (docs/12305), built 2026-12-23: default ON, so not listed. alarmpartner: default OFF, NOT RUN yet.
+# autospeedswitch (docs/12305), built 2026-12-23: default ON, so not listed.
 
 # Built 2026-11-15 from the 215 default-off switches (+8 docs/575-577, soak verdicts BROKEN/FIXED) (Fixes.cs ShortcutOn names -> Instantiator k* = false).
 # +23 2026-11-15: phase-20261115-2043 smallfix.txt, off BROKEN / on FIXED with controls ok (docs/582 batches 3-5, docs/575-577 sandwichalarm).
@@ -48,6 +48,8 @@ reachmemofirehh
 #   simresetalarms
 #   wwagonexit burglarreact copbreakleave timetravelleave
 #   firegreet
+# alarmpartner (docs/12305): an option, EA wrote the branch on purpose; built 2026-12-23, forced repro alarmpartner-force not run in game yet
+#   alarmpartner
 # docs/891 (v0.3.5 import: petidlerearm and petidleversion moved to default ON, off/on repros PASS on the contributor machine; petreactionclips changes pet reaction rows, no off/on verdict, stays off):
 #   petreactionclips
 # measurement / diagnostics (docs/891 section 7, log only, off):

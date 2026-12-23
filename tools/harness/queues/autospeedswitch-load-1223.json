@@ -1,0 +1,60 @@
+{
+  "note": "autospeedswitch-load (2026-12-23): Save test. Built 2026-12-23 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "off",
+  "jobs": [
+    {
+      "id": "autospeedswitch-load",
+      "note": "[est 20 min] Save test: a night speed flag left over at a load; writes one scratch save, loads it twice and deletes it.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "autospeedswitch-load"
+      },
+      "timeoutMin": 50,
+      "logRequire": {
+        "^ts3fixes: autospeedswitch load \\(switch off\\): flag left over True, .*verdict: BROKEN": 1,
+        "^ts3fixes: autospeedswitch load \\(switch on\\): flag left over True, .*verdict: FIXED": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: autospeedswitch load \\(switch off\\): flag left over True, .*verdict: BROKEN": {
+          "match": [
+            "ts3fixes: autospeedswitch load (switch off): flag left over True, saved speed Pause, after the load Normal; verdict: BROKEN"
+          ],
+          "noMatch": [
+            "ts3fixes: autospeedswitch load (switch off): flag left over True, saved speed Pause, after the load Normal; verdict: NOBUG",
+            "ts3fixes: autospeedswitch load (switch on): flag left over True, saved speed Pause, after the load Normal; verdict: BROKEN",
+            "ts3fixes: autospeedswitch load: no flag was left over; verdict: NOBUG"
+          ]
+        },
+        "^ts3fixes: autospeedswitch load \\(switch on\\): flag left over True, .*verdict: FIXED": {
+          "match": [
+            "ts3fixes: autospeedswitch load (switch on): flag left over True, saved speed Pause, after the load Pause; verdict: FIXED"
+          ],
+          "noMatch": [
+            "ts3fixes: autospeedswitch load (switch on): flag left over True, saved speed Pause, after the load Pause; verdict: NOBUG",
+            "ts3fixes: autospeedswitch load (switch off): flag left over True, saved speed Pause, after the load Pause; verdict: FIXED",
+            "ts3fixes: autospeedswitch load: no flag was left over; verdict: NOBUG"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
