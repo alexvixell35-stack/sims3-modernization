@@ -228,9 +228,10 @@ namespace Ts3Fixes
             PatchCounters()[3794]++;
         }
 
+        delegate bool SvcRunFn();
         static bool SvcRunBehavior(BarAdvanced.BarInteraction ia)
         {
-            return (bool)sSvcRunBehavior.Invoke(ia, null);   // virtual: the order's own RunBehavior
+            return ((SvcRunFn)Fixes.Bind(typeof(SvcRunFn), ia, Fixes.BodyOn(ia.GetType(), sSvcRunBehavior)))();   // virtual: the order's own RunBehavior
         }
 
         // EA's end steps for one order, no animation, no sync wait. True when served (sSvcDone holds RunBehavior's answer);
