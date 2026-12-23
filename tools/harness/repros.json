@@ -270679,6 +270679,345 @@
     ]
   },
   {
+    "id": "cavesurfaceshow-forced",
+    "bug": "docs/2152: a Sim whose cave tunnel ends at a surface marker surfaces with its model hidden until reset",
+    "fix": "ts3fixes CaveSurfaceShow.cs: cavesurfaceshow(hh) shows the Sim after EA's Explore.Run when its flags are exactly EA's Model hide",
+    "save": "Baseline-IP (Isla Paradiso, Island Paradise content: a dive lot with underwater caves)",
+    "note": "repro-1221 forced repro. Case trace (ilspycmd UnderwaterCave+Explore.Run): Run registers HideSimCallback (event 201, HiddenFlags.Model) before the Explore state; when the loop completes, mDestinationToWarpTo = Target.GetNamedDestination(); with the scuba level >= mScubaSkillRequirement (set_skill ScubaDiving 10) AttemptToWarpDestinations shows the tunnel dialog; Yes moves the Sim to the surface marker, and since the destination is not a cave Run calls CancelPosture instead of the 'Exit' state, so ShowSimCallback (event 202) never runs and the Sim keeps HiddenFlags.Model: the CssHook decision after Run sees dest non-cave + flags == Model (off: would 10901, on: shown 10900). The active (household) Sim dives, so cavesurfaceshowhh stays on in both arms; the OFF arm flips only cavesurfaceshow (CssDecide returns 2 with it off, whatever the hh). Isla Paradiso save with a dive lot whose cave links to a surface marker (pick fails the job otherwise).",
+    "expect": "OFF arm: the bug state read by repro_cave check and cavesurfaceshow_would >= 1; ON arm: fixed state and cavesurfaceshow_shown >= 1; errors 0; 0 script errors",
+    "fixesRequire": "cavesurfaceshow_would>=1,cavesurfaceshow_shown>=1,cavesurfaceshow_errors<1",
+    "regexCases": {
+      "repro_cave check flags=Model ": {
+        "match": [
+          "repro_cave check flags=Model dest_lists_sim=False dest_refs=0 ia=none"
+        ],
+        "noMatch": [
+          "repro_cave check flags=Nothing dest_lists_sim=False dest_refs=0 ia=none"
+        ]
+      },
+      "repro_cave check flags=Nothing ": {
+        "match": [
+          "repro_cave check flags=Nothing dest_lists_sim=False dest_refs=0 ia=SwimAroundInOcean"
+        ],
+        "noMatch": [
+          "repro_cave check flags=Model dest_lists_sim=False dest_refs=0 ia=none"
+        ]
+      },
+      "\"cavesurfaceshow_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"x\",\"cavesurfaceshow\":false,\"cavesurfaceshow_shown\":0,\"cavesurfaceshow_would\":1,\"cavesurfaceshow_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"cavesurfaceshow\":false,\"cavesurfaceshow_shown\":0,\"cavesurfaceshow_would\":0,\"cavesurfaceshow_errors\":0}"
+        ]
+      },
+      "\"cavesurfaceshow_shown\":[1-9]": {
+        "match": [
+          "{\"applied\":\"x\",\"cavesurfaceshow\":true,\"cavesurfaceshow_shown\":1,\"cavesurfaceshow_would\":1,\"cavesurfaceshow_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"cavesurfaceshow\":true,\"cavesurfaceshow_shown\":0,\"cavesurfaceshow_would\":1,\"cavesurfaceshow_errors\":0}"
+        ]
+      },
+      "\"cavesurfaceshow_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"x\",\"cavesurfaceshow_shown\":1,\"cavesurfaceshow_errors\":0}",
+          "{\"cavesurfaceshow_errors\":0,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"cavesurfaceshow_shown\":1,\"cavesurfaceshow_errors\":1}",
+          "{\"cavesurfaceshow_errors\":10}"
+        ]
+      },
+      "\"cavesurfaceshow\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"cavesurfaceshow\":false,\"cavesurfaceshowhh\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"cavesurfaceshow\":true,\"cavesurfaceshowhh\":true}"
+        ]
+      },
+      "\"cavesurfaceshow\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"cavesurfaceshow\":true,\"cavesurfaceshowhh\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"cavesurfaceshow\":false,\"cavesurfaceshowhh\":true}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cavesurfaceshow": false,
+          "cavesurfaceshowhh": true
+        },
+        "note": "OFF arm: switch read-back",
+        "mustMatch": "\"cavesurfaceshow\":false"
+      },
+      {
+        "cmd": "set_skill",
+        "args": {
+          "skill": "ScubaDiving",
+          "level": 10
+        },
+        "note": "the active Sim passes EA's cave skill gate (mScubaSkillRequirement)"
+      },
+      {
+        "cmd": "scuba_dive",
+        "args": {},
+        "waitS": 5,
+        "until": {
+          "cmd": "scuba_state",
+          "all": [
+            {
+              "path": "at_dive_lot",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 300,
+          "hollow": "the active Sim never reached a dive lot with a scuba buoy in 300 s"
+        },
+        "note": "OFF: the active Sim goes to the dive lot"
+      },
+      {
+        "cmd": "scuba_dive",
+        "args": {},
+        "waitS": 5,
+        "until": {
+          "cmd": "scuba_state",
+          "all": [
+            {
+              "path": "diving",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "hollow": "the active Sim never started EA's scuba dive in 300 s"
+        },
+        "note": "OFF: EA's own scuba dive"
+      },
+      {
+        "cmd": "repro_cave",
+        "args": {
+          "op": "pick",
+          "prefer": "surface"
+        },
+        "note": "OFF: free dive-lot cave whose linked destination is a surface"
+      },
+      {
+        "cmd": "repro_cave",
+        "args": {
+          "op": "push"
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "repro_cave",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "exploring",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 180,
+          "hollow": "the Sim never ran EA's Explore on the cave in 180 s (state names its interaction and posture)"
+        },
+        "note": "OFF: EA's UnderwaterCave.Explore"
+      },
+      {
+        "cmd": "repro_cave",
+        "args": {
+          "op": "hurry"
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "repro_cave",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "dialog_open",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 240,
+          "hollow": "EA's tunnel dialog never opened in 240 s"
+        },
+        "note": "OFF: explore time cut, Run reaches EA's tunnel dialog"
+      },
+      {
+        "cmd": "repro_cave",
+        "args": {
+          "op": "answer",
+          "answer": "yes"
+        },
+        "waitS": 30,
+        "note": "OFF: answer yes in EA's tunnel dialog; Run ends"
+      },
+      {
+        "cmd": "repro_cave",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "repro_cave check flags=Model ",
+        "note": "OFF: the Sim surfaced with EA's hidden model (the bug; tidied after the reading)"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted",
+        "mustMatch": "\"cavesurfaceshow_would\":[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cavesurfaceshow": true,
+          "cavesurfaceshowhh": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"cavesurfaceshow\":true"
+      },
+      {
+        "cmd": "scuba_dive",
+        "args": {},
+        "waitS": 5,
+        "until": {
+          "cmd": "scuba_state",
+          "all": [
+            {
+              "path": "at_dive_lot",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 300,
+          "hollow": "the active Sim never reached a dive lot with a scuba buoy in 300 s"
+        },
+        "note": "ON: the active Sim goes to the dive lot"
+      },
+      {
+        "cmd": "scuba_dive",
+        "args": {},
+        "waitS": 5,
+        "until": {
+          "cmd": "scuba_state",
+          "all": [
+            {
+              "path": "diving",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300,
+          "hollow": "the active Sim never started EA's scuba dive in 300 s"
+        },
+        "note": "ON: EA's own scuba dive"
+      },
+      {
+        "cmd": "repro_cave",
+        "args": {
+          "op": "pick",
+          "prefer": "surface"
+        },
+        "note": "ON: free dive-lot cave whose linked destination is a surface"
+      },
+      {
+        "cmd": "repro_cave",
+        "args": {
+          "op": "push"
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "repro_cave",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "exploring",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 180,
+          "hollow": "the Sim never ran EA's Explore on the cave in 180 s (state names its interaction and posture)"
+        },
+        "note": "ON: EA's UnderwaterCave.Explore"
+      },
+      {
+        "cmd": "repro_cave",
+        "args": {
+          "op": "hurry"
+        },
+        "waitS": 3,
+        "until": {
+          "cmd": "repro_cave",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "dialog_open",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 240,
+          "hollow": "EA's tunnel dialog never opened in 240 s"
+        },
+        "note": "ON: explore time cut, Run reaches EA's tunnel dialog"
+      },
+      {
+        "cmd": "repro_cave",
+        "args": {
+          "op": "answer",
+          "answer": "yes"
+        },
+        "waitS": 30,
+        "note": "ON: answer yes in EA's tunnel dialog; Run ends"
+      },
+      {
+        "cmd": "repro_cave",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "repro_cave check flags=Nothing ",
+        "note": "ON: the Sim surfaced visible"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"cavesurfaceshow_shown\":[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"cavesurfaceshow_errors\":0[,}]"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cavesurfaceshow": true,
+          "cavesurfaceshowhh": true
+        },
+        "note": "back to the Instantiator defaults"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,344 +274202,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "cavesurfaceshow-forced",
-    "bug": "docs/2152: a Sim whose cave tunnel ends at a surface marker surfaces with its model hidden until reset",
-    "fix": "ts3fixes CaveSurfaceShow.cs: cavesurfaceshow(hh) shows the Sim after EA's Explore.Run when its flags are exactly EA's Model hide",
-    "save": "Baseline-IP (Isla Paradiso, Island Paradise content: a dive lot with underwater caves)",
-    "note": "repro-1221 forced repro. Case trace (ilspycmd UnderwaterCave+Explore.Run): Run registers HideSimCallback (event 201, HiddenFlags.Model) before the Explore state; when the loop completes, mDestinationToWarpTo = Target.GetNamedDestination(); with the scuba level >= mScubaSkillRequirement (set_skill ScubaDiving 10) AttemptToWarpDestinations shows the tunnel dialog; Yes moves the Sim to the surface marker, and since the destination is not a cave Run calls CancelPosture instead of the 'Exit' state, so ShowSimCallback (event 202) never runs and the Sim keeps HiddenFlags.Model: the CssHook decision after Run sees dest non-cave + flags == Model (off: would 10901, on: shown 10900). The active (household) Sim dives, so cavesurfaceshowhh stays on in both arms; the OFF arm flips only cavesurfaceshow (CssDecide returns 2 with it off, whatever the hh). Isla Paradiso save with a dive lot whose cave links to a surface marker (pick fails the job otherwise).",
-    "expect": "OFF arm: the bug state read by repro_cave check and cavesurfaceshow_would >= 1; ON arm: fixed state and cavesurfaceshow_shown >= 1; errors 0; 0 script errors",
-    "fixesRequire": "cavesurfaceshow_would>=1,cavesurfaceshow_shown>=1,cavesurfaceshow_errors<1",
-    "regexCases": {
-      "repro_cave check flags=Model ": {
-        "match": [
-          "repro_cave check flags=Model dest_lists_sim=False dest_refs=0 ia=none"
-        ],
-        "noMatch": [
-          "repro_cave check flags=Nothing dest_lists_sim=False dest_refs=0 ia=none"
-        ]
-      },
-      "repro_cave check flags=Nothing ": {
-        "match": [
-          "repro_cave check flags=Nothing dest_lists_sim=False dest_refs=0 ia=SwimAroundInOcean"
-        ],
-        "noMatch": [
-          "repro_cave check flags=Model dest_lists_sim=False dest_refs=0 ia=none"
-        ]
-      },
-      "\"cavesurfaceshow_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"x\",\"cavesurfaceshow\":false,\"cavesurfaceshow_shown\":0,\"cavesurfaceshow_would\":1,\"cavesurfaceshow_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"cavesurfaceshow\":false,\"cavesurfaceshow_shown\":0,\"cavesurfaceshow_would\":0,\"cavesurfaceshow_errors\":0}"
-        ]
-      },
-      "\"cavesurfaceshow_shown\":[1-9]": {
-        "match": [
-          "{\"applied\":\"x\",\"cavesurfaceshow\":true,\"cavesurfaceshow_shown\":1,\"cavesurfaceshow_would\":1,\"cavesurfaceshow_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"cavesurfaceshow\":true,\"cavesurfaceshow_shown\":0,\"cavesurfaceshow_would\":1,\"cavesurfaceshow_errors\":0}"
-        ]
-      },
-      "\"cavesurfaceshow_errors\":0[,}]": {
-        "match": [
-          "{\"applied\":\"x\",\"cavesurfaceshow_shown\":1,\"cavesurfaceshow_errors\":0}",
-          "{\"cavesurfaceshow_errors\":0,\"x\":1}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"cavesurfaceshow_shown\":1,\"cavesurfaceshow_errors\":1}",
-          "{\"cavesurfaceshow_errors\":10}"
-        ]
-      },
-      "\"cavesurfaceshow\":false": {
-        "match": [
-          "{\"applied\":\"x\",\"cavesurfaceshow\":false,\"cavesurfaceshowhh\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"cavesurfaceshow\":true,\"cavesurfaceshowhh\":true}"
-        ]
-      },
-      "\"cavesurfaceshow\":true": {
-        "match": [
-          "{\"applied\":\"x\",\"cavesurfaceshow\":true,\"cavesurfaceshowhh\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"cavesurfaceshow\":false,\"cavesurfaceshowhh\":true}"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "cavesurfaceshow": false,
-          "cavesurfaceshowhh": true
-        },
-        "note": "OFF arm: switch read-back",
-        "mustMatch": "\"cavesurfaceshow\":false"
-      },
-      {
-        "cmd": "set_skill",
-        "args": {
-          "skill": "ScubaDiving",
-          "level": 10
-        },
-        "note": "the active Sim passes EA's cave skill gate (mScubaSkillRequirement)"
-      },
-      {
-        "cmd": "scuba_dive",
-        "args": {},
-        "waitS": 5,
-        "until": {
-          "cmd": "scuba_state",
-          "all": [
-            {
-              "path": "at_dive_lot",
-              "equals": true
-            }
-          ],
-          "everyS": 10,
-          "maxS": 300,
-          "hollow": "the active Sim never reached a dive lot with a scuba buoy in 300 s"
-        },
-        "note": "OFF: the active Sim goes to the dive lot"
-      },
-      {
-        "cmd": "scuba_dive",
-        "args": {},
-        "waitS": 5,
-        "until": {
-          "cmd": "scuba_state",
-          "all": [
-            {
-              "path": "diving",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300,
-          "hollow": "the active Sim never started EA's scuba dive in 300 s"
-        },
-        "note": "OFF: EA's own scuba dive"
-      },
-      {
-        "cmd": "repro_cave",
-        "args": {
-          "op": "pick",
-          "prefer": "surface"
-        },
-        "note": "OFF: free dive-lot cave whose linked destination is a surface"
-      },
-      {
-        "cmd": "repro_cave",
-        "args": {
-          "op": "push"
-        },
-        "waitS": 3,
-        "until": {
-          "cmd": "repro_cave",
-          "args": {
-            "op": "state"
-          },
-          "all": [
-            {
-              "path": "exploring",
-              "equals": true
-            }
-          ],
-          "everyS": 3,
-          "maxS": 180,
-          "hollow": "the Sim never ran EA's Explore on the cave in 180 s (state names its interaction and posture)"
-        },
-        "note": "OFF: EA's UnderwaterCave.Explore"
-      },
-      {
-        "cmd": "repro_cave",
-        "args": {
-          "op": "hurry"
-        },
-        "waitS": 3,
-        "until": {
-          "cmd": "repro_cave",
-          "args": {
-            "op": "state"
-          },
-          "all": [
-            {
-              "path": "dialog_open",
-              "equals": true
-            }
-          ],
-          "everyS": 3,
-          "maxS": 240,
-          "hollow": "EA's tunnel dialog never opened in 240 s"
-        },
-        "note": "OFF: explore time cut, Run reaches EA's tunnel dialog"
-      },
-      {
-        "cmd": "repro_cave",
-        "args": {
-          "op": "answer",
-          "answer": "yes"
-        },
-        "waitS": 30,
-        "note": "OFF: answer yes in EA's tunnel dialog; Run ends"
-      },
-      {
-        "cmd": "repro_cave",
-        "args": {
-          "op": "check"
-        },
-        "mustMatch": "repro_cave check flags=Model ",
-        "note": "OFF: the Sim surfaced with EA's hidden model (the bug; tidied after the reading)"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "OFF: would-fix counted",
-        "mustMatch": "\"cavesurfaceshow_would\":[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cavesurfaceshow": true,
-          "cavesurfaceshowhh": true
-        },
-        "note": "ON arm: switch read-back",
-        "mustMatch": "\"cavesurfaceshow\":true"
-      },
-      {
-        "cmd": "scuba_dive",
-        "args": {},
-        "waitS": 5,
-        "until": {
-          "cmd": "scuba_state",
-          "all": [
-            {
-              "path": "at_dive_lot",
-              "equals": true
-            }
-          ],
-          "everyS": 10,
-          "maxS": 300,
-          "hollow": "the active Sim never reached a dive lot with a scuba buoy in 300 s"
-        },
-        "note": "ON: the active Sim goes to the dive lot"
-      },
-      {
-        "cmd": "scuba_dive",
-        "args": {},
-        "waitS": 5,
-        "until": {
-          "cmd": "scuba_state",
-          "all": [
-            {
-              "path": "diving",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300,
-          "hollow": "the active Sim never started EA's scuba dive in 300 s"
-        },
-        "note": "ON: EA's own scuba dive"
-      },
-      {
-        "cmd": "repro_cave",
-        "args": {
-          "op": "pick",
-          "prefer": "surface"
-        },
-        "note": "ON: free dive-lot cave whose linked destination is a surface"
-      },
-      {
-        "cmd": "repro_cave",
-        "args": {
-          "op": "push"
-        },
-        "waitS": 3,
-        "until": {
-          "cmd": "repro_cave",
-          "args": {
-            "op": "state"
-          },
-          "all": [
-            {
-              "path": "exploring",
-              "equals": true
-            }
-          ],
-          "everyS": 3,
-          "maxS": 180,
-          "hollow": "the Sim never ran EA's Explore on the cave in 180 s (state names its interaction and posture)"
-        },
-        "note": "ON: EA's UnderwaterCave.Explore"
-      },
-      {
-        "cmd": "repro_cave",
-        "args": {
-          "op": "hurry"
-        },
-        "waitS": 3,
-        "until": {
-          "cmd": "repro_cave",
-          "args": {
-            "op": "state"
-          },
-          "all": [
-            {
-              "path": "dialog_open",
-              "equals": true
-            }
-          ],
-          "everyS": 3,
-          "maxS": 240,
-          "hollow": "EA's tunnel dialog never opened in 240 s"
-        },
-        "note": "ON: explore time cut, Run reaches EA's tunnel dialog"
-      },
-      {
-        "cmd": "repro_cave",
-        "args": {
-          "op": "answer",
-          "answer": "yes"
-        },
-        "waitS": 30,
-        "note": "ON: answer yes in EA's tunnel dialog; Run ends"
-      },
-      {
-        "cmd": "repro_cave",
-        "args": {
-          "op": "check"
-        },
-        "mustMatch": "repro_cave check flags=Nothing ",
-        "note": "ON: the Sim surfaced visible"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: fixed counted",
-        "mustMatch": "\"cavesurfaceshow_shown\":[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: errors 0",
-        "mustMatch": "\"cavesurfaceshow_errors\":0[,}]"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "cavesurfaceshow": true,
-          "cavesurfaceshowhh": true
-        },
-        "note": "back to the Instantiator defaults"
-      }
-    ]
   }
 ]
