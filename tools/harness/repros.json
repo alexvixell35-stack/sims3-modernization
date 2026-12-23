@@ -270679,6 +270679,1860 @@
     ]
   },
   {
+    "id": "quaketimeout-force",
+    "bug": "the way of the first earthquake call skips the end of the method that sets the time limit, calls the other firefighters of the household and counts the state of the station alarm; it also overwrites a call that came in meanwhile (docs/8801)",
+    "fix": "ts3fixes FireJobs.cs: quaketimeout (default on, EA bug fix: no emergencies any more), docs/8801",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The first earthquake call is ignored or given up: it never ends. The station rings, the career panel says On The Job day and night, and every later emergency is dropped, until the game is restarted. The data gives this call four hours. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75030 up). on: 'verdict: FIXED' (fixed 75031 up). errors 75032 = 0.",
+    "switches": [
+      "quaketimeout"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "quaketimeout": false
+        },
+        "mustMatch": "\"quaketimeout\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "quaketimeout_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a firefighter and gets an earthquake call"
+      },
+      {
+        "cmd": "quaketimeout_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the earthquake call come in"
+      },
+      {
+        "cmd": "quaketimeout_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuaketimeoutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "quaketimeout_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "quaketimeout": true
+        },
+        "mustMatch": "\"quaketimeout\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "quaketimeout_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a firefighter and gets an earthquake call"
+      },
+      {
+        "cmd": "quaketimeout_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the earthquake call come in"
+      },
+      {
+        "cmd": "quaketimeout_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuaketimeoutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "quaketimeout_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "quaketimeout": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "quaketimeout": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "quaketimeout_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"quaketimeout force (switch off): the earthquake call is running True, it has an end False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"quaketimeout force (switch on): the earthquake call is running True, it has an end False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"quaketimeout force (switch off): the earthquake call is running True, it has an end False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"quaketimeout force (switch on): the earthquake call is running True, it has an end False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"quaketimeout force (switch off): the earthquake call is running True, it has an end False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"quaketimeout force (switch on): the earthquake call is running True, it has an end False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"quaketimeout\":false": {
+        "match": [
+          "{\"quaketimeout\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"quaketimeout\":true}"
+        ]
+      },
+      "\"quaketimeout\":true": {
+        "match": [
+          "{\"quaketimeout\":true}"
+        ],
+        "noMatch": [
+          "{\"quaketimeout\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "quaketimeout result (switch off): would 75030=1, fixed 75031=0, errors 75032=0"
+        ],
+        "noMatch": [
+          "quaketimeout result (switch on): would 75030=1, fixed 75031=1, errors 75032=0",
+          "quaketimeout result (switch off): would 75030=0, fixed 75031=0, errors 75032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "quaketimeout result (switch on): would 75030=1, fixed 75031=1, errors 75032=0"
+        ],
+        "noMatch": [
+          "quaketimeout result (switch off): would 75030=1, fixed 75031=0, errors 75032=0",
+          "quaketimeout result (switch on): would 75030=1, fixed 75031=1, errors 75032=2",
+          "quaketimeout result (switch on): would 75030=1, fixed 75031=0, errors 75032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "firehandover-force",
+    "bug": "the running emergency is read only for Sims the player controls, so at the moment the owner is not one any more, EA finds nothing to end, and leaves this one job out on purpose at the end of the day (docs/8801)",
+    "fix": "ts3fixes FireJobs.cs: firehandover (default on, EA bug fix), docs/8801",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Play another household while a call is open: its firefighter has the emergency of the other family as his own, and gets none himself. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75033 up). on: 'verdict: FIXED' (fixed 75034 up). errors 75035 = 0.",
+    "switches": [
+      "firehandover"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firehandover": false
+        },
+        "mustMatch": "\"firehandover\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "firehandover_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a firefighter and has a call nobody has answered"
+      },
+      {
+        "cmd": "firehandover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes the owner of the running emergency a Sim of a household that is not played"
+      },
+      {
+        "cmd": "firehandover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirehandoverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firehandover_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firehandover": true
+        },
+        "mustMatch": "\"firehandover\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "firehandover_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a firefighter and has a call nobody has answered"
+      },
+      {
+        "cmd": "firehandover_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes the owner of the running emergency a Sim of a household that is not played"
+      },
+      {
+        "cmd": "firehandover_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirehandoverCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firehandover_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firehandover": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "firehandover": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "firehandover_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"firehandover force (switch off): the next household has the emergency of the last one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firehandover force (switch on): the next household has the emergency of the last one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"firehandover force (switch off): the next household has the emergency of the last one True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"firehandover force (switch on): the next household has the emergency of the last one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firehandover force (switch off): the next household has the emergency of the last one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"firehandover force (switch on): the next household has the emergency of the last one True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"firehandover\":false": {
+        "match": [
+          "{\"firehandover\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"firehandover\":true}"
+        ]
+      },
+      "\"firehandover\":true": {
+        "match": [
+          "{\"firehandover\":true}"
+        ],
+        "noMatch": [
+          "{\"firehandover\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "firehandover result (switch off): would 75033=1, fixed 75034=0, errors 75035=0"
+        ],
+        "noMatch": [
+          "firehandover result (switch on): would 75033=1, fixed 75034=1, errors 75035=0",
+          "firehandover result (switch off): would 75033=0, fixed 75034=0, errors 75035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "firehandover result (switch on): would 75033=1, fixed 75034=1, errors 75035=0"
+        ],
+        "noMatch": [
+          "firehandover result (switch off): would 75033=1, fixed 75034=0, errors 75035=0",
+          "firehandover result (switch on): would 75033=1, fixed 75034=1, errors 75035=2",
+          "firehandover result (switch on): would 75033=1, fixed 75034=0, errors 75035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "firejobstay-force",
+    "bug": "the time limit is extended only while the owner of the job is on the lot, but the arrival of any firefighter shortens it to two hours (docs/8801)",
+    "fix": "ts3fixes FireJobs.cs: firejobstay (default on, EA bug fix), docs/8801",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two firefighters in the household: only the one who did not get the call answers it, or the owner goes home first. After two hours the emergency disappears around the one at work, with the message of a failure and loss of experience. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75036 up). on: 'verdict: FIXED' (fixed 75037 up). errors 75038 = 0.",
+    "switches": [
+      "firejobstay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firejobstay": false
+        },
+        "mustMatch": "\"firejobstay\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "firejobstay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a firefighter, and another Sim who works at his emergency"
+      },
+      {
+        "cmd": "firejobstay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the time of the job run out while only the other firefighter is there"
+      },
+      {
+        "cmd": "firejobstay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirejobstayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firejobstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firejobstay": true
+        },
+        "mustMatch": "\"firejobstay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "firejobstay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a firefighter, and another Sim who works at his emergency"
+      },
+      {
+        "cmd": "firejobstay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the time of the job run out while only the other firefighter is there"
+      },
+      {
+        "cmd": "firejobstay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirejobstayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firejobstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firejobstay": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "firejobstay": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "firejobstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"firejobstay force (switch off): the job was taken away from a firefighter at work True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firejobstay force (switch on): the job was taken away from a firefighter at work True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"firejobstay force (switch off): the job was taken away from a firefighter at work True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"firejobstay force (switch on): the job was taken away from a firefighter at work True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firejobstay force (switch off): the job was taken away from a firefighter at work True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"firejobstay force (switch on): the job was taken away from a firefighter at work True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"firejobstay\":false": {
+        "match": [
+          "{\"firejobstay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"firejobstay\":true}"
+        ]
+      },
+      "\"firejobstay\":true": {
+        "match": [
+          "{\"firejobstay\":true}"
+        ],
+        "noMatch": [
+          "{\"firejobstay\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "firejobstay result (switch off): would 75036=1, fixed 75037=0, errors 75038=0"
+        ],
+        "noMatch": [
+          "firejobstay result (switch on): would 75036=1, fixed 75037=1, errors 75038=0",
+          "firejobstay result (switch off): would 75036=0, fixed 75037=0, errors 75038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "firejobstay result (switch on): would 75036=1, fixed 75037=1, errors 75038=0"
+        ],
+        "noMatch": [
+          "firejobstay result (switch off): would 75036=1, fixed 75037=0, errors 75038=0",
+          "firejobstay result (switch on): would 75036=1, fixed 75037=1, errors 75038=2",
+          "firejobstay result (switch on): would 75036=1, fixed 75037=0, errors 75038=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fireoffduty-force",
+    "bug": "EA asks whether a housemate is on duty after it has made the call the running one, and from then on the answer is always yes (docs/8801)",
+    "fix": "ts3fixes FireJobs.cs: fireoffduty (default on, restores EA's intent), docs/8801",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two firefighters in the household, one has the day off and is at a place with a station alarm: half an hour later he is sent to the fire. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75039 up). on: 'verdict: FIXED' (fixed 75040 up). errors 75041 = 0.",
+    "switches": [
+      "fireoffduty"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 3
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "off duty at night"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireoffduty": false
+        },
+        "mustMatch": "\"fireoffduty\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fireoffduty_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adults of the household who are firefighters for the test, off duty"
+      },
+      {
+        "cmd": "fireoffduty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the call of the first one come in"
+      },
+      {
+        "cmd": "fireoffduty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireoffdutyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireoffduty_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireoffduty": true
+        },
+        "mustMatch": "\"fireoffduty\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fireoffduty_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adults of the household who are firefighters for the test, off duty"
+      },
+      {
+        "cmd": "fireoffduty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the call of the first one come in"
+      },
+      {
+        "cmd": "fireoffduty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireoffdutyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireoffduty_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireoffduty": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireoffduty": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fireoffduty_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fireoffduty force (switch off): a housemate who is off duty was called True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireoffduty force (switch on): a housemate who is off duty was called True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fireoffduty force (switch off): a housemate who is off duty was called True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fireoffduty force (switch on): a housemate who is off duty was called True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireoffduty force (switch off): a housemate who is off duty was called True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fireoffduty force (switch on): a housemate who is off duty was called True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fireoffduty\":false": {
+        "match": [
+          "{\"fireoffduty\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fireoffduty\":true}"
+        ]
+      },
+      "\"fireoffduty\":true": {
+        "match": [
+          "{\"fireoffduty\":true}"
+        ],
+        "noMatch": [
+          "{\"fireoffduty\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fireoffduty result (switch off): would 75039=1, fixed 75040=0, errors 75041=0"
+        ],
+        "noMatch": [
+          "fireoffduty result (switch on): would 75039=1, fixed 75040=1, errors 75041=0",
+          "fireoffduty result (switch off): would 75039=0, fixed 75040=0, errors 75041=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fireoffduty result (switch on): would 75039=1, fixed 75040=1, errors 75041=0"
+        ],
+        "noMatch": [
+          "fireoffduty result (switch off): would 75039=1, fixed 75040=0, errors 75041=0",
+          "fireoffduty result (switch on): would 75039=1, fixed 75040=1, errors 75041=2",
+          "fireoffduty result (switch on): would 75039=1, fixed 75040=0, errors 75041=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "firekeepalarm-force",
+    "bug": "the end of any emergency takes the call away from every firefighter of the household, also when it was only a second call that is dropped because one is running (docs/8801)",
+    "fix": "ts3fixes FireJobs.cs: firekeepalarm (default on, EA bug fix), docs/8801",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two firefighters in the household, both have a call that day: the first call waits for its firefighter to come to the station, the second one is dropped, and the first one is never heard of again. It runs out as a failure. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75042 up). on: 'verdict: FIXED' (fixed 75043 up). errors 75044 = 0.",
+    "switches": [
+      "firekeepalarm"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 3
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "off duty at night"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firekeepalarm": false
+        },
+        "mustMatch": "\"firekeepalarm\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "firekeepalarm_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adults of the household who are firefighters for the test"
+      },
+      {
+        "cmd": "firekeepalarm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a second call come in while the first one waits for its firefighter"
+      },
+      {
+        "cmd": "firekeepalarm_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirekeepalarmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firekeepalarm_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firekeepalarm": true
+        },
+        "mustMatch": "\"firekeepalarm\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "firekeepalarm_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adults of the household who are firefighters for the test"
+      },
+      {
+        "cmd": "firekeepalarm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a second call come in while the first one waits for its firefighter"
+      },
+      {
+        "cmd": "firekeepalarm_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirekeepalarmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firekeepalarm_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firekeepalarm": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "firekeepalarm": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "firekeepalarm_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"firekeepalarm force (switch off): the first firefighter does not hear of his call any more True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firekeepalarm force (switch on): the first firefighter does not hear of his call any more True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"firekeepalarm force (switch off): the first firefighter does not hear of his call any more True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"firekeepalarm force (switch on): the first firefighter does not hear of his call any more True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firekeepalarm force (switch off): the first firefighter does not hear of his call any more True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"firekeepalarm force (switch on): the first firefighter does not hear of his call any more True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"firekeepalarm\":false": {
+        "match": [
+          "{\"firekeepalarm\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"firekeepalarm\":true}"
+        ]
+      },
+      "\"firekeepalarm\":true": {
+        "match": [
+          "{\"firekeepalarm\":true}"
+        ],
+        "noMatch": [
+          "{\"firekeepalarm\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "firekeepalarm result (switch off): would 75042=1, fixed 75043=0, errors 75044=0"
+        ],
+        "noMatch": [
+          "firekeepalarm result (switch on): would 75042=1, fixed 75043=1, errors 75044=0",
+          "firekeepalarm result (switch off): would 75042=0, fixed 75043=0, errors 75044=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "firekeepalarm result (switch on): would 75042=1, fixed 75043=1, errors 75044=0"
+        ],
+        "noMatch": [
+          "firekeepalarm result (switch off): would 75042=1, fixed 75043=0, errors 75044=0",
+          "firekeepalarm result (switch on): would 75042=1, fixed 75043=1, errors 75044=2",
+          "firekeepalarm result (switch on): would 75042=1, fixed 75043=0, errors 75044=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "quakebutton-force",
+    "bug": "the message for the next earthquake call is closed only by its own button, and the button does not ask whether the call is still open (docs/8801)",
+    "fix": "ts3fixes FireJobs.cs: quakebutton (default on, EA bug fix), docs/8801",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Go to an earthquake call through the map, and click the message later: the station rings again each time this Sim comes in, until the next emergency ends, and an action without content is put into the queue. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75045 up). on: 'verdict: FIXED' (fixed 75046 up). errors 75047 = 0.",
+    "switches": [
+      "quakebutton"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "quakebutton": false
+        },
+        "mustMatch": "\"quakebutton\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "quakebutton_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a firefighter, and an earthquake call that is over"
+      },
+      {
+        "cmd": "quakebutton_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: presses the button of the old message"
+      },
+      {
+        "cmd": "quakebutton_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuakebuttonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "quakebutton_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "quakebutton": true
+        },
+        "mustMatch": "\"quakebutton\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "quakebutton_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a firefighter, and an earthquake call that is over"
+      },
+      {
+        "cmd": "quakebutton_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: presses the button of the old message"
+      },
+      {
+        "cmd": "quakebutton_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuakebuttonCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "quakebutton_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "quakebutton": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "quakebutton": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "quakebutton_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"quakebutton force (switch off): the button of a call that is over rings the station True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"quakebutton force (switch on): the button of a call that is over rings the station True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"quakebutton force (switch off): the button of a call that is over rings the station True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"quakebutton force (switch on): the button of a call that is over rings the station True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"quakebutton force (switch off): the button of a call that is over rings the station True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"quakebutton force (switch on): the button of a call that is over rings the station True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"quakebutton\":false": {
+        "match": [
+          "{\"quakebutton\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"quakebutton\":true}"
+        ]
+      },
+      "\"quakebutton\":true": {
+        "match": [
+          "{\"quakebutton\":true}"
+        ],
+        "noMatch": [
+          "{\"quakebutton\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "quakebutton result (switch off): would 75045=1, fixed 75046=0, errors 75047=0"
+        ],
+        "noMatch": [
+          "quakebutton result (switch on): would 75045=1, fixed 75046=1, errors 75047=0",
+          "quakebutton result (switch off): would 75045=0, fixed 75046=0, errors 75047=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "quakebutton result (switch on): would 75045=1, fixed 75046=1, errors 75047=0"
+        ],
+        "noMatch": [
+          "quakebutton result (switch off): would 75045=1, fixed 75046=0, errors 75047=0",
+          "quakebutton result (switch on): would 75045=1, fixed 75046=1, errors 75047=2",
+          "quakebutton result (switch on): would 75045=1, fixed 75046=0, errors 75047=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "firepromo-force",
+    "bug": "a promotion sets up the work days again and removes the alarms of jobs that are made already but not announced yet; the jobs stay, hidden, and block a new one (docs/8801)",
+    "fix": "ts3fixes FireJobs.cs: firepromo (default on, EA bug fix), docs/8801",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A firefighter is promoted in the first hours of the shift, for example by a skill: no emergency comes that day. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75048 up). on: 'verdict: FIXED' (fixed 75049 up). errors 75050 = 0.",
+    "switches": [
+      "firepromo"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firepromo": false
+        },
+        "mustMatch": "\"firepromo\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "firepromo_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a firefighter"
+      },
+      {
+        "cmd": "firepromo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: promotes him while the call of the day is still to come"
+      },
+      {
+        "cmd": "firepromo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirepromoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firepromo_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firepromo": true
+        },
+        "mustMatch": "\"firepromo\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "firepromo_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a firefighter"
+      },
+      {
+        "cmd": "firepromo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: promotes him while the call of the day is still to come"
+      },
+      {
+        "cmd": "firepromo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FirepromoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firepromo_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "firepromo": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "firepromo": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "firepromo_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"firepromo force (switch off): the promotion took the call of the day away True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firepromo force (switch on): the promotion took the call of the day away True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"firepromo force (switch off): the promotion took the call of the day away True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"firepromo force (switch on): the promotion took the call of the day away True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"firepromo force (switch off): the promotion took the call of the day away True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"firepromo force (switch on): the promotion took the call of the day away True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"firepromo\":false": {
+        "match": [
+          "{\"firepromo\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"firepromo\":true}"
+        ]
+      },
+      "\"firepromo\":true": {
+        "match": [
+          "{\"firepromo\":true}"
+        ],
+        "noMatch": [
+          "{\"firepromo\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "firepromo result (switch off): would 75048=1, fixed 75049=0, errors 75050=0"
+        ],
+        "noMatch": [
+          "firepromo result (switch on): would 75048=1, fixed 75049=1, errors 75050=0",
+          "firepromo result (switch off): would 75048=0, fixed 75049=0, errors 75050=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "firepromo result (switch on): would 75048=1, fixed 75049=1, errors 75050=0"
+        ],
+        "noMatch": [
+          "firepromo result (switch off): would 75048=1, fixed 75049=0, errors 75050=0",
+          "firepromo result (switch on): would 75048=1, fixed 75049=1, errors 75050=2",
+          "firepromo result (switch on): would 75048=1, fixed 75049=0, errors 75050=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fireleave-force",
+    "bug": "quitting gives the borrowed fire engine back without a look whether it still exists (docs/8801)",
+    "fix": "ts3fixes FireJobs.cs: fireleave (default on, crash guard), docs/8801",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The fire engine was sold or lost, and the firefighter quits or retires: a script error, and his alarms and the last steps of leaving are left out. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75054 up). on: 'verdict: FIXED' (fixed 75055 up). errors 75056 = 0.",
+    "switches": [
+      "fireleave"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireleave": false
+        },
+        "mustMatch": "\"fireleave\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fireleave_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a firefighter"
+      },
+      {
+        "cmd": "fireleave_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives him a fire engine that no longer exists and lets him quit"
+      },
+      {
+        "cmd": "fireleave_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireleaveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireleave_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireleave": true
+        },
+        "mustMatch": "\"fireleave\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fireleave_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a firefighter"
+      },
+      {
+        "cmd": "fireleave_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives him a fire engine that no longer exists and lets him quit"
+      },
+      {
+        "cmd": "fireleave_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FireleaveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fireleave_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fireleave": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fireleave": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fireleave_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fireleave force (switch off): quitting ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireleave force (switch on): quitting ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"fireleave force (switch off): quitting ended with a script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fireleave force (switch on): quitting ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fireleave force (switch off): quitting ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"fireleave force (switch on): quitting ended with a script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"fireleave\":false": {
+        "match": [
+          "{\"fireleave\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fireleave\":true}"
+        ]
+      },
+      "\"fireleave\":true": {
+        "match": [
+          "{\"fireleave\":true}"
+        ],
+        "noMatch": [
+          "{\"fireleave\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fireleave result (switch off): would 75054=1, fixed 75055=0, errors 75056=0"
+        ],
+        "noMatch": [
+          "fireleave result (switch on): would 75054=1, fixed 75055=1, errors 75056=0",
+          "fireleave result (switch off): would 75054=0, fixed 75055=0, errors 75056=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fireleave result (switch on): would 75054=1, fixed 75055=1, errors 75056=0"
+        ],
+        "noMatch": [
+          "fireleave result (switch off): would 75054=1, fixed 75055=0, errors 75056=0",
+          "fireleave result (switch on): would 75054=1, fixed 75055=1, errors 75056=2",
+          "fireleave result (switch on): would 75054=1, fixed 75055=0, errors 75056=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "quakesub-force",
+    "bug": "the next call of an earthquake is made without a look whether a lot was found (docs/8801)",
+    "fix": "ts3fixes FireJobs.cs: quakesub (default on, crash guard), docs/8801",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A small world, or every house has a job already: a script error at the end of a finished call; the message that the job is done is lost for other systems, and the career stops listening for finished tasks until the next load. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 75057 up). on: 'verdict: FIXED' (fixed 75058 up). errors 75059 = 0.",
+    "switches": [
+      "quakesub"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "quakesub": false
+        },
+        "mustMatch": "\"quakesub\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "quakesub_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC who becomes a firefighter"
+      },
+      {
+        "cmd": "quakesub_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the next earthquake call when no lot can be found"
+      },
+      {
+        "cmd": "quakesub_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuakesubCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "quakesub_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "quakesub": true
+        },
+        "mustMatch": "\"quakesub\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "quakesub_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC who becomes a firefighter"
+      },
+      {
+        "cmd": "quakesub_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the next earthquake call when no lot can be found"
+      },
+      {
+        "cmd": "quakesub_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuakesubCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "quakesub_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "quakesub": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "quakesub": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "quakesub_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"quakesub force (switch off): no lot for the next earthquake call: script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"quakesub force (switch on): no lot for the next earthquake call: script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"quakesub force (switch off): no lot for the next earthquake call: script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"quakesub force (switch on): no lot for the next earthquake call: script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"quakesub force (switch off): no lot for the next earthquake call: script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"quakesub force (switch on): no lot for the next earthquake call: script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"quakesub\":false": {
+        "match": [
+          "{\"quakesub\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"quakesub\":true}"
+        ]
+      },
+      "\"quakesub\":true": {
+        "match": [
+          "{\"quakesub\":true}"
+        ],
+        "noMatch": [
+          "{\"quakesub\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "quakesub result (switch off): would 75057=1, fixed 75058=0, errors 75059=0"
+        ],
+        "noMatch": [
+          "quakesub result (switch on): would 75057=1, fixed 75058=1, errors 75059=0",
+          "quakesub result (switch off): would 75057=0, fixed 75058=0, errors 75059=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "quakesub result (switch on): would 75057=1, fixed 75058=1, errors 75059=0"
+        ],
+        "noMatch": [
+          "quakesub result (switch off): would 75057=1, fixed 75058=0, errors 75059=0",
+          "quakesub result (switch on): would 75057=1, fixed 75058=1, errors 75059=2",
+          "quakesub result (switch on): would 75057=1, fixed 75058=0, errors 75059=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1859 +275717,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "quaketimeout-force",
-    "bug": "the way of the first earthquake call skips the end of the method that sets the time limit, calls the other firefighters of the household and counts the state of the station alarm; it also overwrites a call that came in meanwhile (docs/8801)",
-    "fix": "ts3fixes FireJobs.cs: quaketimeout (default on, EA bug fix: no emergencies any more), docs/8801",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The first earthquake call is ignored or given up: it never ends. The station rings, the career panel says On The Job day and night, and every later emergency is dropped, until the game is restarted. The data gives this call four hours. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75030 up). on: 'verdict: FIXED' (fixed 75031 up). errors 75032 = 0.",
-    "switches": [
-      "quaketimeout"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "quaketimeout": false
-        },
-        "mustMatch": "\"quaketimeout\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "quaketimeout_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC who becomes a firefighter and gets an earthquake call"
-      },
-      {
-        "cmd": "quaketimeout_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the earthquake call come in"
-      },
-      {
-        "cmd": "quaketimeout_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.QuaketimeoutCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "quaketimeout_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "quaketimeout": true
-        },
-        "mustMatch": "\"quaketimeout\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "quaketimeout_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC who becomes a firefighter and gets an earthquake call"
-      },
-      {
-        "cmd": "quaketimeout_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the earthquake call come in"
-      },
-      {
-        "cmd": "quaketimeout_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.QuaketimeoutCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "quaketimeout_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "quaketimeout": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "quaketimeout": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "quaketimeout_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"quaketimeout force (switch off): the earthquake call is running True, it has an end False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"quaketimeout force (switch on): the earthquake call is running True, it has an end False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"quaketimeout force (switch off): the earthquake call is running True, it has an end False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"quaketimeout force (switch on): the earthquake call is running True, it has an end False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"quaketimeout force (switch off): the earthquake call is running True, it has an end False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"quaketimeout force (switch on): the earthquake call is running True, it has an end False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"quaketimeout\":false": {
-        "match": [
-          "{\"quaketimeout\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"quaketimeout\":true}"
-        ]
-      },
-      "\"quaketimeout\":true": {
-        "match": [
-          "{\"quaketimeout\":true}"
-        ],
-        "noMatch": [
-          "{\"quaketimeout\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "quaketimeout result (switch off): would 75030=1, fixed 75031=0, errors 75032=0"
-        ],
-        "noMatch": [
-          "quaketimeout result (switch on): would 75030=1, fixed 75031=1, errors 75032=0",
-          "quaketimeout result (switch off): would 75030=0, fixed 75031=0, errors 75032=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "quaketimeout result (switch on): would 75030=1, fixed 75031=1, errors 75032=0"
-        ],
-        "noMatch": [
-          "quaketimeout result (switch off): would 75030=1, fixed 75031=0, errors 75032=0",
-          "quaketimeout result (switch on): would 75030=1, fixed 75031=1, errors 75032=2",
-          "quaketimeout result (switch on): would 75030=1, fixed 75031=0, errors 75032=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "firehandover-force",
-    "bug": "the running emergency is read only for Sims the player controls, so at the moment the owner is not one any more, EA finds nothing to end, and leaves this one job out on purpose at the end of the day (docs/8801)",
-    "fix": "ts3fixes FireJobs.cs: firehandover (default on, EA bug fix), docs/8801",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Play another household while a call is open: its firefighter has the emergency of the other family as his own, and gets none himself. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75033 up). on: 'verdict: FIXED' (fixed 75034 up). errors 75035 = 0.",
-    "switches": [
-      "firehandover"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firehandover": false
-        },
-        "mustMatch": "\"firehandover\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "firehandover_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC who becomes a firefighter and has a call nobody has answered"
-      },
-      {
-        "cmd": "firehandover_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: makes the owner of the running emergency a Sim of a household that is not played"
-      },
-      {
-        "cmd": "firehandover_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FirehandoverCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "firehandover_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firehandover": true
-        },
-        "mustMatch": "\"firehandover\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "firehandover_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC who becomes a firefighter and has a call nobody has answered"
-      },
-      {
-        "cmd": "firehandover_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: makes the owner of the running emergency a Sim of a household that is not played"
-      },
-      {
-        "cmd": "firehandover_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FirehandoverCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "firehandover_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firehandover": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "firehandover": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "firehandover_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"firehandover force (switch off): the next household has the emergency of the last one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"firehandover force (switch on): the next household has the emergency of the last one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"firehandover force (switch off): the next household has the emergency of the last one True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"firehandover force (switch on): the next household has the emergency of the last one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"firehandover force (switch off): the next household has the emergency of the last one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"firehandover force (switch on): the next household has the emergency of the last one True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"firehandover\":false": {
-        "match": [
-          "{\"firehandover\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"firehandover\":true}"
-        ]
-      },
-      "\"firehandover\":true": {
-        "match": [
-          "{\"firehandover\":true}"
-        ],
-        "noMatch": [
-          "{\"firehandover\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "firehandover result (switch off): would 75033=1, fixed 75034=0, errors 75035=0"
-        ],
-        "noMatch": [
-          "firehandover result (switch on): would 75033=1, fixed 75034=1, errors 75035=0",
-          "firehandover result (switch off): would 75033=0, fixed 75034=0, errors 75035=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "firehandover result (switch on): would 75033=1, fixed 75034=1, errors 75035=0"
-        ],
-        "noMatch": [
-          "firehandover result (switch off): would 75033=1, fixed 75034=0, errors 75035=0",
-          "firehandover result (switch on): would 75033=1, fixed 75034=1, errors 75035=2",
-          "firehandover result (switch on): would 75033=1, fixed 75034=0, errors 75035=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "firejobstay-force",
-    "bug": "the time limit is extended only while the owner of the job is on the lot, but the arrival of any firefighter shortens it to two hours (docs/8801)",
-    "fix": "ts3fixes FireJobs.cs: firejobstay (default on, EA bug fix), docs/8801",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Two firefighters in the household: only the one who did not get the call answers it, or the owner goes home first. After two hours the emergency disappears around the one at work, with the message of a failure and loss of experience. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75036 up). on: 'verdict: FIXED' (fixed 75037 up). errors 75038 = 0.",
-    "switches": [
-      "firejobstay"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firejobstay": false
-        },
-        "mustMatch": "\"firejobstay\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "firejobstay_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC who becomes a firefighter, and another Sim who works at his emergency"
-      },
-      {
-        "cmd": "firejobstay_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the time of the job run out while only the other firefighter is there"
-      },
-      {
-        "cmd": "firejobstay_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FirejobstayCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "firejobstay_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firejobstay": true
-        },
-        "mustMatch": "\"firejobstay\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "firejobstay_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC who becomes a firefighter, and another Sim who works at his emergency"
-      },
-      {
-        "cmd": "firejobstay_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the time of the job run out while only the other firefighter is there"
-      },
-      {
-        "cmd": "firejobstay_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FirejobstayCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "firejobstay_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firejobstay": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "firejobstay": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "firejobstay_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"firejobstay force (switch off): the job was taken away from a firefighter at work True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"firejobstay force (switch on): the job was taken away from a firefighter at work True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"firejobstay force (switch off): the job was taken away from a firefighter at work True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"firejobstay force (switch on): the job was taken away from a firefighter at work True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"firejobstay force (switch off): the job was taken away from a firefighter at work True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"firejobstay force (switch on): the job was taken away from a firefighter at work True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"firejobstay\":false": {
-        "match": [
-          "{\"firejobstay\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"firejobstay\":true}"
-        ]
-      },
-      "\"firejobstay\":true": {
-        "match": [
-          "{\"firejobstay\":true}"
-        ],
-        "noMatch": [
-          "{\"firejobstay\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "firejobstay result (switch off): would 75036=1, fixed 75037=0, errors 75038=0"
-        ],
-        "noMatch": [
-          "firejobstay result (switch on): would 75036=1, fixed 75037=1, errors 75038=0",
-          "firejobstay result (switch off): would 75036=0, fixed 75037=0, errors 75038=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "firejobstay result (switch on): would 75036=1, fixed 75037=1, errors 75038=0"
-        ],
-        "noMatch": [
-          "firejobstay result (switch off): would 75036=1, fixed 75037=0, errors 75038=0",
-          "firejobstay result (switch on): would 75036=1, fixed 75037=1, errors 75038=2",
-          "firejobstay result (switch on): would 75036=1, fixed 75037=0, errors 75038=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "fireoffduty-force",
-    "bug": "EA asks whether a housemate is on duty after it has made the call the running one, and from then on the answer is always yes (docs/8801)",
-    "fix": "ts3fixes FireJobs.cs: fireoffduty (default on, restores EA's intent), docs/8801",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Two firefighters in the household, one has the day off and is at a place with a station alarm: half an hour later he is sent to the fire. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75039 up). on: 'verdict: FIXED' (fixed 75040 up). errors 75041 = 0.",
-    "switches": [
-      "fireoffduty"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 3
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "off duty at night"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fireoffduty": false
-        },
-        "mustMatch": "\"fireoffduty\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "fireoffduty_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two adults of the household who are firefighters for the test, off duty"
-      },
-      {
-        "cmd": "fireoffduty_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the call of the first one come in"
-      },
-      {
-        "cmd": "fireoffduty_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireoffdutyCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "fireoffduty_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fireoffduty": true
-        },
-        "mustMatch": "\"fireoffduty\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "fireoffduty_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two adults of the household who are firefighters for the test, off duty"
-      },
-      {
-        "cmd": "fireoffduty_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the call of the first one come in"
-      },
-      {
-        "cmd": "fireoffduty_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireoffdutyCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "fireoffduty_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fireoffduty": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "fireoffduty": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "fireoffduty_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"fireoffduty force (switch off): a housemate who is off duty was called True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"fireoffduty force (switch on): a housemate who is off duty was called True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"fireoffduty force (switch off): a housemate who is off duty was called True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"fireoffduty force (switch on): a housemate who is off duty was called True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"fireoffduty force (switch off): a housemate who is off duty was called True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"fireoffduty force (switch on): a housemate who is off duty was called True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"fireoffduty\":false": {
-        "match": [
-          "{\"fireoffduty\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"fireoffduty\":true}"
-        ]
-      },
-      "\"fireoffduty\":true": {
-        "match": [
-          "{\"fireoffduty\":true}"
-        ],
-        "noMatch": [
-          "{\"fireoffduty\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "fireoffduty result (switch off): would 75039=1, fixed 75040=0, errors 75041=0"
-        ],
-        "noMatch": [
-          "fireoffduty result (switch on): would 75039=1, fixed 75040=1, errors 75041=0",
-          "fireoffduty result (switch off): would 75039=0, fixed 75040=0, errors 75041=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "fireoffduty result (switch on): would 75039=1, fixed 75040=1, errors 75041=0"
-        ],
-        "noMatch": [
-          "fireoffduty result (switch off): would 75039=1, fixed 75040=0, errors 75041=0",
-          "fireoffduty result (switch on): would 75039=1, fixed 75040=1, errors 75041=2",
-          "fireoffduty result (switch on): would 75039=1, fixed 75040=0, errors 75041=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "firekeepalarm-force",
-    "bug": "the end of any emergency takes the call away from every firefighter of the household, also when it was only a second call that is dropped because one is running (docs/8801)",
-    "fix": "ts3fixes FireJobs.cs: firekeepalarm (default on, EA bug fix), docs/8801",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Two firefighters in the household, both have a call that day: the first call waits for its firefighter to come to the station, the second one is dropped, and the first one is never heard of again. It runs out as a failure. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75042 up). on: 'verdict: FIXED' (fixed 75043 up). errors 75044 = 0.",
-    "switches": [
-      "firekeepalarm"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 3
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "off duty at night"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firekeepalarm": false
-        },
-        "mustMatch": "\"firekeepalarm\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "firekeepalarm_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two adults of the household who are firefighters for the test"
-      },
-      {
-        "cmd": "firekeepalarm_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets a second call come in while the first one waits for its firefighter"
-      },
-      {
-        "cmd": "firekeepalarm_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FirekeepalarmCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "firekeepalarm_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firekeepalarm": true
-        },
-        "mustMatch": "\"firekeepalarm\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "firekeepalarm_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two adults of the household who are firefighters for the test"
-      },
-      {
-        "cmd": "firekeepalarm_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets a second call come in while the first one waits for its firefighter"
-      },
-      {
-        "cmd": "firekeepalarm_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FirekeepalarmCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "firekeepalarm_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firekeepalarm": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "firekeepalarm": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "firekeepalarm_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"firekeepalarm force (switch off): the first firefighter does not hear of his call any more True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"firekeepalarm force (switch on): the first firefighter does not hear of his call any more True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"firekeepalarm force (switch off): the first firefighter does not hear of his call any more True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"firekeepalarm force (switch on): the first firefighter does not hear of his call any more True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"firekeepalarm force (switch off): the first firefighter does not hear of his call any more True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"firekeepalarm force (switch on): the first firefighter does not hear of his call any more True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"firekeepalarm\":false": {
-        "match": [
-          "{\"firekeepalarm\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"firekeepalarm\":true}"
-        ]
-      },
-      "\"firekeepalarm\":true": {
-        "match": [
-          "{\"firekeepalarm\":true}"
-        ],
-        "noMatch": [
-          "{\"firekeepalarm\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "firekeepalarm result (switch off): would 75042=1, fixed 75043=0, errors 75044=0"
-        ],
-        "noMatch": [
-          "firekeepalarm result (switch on): would 75042=1, fixed 75043=1, errors 75044=0",
-          "firekeepalarm result (switch off): would 75042=0, fixed 75043=0, errors 75044=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "firekeepalarm result (switch on): would 75042=1, fixed 75043=1, errors 75044=0"
-        ],
-        "noMatch": [
-          "firekeepalarm result (switch off): would 75042=1, fixed 75043=0, errors 75044=0",
-          "firekeepalarm result (switch on): would 75042=1, fixed 75043=1, errors 75044=2",
-          "firekeepalarm result (switch on): would 75042=1, fixed 75043=0, errors 75044=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "quakebutton-force",
-    "bug": "the message for the next earthquake call is closed only by its own button, and the button does not ask whether the call is still open (docs/8801)",
-    "fix": "ts3fixes FireJobs.cs: quakebutton (default on, EA bug fix), docs/8801",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Go to an earthquake call through the map, and click the message later: the station rings again each time this Sim comes in, until the next emergency ends, and an action without content is put into the queue. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75045 up). on: 'verdict: FIXED' (fixed 75046 up). errors 75047 = 0.",
-    "switches": [
-      "quakebutton"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "quakebutton": false
-        },
-        "mustMatch": "\"quakebutton\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "quakebutton_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC who becomes a firefighter, and an earthquake call that is over"
-      },
-      {
-        "cmd": "quakebutton_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: presses the button of the old message"
-      },
-      {
-        "cmd": "quakebutton_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.QuakebuttonCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "quakebutton_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "quakebutton": true
-        },
-        "mustMatch": "\"quakebutton\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "quakebutton_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC who becomes a firefighter, and an earthquake call that is over"
-      },
-      {
-        "cmd": "quakebutton_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: presses the button of the old message"
-      },
-      {
-        "cmd": "quakebutton_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.QuakebuttonCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "quakebutton_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "quakebutton": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "quakebutton": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "quakebutton_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"quakebutton force (switch off): the button of a call that is over rings the station True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"quakebutton force (switch on): the button of a call that is over rings the station True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"quakebutton force (switch off): the button of a call that is over rings the station True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"quakebutton force (switch on): the button of a call that is over rings the station True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"quakebutton force (switch off): the button of a call that is over rings the station True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"quakebutton force (switch on): the button of a call that is over rings the station True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"quakebutton\":false": {
-        "match": [
-          "{\"quakebutton\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"quakebutton\":true}"
-        ]
-      },
-      "\"quakebutton\":true": {
-        "match": [
-          "{\"quakebutton\":true}"
-        ],
-        "noMatch": [
-          "{\"quakebutton\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "quakebutton result (switch off): would 75045=1, fixed 75046=0, errors 75047=0"
-        ],
-        "noMatch": [
-          "quakebutton result (switch on): would 75045=1, fixed 75046=1, errors 75047=0",
-          "quakebutton result (switch off): would 75045=0, fixed 75046=0, errors 75047=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "quakebutton result (switch on): would 75045=1, fixed 75046=1, errors 75047=0"
-        ],
-        "noMatch": [
-          "quakebutton result (switch off): would 75045=1, fixed 75046=0, errors 75047=0",
-          "quakebutton result (switch on): would 75045=1, fixed 75046=1, errors 75047=2",
-          "quakebutton result (switch on): would 75045=1, fixed 75046=0, errors 75047=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "firepromo-force",
-    "bug": "a promotion sets up the work days again and removes the alarms of jobs that are made already but not announced yet; the jobs stay, hidden, and block a new one (docs/8801)",
-    "fix": "ts3fixes FireJobs.cs: firepromo (default on, EA bug fix), docs/8801",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A firefighter is promoted in the first hours of the shift, for example by a skill: no emergency comes that day. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75048 up). on: 'verdict: FIXED' (fixed 75049 up). errors 75050 = 0.",
-    "switches": [
-      "firepromo"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firepromo": false
-        },
-        "mustMatch": "\"firepromo\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "firepromo_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC who becomes a firefighter"
-      },
-      {
-        "cmd": "firepromo_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: promotes him while the call of the day is still to come"
-      },
-      {
-        "cmd": "firepromo_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FirepromoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "firepromo_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firepromo": true
-        },
-        "mustMatch": "\"firepromo\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "firepromo_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC who becomes a firefighter"
-      },
-      {
-        "cmd": "firepromo_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: promotes him while the call of the day is still to come"
-      },
-      {
-        "cmd": "firepromo_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FirepromoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "firepromo_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "firepromo": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "firepromo": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "firepromo_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"firepromo force (switch off): the promotion took the call of the day away True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"firepromo force (switch on): the promotion took the call of the day away True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"firepromo force (switch off): the promotion took the call of the day away True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"firepromo force (switch on): the promotion took the call of the day away True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"firepromo force (switch off): the promotion took the call of the day away True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"firepromo force (switch on): the promotion took the call of the day away True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"firepromo\":false": {
-        "match": [
-          "{\"firepromo\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"firepromo\":true}"
-        ]
-      },
-      "\"firepromo\":true": {
-        "match": [
-          "{\"firepromo\":true}"
-        ],
-        "noMatch": [
-          "{\"firepromo\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "firepromo result (switch off): would 75048=1, fixed 75049=0, errors 75050=0"
-        ],
-        "noMatch": [
-          "firepromo result (switch on): would 75048=1, fixed 75049=1, errors 75050=0",
-          "firepromo result (switch off): would 75048=0, fixed 75049=0, errors 75050=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "firepromo result (switch on): would 75048=1, fixed 75049=1, errors 75050=0"
-        ],
-        "noMatch": [
-          "firepromo result (switch off): would 75048=1, fixed 75049=0, errors 75050=0",
-          "firepromo result (switch on): would 75048=1, fixed 75049=1, errors 75050=2",
-          "firepromo result (switch on): would 75048=1, fixed 75049=0, errors 75050=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "fireleave-force",
-    "bug": "quitting gives the borrowed fire engine back without a look whether it still exists (docs/8801)",
-    "fix": "ts3fixes FireJobs.cs: fireleave (default on, crash guard), docs/8801",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The fire engine was sold or lost, and the firefighter quits or retires: a script error, and his alarms and the last steps of leaving are left out. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75054 up). on: 'verdict: FIXED' (fixed 75055 up). errors 75056 = 0.",
-    "switches": [
-      "fireleave"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fireleave": false
-        },
-        "mustMatch": "\"fireleave\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "fireleave_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC who becomes a firefighter"
-      },
-      {
-        "cmd": "fireleave_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: gives him a fire engine that no longer exists and lets him quit"
-      },
-      {
-        "cmd": "fireleave_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireleaveCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "fireleave_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fireleave": true
-        },
-        "mustMatch": "\"fireleave\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "fireleave_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC who becomes a firefighter"
-      },
-      {
-        "cmd": "fireleave_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: gives him a fire engine that no longer exists and lets him quit"
-      },
-      {
-        "cmd": "fireleave_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FireleaveCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "fireleave_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fireleave": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "fireleave": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "fireleave_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"fireleave force (switch off): quitting ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"fireleave force (switch on): quitting ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"fireleave force (switch off): quitting ended with a script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"fireleave force (switch on): quitting ended with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"fireleave force (switch off): quitting ended with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"fireleave force (switch on): quitting ended with a script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"fireleave\":false": {
-        "match": [
-          "{\"fireleave\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"fireleave\":true}"
-        ]
-      },
-      "\"fireleave\":true": {
-        "match": [
-          "{\"fireleave\":true}"
-        ],
-        "noMatch": [
-          "{\"fireleave\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "fireleave result (switch off): would 75054=1, fixed 75055=0, errors 75056=0"
-        ],
-        "noMatch": [
-          "fireleave result (switch on): would 75054=1, fixed 75055=1, errors 75056=0",
-          "fireleave result (switch off): would 75054=0, fixed 75055=0, errors 75056=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "fireleave result (switch on): would 75054=1, fixed 75055=1, errors 75056=0"
-        ],
-        "noMatch": [
-          "fireleave result (switch off): would 75054=1, fixed 75055=0, errors 75056=0",
-          "fireleave result (switch on): would 75054=1, fixed 75055=1, errors 75056=2",
-          "fireleave result (switch on): would 75054=1, fixed 75055=0, errors 75056=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "quakesub-force",
-    "bug": "the next call of an earthquake is made without a look whether a lot was found (docs/8801)",
-    "fix": "ts3fixes FireJobs.cs: quakesub (default on, crash guard), docs/8801",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A small world, or every house has a job already: a script error at the end of a finished call; the message that the job is done is lost for other systems, and the career stops listening for finished tasks until the next load. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 75057 up). on: 'verdict: FIXED' (fixed 75058 up). errors 75059 = 0.",
-    "switches": [
-      "quakesub"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "quakesub": false
-        },
-        "mustMatch": "\"quakesub\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "quakesub_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC who becomes a firefighter"
-      },
-      {
-        "cmd": "quakesub_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks for the next earthquake call when no lot can be found"
-      },
-      {
-        "cmd": "quakesub_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.QuakesubCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "quakesub_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "quakesub": true
-        },
-        "mustMatch": "\"quakesub\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "quakesub_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC who becomes a firefighter"
-      },
-      {
-        "cmd": "quakesub_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks for the next earthquake call when no lot can be found"
-      },
-      {
-        "cmd": "quakesub_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.QuakesubCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "quakesub_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "quakesub": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "quakesub": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "quakesub_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"quakesub force (switch off): no lot for the next earthquake call: script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"quakesub force (switch on): no lot for the next earthquake call: script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"quakesub force (switch off): no lot for the next earthquake call: script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"quakesub force (switch on): no lot for the next earthquake call: script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"quakesub force (switch off): no lot for the next earthquake call: script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"quakesub force (switch on): no lot for the next earthquake call: script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"quakesub\":false": {
-        "match": [
-          "{\"quakesub\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"quakesub\":true}"
-        ]
-      },
-      "\"quakesub\":true": {
-        "match": [
-          "{\"quakesub\":true}"
-        ],
-        "noMatch": [
-          "{\"quakesub\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "quakesub result (switch off): would 75057=1, fixed 75058=0, errors 75059=0"
-        ],
-        "noMatch": [
-          "quakesub result (switch on): would 75057=1, fixed 75058=1, errors 75059=0",
-          "quakesub result (switch off): would 75057=0, fixed 75058=0, errors 75059=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "quakesub result (switch on): would 75057=1, fixed 75058=1, errors 75059=0"
-        ],
-        "noMatch": [
-          "quakesub result (switch off): would 75057=1, fixed 75058=0, errors 75059=0",
-          "quakesub result (switch on): would 75057=1, fixed 75058=1, errors 75059=2",
-          "quakesub result (switch on): would 75057=1, fixed 75058=0, errors 75059=0"
-        ]
-      }
-    }
   }
 ]
