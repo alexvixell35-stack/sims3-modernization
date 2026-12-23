@@ -270734,6 +270734,144 @@
     ]
   },
   {
+    "id": "lifeoppnotice-forced",
+    "bug": "Six skills (Street Art, Science, Scuba Diving, Social Networking, dog Hunting, Rock Band) never call EA's Skill.TestForNewLifetimeOpp after their counter updates, so a met skill challenge never shows its notice and kCompletedSkillAchievement never fires (docs/2085)",
+    "fix": "ts3fixes LifeOppNotice.cs: lifeoppnotice, docs/2085",
+    "save": "Baseline-BP (any world; University Life content for the Social Networking skill)",
+    "note": "Case trace (decompiled): SocialNetworkingSkill.AddBlogSold(bool) only bumps mNumberOfBaronBlogs (and the five-star count / BlogCreatedOfType when true) and never calls Skill.TestForNewLifetimeOpp (grep over every assembly: no caller in the six skills). ts3fixes swaps AddBlogSold onto LonSkillHook.BlogHook, which runs EA's body and then LonTest(this): skill non-null, so switch off counts would 9962 +1 and EA's behaviour is kept; switch on calls EA's TestForNewLifetimeOpp, tested 9960 +1 (shown 9961 only when a challenge is met, not required). Step repro_lifeoppnotice: fresh NPC, SkillManager.AddElement(SocialNetworking), AddBlogSold(false), NPC destroyed. AddBlogSold is called (not the one-stfld AddMatchmaker) so the call cannot be inlined past the hook. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: lifeoppnotice_would >= 1, EA's behaviour kept; ON arm: lifeoppnotice_tested >= 1; lifeoppnotice_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "lifeoppnotice_would>=1,lifeoppnotice_tested>=1,lifeoppnotice_errors<1",
+    "regexCases": {
+      "\"lifeoppnotice\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"lifeoppnotice\":false,\"lifeoppnotice_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"lifeoppnotice\":true,\"lifeoppnotice_errors\":0}"
+        ]
+      },
+      "\"called\":true": {
+        "match": [
+          "{\"sim\":\"A B\",\"skill\":true,\"called\":true}"
+        ],
+        "noMatch": [
+          "{\"sim\":\"A B\",\"skill\":false}"
+        ]
+      },
+      "\"lifeoppnotice_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"lifeoppnotice_would\":1,\"lifeoppnotice_errors\":0}",
+          "{\"lifeoppnotice_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"lifeoppnotice_would\":0,\"lifeoppnotice_errors\":0}"
+        ]
+      },
+      "\"lifeoppnotice\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"lifeoppnotice\":true,\"lifeoppnotice_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"lifeoppnotice\":false,\"lifeoppnotice_errors\":0}"
+        ]
+      },
+      "\"lifeoppnotice_tested\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"lifeoppnotice_tested\":1,\"lifeoppnotice_errors\":0}",
+          "{\"lifeoppnotice_tested\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"lifeoppnotice_tested\":0,\"lifeoppnotice_errors\":0}"
+        ]
+      },
+      "\"lifeoppnotice_errors\":0[,}]": {
+        "match": [
+          "{\"lifeoppnotice_tested\":1,\"lifeoppnotice_errors\":0,\"x\":1}",
+          "{\"lifeoppnotice_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"lifeoppnotice_tested\":1,\"lifeoppnotice_errors\":3}",
+          "{\"lifeoppnotice_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lifeoppnotice": false
+        },
+        "note": "OFF arm: switch read-back",
+        "mustMatch": "\"lifeoppnotice\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_lifeoppnotice",
+        "args": {},
+        "note": "OFF arm: fresh NPC gets EA's Social Networking skill, then EA's SocialNetworkingSkill.AddBlogSold(false)",
+        "mustMatch": "\"called\":true",
+        "hollow": "the Social Networking skill could not be added (content missing)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"lifeoppnotice_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lifeoppnotice": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"lifeoppnotice\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "repro_lifeoppnotice",
+        "args": {},
+        "note": "ON arm: fresh NPC gets EA's Social Networking skill, then EA's SocialNetworkingSkill.AddBlogSold(false) (fresh state)",
+        "mustMatch": "\"called\":true",
+        "hollow": "the Social Networking skill could not be added (content missing)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"lifeoppnotice_tested\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"lifeoppnotice_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lifeoppnotice": true
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273918,143 +274056,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "lifeoppnotice-forced",
-    "bug": "Six skills (Street Art, Science, Scuba Diving, Social Networking, dog Hunting, Rock Band) never call EA's Skill.TestForNewLifetimeOpp after their counter updates, so a met skill challenge never shows its notice and kCompletedSkillAchievement never fires (docs/2085)",
-    "fix": "ts3fixes LifeOppNotice.cs: lifeoppnotice, docs/2085",
-    "save": "Baseline-BP (any world; University Life content for the Social Networking skill)",
-    "note": "Case trace (decompiled): SocialNetworkingSkill.AddBlogSold(bool) only bumps mNumberOfBaronBlogs (and the five-star count / BlogCreatedOfType when true) and never calls Skill.TestForNewLifetimeOpp (grep over every assembly: no caller in the six skills). ts3fixes swaps AddBlogSold onto LonSkillHook.BlogHook, which runs EA's body and then LonTest(this): skill non-null, so switch off counts would 9962 +1 and EA's behaviour is kept; switch on calls EA's TestForNewLifetimeOpp, tested 9960 +1 (shown 9961 only when a challenge is met, not required). Step repro_lifeoppnotice: fresh NPC, SkillManager.AddElement(SocialNetworking), AddBlogSold(false), NPC destroyed. AddBlogSold is called (not the one-stfld AddMatchmaker) so the call cannot be inlined past the hook. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "OFF arm: lifeoppnotice_would >= 1, EA's behaviour kept; ON arm: lifeoppnotice_tested >= 1; lifeoppnotice_errors 0. Built from code (repro-1221), not yet run in game.",
-    "fixesRequire": "lifeoppnotice_would>=1,lifeoppnotice_tested>=1,lifeoppnotice_errors<1",
-    "regexCases": {
-      "\"lifeoppnotice\":false": {
-        "match": [
-          "{\"applied\":\"x\",\"lifeoppnotice\":false,\"lifeoppnotice_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"lifeoppnotice\":true,\"lifeoppnotice_errors\":0}"
-        ]
-      },
-      "\"called\":true": {
-        "match": [
-          "{\"sim\":\"A B\",\"skill\":true,\"called\":true}"
-        ],
-        "noMatch": [
-          "{\"sim\":\"A B\",\"skill\":false}"
-        ]
-      },
-      "\"lifeoppnotice_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"lifeoppnotice_would\":1,\"lifeoppnotice_errors\":0}",
-          "{\"lifeoppnotice_would\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"lifeoppnotice_would\":0,\"lifeoppnotice_errors\":0}"
-        ]
-      },
-      "\"lifeoppnotice\":true": {
-        "match": [
-          "{\"applied\":\"x\",\"lifeoppnotice\":true,\"lifeoppnotice_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"lifeoppnotice\":false,\"lifeoppnotice_errors\":0}"
-        ]
-      },
-      "\"lifeoppnotice_tested\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"lifeoppnotice_tested\":1,\"lifeoppnotice_errors\":0}",
-          "{\"lifeoppnotice_tested\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"lifeoppnotice_tested\":0,\"lifeoppnotice_errors\":0}"
-        ]
-      },
-      "\"lifeoppnotice_errors\":0[,}]": {
-        "match": [
-          "{\"lifeoppnotice_tested\":1,\"lifeoppnotice_errors\":0,\"x\":1}",
-          "{\"lifeoppnotice_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"lifeoppnotice_tested\":1,\"lifeoppnotice_errors\":3}",
-          "{\"lifeoppnotice_errors\":10}"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "lifeoppnotice": false
-        },
-        "note": "OFF arm: switch read-back",
-        "mustMatch": "\"lifeoppnotice\":false",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "repro_lifeoppnotice",
-        "args": {},
-        "note": "OFF arm: fresh NPC gets EA's Social Networking skill, then EA's SocialNetworkingSkill.AddBlogSold(false)",
-        "mustMatch": "\"called\":true",
-        "hollow": "the Social Networking skill could not be added (content missing)",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "OFF: would-fix counted, EA's behaviour kept",
-        "mustMatch": "\"lifeoppnotice_would\":[1-9]",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lifeoppnotice": true
-        },
-        "note": "ON arm: switch read-back",
-        "mustMatch": "\"lifeoppnotice\":true",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "repro_lifeoppnotice",
-        "args": {},
-        "note": "ON arm: fresh NPC gets EA's Social Networking skill, then EA's SocialNetworkingSkill.AddBlogSold(false) (fresh state)",
-        "mustMatch": "\"called\":true",
-        "hollow": "the Social Networking skill could not be added (content missing)",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: fixed counted",
-        "mustMatch": "\"lifeoppnotice_tested\":[1-9]",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: errors 0",
-        "mustMatch": "\"lifeoppnotice_errors\":0[,}]",
-        "waitS": 1,
-        "max": 300
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "lifeoppnotice": true
-        },
-        "note": "back to the branch defaults (Instantiator.cs)",
-        "waitS": 1,
-        "max": 300
-      }
-    ]
   }
 ]
