@@ -45,6 +45,7 @@ namespace Ts3Fixes
     // save (beside EA's own save-disabled notice) or trip tooltip, and the world's unload clears it.
     public static partial class Fixes
     {
+        static int sMagSkipped;  // of v0.3.6, used only by the kept released bodies
         const BindingFlags kMagI = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         const int kMagMaxLines = 24;   // log lines per caught exception (470 chars each, UserDiag.cs)
         const int kMagWould = 22000, kMagCaught = 22001, kMagErr = 22002, kMagSaveRefused = 22003, kMagTripRefused = 22004;
@@ -262,6 +263,23 @@ namespace Ts3Fixes
                 }
                 finally { sMagDepth--; }
             }
+
+            // ApplyHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void ApplyHook_v036()
+            {
+                if (!ShortcutOn("moveapplyguard")) { MagApplyOrig(); return; }
+                string before = MagState(this);
+                sMagDepth++;
+                try { MagApplyOrig(); }
+                catch (ResetException) { throw; }
+                catch (Exception e)
+                {
+                    try { MagCaught(before + ", " + MagSims(this), e); } catch (Exception) { }
+                    // EA closes it in Apply's last statement; Close yields once, so a reset may arrive here
+                    try { ProgressDialog.Close(); } catch (ResetException) { throw; } catch (Exception) { }
+                }
+                finally { sMagDepth--; }
+            }
             public void MagApplyOrig() { } // receives GameplayMovingModel.Apply
         }
 
@@ -279,6 +297,29 @@ namespace Ts3Fixes
                     else if (me == null || me.HasBeenDestroyed || me.InteractionQueue == null)
                     {
                         if (PatchCounters()[kMosSkipped]++ == 0)
+                        {
+                            SimDescription d = me == null ? null : me.SimDescription;
+                            string line = "moveapplyguard: skipped EA's outfit push during the move for " + (d == null ? "a Sim with no description" : d.FullName)
+                                + (me != null && me.HasBeenDestroyed ? " (destroyed)" : " (no InteractionQueue)")
+                                + (d != null && d.CreatedSim != me ? ", not its description's Sim" : "") + "; the move goes on (first this session)";
+                            ShortcutLog(line);
+                            DiagLine(line);
+                        }
+                        return;
+                    }
+                }
+                MagPushOrig(reason, category);
+            }
+
+            // PushHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void PushHook_v036(Sim.ClothesChangeReason reason, OutfitCategories category)
+            {
+                if (sMagDepth > 0 && ShortcutOn("moveapplyguard"))
+                {
+                    Sim me = (object)this as Sim;
+                    if (me == null || me.HasBeenDestroyed || me.InteractionQueue == null)
+                    {
+                        if (sMagSkipped++ == 0)
                         {
                             SimDescription d = me == null ? null : me.SimDescription;
                             string line = "moveapplyguard: skipped EA's outfit push during the move for " + (d == null ? "a Sim with no description" : d.FullName)
