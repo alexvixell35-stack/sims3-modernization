@@ -52,7 +52,7 @@ namespace Ts3Fixes
                 Dictionary<ObjectGuid, Sim> ea = null, ours = null;
                 StopWatch w = StopWatch.Create(StopWatch.TickStyles.Microseconds);
                 sBoForce = -1; w.Start();
-                BoRadiusFn call = (BoRadiusFn)Delegate.CreateDelegate(typeof(BoRadiusFn), rb, m);  // bind-ok: EA's concrete GetInRadiusSims (hooked: Invoke threw TargetException in the 12-22 load)
+                BoRadiusFn call = (BoRadiusFn)Fixes.Bind(typeof(BoRadiusFn), rb, m);  // bind-ok: EA's concrete GetInRadiusSims (hooked: Invoke threw TargetException in the 12-22 load)
                 for (int i = 0; i < 20; i++) ea = call(30f);
                 w.Stop(); long usEa = w.GetElapsedTime(); w.Reset();
                 sBoForce = 1; w.Start();
