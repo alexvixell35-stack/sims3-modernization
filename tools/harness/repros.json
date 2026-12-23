@@ -270679,6 +270679,206 @@
     ]
   },
   {
+    "id": "npccarownerlot-force",
+    "bug": "Sim.GetNpcVehicle makes an NPC's car out of the world with LotHome set and no owner lot; GameObject.UpdateOwnerLot gives a null owner lot the first real lot the car is on, so a car CarOwnable.Park puts in a community space is owned by that lot, EA's CanUseVehicleRightNow(testOwnerLot) rejects it on the next trip, a second car is made and the first stays in the space for good (docs/2527)",
+    "fix": "ts3fixes NpcCarOwnerLot.cs (switch npccarownerlot, tuning kNpcCarOwnerLot, default on): after EA's Park, a vehicle an NPC driver parked (not in an inventory) gets the driver's LotHome as owner lot, as EA's inventory path gives it; counters 14110 would, 13340 fixed (car park), 13344 errors",
+    "save": "Baseline-SV-Spring",
+    "note": "Case trace: CarOwnable.Park for an NPC driver and a GeneratedOwnableForNpc car on a community lot takes TryParkCarInSpace (the inventory fallback runs only when no space is free); placing the car on the lot runs UpdateOwnerLot, which sets the null owner lot to that community lot; nothing later sets it to the NPC's home, and CanUseVehicleRightNow then refuses the car for its NPC. The step npccarownerlot_force makes the car as GetNpcVehicle's normal-car branch does (CarSedan, GeneratedOwnableForNpc, LotHome = an NPC adult's home), finds a free space on a community lot (setup fails if none), calls EA's Park for that NPC, reads the owner lot and destroys the car. A car that ends in an inventory is NOBUG (no space taken). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm npccarownerlot_would (14110) +1 and the owner lot the community lot; on arm npccarownerlot_fixed (13340) +1 and the owner lot the NPC's home.",
+    "switches": [
+      "npccarownerlot"
+    ],
+    "steps": [
+      {
+        "cmd": "setup_sims",
+        "setup": true,
+        "args": {
+          "autonomy": false
+        },
+        "waitS": 5,
+        "note": "household still, autonomy off"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npccarownerlot": false
+        },
+        "waitS": 1,
+        "note": "off arm: runtime switch off (the hook stays installed)",
+        "mustMatch": "\"npccarownerlot\":false"
+      },
+      {
+        "cmd": "npccarownerlot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC's new car, a free community space"
+      },
+      {
+        "cmd": "npccarownerlot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Park, then the car removed"
+      },
+      {
+        "cmd": "npccarownerlot_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm: owned by the community lot",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcCarOwnerLotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm: would counter rose, EA ran",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npccarownerlot": true
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "mustMatch": "\"npccarownerlot\":true"
+      },
+      {
+        "cmd": "npccarownerlot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a new car again"
+      },
+      {
+        "cmd": "npccarownerlot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the fix's Park"
+      },
+      {
+        "cmd": "npccarownerlot_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm: owned by the NPC's home",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NpcCarOwnerLotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm: fixed counter rose, no errors",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "npccarownerlot": true
+        },
+        "waitS": 1,
+        "note": "back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "npccarownerlot": true
+        },
+        "waitS": 1,
+        "note": "default"
+      },
+      {
+        "cmd": "setup_sims",
+        "args": {
+          "autonomy": true,
+          "teleport": false,
+          "motives": false,
+          "moodlets": false
+        },
+        "waitS": 1,
+        "note": "autonomy back on"
+      }
+    ],
+    "regexCases": {
+      "\"npccarownerlot\":false": {
+        "match": [
+          "{\"npccarownerlot\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"npccarownerlot\":true,\"x\":false}"
+        ]
+      },
+      "\"npccarownerlot\":true": {
+        "match": [
+          "{\"npccarownerlot\":true,\"x\":false}"
+        ],
+        "noMatch": [
+          "{\"npccarownerlot\":false,\"x\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"npccarownerlot force (switch off): the NPC's car parked in a space, owner lot the community lot, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"npccarownerlot force (switch on): the NPC's car parked in a space, owner lot the NPC's home, would +0, fixed +1, errors +0; verdict: FIXED\"}",
+          "{\"line\":\"npccarownerlot force (switch off): the NPC's car parked in a space, owner lot the NPC's home, would +0, fixed +1, errors +0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"npccarownerlot force (switch on): the NPC's car parked in a space, owner lot the NPC's home, would +0, fixed +1, errors +0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"npccarownerlot force (switch off): the NPC's car parked in a space, owner lot the community lot, would +1, fixed +0, errors +0; verdict: BROKEN\"}",
+          "{\"line\":\"npccarownerlot force (switch on): the NPC's car parked in a space, owner lot the community lot, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "npccarownerlot result (switch off): would 14110=1, fixed 13340=0, errors 13344=0, bike 13341=0, repaired 13342=0, stranded 13343=0",
+          "\"npccarownerlot result (switch off): would 14110=1, fixed 13340=0, errors 13344=0, bike 13341=0, repaired 13342=0, stranded 13343=0\""
+        ],
+        "noMatch": [
+          "npccarownerlot result (switch off): would 14110=0, fixed 13340=0, errors 13344=0, bike 13341=0, repaired 13342=0, stranded 13343=0",
+          "npccarownerlot result (switch on): would 14110=1, fixed 13340=2, errors 13344=0, bike 13341=0, repaired 13342=0, stranded 13343=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "npccarownerlot result (switch on): would 14110=1, fixed 13340=2, errors 13344=0, bike 13341=0, repaired 13342=0, stranded 13343=0",
+          "\"npccarownerlot result (switch on): would 14110=1, fixed 13340=2, errors 13344=0, bike 13341=0, repaired 13342=0, stranded 13343=0\""
+        ],
+        "noMatch": [
+          "npccarownerlot result (switch on): would 14110=1, fixed 13340=0, errors 13344=0, bike 13341=0, repaired 13342=0, stranded 13343=0",
+          "npccarownerlot result (switch on): would 14110=1, fixed 13340=2, errors 13344=1, bike 13341=0, repaired 13342=0, stranded 13343=0",
+          "npccarownerlot result (switch off): would 14110=1, fixed 13340=0, errors 13344=0, bike 13341=0, repaired 13342=0, stranded 13343=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,205 +274063,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "npccarownerlot-force",
-    "bug": "Sim.GetNpcVehicle makes an NPC's car out of the world with LotHome set and no owner lot; GameObject.UpdateOwnerLot gives a null owner lot the first real lot the car is on, so a car CarOwnable.Park puts in a community space is owned by that lot, EA's CanUseVehicleRightNow(testOwnerLot) rejects it on the next trip, a second car is made and the first stays in the space for good (docs/2527)",
-    "fix": "ts3fixes NpcCarOwnerLot.cs (switch npccarownerlot, tuning kNpcCarOwnerLot, default on): after EA's Park, a vehicle an NPC driver parked (not in an inventory) gets the driver's LotHome as owner lot, as EA's inventory path gives it; counters 14110 would, 13340 fixed (car park), 13344 errors",
-    "save": "Baseline-SV-Spring",
-    "note": "Case trace: CarOwnable.Park for an NPC driver and a GeneratedOwnableForNpc car on a community lot takes TryParkCarInSpace (the inventory fallback runs only when no space is free); placing the car on the lot runs UpdateOwnerLot, which sets the null owner lot to that community lot; nothing later sets it to the NPC's home, and CanUseVehicleRightNow then refuses the car for its NPC. The step npccarownerlot_force makes the car as GetNpcVehicle's normal-car branch does (CarSedan, GeneratedOwnableForNpc, LotHome = an NPC adult's home), finds a free space on a community lot (setup fails if none), calls EA's Park for that NPC, reads the owner lot and destroys the car. A car that ends in an inventory is NOBUG (no space taken). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off arm npccarownerlot_would (14110) +1 and the owner lot the community lot; on arm npccarownerlot_fixed (13340) +1 and the owner lot the NPC's home.",
-    "switches": [
-      "npccarownerlot"
-    ],
-    "steps": [
-      {
-        "cmd": "setup_sims",
-        "setup": true,
-        "args": {
-          "autonomy": false
-        },
-        "waitS": 5,
-        "note": "household still, autonomy off"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "npccarownerlot": false
-        },
-        "waitS": 1,
-        "note": "off arm: runtime switch off (the hook stays installed)",
-        "mustMatch": "\"npccarownerlot\":false"
-      },
-      {
-        "cmd": "npccarownerlot_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC's new car, a free community space"
-      },
-      {
-        "cmd": "npccarownerlot_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's Park, then the car removed"
-      },
-      {
-        "cmd": "npccarownerlot_force",
-        "args": {
-          "op": "read"
-        },
-        "waitS": 1,
-        "note": "off arm: owned by the community lot",
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NpcCarOwnerLotCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "note": "off arm: would counter rose, EA ran",
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "npccarownerlot": true
-        },
-        "waitS": 1,
-        "note": "on arm",
-        "mustMatch": "\"npccarownerlot\":true"
-      },
-      {
-        "cmd": "npccarownerlot_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a new car again"
-      },
-      {
-        "cmd": "npccarownerlot_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the fix's Park"
-      },
-      {
-        "cmd": "npccarownerlot_force",
-        "args": {
-          "op": "read"
-        },
-        "waitS": 1,
-        "note": "on arm: owned by the NPC's home",
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.NpcCarOwnerLotCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "waitS": 1,
-        "note": "on arm: fixed counter rose, no errors",
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "npccarownerlot": true
-        },
-        "waitS": 1,
-        "note": "back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "npccarownerlot": true
-        },
-        "waitS": 1,
-        "note": "default"
-      },
-      {
-        "cmd": "setup_sims",
-        "args": {
-          "autonomy": true,
-          "teleport": false,
-          "motives": false,
-          "moodlets": false
-        },
-        "waitS": 1,
-        "note": "autonomy back on"
-      }
-    ],
-    "regexCases": {
-      "\"npccarownerlot\":false": {
-        "match": [
-          "{\"npccarownerlot\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"npccarownerlot\":true,\"x\":false}"
-        ]
-      },
-      "\"npccarownerlot\":true": {
-        "match": [
-          "{\"npccarownerlot\":true,\"x\":false}"
-        ],
-        "noMatch": [
-          "{\"npccarownerlot\":false,\"x\":true}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"npccarownerlot force (switch off): the NPC's car parked in a space, owner lot the community lot, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"npccarownerlot force (switch on): the NPC's car parked in a space, owner lot the NPC's home, would +0, fixed +1, errors +0; verdict: FIXED\"}",
-          "{\"line\":\"npccarownerlot force (switch off): the NPC's car parked in a space, owner lot the NPC's home, would +0, fixed +1, errors +0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"npccarownerlot force (switch on): the NPC's car parked in a space, owner lot the NPC's home, would +0, fixed +1, errors +0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"npccarownerlot force (switch off): the NPC's car parked in a space, owner lot the community lot, would +1, fixed +0, errors +0; verdict: BROKEN\"}",
-          "{\"line\":\"npccarownerlot force (switch on): the NPC's car parked in a space, owner lot the community lot, would +1, fixed +0, errors +0; verdict: BROKEN\"}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "npccarownerlot result (switch off): would 14110=1, fixed 13340=0, errors 13344=0, bike 13341=0, repaired 13342=0, stranded 13343=0",
-          "\"npccarownerlot result (switch off): would 14110=1, fixed 13340=0, errors 13344=0, bike 13341=0, repaired 13342=0, stranded 13343=0\""
-        ],
-        "noMatch": [
-          "npccarownerlot result (switch off): would 14110=0, fixed 13340=0, errors 13344=0, bike 13341=0, repaired 13342=0, stranded 13343=0",
-          "npccarownerlot result (switch on): would 14110=1, fixed 13340=2, errors 13344=0, bike 13341=0, repaired 13342=0, stranded 13343=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "npccarownerlot result (switch on): would 14110=1, fixed 13340=2, errors 13344=0, bike 13341=0, repaired 13342=0, stranded 13343=0",
-          "\"npccarownerlot result (switch on): would 14110=1, fixed 13340=2, errors 13344=0, bike 13341=0, repaired 13342=0, stranded 13343=0\""
-        ],
-        "noMatch": [
-          "npccarownerlot result (switch on): would 14110=1, fixed 13340=0, errors 13344=0, bike 13341=0, repaired 13342=0, stranded 13343=0",
-          "npccarownerlot result (switch on): would 14110=1, fixed 13340=2, errors 13344=1, bike 13341=0, repaired 13342=0, stranded 13343=0",
-          "npccarownerlot result (switch off): would 14110=1, fixed 13340=0, errors 13344=0, bike 13341=0, repaired 13342=0, stranded 13343=0"
-        ]
-      }
-    }
   }
 ]
