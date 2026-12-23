@@ -25,7 +25,7 @@ namespace Ts3Fixes
     //   partner's queue; bed, time machine and trailer put it next. The other Sim waits up to 30 minutes and gives up. Here it goes next as
     //   well, when the player ordered the WooHoo or no order of the player waits there. EA's own AddNext: nothing is taken out, the running
     //   order goes on. Never next in front of an order of higher priority: EA would throw the half out.
-    // Counters: tubboombox [116587] would, [116588] left alone, [116589] errors, [116590] shown again, [116591] back to its owners;
+    // Counters: tubboombox [116587] would, [116588] put back on the tub first (both ways), [116589] errors, [116590] shown again, [116591] back to its owners;
     //   woohoopartnernext [116597] would, [116598] put next, [116599] errors, [116600] left behind the player's orders, [116601] EA's AddNext said no.
     public static partial class Fixes
     {
