@@ -47,7 +47,7 @@ namespace Ts3Fixes
                 sTrcAdded = t.GetField("mAddedTraits", kTrcAll);
                 if (TrcHave("traitcancel", sTrcInCas, "mbInCAS") && TrcHave("traitcancel", sTrcChange, "mbCanChangeCurrentTraits") && TrcHave("traitcancel", sTrcSlot, "mTraitSlot")
                     && TrcHave("traitcancel", sTrcMax, "mMaxTraits") && TrcHave("traitcancel", sTrcCurrent, "mCurrentTraits") && TrcHave("traitcancel", sTrcAdded, "mAddedTraits"))
-                    Patch(t, "OnEnd", new Type[] { typeof(uint) }, typeof(TrcEndHook), "EndHook", "EndOrig");
+                    Patch(typeof(TraitsPickerDialog), "OnEnd", new Type[] { typeof(uint) }, typeof(TrcEndHook), "EndHook", "EndOrig");
             }
             if (ShortcutOn("fundraiserhost"))
             {
