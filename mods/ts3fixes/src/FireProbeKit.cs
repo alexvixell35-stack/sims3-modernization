@@ -232,7 +232,7 @@ namespace Ts3Fixes
                     if (a != Sims3.Gameplay.Utilities.AlarmHandle.kInvalidHandle)
                     {
                         Sims3.Gameplay.Utilities.AlarmManager.Global.RemoveAlarm(a);
-                        sFlQuakeStart.Invoke(job, null);
+                        ((Sims3.Gameplay.Function)Bind(typeof(Sims3.Gameplay.Function), job, sFlQuakeStart))();  // not Invoke: firejobs (#1756) hooks it
                         if (ActiveFireFighter.sActiveJob == job) return null;
                     }
                 }
