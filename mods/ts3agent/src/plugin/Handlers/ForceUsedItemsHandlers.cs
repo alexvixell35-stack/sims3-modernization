@@ -176,9 +176,12 @@ namespace Ts3Agent
             foreach (GameObject g in sUifItems) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             if (sUifStation != null && !sUifStation.HasBeenDestroyed)
             {
-                // the half-made sculpture: the next arm needs an empty station
-                GameObject sc = sUifStation.GetContainedObject(Slot.ContainmentSlot_1) as GameObject;
-                if (sc != null) { sc.UnParent(); sc.Destroy(); }
+                // the half-made sculpture: the next arm needs an empty station (EA's test looks at slot 0, run r22-rt3a)
+                foreach (Slot slot in new Slot[] { Slot.ContainmentSlot_0, Slot.ContainmentSlot_1 })
+                {
+                    GameObject sc = sUifStation.GetContainedObject(slot) as GameObject;
+                    if (sc != null) { sc.UnParent(); sc.Destroy(); }
+                }
             }
             sUifItems.Clear();
             sUifSim = null; sUifPreg = false; sUifFelicity = false; sUifPass = false; sUifStation = null; sUifBase = null;
