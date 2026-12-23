@@ -273944,6 +273944,7 @@
           "type": "BeekeepingBox",
           "free": true,
           "must_place": true,
+          "near": "home",
           "label": "basbox"
         },
         "waitS": 2,
@@ -273986,6 +273987,7 @@
           "type": "BeekeepingBox",
           "free": true,
           "must_place": true,
+          "near": "home",
           "label": "basbox"
         },
         "waitS": 2,
