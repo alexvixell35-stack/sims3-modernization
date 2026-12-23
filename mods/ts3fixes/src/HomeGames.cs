@@ -24,46 +24,46 @@ namespace Ts3Fixes
     //   horseshoewalk    [115925-115927] the same walk at the horseshoe court
     public static partial class Fixes
     {
-        const int kHgmConsole = 115913, kHgmAccuse = 115916, kHgmWalk = 115919, kHgmTie = 115922, kHgmShoe = 115925;
-        const BindingFlags kHgmAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        const float kHgmPause = 3f;  // EA's own pause between two tries, in all three walks
-        const int kHgmTries = 3;     // EA's own number of tries with a pause
+        const int kHgmqConsole = 115913, kHgmqAccuse = 115916, kHgmqWalk = 115919, kHgmqTie = 115922, kHgmqShoe = 115925;
+        const BindingFlags kHgmqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        const float kHgmqPause = 3f;  // EA's own pause between two tries, in all three walks
+        const int kHgmqTries = 3;     // EA's own number of tries with a pause
 
-        static readonly FieldInfo sHgmPlayers = typeof(TV).GetField("mSimsPlayingVideoGameSystem", kHgmAll);
-        static readonly Type sHgmTurn = typeof(HorseshoeCourt).GetNestedType("TakeTurn", kHgmAll);
+        static readonly FieldInfo sHgmqPlayers = typeof(TV).GetField("mSimsPlayingVideoGameSystem", kHgmqAll);
+        static readonly Type sHgmqTurn = typeof(HorseshoeCourt).GetNestedType("TakeTurn", kHgmqAll);
 
         static void ApplyHomeGames()
         {
             if (ShortcutOn("consoletogether"))
             {
-                if (sHgmPlayers == null) AppliedLog().Add("consoletogether: not found: TV.mSimsPlayingVideoGameSystem");
-                else Patch(typeof(TV.PlayVideoGameSystemOnTV), "SwitchToVideoGameChannel", new Type[] { typeof(StateMachineClient), typeof(IEvent) }, typeof(HgmConsoleHook), "ChannelHook", "ChannelOrig");
+                if (sHgmqPlayers == null) AppliedLog().Add("consoletogether: not found: TV.mSimsPlayingVideoGameSystem");
+                else Patch(typeof(TV.PlayVideoGameSystemOnTV), "SwitchToVideoGameChannel", new Type[] { typeof(StateMachineClient), typeof(IEvent) }, typeof(HgmqConsoleHook), "ChannelHook", "ChannelOrig");
             }
             bool walk = ShortcutOn("dartswalk");
-            if (walk || ShortcutOn("dartsaccuse")) Patch(typeof(Dartboard), "DoFinishGame", new Type[] { typeof(bool) }, typeof(HgmEndHook), "FinishHook", "FinishOrig");
+            if (walk || ShortcutOn("dartsaccuse")) Patch(typeof(Dartboard), "DoFinishGame", new Type[] { typeof(bool) }, typeof(HgmqEndHook), "FinishHook", "FinishOrig");
             if (walk)
             {
-                Patch(typeof(Dartboard), "RouteAndCleanBoard", new Type[] { typeof(Sim) }, typeof(HgmFetchHook), "FetchHook", "FetchOrig");
-                Patch(typeof(Dartboard), "RouteToThrow", new Type[] { typeof(Sim) }, typeof(HgmLineHook), "LineHook", "LineOrig");
+                Patch(typeof(Dartboard), "RouteAndCleanBoard", new Type[] { typeof(Sim) }, typeof(HgmqFetchHook), "FetchHook", "FetchOrig");
+                Patch(typeof(Dartboard), "RouteToThrow", new Type[] { typeof(Sim) }, typeof(HgmqLineHook), "LineHook", "LineOrig");
             }
-            if (ShortcutOn("dartstie")) Patch(typeof(Dartboard), "DisplayScore", new Type[] { typeof(Dartboard.Team).MakeByRefType() }, typeof(HgmTieHook), "ScoreHook", "ScoreOrig");
+            if (ShortcutOn("dartstie")) Patch(typeof(Dartboard), "DisplayScore", new Type[] { typeof(Dartboard.Team).MakeByRefType() }, typeof(HgmqTieHook), "ScoreHook", "ScoreOrig");
             if (ShortcutOn("horseshoewalk"))
             {
-                if (sHgmTurn == null) AppliedLog().Add("horseshoewalk: not found: HorseshoeCourt+TakeTurn");
-                else Patch(sHgmTurn, "RouteToStart", new Type[] { typeof(Sim) }, typeof(HgmShoeHook), "StartHook", "StartOrig");
+                if (sHgmqTurn == null) AppliedLog().Add("horseshoewalk: not found: HorseshoeCourt+TakeTurn");
+                else Patch(sHgmqTurn, "RouteToStart", new Type[] { typeof(Sim) }, typeof(HgmqShoeHook), "StartHook", "StartOrig");
             }
         }
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
 
         // Has something ended the order of a walking Sim? A failed route alone has not: EA tries again after it.
-        internal static bool HgmCalledOff(ExitReason r) { return (r & ExitReason.Default & ~ExitReason.RouteFailed) != ExitReason.None; }
+        internal static bool HgmqCalledOff(ExitReason r) { return (r & ExitReason.Default & ~ExitReason.RouteFailed) != ExitReason.None; }
 
         // Is the rigger spared the accusation? He is, unless he is in the game now and has thrown in it (EA's own mark for that).
-        internal static bool HgmSpared(bool rigged, bool playsNow, bool hasThrown) { return rigged && !(playsNow && hasThrown); }
+        internal static bool HgmqSpared(bool rigged, bool playsNow, bool hasThrown) { return rigged && !(playsNow && hasThrown); }
 
         // Does the game go on without the one who did not get to the board?
-        internal static bool HgmGoesOn(bool completed, bool hisTurn, int others) { return !completed && hisTurn && others > 0; }
+        internal static bool HgmqGoesOn(bool completed, bool hisTurn, int others) { return !completed && hisTurn && others > 0; }
 
         // ---- consoletogether ----------------------------------------------------------------------------------------------
         // Every Sim who found the TV off presses the remote, and EA's press empties the list of players. With others playing on the game
@@ -71,10 +71,10 @@ namespace Ts3Fixes
         // playing together.
 
         // The Sims on the list, other than this one, who are playing on this TV right now.
-        static List<Sim> HgmOthers(TV tv, Sim me)
+        static List<Sim> HgmqOthers(TV tv, Sim me)
         {
             List<Sim> r = new List<Sim>();
-            foreach (Sim s in (List<Sim>)sHgmPlayers.GetValue(tv))
+            foreach (Sim s in (List<Sim>)sHgmqPlayers.GetValue(tv))
             {
                 if (s == null || s == me || s.HasBeenDestroyed) continue;
                 TV.PlayVideoGameSystemOnTV i = s.CurrentInteraction as TV.PlayVideoGameSystemOnTV;
@@ -83,7 +83,7 @@ namespace Ts3Fixes
             return r;
         }
 
-        public class HgmConsoleHook
+        public class HgmqConsoleHook
         {
             public void ChannelHook(StateMachineClient smc, IEvent evt)
             {
@@ -93,24 +93,24 @@ namespace Ts3Fixes
                 {
                     TV.PlayVideoGameSystemOnTV i = (TV.PlayVideoGameSystemOnTV)(object)this;
                     tv = i.Target;
-                    others = HgmOthers(tv, i.Actor);
-                    if (others.Count > 0 && !ShortcutOn("consoletogether")) { PatchCounters()[kHgmConsole]++; others = null; }
-                    else if (others.Count > 0 && tv.TurnedOn && tv.CurrentChannel != null && tv.CurrentChannel.IsVideoGameChannel) { PatchCounters()[kHgmConsole + 1]++; return; }
+                    others = HgmqOthers(tv, i.Actor);
+                    if (others.Count > 0 && !ShortcutOn("consoletogether")) { PatchCounters()[kHgmqConsole]++; others = null; }
+                    else if (others.Count > 0 && tv.TurnedOn && tv.CurrentChannel != null && tv.CurrentChannel.IsVideoGameChannel) { PatchCounters()[kHgmqConsole + 1]++; return; }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { others = null; PatchCounters()[kHgmConsole + 2]++; }
+                catch (Exception) { others = null; PatchCounters()[kHgmqConsole + 2]++; }
                 ChannelOrig(smc, evt);
                 if (others == null || others.Count == 0) return;
                 try
                 {
                     // the channel was changed in between: EA's press was needed, the list is put back
-                    List<Sim> list = (List<Sim>)sHgmPlayers.GetValue(tv);
+                    List<Sim> list = (List<Sim>)sHgmqPlayers.GetValue(tv);
                     list.Clear();
                     list.AddRange(others);
-                    PatchCounters()[kHgmConsole + 1]++;
+                    PatchCounters()[kHgmqConsole + 1]++;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kHgmConsole + 2]++; }
+                catch (Exception) { PatchCounters()[kHgmqConsole + 2]++; }
             }
             public void ChannelOrig(StateMachineClient smc, IEvent evt) { }
         }
@@ -119,7 +119,7 @@ namespace Ts3Fixes
         // EA calls this with false at two places only: the thrower did not get to the board, or not to the line. During the throws EA
         // takes only the one who breaks off out of the game (Quit, then the next player); the same two calls are made here.
 
-        public class HgmEndHook
+        public class HgmqEndHook
         {
             public void FinishHook(bool gameWasCompleted)
             {
@@ -127,37 +127,37 @@ namespace Ts3Fixes
                 Sim rigger = null;
                 try
                 {
-                    if (!gameWasCompleted && HgmLeaveAlone(d)) return;
-                    if (gameWasCompleted && d.Teams.Count > 1 && HgmSpared(d.CheatingSim != null, d.Players.Contains(d.CheatingSim), d.CheatingHasOccurred))
+                    if (!gameWasCompleted && HgmqLeaveAlone(d)) return;
+                    if (gameWasCompleted && d.Teams.Count > 1 && HgmqSpared(d.CheatingSim != null, d.Players.Contains(d.CheatingSim), d.CheatingHasOccurred))
                     {
                         if (ShortcutOn("dartsaccuse")) { rigger = d.CheatingSim; d.CheatingSim = null; }
-                        else PatchCounters()[kHgmAccuse]++;
+                        else PatchCounters()[kHgmqAccuse]++;
                     }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[(gameWasCompleted ? kHgmAccuse : kHgmWalk) + 2]++; }
+                catch (Exception) { PatchCounters()[(gameWasCompleted ? kHgmqAccuse : kHgmqWalk) + 2]++; }
                 try { FinishOrig(gameWasCompleted); }
                 finally
                 {
-                    if (rigger != null) { d.CheatingSim = rigger; PatchCounters()[kHgmAccuse + 1]++; }
+                    if (rigger != null) { d.CheatingSim = rigger; PatchCounters()[kHgmqAccuse + 1]++; }
                 }
             }
             public void FinishOrig(bool gameWasCompleted) { }
         }
 
         // True when the thrower has left and the others play on.
-        static bool HgmLeaveAlone(Dartboard d)
+        static bool HgmqLeaveAlone(Dartboard d)
         {
             Sim me = d.CurrentPlayer;
             Dartboard.TakeTurnThrowingDarts turn = me != null ? me.CurrentInteraction as Dartboard.TakeTurnThrowingDarts : null;
             int others = 0;
             foreach (Dartboard.Team t in d.Teams)
                 foreach (Sim s in t.TeamPlayers) if (s != null && s != me && !s.HasBeenDestroyed) others++;
-            if (!HgmGoesOn(false, turn != null && turn.Target == d, others)) return false;
-            if (!ShortcutOn("dartswalk")) { PatchCounters()[kHgmWalk]++; return false; }
+            if (!HgmqGoesOn(false, turn != null && turn.Target == d, others)) return false;
+            if (!ShortcutOn("dartswalk")) { PatchCounters()[kHgmqWalk]++; return false; }
             d.Quit(me);
             if (d.Teams.Count > 0) d.PushNextInteractionAfterPlay(me, turn, true);
-            PatchCounters()[kHgmWalk + 1]++;
+            PatchCounters()[kHgmqWalk + 1]++;
             return true;
         }
 
@@ -166,18 +166,18 @@ namespace Ts3Fixes
         // trying, and a failed first try leaves no exit reason behind after a good one (with it he would not throw at all).
 
         // print: the footprint that is cleared before each pause, 0 for none. firstTry: EA makes one try more, without a pause.
-        static bool HgmWalkTo(Sim sim, GameObject o, Slot slot, bool firstTry, uint print, bool wait, int would)
+        static bool HgmqWalkTo(Sim sim, GameObject o, Slot slot, bool firstTry, uint print, bool wait, int would)
         {
             bool ok = firstTry && sim.RouteToSlot(o, slot), changed = false;
-            for (int n = 0; !ok && n < kHgmTries; n++)
+            for (int n = 0; !ok && n < kHgmqTries; n++)
             {
-                if (HgmCalledOff(sim.ExitReason)) { changed = true; break; }
+                if (HgmqCalledOff(sim.ExitReason)) { changed = true; break; }
                 ok = sim.RouteToSlot(o, slot);
                 if (ok) break;
-                if (HgmCalledOff(sim.ExitReason)) { changed = true; break; }
-                if (print != 0u) HgmPush(o, print, sim, wait);
+                if (HgmqCalledOff(sim.ExitReason)) { changed = true; break; }
+                if (print != 0u) HgmqPush(o, print, sim, wait);
                 DateAndTime since = SimClock.CurrentTime();
-                while (!HgmCalledOff(sim.ExitReason) && SimClock.ElapsedTime(TimeUnit.Minutes, since) < kHgmPause) Simulator.Sleep(0u);
+                while (!HgmqCalledOff(sim.ExitReason) && SimClock.ElapsedTime(TimeUnit.Minutes, since) < kHgmqPause) Simulator.Sleep(0u);
             }
             if (ok && sim.HasExitReason(ExitReason.RouteFailed)) { sim.RemoveExitReason(ExitReason.RouteFailed); changed = true; }
             if (changed) PatchCounters()[would + 1]++;
@@ -185,29 +185,29 @@ namespace Ts3Fixes
         }
 
         // Switch off: would this walk have gone differently?
-        static void HgmWalkWould(Sim sim, bool ok, int would)
+        static void HgmqWalkWould(Sim sim, bool ok, int would)
         {
-            if (ok ? sim.HasExitReason(ExitReason.RouteFailed) : HgmCalledOff(sim.ExitReason)) PatchCounters()[would]++;
+            if (ok ? sim.HasExitReason(ExitReason.RouteFailed) : HgmqCalledOff(sim.ExitReason)) PatchCounters()[would]++;
         }
 
         // EA's way to clear a place: the footprint is on for a moment and everybody else is pushed off it.
-        static void HgmPush(GameObject o, uint print, Sim sim, bool wait)
+        static void HgmqPush(GameObject o, uint print, Sim sim, bool wait)
         {
             o.EnableFootprintAndPushSims(print, sim, wait);
             o.DisableFootprint(print);
         }
 
-        static readonly uint kHgmDartPrint = ResourceUtils.HashString32("dartboard_ftp_pathingShape"), kHgmShoePrint = ResourceUtils.HashString32("horseshoeCourt_pathing_toggleShape");
+        static readonly uint kHgmqDartPrint = ResourceUtils.HashString32("dartboard_ftp_pathingShape"), kHgmqShoePrint = ResourceUtils.HashString32("horseshoeCourt_pathing_toggleShape");
 
         // To the board, where the darts of the last turn are taken out.
-        public class HgmFetchHook
+        public class HgmqFetchHook
         {
             public bool FetchHook(Sim sim)
             {
-                if (!ShortcutOn("dartswalk")) { bool r = FetchOrig(sim); HgmWalkWould(sim, r, kHgmWalk); return r; }
+                if (!ShortcutOn("dartswalk")) { bool r = FetchOrig(sim); HgmqWalkWould(sim, r, kHgmqWalk); return r; }
                 Dartboard d = (Dartboard)(object)this;
-                HgmPush(d, kHgmDartPrint, sim, false);
-                if (!HgmWalkTo(sim, d, Slot.RoutingSlot_1, false, 0u, false, kHgmWalk)) return false;
+                HgmqPush(d, kHgmqDartPrint, sim, false);
+                if (!HgmqWalkTo(sim, d, Slot.RoutingSlot_1, false, 0u, false, kHgmqWalk)) return false;
                 sim.PlaySoloAnimation("A_genericSwipe_pickUp_counter_x");
                 foreach (IGameObject dart in d.Darts) dart.Destroy();
                 d.Darts.Clear();
@@ -217,31 +217,31 @@ namespace Ts3Fixes
         }
 
         // To the line from which he throws.
-        public class HgmLineHook
+        public class HgmqLineHook
         {
             public bool LineHook(Sim sim)
             {
-                if (!ShortcutOn("dartswalk")) { bool r = LineOrig(sim); HgmWalkWould(sim, r, kHgmWalk); return r; }
+                if (!ShortcutOn("dartswalk")) { bool r = LineOrig(sim); HgmqWalkWould(sim, r, kHgmqWalk); return r; }
                 Dartboard d = (Dartboard)(object)this;
-                HgmPush(d, kHgmDartPrint, sim, false);
+                HgmqPush(d, kHgmqDartPrint, sim, false);
                 sim.LookAtManager.DisableLookAts();
-                bool ok = HgmWalkTo(sim, d, Slot.RoutingSlot_0, true, kHgmDartPrint, false, kHgmWalk);
-                if (ok) d.EnableFootprintAndPushSims(kHgmDartPrint, sim, false);
+                bool ok = HgmqWalkTo(sim, d, Slot.RoutingSlot_0, true, kHgmqDartPrint, false, kHgmqWalk);
+                if (ok) d.EnableFootprintAndPushSims(kHgmqDartPrint, sim, false);
                 sim.LookAtManager.EnableLookAts();
                 return ok;
             }
             public bool LineOrig(Sim sim) { return false; }
         }
 
-        public class HgmShoeHook
+        public class HgmqShoeHook
         {
             public bool StartHook(Sim sim)
             {
-                if (!ShortcutOn("horseshoewalk")) { bool r = StartOrig(sim); HgmWalkWould(sim, r, kHgmShoe); return r; }
+                if (!ShortcutOn("horseshoewalk")) { bool r = StartOrig(sim); HgmqWalkWould(sim, r, kHgmqShoe); return r; }
                 HorseshoeCourt court = (HorseshoeCourt)((InteractionInstance)(object)this).Target;
-                HgmPush(court, kHgmShoePrint, sim, false);
-                bool ok = HgmWalkTo(sim, court, Slot.RoutingSlot_0, true, kHgmShoePrint, true, kHgmShoe);
-                if (ok) court.EnableFootprintAndPushSims(kHgmShoePrint, sim, false);
+                HgmqPush(court, kHgmqShoePrint, sim, false);
+                bool ok = HgmqWalkTo(sim, court, Slot.RoutingSlot_0, true, kHgmqShoePrint, true, kHgmqShoe);
+                if (ok) court.EnableFootprintAndPushSims(kHgmqShoePrint, sim, false);
                 return ok;
             }
             public bool StartOrig(Sim sim) { return false; }
@@ -249,7 +249,7 @@ namespace Ts3Fixes
 
         // ---- dartstie: EA's loop over the players ends with the first one who gets the message ---------------------------------
 
-        public class HgmTieHook
+        public class HgmqTieHook
         {
             public void ScoreHook(out Dartboard.Team winningTeam)
             {
@@ -268,10 +268,10 @@ namespace Ts3Fixes
                         }
                         else told = s.IsSelectable && d.GetTeam(s) != null;  // EA stops here
                     }
-                    if (missed) PatchCounters()[on ? kHgmTie + 1 : kHgmTie]++;
+                    if (missed) PatchCounters()[on ? kHgmqTie + 1 : kHgmqTie]++;
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kHgmTie + 2]++; }
+                catch (Exception) { PatchCounters()[kHgmqTie + 2]++; }
             }
             public void ScoreOrig(out Dartboard.Team winningTeam) { winningTeam = null; }
         }
