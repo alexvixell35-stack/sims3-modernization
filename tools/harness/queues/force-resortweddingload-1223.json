@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro resortweddingload-force (2026-12-23): resortweddingload off then on (runtime switch, default on): the lot is a resort for a moment: a wedding is planned, then a load before its hour and a load after it; off = BROKEN (would 114503), on = FIXED (fixed 114504). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-resortweddingload",
+      "note": "[est 8 min] resortweddingload off then on (runtime switch, default on): the lot is a resort for a moment: a wedding is planned, then a load before its hour and a load after it; off = BROKEN (would 114503), on = FIXED (fixed 114504).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "resortweddingload-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kResortweddingload(, |$)": 1,
+        "^ts3fixes: resortweddingload result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: resortweddingload result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: resortweddingload result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kResortweddingload(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kResortweddingload, kZzz",
+            "ts3fixes: settings on: kResortweddingload"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kResortweddingloadX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: resortweddingload result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortweddingload result (switch off): would 114503=1, fixed 114504=0, errors 114505=0"
+          ],
+          "noMatch": [
+            "ts3fixes: resortweddingload result (switch off): would 114503=0, fixed 114504=0, errors 114505=0",
+            "ts3fixes: resortweddingload result (switch on): would 114503=1, fixed 114504=1, errors 114505=0",
+            "resortweddingload result (switch off): would 114503=1, fixed 114504=0, errors 114505=0"
+          ]
+        },
+        "^ts3fixes: resortweddingload result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortweddingload result (switch on): would 114503=1, fixed 114504=1, errors 114505=0"
+          ],
+          "noMatch": [
+            "ts3fixes: resortweddingload result (switch on): would 114503=1, fixed 114504=0, errors 114505=0",
+            "ts3fixes: resortweddingload result (switch off): would 114503=1, fixed 114504=0, errors 114505=0",
+            "resortweddingload result (switch on): would 114503=1, fixed 114504=1, errors 114505=0"
+          ]
+        },
+        "^ts3fixes: resortweddingload result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: resortweddingload result (switch on): would 114503=1, fixed 114504=1, errors 114505=2"
+          ],
+          "noMatch": [
+            "ts3fixes: resortweddingload result (switch on): would 114503=1, fixed 114504=1, errors 114505=0",
+            "ts3fixes: resortweddingload result (switch off): would 114503=1, fixed 114504=0, errors 114505=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

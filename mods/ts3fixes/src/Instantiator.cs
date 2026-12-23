@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kStorebuffload = true;  // ON by default (EA bug fix); storebuffload (docs/12229): moodlets from the Store and the SpellBook curse work again after a load, and more than one Sim can be cursed at a time
+        [Tunable] public static bool kResortweddingload = true;  // ON by default (EA bug fix); resortweddingload (docs/12229): the wedding of the day at a resort still takes place after a load, as long as its hour has not come
+        [Tunable] public static bool kSpawnerwaitload = true;  // ON by default (EA bug fix); spawnerwaitload (docs/12229): the places where gems, insects, seeds and other collectables appear go on with their wait after a load
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

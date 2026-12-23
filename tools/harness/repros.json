@@ -273863,5 +273863,966 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "storebuffload-force",
+    "bug": "what these moodlets do hangs on an alarm that is not saved and that only the moment of getting the moodlet starts: Adrenaline, Frisky, Comedy and Drama (movie screen), Own Biggest Fan (wishing well), Sports Star Workout and Inner Peace (sauna), Loose and Limber (massage table), Curiously Compulsive (cauldron) and the curse (spell book). The curse also keeps its alarm and its Sim in the one definition that all Sims share, so a second cursed Sim gets the moodlet without the effect (docs/12229)",
+    "fix": "ts3fixes LostOnLoad.cs: storebuffload (default on, EA bug fix), docs/12229",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim has such a moodlet when the game is saved. After the load the moodlet and its time are there, but it does nothing any more: the Sim with the sauna moodlet gets tired again. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114500 up). on: 'verdict: FIXED' (fixed 114501 up). errors 114502 = 0.",
+    "switches": [
+      "storebuffload"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storebuffload": false
+        },
+        "mustMatch": "\"storebuffload\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "storebuffload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two townspeople"
+      },
+      {
+        "cmd": "storebuffload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one gets the sauna moodlet and its alarm is lost as in a load, then both are cursed and lose their alarms"
+      },
+      {
+        "cmd": "storebuffload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StorebuffloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "storebuffload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storebuffload": true
+        },
+        "mustMatch": "\"storebuffload\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "storebuffload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two townspeople"
+      },
+      {
+        "cmd": "storebuffload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one gets the sauna moodlet and its alarm is lost as in a load, then both are cursed and lose their alarms"
+      },
+      {
+        "cmd": "storebuffload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StorebuffloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "storebuffload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "storebuffload": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "storebuffload": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "storebuffload_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"storebuffload force (switch off): running effects: sauna moodlet after a load 0 of 1, two cursed Sims 1 of 2, the two after a load 0 of 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"storebuffload force (switch on): running effects: sauna moodlet after a load 0 of 1, two cursed Sims 1 of 2, the two after a load 0 of 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"storebuffload force (switch off): running effects: sauna moodlet after a load 0 of 1, two cursed Sims 1 of 2, the two after a load 0 of 2; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"storebuffload force (switch on): running effects: sauna moodlet after a load 0 of 1, two cursed Sims 1 of 2, the two after a load 0 of 2; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"storebuffload force (switch off): running effects: sauna moodlet after a load 0 of 1, two cursed Sims 1 of 2, the two after a load 0 of 2; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"storebuffload force (switch on): running effects: sauna moodlet after a load 0 of 1, two cursed Sims 1 of 2, the two after a load 0 of 2; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"storebuffload\":false": {
+        "match": [
+          "{\"storebuffload\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"storebuffload\":true}"
+        ]
+      },
+      "\"storebuffload\":true": {
+        "match": [
+          "{\"storebuffload\":true}"
+        ],
+        "noMatch": [
+          "{\"storebuffload\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "storebuffload result (switch off): would 114500=1, fixed 114501=0, errors 114502=0"
+        ],
+        "noMatch": [
+          "storebuffload result (switch on): would 114500=1, fixed 114501=1, errors 114502=0",
+          "storebuffload result (switch off): would 114500=0, fixed 114501=0, errors 114502=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "storebuffload result (switch on): would 114500=1, fixed 114501=1, errors 114502=0"
+        ],
+        "noMatch": [
+          "storebuffload result (switch off): would 114500=1, fixed 114501=0, errors 114502=0",
+          "storebuffload result (switch on): would 114500=1, fixed 114501=1, errors 114502=2",
+          "storebuffload result (switch on): would 114500=1, fixed 114501=0, errors 114502=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "resortweddingload-force",
+    "bug": "the wedding is planned each morning at 7:00 for an hour between 9:00 and 20:00. That alarm is not saved and nothing plans it again at a load (docs/12229)",
+    "fix": "ts3fixes LostOnLoad.cs: resortweddingload (default on, EA bug fix), docs/12229",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The game is saved and loaded between 7:00 and the hour of the wedding: no wedding that day. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114503 up). on: 'verdict: FIXED' (fixed 114504 up). errors 114505 = 0.",
+    "switches": [
+      "resortweddingload"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortweddingload": false
+        },
+        "mustMatch": "\"resortweddingload\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortweddingload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a wedding arch on the lot of the active Sim"
+      },
+      {
+        "cmd": "resortweddingload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the lot is a resort for a moment: a wedding is planned, then a load before its hour and a load after it"
+      },
+      {
+        "cmd": "resortweddingload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortweddingloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortweddingload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortweddingload": true
+        },
+        "mustMatch": "\"resortweddingload\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortweddingload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a wedding arch on the lot of the active Sim"
+      },
+      {
+        "cmd": "resortweddingload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the lot is a resort for a moment: a wedding is planned, then a load before its hour and a load after it"
+      },
+      {
+        "cmd": "resortweddingload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortweddingloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortweddingload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortweddingload": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortweddingload": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortweddingload_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortweddingload force (switch off): a wedding planned in 1.6 hours: after a load in 0.0 hours (0.0 = none), after a load later that day in 0.0 hours; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortweddingload force (switch on): a wedding planned in 1.6 hours: after a load in 0.0 hours (0.0 = none), after a load later that day in 0.0 hours; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"resortweddingload force (switch off): a wedding planned in 1.6 hours: after a load in 0.0 hours (0.0 = none), after a load later that day in 0.0 hours; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortweddingload force (switch on): a wedding planned in 1.6 hours: after a load in 0.0 hours (0.0 = none), after a load later that day in 0.0 hours; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortweddingload force (switch off): a wedding planned in 1.6 hours: after a load in 0.0 hours (0.0 = none), after a load later that day in 0.0 hours; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortweddingload force (switch on): a wedding planned in 1.6 hours: after a load in 0.0 hours (0.0 = none), after a load later that day in 0.0 hours; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"resortweddingload\":false": {
+        "match": [
+          "{\"resortweddingload\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortweddingload\":true}"
+        ]
+      },
+      "\"resortweddingload\":true": {
+        "match": [
+          "{\"resortweddingload\":true}"
+        ],
+        "noMatch": [
+          "{\"resortweddingload\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortweddingload result (switch off): would 114503=1, fixed 114504=0, errors 114505=0"
+        ],
+        "noMatch": [
+          "resortweddingload result (switch on): would 114503=1, fixed 114504=1, errors 114505=0",
+          "resortweddingload result (switch off): would 114503=0, fixed 114504=0, errors 114505=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortweddingload result (switch on): would 114503=1, fixed 114504=1, errors 114505=0"
+        ],
+        "noMatch": [
+          "resortweddingload result (switch off): would 114503=1, fixed 114504=0, errors 114505=0",
+          "resortweddingload result (switch on): would 114503=1, fixed 114504=1, errors 114505=2",
+          "resortweddingload result (switch on): would 114503=1, fixed 114504=0, errors 114505=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "spawnerwaitload-force",
+    "bug": "the wait for the next object (mostly 10 to 20 hours in the shipped tuning) is not saved and starts anew at every load, and so does the time after which a full place clears its oldest object (docs/12229)",
+    "fix": "ts3fixes LostOnLoad.cs: spawnerwaitload (default on, EA bug fix), docs/12229",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A player who plays less than about 10 game hours between loads never sees a new object from such a place. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114506 up). on: 'verdict: FIXED' (fixed 114507 up). errors 114508 = 0.",
+    "switches": [
+      "spawnerwaitload"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spawnerwaitload": false
+        },
+        "mustMatch": "\"spawnerwaitload\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "spawnerwaitload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a spawner of the town that waits"
+      },
+      {
+        "cmd": "spawnerwaitload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: it has 3 hours left and is loaded"
+      },
+      {
+        "cmd": "spawnerwaitload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpawnerwaitloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spawnerwaitload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spawnerwaitload": true
+        },
+        "mustMatch": "\"spawnerwaitload\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "spawnerwaitload_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a spawner of the town that waits"
+      },
+      {
+        "cmd": "spawnerwaitload_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: it has 3 hours left and is loaded"
+      },
+      {
+        "cmd": "spawnerwaitload_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpawnerwaitloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "spawnerwaitload_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spawnerwaitload": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spawnerwaitload": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "spawnerwaitload_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"spawnerwaitload force (switch off): a spawner with 3.0 hours left: after its load 14.2 hours, a second alarm beside it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spawnerwaitload force (switch on): a spawner with 3.0 hours left: after its load 14.2 hours, a second alarm beside it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"spawnerwaitload force (switch off): a spawner with 3.0 hours left: after its load 14.2 hours, a second alarm beside it True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"spawnerwaitload force (switch on): a spawner with 3.0 hours left: after its load 14.2 hours, a second alarm beside it True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spawnerwaitload force (switch off): a spawner with 3.0 hours left: after its load 14.2 hours, a second alarm beside it True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"spawnerwaitload force (switch on): a spawner with 3.0 hours left: after its load 14.2 hours, a second alarm beside it True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"spawnerwaitload\":false": {
+        "match": [
+          "{\"spawnerwaitload\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"spawnerwaitload\":true}"
+        ]
+      },
+      "\"spawnerwaitload\":true": {
+        "match": [
+          "{\"spawnerwaitload\":true}"
+        ],
+        "noMatch": [
+          "{\"spawnerwaitload\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "spawnerwaitload result (switch off): would 114506=1, fixed 114507=0, errors 114508=0"
+        ],
+        "noMatch": [
+          "spawnerwaitload result (switch on): would 114506=1, fixed 114507=1, errors 114508=0",
+          "spawnerwaitload result (switch off): would 114506=0, fixed 114507=0, errors 114508=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "spawnerwaitload result (switch on): would 114506=1, fixed 114507=1, errors 114508=0"
+        ],
+        "noMatch": [
+          "spawnerwaitload result (switch off): would 114506=1, fixed 114507=0, errors 114508=0",
+          "spawnerwaitload result (switch on): would 114506=1, fixed 114507=1, errors 114508=2",
+          "spawnerwaitload result (switch on): would 114506=1, fixed 114507=0, errors 114508=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "spawner-saveload",
+    "bug": "after a load every collectable spawner starts its wait anew (docs/12229)",
+    "fix": "ts3fixes LostOnLoad.cs: spawnerwaitload (default on, EA bug fix), docs/12229",
+    "save": "Baseline-BP-Spring",
+    "note": "A real save and two loads: the waits of all collectable spawners are set to 1 to 4 hours and saved with the switch on, loaded with it off (as without the mod), then with it on. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off load: verdict BROKEN. on load: verdict FIXED, errors 114508 stay 0. 'objects lying' about the same before and after each load.",
+    "switches": [
+      "spawnerwaitload"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 5,
+        "note": "daytime"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spawnerwaitload": true
+        },
+        "mustMatch": "\"spawnerwaitload\":true",
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "spawnerwaitload_force",
+        "args": {
+          "op": "do",
+          "what": "cansave"
+        },
+        "waitS": 0,
+        "note": "nothing that makes EA ask before the save",
+        "until": {
+          "cmd": "spawnerwaitload_force",
+          "args": {
+            "op": "do",
+            "what": "cansave"
+          },
+          "all": [
+            {
+              "path": "cansave",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1,
+        "note": "no time between the note and the save"
+      },
+      {
+        "cmd": "spawnerwaitload_force",
+        "args": {
+          "op": "do",
+          "what": "saveset"
+        },
+        "waitS": 1,
+        "mustMatch": "census before the save",
+        "note": "all waits at 1 to 4 hours, noted"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1223-spawners"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-spawners.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spawnerwaitload": false
+        },
+        "mustMatch": "\"spawnerwaitload\":false",
+        "waitS": 1,
+        "note": "switch off"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-spawners.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-spawners.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "off: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "spawnerwaitload_force",
+        "args": {
+          "op": "do",
+          "what": "census"
+        },
+        "waitS": 1,
+        "mustMatch": "census \\(switch off\\).*verdict: BROKEN",
+        "note": "off: the waits after the load"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "some game minutes: a wave of objects would come now"
+      },
+      {
+        "cmd": "spawnerwaitload_force",
+        "args": {
+          "op": "do",
+          "what": "census"
+        },
+        "waitS": 1,
+        "mustMatch": "census \\(switch off\\)",
+        "note": "off: compare 'objects lying' with the line before the save: a jump is a wave"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spawnerwaitload": true
+        },
+        "mustMatch": "\"spawnerwaitload\":true",
+        "waitS": 1,
+        "note": "switch on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-spawners.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-spawners.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on: load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "spawnerwaitload_force",
+        "args": {
+          "op": "do",
+          "what": "census"
+        },
+        "waitS": 1,
+        "mustMatch": "census \\(switch on\\).*verdict: FIXED",
+        "note": "on: the waits after the load"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 20,
+        "note": "some game minutes: a wave of objects would come now"
+      },
+      {
+        "cmd": "spawnerwaitload_force",
+        "args": {
+          "op": "do",
+          "what": "census"
+        },
+        "waitS": 1,
+        "mustMatch": "census \\(switch on\\)",
+        "note": "on: compare 'objects lying' with the line before the save: a jump is a wave"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SpawnerwaitloadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "spawnerwaitload": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-spawners"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "spawnerwaitload": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "census \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"spawner census (switch off): 120 spawners, 210 objects lying, 9 spawners due within 1.5 hours, game hours since the save 0.1, waits kept 0, started anew 98; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spawner census (switch on): 120 spawners, 210 objects lying, 9 spawners due within 1.5 hours, game hours since the save 0.1, waits kept 98, started anew 0; verdict: FIXED\"}"
+        ]
+      },
+      "census \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"spawner census (switch on): 120 spawners, 210 objects lying, 9 spawners due within 1.5 hours, game hours since the save 0.1, waits kept 98, started anew 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spawner census (switch off): 120 spawners, 210 objects lying, 9 spawners due within 1.5 hours, game hours since the save 0.1, waits kept 0, started anew 98; verdict: BROKEN\"}"
+        ]
+      },
+      "census \\(switch off\\)": {
+        "match": [
+          "{\"line\": \"spawner census (switch off): 120 spawners, 210 objects lying, 9 spawners due within 1.5 hours, game hours since the save 0.1, waits kept 0, started anew 98; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spawner census (switch on): 120 spawners, 210 objects lying, 9 spawners due within 1.5 hours, game hours since the save 0.1, waits kept 98, started anew 0; verdict: FIXED\"}"
+        ]
+      },
+      "census \\(switch on\\)": {
+        "match": [
+          "{\"line\": \"spawner census (switch on): 120 spawners, 210 objects lying, 9 spawners due within 1.5 hours, game hours since the save 0.1, waits kept 98, started anew 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spawner census (switch off): 120 spawners, 210 objects lying, 9 spawners due within 1.5 hours, game hours since the save 0.1, waits kept 0, started anew 98; verdict: BROKEN\"}"
+        ]
+      },
+      "census before the save": {
+        "match": [
+          "{\"line\": \"spawner census before the save: 120 spawners\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"spawner census (switch on): 120 spawners\"}"
+        ]
+      },
+      "\"spawnerwaitload\":true": {
+        "match": [
+          "{\"spawnerwaitload\":true}"
+        ],
+        "noMatch": [
+          "{\"spawnerwaitload\":false}"
+        ]
+      },
+      "\"spawnerwaitload\":false": {
+        "match": [
+          "{\"spawnerwaitload\":false}"
+        ],
+        "noMatch": [
+          "{\"spawnerwaitload\":true}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "x result (switch on): would 1=1, fixed 2=1, errors 3=0"
+        ],
+        "noMatch": [
+          "x result (switch on): would 1=1, fixed 2=0, errors 3=0"
+        ]
+      }
+    }
   }
 ]

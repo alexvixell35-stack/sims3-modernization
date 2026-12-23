@@ -269,7 +269,7 @@ namespace Ts3Fixes
                 if (s == null || s.HasBeenDestroyed || s.TuningObjectSpawner == null) continue;
                 System.Collections.ICollection c = set.GetValue(s) as System.Collections.ICollection;
                 for (int j = 0; j < n && c != null && c.Count < s.TuningObjectSpawner.MaxSpawnCapacity; j++) s.ForceAnUnscheduledSpawnAttempt();
-                alarm.Invoke(s, null);
+                ((LolPlan)Bind(typeof(LolPlan), s, alarm))();  // hooked by LostOnLoad.cs: never by Invoke
                 done++;
             }
             if (done > 0) DiagLine("cloudedborn: vacation pre-spawn lot=0x" + lot.LotId.ToString("X16") + " spawners=" + done);
