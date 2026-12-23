@@ -343,3 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+bedtakenover_force,ForceBedTakeoverHandlers,Live,"none: two Sims of one household at home, two new single beds; one is ordered to sleep in the other's bed and called out again; undo puts back owners, energy and place (docs/12303 repro)",stress,,handler,none
+woohoosleepowner_force,ForceBedTakeoverHandlers,Live,"none: a couple at home, two new double beds; WooHoo in the bed that is not theirs through EA's own call; undo puts back owners, energy and place (docs/12303 repro)",stress,,handler,none
+partnerbed_force,ForceBedTakeoverHandlers,Live,"none: a couple at home, one new double bed; one of them is ordered to sleep in it; undo puts back owners, energy and place (docs/12303 repro)",stress,,handler,none
