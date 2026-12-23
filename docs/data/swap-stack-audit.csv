@@ -1785,3 +1785,9 @@ RabbitHoleHook.OutsideHook,RabbitHole,RouteOutside,Fixes.cs,OutsideOrig,yes,"Rab
 RpCatchHook.JigHook,PlayCatchObject.PlayCatchInteraction,CreateJig,ReachPlay.cs,JigOrig,yes,PlayCatchObject+PlayCatchInteraction::CreateJig > PlayCatchObject+PlayCatchInteraction::TryCreateJig > .. 2 .. > Simulator::Sleep,reachplay catch meeting place (docs/733),"keep, stub remap (SavedStacks.cs)"
 FrontRoomHook.ValidateHook,Lot,ValidateRoomForFrontDoor,FrontRoom.cs,ValidateOrig,no,not recomputed (no call graph here),frontroomonce (docs/737; swapped only when on at load),keep
 BkRouteHook.RouteHook,BedMakeBed,Route,BunkMakeBed.cs,RouteOrig,yes,BedMakeBed::Route > Sim::RouteToSlotList > .. 7 .. > StateMachineClient::RequestState,bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots,"keep, stub remap (SavedStacks.cs)"
+FskqImportHook.Hook,CookingProcess,ImportContent,FoodStore.cs,Orig,no,no path to a yield (read in code),FoodStore,keep
+FskqGrillUseHook.Hook,TeppanyakiGrill,get_InUse,FoodStore.cs,Orig,no,no path to a yield (read in code),FoodStore,keep
+FskqOvenUseHook.Hook,WoodFireOven,get_InUse,FoodStore.cs,Orig,no,no path to a yield (read in code),FoodStore,keep
+FskqGrillEndHook.Hook,sFskqGrillCook,Cleanup,FoodStore.cs,Orig,yes,TeppanyakiGrill+TGCook::Cleanup > TeppanyakiGrill::InteractionCleanup > ChangeSimToPreviousOutfit > SwitchOutfitHelper::Wait (read in code),FoodStore,"keep, stub remap (SavedStacks.cs)"
+FskqOvenEndHook.Hook,sFskqOvenCook,Cleanup,FoodStore.cs,Orig,no,no path to a yield (read in code),FoodStore,keep
+FskqDryerHook.Hook,Dryer,DryerFinishedCallback,FoodStore.cs,Orig,no,no path to a yield (read in code),FoodStore,keep
