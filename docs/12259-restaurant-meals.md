@@ -35,7 +35,7 @@ part of the game's own code) but no store content, so a restaurant with chef and
 
 - Cause: `EatOutside.SitAndEatAtTables` leaves at once when no table is empty, and stops when the tables run out. A table counts as taken as
   soon as one guest sits at it. The Sim himself is the last of the party, so he is the first to miss out.
-- Player sees: he comes out of the bistro with a plate; no meal, no bill.
+- Player sees: he comes out of the bistro with a plate; no seat, no bill. He may still eat later on his own.
 - Fix: after EA's `Run`, whoever of the party still holds a plate and has no order for it gets EA's own orders for a seated guest without
   the seat (`EatHeldFood`, `FinishEatingOutside`) and EA's bill (`ChargeForMeal`). `EatHeldFood` has a branch for a Sim who does not sit: he
   steps aside and eats standing. The events of a restaurant meal are sent for those who eat, and "with others" only if somebody else eats too.
@@ -83,3 +83,8 @@ part of the game's own code) but no store content, so a restaurant with chef and
 - `reviewgroupmeal-force`: the state EA's way in leaves, then EA's `InRabbitHole` with a cancelled order. Bill, moodlet and friendship of a
   full dinner are not covered.
 - `dinerfreefunds-force`: an NPC with Discount Diner and no money; EA's test is called and everything put back.
+
+First game run (2026-12-23): `dinerfreefunds` proven. No verdict for the others, all faults of the test: the stand-in menu was asked for in
+the tick it was made; a left-over exit reason let the cancelled review count as eaten, and EA then asked a Sim without that job for his reviews;
+and `eatoutsidenotable` wanted "did not eat". The Sim had no seat and paid nothing, but his hunger rose during the four minutes of the test.
+So the lasting loss is the bill, not always the meal, and the test now decides by the bill.

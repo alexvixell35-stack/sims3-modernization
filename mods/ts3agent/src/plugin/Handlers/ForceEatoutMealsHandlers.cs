@@ -55,7 +55,7 @@ namespace Ts3Agent
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
                     && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsVampire && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
-                    && !s.IsSleeping && s.Household != null && s.FamilyFunds > 1000 && s.Parent == null && !s.HasTrait(TraitNames.DiscountDiner) && !(s.Occupation is Sims3.Gameplay.Careers.Culinary) && !s.IsInGroupingSituation()
+                    && !s.IsSleeping && s.Household != null && s.FamilyFunds > 1000 && s.Parent == null && !s.HasTrait(TraitNames.DiscountDiner) && !(s.Occupation is Sims3.Gameplay.Careers.Culinary) && s.SimDescription.CelebrityLevel == 0 && !s.IsInGroupingSituation()
                     && (not.Length == 0 || not[0] == null || s.Household != not[0].Household))
                 {
                     s.InteractionQueue.CancelAllInteractions();
@@ -80,7 +80,9 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFdnrSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FdnrUndo(); sFdnrSet = true; sFdnrSims[0] = FdnrPick(); if (part == 1 || part == 2) sFdnrSims[1] = FdnrPick(sFdnrSims); return r; }
+            if (op == "setup") { FdnrUndo(); sFdnrSet = true; sFdnrSims[0] = FdnrPick(); if (part == 1 || part == 2) sFdnrSims[1] = FdnrPick(sFdnrSims);
+                if (part == 0) { FdnrMake(typeof(IndustrialOven)); FdnrMake(typeof(IndustrialOven.Menu)); }  // a step before the trigger: the engine's list of a lot's objects does not know them in the same tick
+                return r; }
             if (op == "undo") { r["undone"] = sFdnrSet; FdnrUndo(); return r; }
             if (!sFdnrSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
@@ -107,9 +109,10 @@ namespace Ts3Agent
         static void FdnrOven()
         {
             Sim chef = sFdnrSims[0];
-            GameObject oven = FdnrMake(typeof(IndustrialOven));
-            IndustrialOven.Menu menu = (IndustrialOven.Menu)FdnrMake(typeof(IndustrialOven.Menu));
+            GameObject oven = sFdnrMade[0];
+            IndustrialOven.Menu menu = (IndustrialOven.Menu)sFdnrMade[1];
             if (oven.LotCurrent == null || menu.LotCurrent != oven.LotCurrent || oven.LotCurrent.IsWorldLot) throw new McpException("oven and menu are not on one lot");
+            if (Array.IndexOf(oven.LotCurrent.GetObjects<IndustrialOven.Menu>(), menu) < 0) throw new McpException("the engine does not list the stand-in menu on its lot (setup failure, no verdict)");
             menu.mOrderingState = IndustrialOven.Menu.OrderingState.Deciding;
             menu.mServingChefSimId = chef.SimDescription.SimDescriptionId;
             FdnrMenuFn waits = (FdnrMenuFn)Delegate.CreateDelegate(typeof(FdnrMenuFn), oven, typeof(IndustrialOven).GetMethod("PeopleWaitingForFood", kFdnrAll));  // bind-ok: EA's concrete method
@@ -161,7 +164,7 @@ namespace Ts3Agent
             if (c[115463] == sFdnrBase[115463] && c[115464] == sFdnrBase[115464] && c[115465] == sFdnrBase[115465])
                 throw new McpException("the meal has not come to the seats yet (setup failure, no verdict): he does " + (one.CurrentInteraction == null ? "nothing" : one.CurrentInteraction.GetType().Name));
             bool paid = one.FamilyFunds < sFdnrFunds, ate = one.Motives.GetValue(CommodityKind.Hunger) > sFdnrHunger + 10f;
-            sFdnrBad = !paid && !ate;
+            sFdnrBad = !paid;  // the bill tells: without a seat he may still eat his plate later on his own, and other food too
             sFdnrLine = "all tables taken: ate " + ate + ", paid " + paid;
         }
 
@@ -176,6 +179,7 @@ namespace Ts3Agent
             i.AddFollower(sFdnrSims[1]);
             FieldInfo kind = typeof(EatHere).BaseType.GetField("mEatingType", kFdnrAll);
             kind.SetValue(i, Restaurant.EatType.Review);
+            one.ClearExitReasons();  // a left-over "finished" would count the meal as eaten, and then EA asks for his job as a journalist
             one.AddExitReason(ExitReason.UserCanceled);
             try
             {

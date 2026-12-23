@@ -270884,7 +270884,7 @@
   },
   {
     "id": "eatoutsidenotable-force",
-    "bug": "EatOutside.SitAndEatAtTables ends when no table is free: the Sim keeps his plate, does not eat and does not pay (docs/12259)",
+    "bug": "EatOutside.SitAndEatAtTables ends when no table is free: the Sim keeps his plate, gets no seat and does not pay (docs/12259)",
     "fix": "ts3fixes EatoutMeals.cs: eatoutsidenotable (default on, EA bug fix), docs/12259",
     "save": "Baseline-BP-Spring",
     "note": "Case trace: Eat Outside at a bistro whose tables all have a guest. EA's own order runs for an NPC; one chair per table counts as taken by a second NPC. Built 2026-12-23 from code, not yet run in game.",
