@@ -7,6 +7,7 @@ namespace Ts3Agent
     {
         public static void RegisterAll()
         {
+            RegisterForcePairsReturn(); // ForcePairsReturnHandlers.cs, docs/12341
             Dispatcher.Register("ping", Ping);
             Dispatcher.Register("commands", ListCommands);
             Dispatcher.Register("notify", Notify); // kit benchmark start / end notice (docs/315)
