@@ -26,7 +26,7 @@ namespace Ts3Fixes
     // tipexact: with exactly the tip in the family funds the pool table and the mural took nothing, and counted the tip as received.
     //   EA's other tip (street performers) pays at exactly enough. The tip is paid then, and counts only when it is paid.
     // moundtrout: the rainbow trout is the only find in the rainbow mound without the celebration.
-    // moundtwo: nothing in the game refuses a second Sim at the mound; the first to finish destroys it, which resets the other one. The second
+    // moundtwo: nothing in the game refuses a second Sim at the mound; the first to finish destroys it, which breaks off the other dig. The second
     //   order ends after the walk when somebody digs there (EA's own "in use" walk) or the mound is dug out.
     // pedestalwalk: the PlumBot pedestal ignores the "check in use" its orders ask for, and the buy order asks for room and money only before the
     //   walk: two buyers could get a bot over EA's household limit. In use: the order ends, as at EA's other pedestals. The buy

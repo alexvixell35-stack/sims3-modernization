@@ -3868,7 +3868,7 @@ namespace Ts3Fixes
                 case "callpetpass": return Instantiator.kCallPetPass;  // SmallFinds.cs (docs/12320): a pet called through a locked door keeps its pass when a second, waiting order is cancelled, ON
                 case "tipexact": return Instantiator.kTipExact;  // SmallFinds.cs (docs/12320): a pool table or mural tip is paid with exactly enough money and counts only when paid, ON
                 case "moundtrout": return Instantiator.kMoundTrout;  // SmallFinds.cs (docs/12320): the rainbow trout from the rainbow mound is celebrated like every other find, ON
-                case "moundtwo": return Instantiator.kMoundTwo;  // SmallFinds.cs (docs/12320): a second Sim at a rainbow mound in use or dug out ends its order instead of being reset, ON
+                case "moundtwo": return Instantiator.kMoundTwo;  // SmallFinds.cs (docs/12320): a second Sim at a rainbow mound in use or dug out ends its order after the walk, ON
                 case "pedestalwalk": return Instantiator.kPedestalWalk;  // SmallFinds.cs (docs/12320): PlumBot pedestal: in use is refused, and the buy order asks for room and money again after the walk, ON
                 case "compactionfail": return false;  // test only (Compaction.cs, docs/204 §6): the reload throws after the screen is up
                 case "spotspread": return true;
