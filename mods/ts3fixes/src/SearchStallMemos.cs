@@ -72,31 +72,31 @@ namespace Ts3Fixes
         static int sCpmUses;
         static bool sCpmOff;
 
-        // Called by CsRun for a rider on the pickup lot. once: the Run's answer (EA's check does not read the Sim), 0 unknown,
+        // Called by CsRun for a rider on the pickup lot. run: EA's interaction, whose check CsSkip asks. once: the Run's answer (EA's check does not read the Sim), 0 unknown,
         // 1 skip, 2 ride, 3 asked with the switch off (a later rider of the Run counts as would).
-        static bool CpmSkip(CsSkipFn ea, Sim rider, Lot start, Lot dest, ref int once)
+        static bool CpmSkip(object run, Sim rider, Lot start, Lot dest, ref int once)
         {
-            if (sCpmOff || start == null || dest == null) return ea(rider, start, dest);
+            if (sCpmOff || start == null || dest == null) return BCsHook.CsSkip(run, rider, start, dest);
             int[] c = PatchCounters();
             if (!ShortcutOn("carpoolskipmemo"))
             {
                 if (once != 0) c[kCpmWould]++; else once = 3;
-                return ea(rider, start, dest);
+                return BCsHook.CsSkip(run, rider, start, dest);
             }
             if (once == 3) once = 0;
             if (once != 0) { c[kCpmRun]++; return once == 1; }
             bool r;
-            try { r = CpmAnswer(ea, rider, start, dest, c); }
+            try { r = CpmAnswer(run, rider, start, dest, c); }
             catch (ResetException) { throw; }
-            catch (Exception) { c[kCpmErr]++; r = ea(rider, start, dest); }
+            catch (Exception) { c[kCpmErr]++; r = BCsHook.CsSkip(run, rider, start, dest); }
             once = r ? 1 : 2;
             return r;
         }
 
-        static bool CpmAnswer(CsSkipFn ea, Sim rider, Lot start, Lot dest, int[] c)
+        static bool CpmAnswer(object run, Sim rider, Lot start, Lot dest, int[] c)
         {
             WmHook();
-            if (!WorldMemoMayUse()) return ea(rider, start, dest);
+            if (!WorldMemoMayUse()) return BCsHook.CsSkip(run, rider, start, dest);
             ulong key = start.LotId * 1000003UL ^ dest.LotId;
             long stamp = WmStamp();
             Vector3 a = start.Position, b = dest.Position;
@@ -104,7 +104,7 @@ namespace Ts3Fixes
             if (sCpm.TryGetValue(key, out e) && e.Stamp == stamp && e.A == a && e.B == b)
             {
                 if (++sCpmUses % kWmVerifyEvery != 0) { c[kCpmHit]++; return e.Skip; }
-                bool now = ea(rider, start, dest);
+                bool now = BCsHook.CsSkip(run, rider, start, dest);
                 if (now != e.Skip)
                 {
                     c[kCpmDiff]++;
@@ -113,7 +113,7 @@ namespace Ts3Fixes
                 }
                 return now;
             }
-            bool r = ea(rider, start, dest);
+            bool r = BCsHook.CsSkip(run, rider, start, dest);
             if (sCpm.Count >= 256) sCpm.Clear();  // bounded
             e = new CpmEntry();
             e.Skip = r; e.A = a; e.B = b; e.Stamp = stamp;

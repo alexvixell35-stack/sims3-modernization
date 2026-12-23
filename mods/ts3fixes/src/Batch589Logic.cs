@@ -405,7 +405,7 @@ namespace Ts3Fixes
 
             // Delegates of ours are built and called here, never kept in CsRun, which sleeps (docs/1016 section 20).
             static void CsHonk(object me) { ((CsVoidFn)Fixes.Bind(typeof(CsVoidFn), me, sCsHonk))(); }
-            static bool CsSkip(object me, Sim sim, Lot startLot, Lot destLot) { return ((CsSkipFn)Fixes.Bind(typeof(CsSkipFn), me, sCsSkip))(sim, startLot, destLot); }
+            internal static bool CsSkip(object me, Sim sim, Lot startLot, Lot destLot) { return ((CsSkipFn)Fixes.Bind(typeof(CsSkipFn), me, sCsSkip))(sim, startLot, destLot); }
 
             static bool CsRun(object me)
             {
@@ -422,11 +422,12 @@ namespace Ts3Fixes
                 CsHonk(me);
                 List<Sim> list = data.RiderDelegate(lot, lot2, false);
                 List<Sim> skipped = null;
+                int skipOnce = 0;  // carpoolskipmemo (SearchStallMemos.cs): EA's check does not read the rider, one call per Run
                 foreach (Sim rider in riders)
                 {
                     bool onLot = rider.LotCurrent == lot;
                     bool skips = RidingPosture.SimIsRidingHorseAndCanGallop(rider) && lot == rider.LotHome && onLot;
-                    if (!skips && onLot) skips = CsSkip(me, rider, lot, lot2);
+                    if (!skips && onLot) skips = CpmSkip(me, rider, lot, lot2, ref skipOnce);
                     if (!rider.HasBeenDestroyed && !list.Contains(rider) && !skips) list.Add(rider);
                     // EA handled a skipping rider only when RiderDelegate had listed it; one it had not was neither sent nor
                     // skipped, and the GetIn loop below pushed a GetIn its definition (built from list) refuses: no ride at all
