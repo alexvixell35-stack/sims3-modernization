@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro petbathaway-force (2026-12-23): petbathaway off then on (runtime switch, default on): EA's test of the order Bathe is read; off = BROKEN (would 116123), on = FIXED (fixed 116124). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-petbathaway",
+      "note": "[est 8 min] petbathaway off then on (runtime switch, default on): EA's test of the order Bathe is read; off = BROKEN (would 116123), on = FIXED (fixed 116124).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "petbathaway-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPetbathaway(, |$)": 1,
+        "^ts3fixes: petbathaway result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: petbathaway result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: petbathaway result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPetbathaway(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPetbathaway, kZzz",
+            "ts3fixes: settings on: kPetbathaway"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPetbathawayX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: petbathaway result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petbathaway result (switch off): would 116123=1, fixed 116124=0, errors 116125=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petbathaway result (switch off): would 116123=0, fixed 116124=0, errors 116125=0",
+            "ts3fixes: petbathaway result (switch on): would 116123=1, fixed 116124=1, errors 116125=0",
+            "petbathaway result (switch off): would 116123=1, fixed 116124=0, errors 116125=0"
+          ]
+        },
+        "^ts3fixes: petbathaway result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petbathaway result (switch on): would 116123=1, fixed 116124=1, errors 116125=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petbathaway result (switch on): would 116123=1, fixed 116124=0, errors 116125=0",
+            "ts3fixes: petbathaway result (switch off): would 116123=1, fixed 116124=0, errors 116125=0",
+            "petbathaway result (switch on): would 116123=1, fixed 116124=1, errors 116125=0"
+          ]
+        },
+        "^ts3fixes: petbathaway result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: petbathaway result (switch on): would 116123=1, fixed 116124=1, errors 116125=2"
+          ],
+          "noMatch": [
+            "ts3fixes: petbathaway result (switch on): would 116123=1, fixed 116124=1, errors 116125=0",
+            "ts3fixes: petbathaway result (switch off): would 116123=1, fixed 116124=0, errors 116125=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,277 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Moving;
+using Sims3.Gameplay.Objects;
+using Sims3.Gameplay.Objects.HobbiesSkills;
+using Sims3.Gameplay.Objects.Miscellaneous;
+using Sims3.Gameplay.Objects.Plumbing;
+using Sims3.Gameplay.Socializing;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
+using Sims3.SimIFace.BuildBuy;
+using Sims3.SimIFace.CAS;
+using Sims3.UI;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/12283 (one agent step per switch; ops setup|trigger|act|read|undo; read prints
+    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger). Test Sims are NPCs.
+    // petbathaway: EA's own test of the order, for a cat beside an NPC away from home. Nobody is bathed.
+    // npcmoveinbusy: an NPC really asks the active Sim; "a move is under way" is set while the question is open, then "yes" is clicked.
+    // couponorphan: EA's order runs for a newspaper that is not in the inventory it says it is in, so the start fails.
+    // harplasers: EA's clean-up of a serenade that had its place and its lasers but no listener. Nobody plays.
+    public static partial class Handlers
+    {
+        static void RegisterForceSmallLeads()
+        {
+            Dispatcher.Register("petbathaway_force", delegate (Args a) { return FsmlRun(a, 0); });
+            Dispatcher.Register("npcmoveinbusy_force", delegate (Args a) { return FsmlRun(a, 1); });
+            Dispatcher.Register("couponorphan_force", delegate (Args a) { return FsmlRun(a, 2); });
+            Dispatcher.Register("harplasers_force", delegate (Args a) { return FsmlRun(a, 3); });
+        }
+
+        static readonly string[] kFsmlSwitch = { "petbathaway", "npcmoveinbusy", "couponorphan", "harplasers" };
+        static readonly int[] kFsmlWould = { 116123, 116126, 116129, 116132 };
+        const BindingFlags kFsmlAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static readonly FieldInfo sFsmlMoving = typeof(MovingSituation).GetField("sbMovingInProgress", kFsmlAll);
+        static int[] sFsmlBase;
+        static bool sFsmlSet, sFsmlBad, sFsmlMoveSet;
+        static string sFsmlLine;
+        static Sim sFsmlSim, sFsmlCat;
+        static float sFsmlLiking, sFsmlOldLiking;
+        static readonly List<GameObject> sFsmlMade = new List<GameObject>();
+
+        static object FsmlRun(Args a, int part)
+        {
+            RequireLive();
+            string sw = kFsmlSwitch[part], op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "setup") { FsmlUndo(); sFsmlSet = true; FsmlSetup(part); return r; }
+            if (op == "undo") { r["undone"] = sFsmlSet; FsmlUndo(); return r; }
+            if (!sFsmlSet) throw new McpException(sw + "_force: run op setup first");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 116134) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger")
+            {
+                sFsmlBase = (int[])c.Clone(); sFsmlLine = null; sFsmlBad = false;
+                if (part == 0) FsmlBath(); else if (part == 1) FsmlAsk(); else if (part == 2) FsmlClip(); else FsmlHarp();
+                return r;
+            }
+            if (op == "act" && part == 1) { r["clicked"] = FsmlYes(); return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo" + (part == 1 ? "|act" : ""));
+            if (part == 1) FsmlLiking();
+            if (sFsmlBase == null || sFsmlLine == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFsmlWould[part];
+            int would = c[ws] - sFsmlBase[ws], fixd = c[ws + 1] - sFsmlBase[ws + 1], err = c[ws + 2] - sFsmlBase[ws + 2];
+            if (part == 2) { sFsmlBad = would > 0; sFsmlLine += ", " + (sFsmlBad ? "left where nobody has it" : "deleted"); }
+            bool? on = ModOn(sw);
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && sFsmlBad ? "BROKEN" : fixd > 0 && would == 0 && !sFsmlBad ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + sFsmlLine + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        static int FsmlTubs(Lot l) { return l.GetObjects<IBathtub>().Length; }
+
+        // An adult human NPC on a lot; away: on another lot than his own, with no bathtub there.
+        static Sim FsmlPick(bool away)
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && s.Service == null && !s.SimDescription.HasActiveRole
+                    && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && s.Household != null && !s.Household.IsSpecialHousehold && s.LotHome != null && s.Parent == null && s.GetObjectInRightHand() == null
+                    && (!away || s.LotCurrent != s.LotHome && s.Household.CanAddSpeciesToHousehold(CASAgeGenderFlags.Cat) && FsmlTubs(s.LotCurrent) == 0)) return s;
+            throw new McpException(away ? "setup: no NPC away from home on a lot without a bathtub" : "setup: no adult NPC on a lot");
+        }
+
+        static GameObject FsmlReal(Type t, string hint)
+        {
+            foreach (BuildBuyProduct p in Catalog())
+            {
+                if ((p.ObjectInstanceName ?? "").ToLowerInvariant().IndexOf(hint) < 0) continue;
+                GameObject o = null;
+                try { o = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { }
+                if (o == null) continue;
+                if (!t.IsInstanceOfType(o)) { o.Destroy(); continue; }
+                sFsmlMade.Add(o);
+                return o;
+            }
+            throw new McpException("setup: no " + t.Name + " in the catalogue (pack missing?)");
+        }
+
+        static void FsmlPlace(GameObject o, Vector3 near)
+        {
+            World.FindGoodLocationParams at = new World.FindGoodLocationParams(near);
+            if (!GlobalFunctions.PlaceAtGoodLocation(o, at, false)) throw new McpException("setup: no room for the " + o.GetType().Name);
+        }
+
+        static void FsmlSetup(int part)
+        {
+            if (part != 1) sFsmlSim = FsmlPick(part == 0);
+            if (part == 0)
+            {
+                if (FsmlTubs(sFsmlSim.LotHome) == 0)
+                {
+                    FsmlPlace(FsmlReal(typeof(Bathtub), "bathtub"), sFsmlSim.LotHome.EntryPoint());
+                    if (FsmlTubs(sFsmlSim.LotHome) == 0) throw new McpException("setup: the bathtub does not stand on the test Sim's home lot");
+                }
+                SimDescription sd = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, CASAgeGenderFlags.Cat);
+                if (sd == null) throw new McpException("setup: the game made no cat (Pets not installed?)");
+                GeneticsPet.AssignRandomTraits(sd);
+                sFsmlSim.Household.Add(sd);
+                SpawnedSims().Add(sd.SimDescriptionId);  // remove_sims gets it even when undo is not reached
+                sFsmlCat = sd.Instantiate(sFsmlSim.Position);
+                if (sFsmlCat == null) throw new McpException("setup: the cat was not instantiated");
+            }
+            if (part == 1)
+            {
+                if (sFsmlMoving == null) throw new McpException("setup: MovingSituation.sbMovingInProgress not found");
+                if (MovingSituation.MovingInProgress) throw new McpException("setup: a real move is under way");
+            }
+            if (part == 3) FsmlPlace(FsmlReal(typeof(LaserHarp), "harp"), sFsmlSim.Position);
+        }
+
+        // ---- petbathaway --------------------------------------------------------------------------------------------------------
+
+        static void FsmlBath()
+        {
+            if (sFsmlCat.LotCurrent != sFsmlSim.LotCurrent) throw new McpException("setup: the cat is not on the test Sim's lot");
+            if (sFsmlSim.LotCurrent == sFsmlSim.LotHome || FsmlTubs(sFsmlSim.LotCurrent) != 0) throw new McpException("setup: the test Sim is not on a lot without a bathtub any more");
+            if (!sFsmlCat.IsGreetedOnLot(sFsmlSim.LotCurrent)) throw new McpException("setup: the cat is not welcome on this lot, EA does not offer the order");
+            InteractionInstance i = Sim.PushBathOnSmallPet.Singleton.CreateInstance(sFsmlCat, sFsmlSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            sFsmlBad = i.Test();
+            i.Cleanup();
+            sFsmlLine = "cat away from home, bathtub only at home: Bathe is offered " + sFsmlBad;
+        }
+
+        // ---- npcmoveinbusy ------------------------------------------------------------------------------------------------------
+
+        static void FsmlAsk()
+        {
+            Sim me = Util.ActiveSim();
+            if (me == null || !me.SimDescription.YoungAdultOrAbove) throw new McpException("setup: the active Sim is not a young adult or older");
+            foreach (Sim s in LotManager.Actors)
+                if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && s.Household != null && s.LotHome != null && !s.Household.IsSpecialHousehold
+                    && s.Service == null && !s.SimDescription.HasActiveRole && s.Parent == null) { sFsmlSim = s; break; }
+            if (sFsmlSim == null) throw new McpException("setup: no NPC adult with a home lot");
+            me.InteractionQueue.CancelAllInteractions();
+            sFsmlSim.InteractionQueue.CancelAllInteractions();
+            sFsmlSim.SetPosition(me.Position + new Vector3(1.3f, 0f, 0.6f));
+            Relationship rel = Relationship.Get(sFsmlSim, me, true);
+            sFsmlOldLiking = rel.LTR.Liking;
+            rel.LTR.SetLiking(90f);
+            sFsmlLiking = rel.LTR.Liking;
+            InteractionInstance i = NPCAskToMoveIn.Singleton.CreateInstance(me, sFsmlSim, new InteractionPriority(InteractionPriorityLevel.High), true, false);
+            if (!i.Test()) throw new McpException("setup: EA does not let the NPC ask now");
+            if (!sFsmlSim.InteractionQueue.Add(i)) throw new McpException("setup: the order was not taken");
+        }
+
+        // The question is open: a move begins, then the player says yes.
+        static object FsmlYes()
+        {
+            if (sFsmlSim == null || !(sFsmlSim.CurrentInteraction is NPCAskToMoveIn)) throw new McpException("setup: the NPC is not asking");
+            WindowBase modal = UIManager.GetModalWindow();
+            if (modal == null) throw new McpException("setup: the question is not open");
+            sFsmlMoving.SetValue(null, true);
+            sFsmlMoveSet = true;
+            return RespondDialog(new Args(new Dictionary<string, object> { { "button", "#2" } }));  // 2 = AcceptCancelDialog's OK button
+        }
+
+        static void FsmlLiking()
+        {
+            Sim me = Util.ActiveSim();
+            if (!sFsmlMoveSet || me == null || sFsmlSim == null) return;
+            if (sFsmlSim.CurrentInteraction is NPCAskToMoveIn) throw new McpException("setup: the order is still running");
+            float d = Relationship.Get(sFsmlSim, me, true).LTR.Liking - sFsmlLiking;
+            sFsmlBad = d <= -5f;
+            sFsmlLine = "asked to move in during another move, the player says yes: counts as a no " + sFsmlBad + " (liking " + (int)d + ")";
+        }
+
+        // ---- couponorphan -------------------------------------------------------------------------------------------------------
+
+        delegate bool FsmlBoolFn();
+
+        static void FsmlClip()
+        {
+            if (!Coupon.CanCreateCoupon()) throw new McpException("setup: no shop in this town that gives coupons");
+            Newspaper paper = GlobalFunctions.CreateObjectOutOfWorld("Newspaper") as Newspaper;
+            if (paper == null) throw new McpException("setup: no newspaper");
+            sFsmlMade.Add(paper);
+            InteractionInstance i = ClipCoupon.Singleton.CreateInstance(paper, sFsmlSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            // RunFromInventory is EA's way in and is not hooked; it calls the hooked Run itself
+            FsmlBoolFn run = (FsmlBoolFn)Delegate.CreateDelegate(typeof(FsmlBoolFn), i, typeof(ClipCoupon).GetMethod("RunFromInventory", kFsmlAll)); // bind-ok
+            bool ok = run();
+            i.Cleanup();
+            sFsmlSim.RemoveExitReason(ExitReason.FailedToRemoveFromInventory);
+            if (ok || !paper.HasCoupon) throw new McpException("setup: the order did not fail");
+            sFsmlLine = "clipping a coupon fails at the start, the newspaper still has its coupon: the made one is";
+        }
+
+        // ---- harplasers ---------------------------------------------------------------------------------------------------------
+
+        static bool FsmlLasers(LaserHarp h)
+        {
+            VisualEffect[] fx = (VisualEffect[])typeof(LaserHarp).GetField("mLaserVFX", kFsmlAll).GetValue(h);
+            foreach (VisualEffect f in fx) if (f != null) return true;
+            return false;
+        }
+
+        static void FsmlSerenade(LaserHarp h, bool withPlace)
+        {
+            Type t = typeof(BandInstrument).GetNestedType("Serenade", kFsmlAll);
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFsmlAll).GetValue(null);
+            InteractionInstance i = d.CreateInstance(sFsmlSim, sFsmlSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            t.GetField("InstrumentToUse", kFsmlAll).SetValue(i, h);
+            if (withPlace)
+            {
+                Jig jig = GlobalFunctions.CreateObjectOutOfWorld("harpLaser_jig", ProductVersion.EP11) as Jig;
+                if (jig == null) throw new McpException("setup: no harp jig");
+                t.GetField("mJig", kFsmlAll).SetValue(i, jig);
+            }
+            i.Cleanup();
+        }
+
+        static void FsmlHarp()
+        {
+            LaserHarp h = null;
+            foreach (GameObject o in sFsmlMade) if (o is LaserHarp) h = (LaserHarp)o;
+            if (h == null || h.InUse) throw new McpException("setup: the harp is gone or in use");
+            typeof(LaserHarp).GetMethod("StartLasers", kFsmlAll).Invoke(h, null);
+            if (!FsmlLasers(h)) throw new McpException("setup: the lasers did not go on");
+            FsmlSerenade(h, false);
+            if (!FsmlLasers(h)) throw new McpException("control: a serenade that never started put the lasers out");
+            FsmlSerenade(h, true);
+            sFsmlBad = FsmlLasers(h);
+            sFsmlLine = "serenade without a listener is over: lasers still on " + sFsmlBad;
+        }
+
+        static void FsmlUndo()
+        {
+            if (sFsmlMoveSet) { sFsmlMoving.SetValue(null, false); sFsmlMoveSet = false; }
+            Sim me = Util.ActiveSim();
+            if (sFsmlOldLiking != 0f && sFsmlSim != null && me != null) Relationship.Get(sFsmlSim, me, true).LTR.SetLiking(sFsmlOldLiking);
+            sFsmlOldLiking = 0f;
+            foreach (GameObject o in sFsmlMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
+            sFsmlMade.Clear();
+            if (sFsmlCat != null)
+            {
+                SimDescription sd = sFsmlCat.SimDescription;
+                if (sd != null && SpawnedSims().Remove(sd.SimDescriptionId))
+                {
+                    if (sd.Household != null) sd.Household.Remove(sd);
+                    sd.Dispose(true, false, true);
+                }
+            }
+            sFsmlSim = sFsmlCat = null;
+            sFsmlSet = false; sFsmlBase = null; sFsmlLine = null;
+        }
+    }
+}

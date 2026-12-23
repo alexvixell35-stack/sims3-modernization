@@ -9,6 +9,10 @@ namespace Ts3Fixes
     // a fix runs, so a changed tuning file takes effect at the next game start.
     public class Instantiator
     {
+        [Tunable] public static bool kPetbathaway = true;  // ON by default (EA bug fix); petbathaway (docs/12283): Bathe on a pet asks for a tub where the pet is
+        [Tunable] public static bool kNpcmoveinbusy = true;  // ON by default (EA bug fix); npcmoveinbusy (docs/12283): a yes to an NPC who asks to move in is not booked as a no while another move runs
+        [Tunable] public static bool kCouponorphan = true;  // ON by default (EA bug fix); couponorphan (docs/12283): the coupon of a clipping that did not start is deleted
+        [Tunable] public static bool kHarplasers = true;  // ON by default (EA bug fix); harplasers (docs/12283): the lasers of the laser harp go off after a serenade that did not come about
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

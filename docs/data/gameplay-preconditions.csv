@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+petbathaway_force,ForceSmallLeadsHandlers,Live,none: EA's test of the order to bathe a cat is read away from home (docs/12283 repro),stress,,handler,none
+npcmoveinbusy_force,ForceSmallLeadsHandlers,Live,none: an NPC asks the active Sim to move in while the flag of a running move is set (docs/12283 repro),stress,,handler,none
+couponorphan_force,ForceSmallLeadsHandlers,Live,none: EA's order to clip a coupon is started for a newspaper that is not there (docs/12283 repro),stress,,handler,none
+harplasers_force,ForceSmallLeadsHandlers,Live,none: a serenade at the laser harp is cleaned up before it began (docs/12283 repro),stress,,handler,none
