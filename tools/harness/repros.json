@@ -270726,6 +270726,23 @@
       {
         "cmd": "fireinsurecar_force",
         "args": {
+          "op": "out"
+        },
+        "until": {
+          "all": [
+            {
+              "path": "line",
+              "matches": "out True"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        },
+        "note": "off arm: EA has closed the fire"
+      },
+      {
+        "cmd": "fireinsurecar_force",
+        "args": {
           "op": "read"
         },
         "mustMatch": "\\(switch off\\).*verdict: BROKEN",
@@ -270774,6 +270791,23 @@
         },
         "waitS": 1,
         "note": "on arm: one chair burns, the other is sold during the fire, the fire goes out"
+      },
+      {
+        "cmd": "fireinsurecar_force",
+        "args": {
+          "op": "out"
+        },
+        "until": {
+          "all": [
+            {
+              "path": "line",
+              "matches": "out True"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        },
+        "note": "on arm: EA has closed the fire"
       },
       {
         "cmd": "fireinsurecar_force",
@@ -270879,6 +270913,14 @@
           "fireinsurecar result (switch on): would 109800=1, fixed 109801=1, errors 109802=2",
           "fireinsurecar result (switch on): would 109800=1, fixed 109801=0, errors 109802=0"
         ]
+      },
+      "out True": {
+        "match": [
+          "fires left 0, out True"
+        ],
+        "noMatch": [
+          "fires left 1, out False"
+        ]
       }
     }
   },
@@ -270926,6 +270968,23 @@
         },
         "waitS": 1,
         "note": "off arm: at speed 2 a fire starts there, the chair burns, the fire goes out"
+      },
+      {
+        "cmd": "fireownedlot_force",
+        "args": {
+          "op": "out"
+        },
+        "until": {
+          "all": [
+            {
+              "path": "line",
+              "matches": "out True"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        },
+        "note": "off arm: EA has closed the fire"
       },
       {
         "cmd": "fireownedlot_force",
@@ -270978,6 +271037,23 @@
         },
         "waitS": 1,
         "note": "on arm: at speed 2 a fire starts there, the chair burns, the fire goes out"
+      },
+      {
+        "cmd": "fireownedlot_force",
+        "args": {
+          "op": "out"
+        },
+        "until": {
+          "all": [
+            {
+              "path": "line",
+              "matches": "out True"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        },
+        "note": "on arm: EA has closed the fire"
       },
       {
         "cmd": "fireownedlot_force",
@@ -271082,6 +271158,14 @@
           "fireownedlot result (switch off): would 109803=1, fixed 109804=0, errors 109805=0",
           "fireownedlot result (switch on): would 109803=1, fixed 109804=1, errors 109805=2",
           "fireownedlot result (switch on): would 109803=1, fixed 109804=0, errors 109805=0"
+        ]
+      },
+      "out True": {
+        "match": [
+          "fires left 0, out True"
+        ],
+        "noMatch": [
+          "fires left 1, out False"
         ]
       }
     }
@@ -271325,7 +271409,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a child in a ground floor bedroom at home"
+        "note": "off arm: a child in a ground floor room at home"
       },
       {
         "cmd": "firesafe_force",
@@ -271333,7 +271417,7 @@
           "op": "trigger"
         },
         "waitS": 25,
-        "note": "off arm: the bed burns; 25 seconds pass"
+        "note": "off arm: a test chair burns; 25 seconds pass"
       },
       {
         "cmd": "firesafe_force",
@@ -271353,6 +271437,23 @@
         },
         "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
         "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firesafe_force",
+        "args": {
+          "op": "out"
+        },
+        "until": {
+          "all": [
+            {
+              "path": "line",
+              "matches": "out True"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        },
+        "note": "off arm: the fire is put out and EA has closed it"
       },
       {
         "cmd": "firesafe_force",
@@ -271377,15 +271478,32 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: a child in a ground floor bedroom at home"
+        "note": "on arm: a child in a ground floor room at home"
       },
       {
         "cmd": "firesafe_force",
         "args": {
           "op": "trigger"
         },
-        "waitS": 25,
-        "note": "on arm: the bed burns; 25 seconds pass"
+        "waitS": 1,
+        "note": "on arm: a test chair burns"
+      },
+      {
+        "cmd": "firesafe_force",
+        "args": {
+          "op": "now"
+        },
+        "until": {
+          "all": [
+            {
+              "path": "line",
+              "matches": "outside True"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        },
+        "note": "on arm: the child is out of the house"
       },
       {
         "cmd": "firesafe_force",
@@ -271405,6 +271523,23 @@
         },
         "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
         "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "firesafe_force",
+        "args": {
+          "op": "out"
+        },
+        "until": {
+          "all": [
+            {
+              "path": "line",
+              "matches": "out True"
+            }
+          ],
+          "everyS": 1,
+          "maxS": 60
+        },
+        "note": "on arm: the fire is put out and EA has closed it"
       },
       {
         "cmd": "firesafe_force",
@@ -271490,6 +271625,22 @@
           "firesafe result (switch off): would 109809=1, fixed 109810=0, errors 109811=0",
           "firesafe result (switch on): would 109809=1, fixed 109810=1, errors 109811=2",
           "firesafe result (switch on): would 109809=1, fixed 109810=0, errors 109811=0"
+        ]
+      },
+      "out True": {
+        "match": [
+          "fires left 0, out True"
+        ],
+        "noMatch": [
+          "fires left 1, out False"
+        ]
+      },
+      "outside True": {
+        "match": [
+          "child outside True, fires 1"
+        ],
+        "noMatch": [
+          "child outside False, fires 1"
         ]
       }
     }
