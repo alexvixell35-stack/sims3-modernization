@@ -270847,57 +270847,69 @@
       }
     ],
     "regexCases": {
-      "\\(switch off\\).*SuperSleepTM, SuperNapTM;.*verdict: BROKEN": {
+      "\\(switch off\\): the skeleton is left on the lot;.*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"turnqueued force (switch off): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "skeletonkeep force (switch off): the skeleton is left on the lot; would 1, fixed 0, errors 0; verdict: BROKEN"
         ],
         "noMatch": [
-          "{\"line\": \"turnqueued force (switch on): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"turnqueued force (switch off): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "skeletonkeep force (switch on): the skeleton is back in the pocket; would 0, fixed 1, errors 0; verdict: FIXED",
+          "skeletonkeep force (switch on): the skeleton is left on the lot; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "skeletonkeep force (switch off): the skeleton is left on the lot; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "skeletonkeep force (switch off): setup: the first Sim was done before the second one stood in line; would 0, fixed 0, errors 0; verdict: NOBUG"
         ]
       },
-      "\\(switch on\\).*verdict: FIXED": {
+      "\\(switch on\\): the skeleton is back in the pocket;.*verdict: FIXED": {
         "match": [
-          "{\"line\": \"turnqueued force (switch on): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "skeletonkeep force (switch on): the skeleton is back in the pocket; would 0, fixed 1, errors 0; verdict: FIXED"
         ],
         "noMatch": [
-          "{\"line\": \"turnqueued force (switch off): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"turnqueued force (switch on): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "skeletonkeep force (switch off): the skeleton is left on the lot; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "skeletonkeep force (switch on): the skeleton is back in the pocket; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "skeletonkeep force (switch on): the skeleton is back in the pocket; would 0, fixed 1, errors 1; verdict: NOBUG",
+          "skeletonkeep force (switch on): setup: the first Sim was done before the second one stood in line; would 0, fixed 0, errors 0; verdict: NOBUG"
         ]
       },
-      "\"turnqueued\":false": {
+      "\"skeletonkeep\":false": {
         "match": [
-          "{\"turnqueued\":false,\"x\":true}"
+          "{\"skeletonkeep\":false,\"x\":true}"
         ],
         "noMatch": [
-          "{\"turnqueued\":true}"
+          "{\"skeletonkeep\":true}"
         ]
       },
-      "\"turnqueued\":true": {
+      "\"skeletonkeep\":true": {
         "match": [
-          "{\"turnqueued\":true}"
+          "{\"skeletonkeep\":true}"
         ],
         "noMatch": [
-          "{\"turnqueued\":false}"
+          "{\"skeletonkeep\":false}"
+        ]
+      },
+      "\"sameSims\":true": {
+        "match": [
+          "{\"sameSims\":true}"
+        ],
+        "noMatch": [
+          "{\"sameSims\":false}"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "turnqueued result (switch off): would 70099=1, fixed 70100=0, errors 70101=0"
+          "skeletonkeep result (switch off): would 116383=1, fixed 116384=0, errors 116385=0"
         ],
         "noMatch": [
-          "turnqueued result (switch on): would 70099=1, fixed 70100=1, errors 70101=0",
-          "turnqueued result (switch off): would 70099=0, fixed 70100=0, errors 70101=0"
+          "skeletonkeep result (switch on): would 116383=1, fixed 116384=1, errors 116385=0",
+          "skeletonkeep result (switch off): would 116383=0, fixed 116384=0, errors 116385=0"
         ]
       },
       "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "turnqueued result (switch on): would 70099=1, fixed 70100=1, errors 70101=0"
+          "skeletonkeep result (switch on): would 116383=1, fixed 116384=1, errors 116385=0"
         ],
         "noMatch": [
-          "turnqueued result (switch off): would 70099=1, fixed 70100=0, errors 70101=0",
-          "turnqueued result (switch on): would 70099=1, fixed 70100=1, errors 70101=2",
-          "turnqueued result (switch on): would 70099=1, fixed 70100=0, errors 70101=0"
+          "skeletonkeep result (switch off): would 116383=1, fixed 116384=0, errors 116385=0",
+          "skeletonkeep result (switch on): would 116383=1, fixed 116384=1, errors 116385=2",
+          "skeletonkeep result (switch on): would 116383=1, fixed 116384=0, errors 116385=0"
         ]
       }
     }
@@ -271071,57 +271083,69 @@
       }
     ],
     "regexCases": {
-      "\\(switch off\\).*SuperSleepTM, SuperNapTM;.*verdict: BROKEN": {
+      "\\(switch off\\): called off: sample gone; finished: gone; finished, then reset: gone;.*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"turnqueued force (switch off): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "samplekept force (switch off): called off: sample gone; finished: gone; finished, then reset: gone; would 1, fixed 0, errors 0; verdict: BROKEN"
         ],
         "noMatch": [
-          "{\"line\": \"turnqueued force (switch on): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"turnqueued force (switch off): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "samplekept force (switch on): called off: sample in the pocket; finished: gone; finished, then reset: gone; would 0, fixed 1, errors 0; verdict: FIXED",
+          "samplekept force (switch on): called off: sample gone; finished: gone; finished, then reset: gone; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "samplekept force (switch off): called off: sample gone; finished: gone; finished, then reset: gone; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "samplekept force (switch off): setup: the analysis ended by itself; would 0, fixed 0, errors 0; verdict: NOBUG"
         ]
       },
-      "\\(switch on\\).*verdict: FIXED": {
+      "\\(switch on\\): called off: sample in the pocket; finished: gone; finished, then reset: gone;.*verdict: FIXED": {
         "match": [
-          "{\"line\": \"turnqueued force (switch on): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "samplekept force (switch on): called off: sample in the pocket; finished: gone; finished, then reset: gone; would 0, fixed 1, errors 0; verdict: FIXED"
         ],
         "noMatch": [
-          "{\"line\": \"turnqueued force (switch off): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"turnqueued force (switch on): taken from the Sim at work by a cancelled order: Spin, BoneUp, TestSkeletal, SuperSleepTM, SuperNapTM; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "samplekept force (switch off): called off: sample gone; finished: gone; finished, then reset: gone; would 1, fixed 0, errors 0; verdict: BROKEN",
+          "samplekept force (switch on): called off: sample in the pocket; finished: gone; finished, then reset: gone; would 0, fixed 0, errors 0; verdict: NOBUG",
+          "samplekept force (switch on): called off: sample in the pocket; finished: gone; finished, then reset: gone; would 0, fixed 1, errors 1; verdict: NOBUG",
+          "samplekept force (switch on): setup: the analysis ended by itself; would 0, fixed 0, errors 0; verdict: NOBUG"
         ]
       },
-      "\"turnqueued\":false": {
+      "\"samplekept\":false": {
         "match": [
-          "{\"turnqueued\":false,\"x\":true}"
+          "{\"samplekept\":false,\"x\":true}"
         ],
         "noMatch": [
-          "{\"turnqueued\":true}"
+          "{\"samplekept\":true}"
         ]
       },
-      "\"turnqueued\":true": {
+      "\"samplekept\":true": {
         "match": [
-          "{\"turnqueued\":true}"
+          "{\"samplekept\":true}"
         ],
         "noMatch": [
-          "{\"turnqueued\":false}"
+          "{\"samplekept\":false}"
+        ]
+      },
+      "\"sameSims\":true": {
+        "match": [
+          "{\"sameSims\":true}"
+        ],
+        "noMatch": [
+          "{\"sameSims\":false}"
         ]
       },
       "\\(switch off\\): would \\d+=[1-9]": {
         "match": [
-          "turnqueued result (switch off): would 70099=1, fixed 70100=0, errors 70101=0"
+          "samplekept result (switch off): would 116386=1, fixed 116387=0, errors 116388=0"
         ],
         "noMatch": [
-          "turnqueued result (switch on): would 70099=1, fixed 70100=1, errors 70101=0",
-          "turnqueued result (switch off): would 70099=0, fixed 70100=0, errors 70101=0"
+          "samplekept result (switch on): would 116386=1, fixed 116387=1, errors 116388=0",
+          "samplekept result (switch off): would 116386=0, fixed 116387=0, errors 116388=0"
         ]
       },
       "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
         "match": [
-          "turnqueued result (switch on): would 70099=1, fixed 70100=1, errors 70101=0"
+          "samplekept result (switch on): would 116386=1, fixed 116387=1, errors 116388=0"
         ],
         "noMatch": [
-          "turnqueued result (switch off): would 70099=1, fixed 70100=0, errors 70101=0",
-          "turnqueued result (switch on): would 70099=1, fixed 70100=1, errors 70101=2",
-          "turnqueued result (switch on): would 70099=1, fixed 70100=0, errors 70101=0"
+          "samplekept result (switch off): would 116386=1, fixed 116387=0, errors 116388=0",
+          "samplekept result (switch on): would 116386=1, fixed 116387=1, errors 116388=2",
+          "samplekept result (switch on): would 116386=1, fixed 116387=0, errors 116388=0"
         ]
       }
     }
