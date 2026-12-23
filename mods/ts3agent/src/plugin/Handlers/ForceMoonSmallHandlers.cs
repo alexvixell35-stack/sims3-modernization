@@ -28,50 +28,50 @@ namespace Ts3Agent
     {
         static void RegisterForceMoonSmall()
         {
-            Dispatcher.Register("lunacywitness_force", delegate (Args a) { return SmfRun(a, 0); });
-            Dispatcher.Register("moondiallight_force", delegate (Args a) { return SmfRun(a, 1); });
-            Dispatcher.Register("harvestmoonwish_force", delegate (Args a) { return SmfRun(a, 2); });
+            Dispatcher.Register("lunacywitness_force", delegate (Args a) { return SmfqRun(a, 0); });
+            Dispatcher.Register("moondiallight_force", delegate (Args a) { return SmfqRun(a, 1); });
+            Dispatcher.Register("harvestmoonwish_force", delegate (Args a) { return SmfqRun(a, 2); });
         }
 
-        static readonly string[] kSmfSwitch = { "lunacywitness", "moondiallight", "harvestmoonwish" };
-        static readonly int[] kSmfWould = { 56100, 56103, 56106 };
-        const BindingFlags kSmfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sSmfBase;
-        static bool sSmfSet;
-        const float kSmfWrong = 0.25f;  // no phase has this strength
-        static Sim sSmfA, sSmfB;
-        static MoonDial sSmfDial;
-        static bool sSmfReacted, sSmfHeld;
-        static string sSmfSeen;
+        static readonly string[] kSmfqSwitch = { "lunacywitness", "moondiallight", "harvestmoonwish" };
+        static readonly int[] kSmfqWould = { 56100, 56103, 56106 };
+        const BindingFlags kSmfqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sSmfqBase;
+        static bool sSmfqSet;
+        const float kSmfqWrong = 0.25f;  // no phase has this strength
+        static Sim sSmfqA, sSmfqB;
+        static MoonDial sSmfqDial;
+        static bool sSmfqReacted, sSmfqHeld;
+        static string sSmfqSeen;
 
         // Watches the witness for 12 s: any interaction that was not there before counts, its autonomy is off.
-        static void SmfWatch()
+        static void SmfqWatch()
         {
-            for (int i = 0; i < 240 && sSmfB != null && !sSmfB.HasBeenDestroyed && !sSmfReacted; i++)
+            for (int i = 0; i < 240 && sSmfqB != null && !sSmfqB.HasBeenDestroyed && !sSmfqReacted; i++)
             {
-                InteractionInstance now = sSmfB.InteractionQueue.GetHeadInteraction();
-                if (now != null) { sSmfReacted = true; sSmfSeen = now.GetType().Name; }
+                InteractionInstance now = sSmfqB.InteractionQueue.GetHeadInteraction();
+                if (now != null) { sSmfqReacted = true; sSmfqSeen = now.GetType().Name; }
                 Simulator.Sleep(3u);
             }
         }
 
-        static object SmfRun(Args a, int part)
+        static object SmfqRun(Args a, int part)
         {
             RequireLive();
-            string sw = kSmfSwitch[part], op = a.Str("op", "read");
+            string sw = kSmfqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { SmfUndo(); sSmfSet = true; SmfSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sSmfSet; SmfUndo(); return r; }
-            if (!sSmfSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { SmfqUndo(); sSmfqSet = true; SmfqSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sSmfqSet; SmfqUndo(); return r; }
+            if (!sSmfqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 56108) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sSmfBase = (int[])c.Clone(); SmfTrigger(part, r); return r; }
+            if (op == "trigger") { sSmfqBase = (int[])c.Clone(); SmfqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sSmfBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kSmfWould[part];
-            int would = c[ws] - sSmfBase[ws], fixd = c[ws + 1] - sSmfBase[ws + 1], err = c[ws + 2] - sSmfBase[ws + 2];
+            if (sSmfqBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kSmfqWould[part];
+            int would = c[ws] - sSmfqBase[ws], fixd = c[ws + 1] - sSmfqBase[ws + 1], err = c[ws + 2] - sSmfqBase[ws + 2];
             bool bug;
-            string detail = SmfRead(part, out bug);
+            string detail = SmfqRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -79,21 +79,21 @@ namespace Ts3Agent
             return r;
         }
 
-        static InteractionInstance SmfFreakOut(Sim s)
+        static InteractionInstance SmfqFreakOut(Sim s)
         {
             return ((InteractionDefinition)Sim.LunacyFreakOut.Singleton).CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.CriticalNPCBehavior), false, false);
         }
 
-        static void SmfSetup(int part, Dictionary<string, object> r)
+        static void SmfqSetup(int part, Dictionary<string, object> r)
         {
-            string sw = kSmfSwitch[part];
+            string sw = kSmfqSwitch[part];
             if (part == 2) return;
             if (part == 1)
             {
-                foreach (MoonDial d in Sims3.Gameplay.Queries.GetObjects<MoonDial>()) if (d != null && d.InWorld && !d.InUse) { sSmfDial = d; break; }
-                if (sSmfDial == null) throw new McpException(sw + "_force: no moon dial (the repro's buy_object step buys one; Supernatural needed)");
-                World.LightSetDimmer(sSmfDial.ObjectId, kSmfWrong);
-                if (Math.Abs(World.LightGetDimmer(sSmfDial.ObjectId) - kSmfWrong) > 0.001f) throw new McpException(sw + "_force: the dial's light cannot be set");
+                foreach (MoonDial d in Sims3.Gameplay.Queries.GetObjects<MoonDial>()) if (d != null && d.InWorld && !d.InUse) { sSmfqDial = d; break; }
+                if (sSmfqDial == null) throw new McpException(sw + "_force: no moon dial (the repro's buy_object step buys one; Supernatural needed)");
+                World.LightSetDimmer(sSmfqDial.ObjectId, kSmfqWrong);
+                if (Math.Abs(World.LightGetDimmer(sSmfqDial.ObjectId) - kSmfqWrong) > 0.001f) throw new McpException(sw + "_force: the dial's light cannot be set");
                 return;
             }
             string no = null;
@@ -102,36 +102,36 @@ namespace Ts3Agent
                 if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || !s.SimDescription.YoungAdultOrAbove || s.SimDescription.IsGhost || s.Service != null
                     || s.SimDescription.AssignedRole != null || s.IsSleeping || s.LotCurrent == null || s.LotCurrent.IsWorldLot || !s.IsOutside) continue;
                 if (!ForceHelp.Unfog(s)) continue;
-                if (sSmfA != null) { sSmfB = s; break; }
-                string why = ForceHelp.Refused(SmfFreakOut(s));
-                if (why == null) sSmfA = s; else no = s.FullName + ": " + why;
+                if (sSmfqA != null) { sSmfqB = s; break; }
+                string why = ForceHelp.Refused(SmfqFreakOut(s));
+                if (why == null) sSmfqA = s; else no = s.FullName + ": " + why;
             }
-            if (sSmfB == null) throw new McpException(sw + "_force: not two free adult NPCs outside on a lot whom EA allows the freak-out" + (no != null ? " (" + no + ")" : ""));
-            r["sim"] = sSmfA.FullName; r["witness"] = sSmfB.FullName;
-            foreach (Sim s in new Sim[] { sSmfA, sSmfB }) { s.Autonomy.IncrementAutonomyDisabled(); s.InteractionQueue.CancelAllInteractions(); }
-            sSmfHeld = true;
-            if (!GlobalFunctions.PlaceAtGoodLocation(sSmfB, new World.FindGoodLocationParams(sSmfA.Position), false)) throw new McpException(sw + "_force: no free spot next to " + sSmfA.FullName);
+            if (sSmfqB == null) throw new McpException(sw + "_force: not two free adult NPCs outside on a lot whom EA allows the freak-out" + (no != null ? " (" + no + ")" : ""));
+            r["sim"] = sSmfqA.FullName; r["witness"] = sSmfqB.FullName;
+            foreach (Sim s in new Sim[] { sSmfqA, sSmfqB }) { s.Autonomy.IncrementAutonomyDisabled(); s.InteractionQueue.CancelAllInteractions(); }
+            sSmfqHeld = true;
+            if (!GlobalFunctions.PlaceAtGoodLocation(sSmfqB, new World.FindGoodLocationParams(sSmfqA.Position), false)) throw new McpException(sw + "_force: no free spot next to " + sSmfqA.FullName);
         }
 
-        static void SmfTrigger(int part, Dictionary<string, object> r)
+        static void SmfqTrigger(int part, Dictionary<string, object> r)
         {
             if (part == 2) return;
-            if (part == 1) { sSmfDial.SetObjectToReset(); return; }
-            if (sSmfB.InteractionQueue.GetHeadInteraction() != null) throw new McpException("lunacywitness_force: the witness is still busy");
-            ForceHelp.Push("lunacywitness", sSmfA, SmfFreakOut(sSmfA));
-            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(SmfWatch));
+            if (part == 1) { sSmfqDial.SetObjectToReset(); return; }
+            if (sSmfqB.InteractionQueue.GetHeadInteraction() != null) throw new McpException("lunacywitness_force: the witness is still busy");
+            ForceHelp.Push("lunacywitness", sSmfqA, SmfqFreakOut(sSmfqA));
+            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(SmfqWatch));
         }
 
-        static string SmfRead(int part, out bool bug)
+        static string SmfqRead(int part, out bool bug)
         {
             if (part == 0)
             {
-                bug = !sSmfReacted;
-                return "nobody reacted to the freak-out " + bug + (sSmfReacted ? " (" + sSmfSeen + ")" : "");
+                bug = !sSmfqReacted;
+                return "nobody reacted to the freak-out " + bug + (sSmfqReacted ? " (" + sSmfqSeen + ")" : "");
             }
             if (part == 1)
             {
-                float now = World.LightGetDimmer(sSmfDial.ObjectId), want = MoonDial.kLunarLightIntensity[World.GetLunarPhase()];
+                float now = World.LightGetDimmer(sSmfqDial.ObjectId), want = MoonDial.kLunarLightIntensity[World.GetLunarPhase()];
                 bug = Math.Abs(now - want) > 0.001f;
                 return "dial light after a reset wrong " + bug + " (" + now + ", tonight " + want + ")";
             }
@@ -141,11 +141,11 @@ namespace Ts3Agent
             return "harvest wish waits for another event " + bug + " (" + p.TriggerEvent + ")";
         }
 
-        static void SmfUndo()
+        static void SmfqUndo()
         {
-            if (sSmfHeld) foreach (Sim s in new Sim[] { sSmfA, sSmfB }) if (s != null && !s.HasBeenDestroyed) { s.InteractionQueue.CancelAllInteractions(); s.Autonomy.DecrementAutonomyDisabled(); }
-            sSmfA = null; sSmfB = null; sSmfDial = null; sSmfReacted = false; sSmfHeld = false; sSmfSeen = null;
-            sSmfSet = false; sSmfBase = null;
+            if (sSmfqHeld) foreach (Sim s in new Sim[] { sSmfqA, sSmfqB }) if (s != null && !s.HasBeenDestroyed) { s.InteractionQueue.CancelAllInteractions(); s.Autonomy.DecrementAutonomyDisabled(); }
+            sSmfqA = null; sSmfqB = null; sSmfqDial = null; sSmfqReacted = false; sSmfqHeld = false; sSmfqSeen = null;
+            sSmfqSet = false; sSmfqBase = null;
         }
     }
 }
