@@ -343,3 +343,9 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+icemeltkeep_force,ForceSculptureHandlers,Live,"none (forced repro, test set-up): an adult NPC; exports a melting ice sculpture, imports it and waits two sim-minutes",stress,,handler,none
+npcsculptsell_force,ForceSculptureHandlers,Live,"none (forced repro, test set-up): an empty sculpting station on a community lot and an adult NPC; starts a clay sculpture for the NPC and finishes it with EA's own method",stress,,handler,none
+sculptclockreset_force,ForceSculptureHandlers,Live,"none (forced repro, test set-up): an empty sculpting station on a community lot and an adult NPC; leaves three minutes on the station clock and starts a new clay sculpture with EA's own method",stress,,handler,none
+sculptfinishedkeep_force,ForceSculptureHandlers,Live,"none (forced repro, test set-up): an adult NPC; exports a finished sculpture and imports it into another object, as a trip does",stress,,handler,none
+sculptopppay_force,ForceSculptureHandlers,Live,"none (forced repro, test set-up): the active Sim; hands in a stone sculpture that is a chair, table or the like and is worth 1000, as EA completes 'deliver a stone sculpture",stress,,handler,none
+sculptstuckdone_force,ForceSculptureHandlers,Live,"none (forced repro, test set-up): an empty sculpting station on a community lot and an adult NPC; starts a clay sculpture, puts the station in its last stage and resets it",stress,,handler,none

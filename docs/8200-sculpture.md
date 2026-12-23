@@ -66,3 +66,11 @@ No other ts3fixes switch swaps these methods. #1671 (`loopsoundreset`) swaps `Ru
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+## Install order of the pay hook (2026-12-23)
+
+EA's `RewardsManager` binds `OpportunitiesVariableRewardFunctions.CalculateSculptureReward` to a delegate during the start-up event [verified,
+decompiled], and EA's handler for that event runs before ours. From `ApplyTuned` `Patch` refused the hook as "already compiled", so
+sculptopppay changed nothing: a hand-in of several pieces still paid EA's sum. The hook now goes in from `Apply`. It acts only on a list that
+`CollectHook` has noted, so with the switch off at load it is EA's method. Not run in game since this change; the applied log must say
+`OpportunitiesVariableRewardFunctions.CalculateSculptureReward: ok`.

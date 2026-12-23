@@ -61,11 +61,17 @@ namespace Ts3Fixes
         static List<IGameObject> sHscHanded;  // the last list EA collected for a hand-in, and what it was worth then
         static int sHscWorth;
 
+        // From Apply, before EA's start-up binds the variable rewards to delegates (RewardsManager); from ApplyTuned the hook is refused as "already
+        // compiled". The tuning is not read yet, and need not be: RewardHook acts only on a list CollectHook has noted, and that one goes in from ApplySculpture.
+        static void ApplySculptureReward()
+        {
+            Patch(typeof(OpportunitiesVariableRewardFunctions), "CalculateSculptureReward", new Type[] { typeof(List<IGameObject>) }, typeof(HscPayHook), "RewardHook", "RewardOrig");
+        }
+
         static void ApplySculpture()
         {
-            if (ShortcutOn("sculptopppay") && HscHave("sculptopppay", sHscPay, "OpportunitiesVariableRewardFunctions.kSculptureValueMultiplier")
-                && Patch(typeof(Opportunity), "RemoveTurnInObjectsFromInventory", Type.EmptyTypes, typeof(HscPayHook), "CollectHook", "CollectOrig"))
-                Patch(typeof(OpportunitiesVariableRewardFunctions), "CalculateSculptureReward", new Type[] { typeof(List<IGameObject>) }, typeof(HscPayHook), "RewardHook", "RewardOrig");
+            if (ShortcutOn("sculptopppay") && HscHave("sculptopppay", sHscPay, "OpportunitiesVariableRewardFunctions.kSculptureValueMultiplier"))
+                Patch(typeof(Opportunity), "RemoveTurnInObjectsFromInventory", Type.EmptyTypes, typeof(HscPayHook), "CollectHook", "CollectOrig");
             bool fin = ShortcutOn("sculptfinishedkeep") && HscHave("sculptfinishedkeep", sHscState, "SculptingStation.mCurState");
             bool melt = ShortcutOn("icemeltkeep") && HscHave("icemeltkeep", sHscMelting, "SculptureComponent.mMeltingAlarm") && HscHave("icemeltkeep", sHscMeltHours, "SculptureComponent.kIceMeltToBlock")
                 && HscHave("icemeltkeep", sHscAdvance, "SculptureComponent.AdvanceMeltStage");
