@@ -288,7 +288,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPetbathhere value="True" />
     <kSplashreact value="True" />
     <kSplashreactauto value="False" />
-    <kTubteenlot value="True" />
+    <kTubteenlot value="False" />
     <kTubaskfull value="True" />
     <kMindcontrolfx value="True" />
     <kTheoryballoon value="True" />
