@@ -251,6 +251,20 @@ footprint_ghost_op,FootprintGhostHandlers,Any,none (a [Discourage] GhostTest op)
 footprint_ghost_verdict,FootprintGhostHandlers,Any,none (reads the tally),harness,after footprint_ghost_run,handler,none
 footprint_window_run,FootprintWindowHandlers,Live,none (the Sim is put on the slot; EA region sequence with a route job held by a test op; RemovalFirst off and on),cheat,after stove_wall_setup,handler,live
 footprint_window_verdict,FootprintWindowHandlers,Any,none (reads the tally),harness,after footprint_window_run,handler,none
+autographload_force,ForceCelebHandlers,Live,"none (forced repro, test set-up): nothing; runs the step of a load for an autograph session without fans",stress,,handler,none
+postloadeach_force,ForceCelebHandlers,Live,"none (forced repro, test set-up): nothing; runs the load event with a handler that throws and one behind it",stress,,handler,none
+paparazziretry_force,ForceCelebHandlers,Live,"none (forced repro, test set-up): two NPCs; runs the role of a paparazzo whose last follow failed",stress,,handler,none
+paparazzicalled_force,ForceCelebHandlers,Live,"none (forced repro, test set-up): two NPCs on different lots; starts a called follow and lets EA end it",stress,,handler,none
+disgracesides_force,ForceCelebHandlers,Live,"none (forced repro, test set-up): a household Sim and an NPC, the household Sim on side B; lets the news of the household Sim's scandal with the NPC break",stress,,handler,none
+autographrelease_force,ForceCelebHandlers,Live,"none (forced repro, test set-up): two NPCs, one with a session that has not begun; adds the other one as a fan and ends the session",stress,,handler,none
+autographfansonly_force,ForceCelebHandlers,Live,"none (forced repro, test set-up): two NPCs, one with a session; ends a talk between the star and a Sim who is no fan",stress,,handler,none
+audiencehuman_force,ForceCelebHandlers,Live,"none (forced repro, test set-up): a pet or toddler of the town; lets EA fetch fans until this Sim is drawn",stress,,handler,none
+filmextracount_force,ForceCelebHandlers,Live,"none (forced repro, test set-up): an NPC; lets the walk of an extra fail who was not on the count",stress,,handler,none
+starmapsell_force,ForceCelebHandlers,Live,"none (forced repro, test set-up): nothing; destroys a map in the family inventory",stress,,handler,none
+brollyield_force,ForceCelebHandlers,Live,"none (forced repro, test set-up): an NPC; asks five times for a place as the loop does when nothing fits",stress,,handler,none
+celebfriendreact_force,ForceCelebHandlers,Live,"none (forced repro, test set-up): a celebrity and a best friend; asks EA how likely the friend is to react",stress,,handler,none
+freegifthome_force,ForceCelebHandlers,Live,"none (forced repro, test set-up): a household Sim; rolls for gifts while the household has no home lot",stress,,handler,none
+gossipnotrait_force,ForceCelebHandlers,Live,"none (forced repro, test set-up): nothing; lets the NPCs of the town gossip about each other",stress,,handler,none
 pkg_abba_repro,PkgAbbaHandlers,MainMenu,Load Game screen save-list reads (30 in a row; forced: ts3native [PkgLock] ReproWiden widens the EA lock window),stress,at the main menu (arm:true before the load),handler,none
 dance_together_floor,DanceFloorHandlers,Live,"none: NPC pairs of a pool of up to 6 put on a club dance floor by setup_sims, then Dance Together pushed on them (one pair or every pair at once) (an NPC chooses it by autonomy in play); short-term context set Friendly when EA would refuse",cheat,"a lot with a dance floor and a dance object (Waylon's Haunt, BP); NPCs only: never the active household, a selectable Sim or a Sim with no household",handler,live
 career_ladder,CareerLadderHandlers,Live,none for townies (promote / demote cheat; joins a job first when the townie has none),cheat,townies only: active household skipped (issue #40 leak stress),handler,live
