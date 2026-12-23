@@ -1,5 +1,5 @@
 {
-  "note": "The five forced repros of docs/12362 in one game session (2026-12-23), each off then on (runtime switches, both on by default). A thing the game does not have is left out and named in the line. Built 2026-12-23 from code, not yet run in game.",
+  "note": "The five forced repros (then the save test in a session of its own) of docs/12362 in one game session (2026-12-23), each off then on (runtime switches, both on by default). A thing the game does not have is left out and named in the line. Built 2026-12-23 from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -341,6 +341,48 @@
       "reuseSession": {
         "maxJobs": 5,
         "onFail": "restart"
+      }
+    },
+    {
+      "id": "movekeeps-save",
+      "note": "[est 8 min] saves a game with packed copies of the things that keep more on a move (a never-break thing, a fortune, a plaque, a tee), loads it, compares. Alone and last: it loads another save, and deletes it again. Not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "keepsmore-save"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNeverBreakKeep(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNeverBreakKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNeverBreakKeep, kZzz",
+            "ts3fixes: settings on: kNeverBreakKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kNeverBreakKeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
       }
     }
   ]

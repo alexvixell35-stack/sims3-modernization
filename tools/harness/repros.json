@@ -271664,6 +271664,165 @@
     }
   },
   {
+    "id": "keepsmore-save",
+    "bug": "What a moved thing keeps must survive a save and a load (docs/12362)",
+    "fix": "ts3fixes MoveKeepsMore.cs: neverbreakkeep, phoneskinkeep, fortunekeep, anniversarykeep, rangerecordkeep (default on, EA bug fix), docs/12362",
+    "save": "Baseline-BP-Spring",
+    "note": "Writes a save of its own. Packed copies go into the family inventory, save, load, compare. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "'3 of 3; verdict: OK' before the save and after the load.",
+    "switches": [
+      "neverbreakkeep",
+      "phoneskinkeep",
+      "fortunekeep",
+      "anniversarykeep",
+      "rangerecordkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveKeepsMoreCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movekeepsmore check: hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "keepsmore_save",
+        "args": {
+          "op": "plant"
+        },
+        "timeoutS": 60,
+        "mustMatch": "keepsmore save \\(plant\\): .*verdict: OK",
+        "note": "packed copies in the family inventory"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-mvm1223"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-mvm1223.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-mvm1223.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-mvm1223.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 10,
+        "note": "the clock runs a little after the load"
+      },
+      {
+        "cmd": "keepsmore_save",
+        "args": {
+          "op": "check"
+        },
+        "timeoutS": 60,
+        "mustMatch": "keepsmore save \\(check\\): .*verdict: OK",
+        "note": "the same after the load"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "keepsmore_save",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-mvm1223"
+          ]
+        },
+        "note": "the save of this test goes, also after a failure"
+      }
+    ],
+    "regexCases": {
+      "movekeepsmore check: hooks missing: none; verdict: OK": {
+        "match": [
+          "{\"result\": \"movekeepsmore check: hooks missing: none; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movekeepsmore check: hooks missing: MkmStreamHook; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "keepsmore save \\(plant\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"keepsmore save (plant): never put, fortune put, plaque put, tee put, archery not in this game, 4 of 4; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"keepsmore save (plant): never put, fortune put, plaque put, tee LOST, archery not in this game, 3 of 4; verdict: BAD\"}"
+        ]
+      },
+      "keepsmore save \\(check\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"keepsmore save (check): never kept, fortune kept, plaque kept, tee kept, archery not in this game, 4 of 4; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"keepsmore save (check): never kept, fortune kept, plaque kept, tee LOST, archery not in this game, 3 of 4; verdict: BAD\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
