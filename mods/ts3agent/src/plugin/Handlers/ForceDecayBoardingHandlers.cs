@@ -27,105 +27,105 @@ namespace Ts3Agent
     {
         static void RegisterForceDecayBoarding() { Dispatcher.Register("decayboarding_force", ForceDecayBoarding); }
 
-        static SimDescription sDbfOwner, sDbfPartner;
-        static Relationship sDbfRel;
-        static BoardingSchool.BoardingSchoolInfo sDbfOldInfo;
-        static BoardingSchool.BoardingSchoolTypes sDbfOldType;
-        static bool sDbfEnrolled;
-        static float sDbfLiking;
-        static int[] sDbfBase;
-        const int kDbfWould = 31640, kDbfFixed = 31641, kDbfErr = 31642, kDbfEaRuns = 31643, kDbfOurPasses = 189;
+        static SimDescription sDbfqOwner, sDbfqPartner;
+        static Relationship sDbfqRel;
+        static BoardingSchool.BoardingSchoolInfo sDbfqOldInfo;
+        static BoardingSchool.BoardingSchoolTypes sDbfqOldType;
+        static bool sDbfqEnrolled;
+        static float sDbfqLiking;
+        static int[] sDbfqBase;
+        const int kDbfqWould = 31640, kDbfqFixed = 31641, kDbfqErr = 31642, kDbfqEaRuns = 31643, kDbfqOurPasses = 189;
 
-        static int[] DbfCounters()
+        static int[] DbfqCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kDbfEaRuns) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kDbfqEaRuns) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
-        static bool DbfSuper(SimDescription d)
+        static bool DbfqSuper(SimDescription d)
         {
             Charisma k = d.SkillManager == null ? null : d.SkillManager.GetSkill<Charisma>(SkillNames.Charisma);
             return k != null && k.IsSuperFriendly();
         }
 
-        static bool DbfPlain(SimDescription d)
+        static bool DbfqPlain(SimDescription d)
         {
             return d != null && d.IsHuman && d.TraitManager != null && !d.TraitManager.HasElement(TraitNames.LongDistanceFriend)
-                && !d.IsEnrolledInBoardingSchool() && !DbfSuper(d);
+                && !d.IsEnrolledInBoardingSchool() && !DbfqSuper(d);
         }
 
         static object ForceDecayBoarding(Args a)
         {
             RequireLive();
             string op = a.Str("op", "read");
-            if (op == "undo") { bool had = sDbfEnrolled; DbfUndo(); Dictionary<string, object> u = Util.Obj(); u["restored"] = had; return u; }
+            if (op == "undo") { bool had = sDbfqEnrolled; DbfqUndo(); Dictionary<string, object> u = Util.Obj(); u["restored"] = had; return u; }
             if (op == "setup")
             {
-                DbfUndo();
+                DbfqUndo();
                 FieldInfo genie = typeof(Relationship).GetField("mIsGenieWishRelationship", BindingFlags.Instance | BindingFlags.NonPublic);
                 if (genie == null) throw new McpException("decayboarding_force: Relationship.mIsGenieWishRelationship not found");
-                sDbfRel = null;
-                for (int pass = 0; pass < 2 && sDbfRel == null; pass++)  // pass 0: partner in the active household
+                sDbfqRel = null;
+                for (int pass = 0; pass < 2 && sDbfqRel == null; pass++)  // pass 0: partner in the active household
                 {
                     foreach (KeyValuePair<SimDescription, Dictionary<SimDescription, Relationship>> kv in Relationship.sAllRelationships)
                     {
                         SimDescription o = kv.Key;
-                        if (!DbfPlain(o) || o.Household == null || o.Household == Household.ActiveHousehold || kv.Value == null) continue;
+                        if (!DbfqPlain(o) || o.Household == null || o.Household == Household.ActiveHousehold || kv.Value == null) continue;
                         foreach (KeyValuePair<SimDescription, Relationship> p in kv.Value)
                         {
                             SimDescription q = p.Key;
                             Relationship r = p.Value;
-                            if (r == null || q == null || o.SimDescriptionId >= q.SimDescriptionId || !DbfPlain(q) || (bool)genie.GetValue(r)) continue;
+                            if (r == null || q == null || o.SimDescriptionId >= q.SimDescriptionId || !DbfqPlain(q) || (bool)genie.GetValue(r)) continue;
                             if (pass == 0 && q.Household != Household.ActiveHousehold) continue;
                             if (r.LTR.Liking <= 1f || SimClock.ElapsedTime(TimeUnit.Hours, r.LTR.WhenStateStarted) < SocialComponent.MinHoursToHoldRelationshipState + 1f) continue;
-                            sDbfOwner = o; sDbfPartner = q; sDbfRel = r; break;
+                            sDbfqOwner = o; sDbfqPartner = q; sDbfqRel = r; break;
                         }
-                        if (sDbfRel != null) break;
+                        if (sDbfqRel != null) break;
                     }
                 }
-                if (sDbfRel == null) throw new McpException("decayboarding_force: no pair EA's decay steps (NPC owner of lower id, liking above 0, state older than the hold time)");
-                sDbfOldInfo = sDbfOwner.BoardingSchool;
-                sDbfOldType = sDbfOldInfo != null ? sDbfOldInfo.CurrentSchoolType : BoardingSchool.BoardingSchoolTypes.None;
-                if (sDbfOwner.BoardingSchool == null) sDbfOwner.BoardingSchool = new BoardingSchool.BoardingSchoolInfo(sDbfOwner, BoardingSchool.BoardingSchoolTypes.Prep);
-                sDbfOwner.BoardingSchool.CurrentSchoolType = BoardingSchool.BoardingSchoolTypes.Prep;
-                sDbfEnrolled = true;
-                if (!sDbfOwner.IsEnrolledInBoardingSchool()) { DbfUndo(); throw new McpException("decayboarding_force: the owner does not read as enrolled"); }
-                sDbfLiking = sDbfRel.LTR.Liking;
-                sDbfBase = (int[])DbfCounters().Clone();
+                if (sDbfqRel == null) throw new McpException("decayboarding_force: no pair EA's decay steps (NPC owner of lower id, liking above 0, state older than the hold time)");
+                sDbfqOldInfo = sDbfqOwner.BoardingSchool;
+                sDbfqOldType = sDbfqOldInfo != null ? sDbfqOldInfo.CurrentSchoolType : BoardingSchool.BoardingSchoolTypes.None;
+                if (sDbfqOwner.BoardingSchool == null) sDbfqOwner.BoardingSchool = new BoardingSchool.BoardingSchoolInfo(sDbfqOwner, BoardingSchool.BoardingSchoolTypes.Prep);
+                sDbfqOwner.BoardingSchool.CurrentSchoolType = BoardingSchool.BoardingSchoolTypes.Prep;
+                sDbfqEnrolled = true;
+                if (!sDbfqOwner.IsEnrolledInBoardingSchool()) { DbfqUndo(); throw new McpException("decayboarding_force: the owner does not read as enrolled"); }
+                sDbfqLiking = sDbfqRel.LTR.Liking;
+                sDbfqBase = (int[])DbfqCounters().Clone();
                 Dictionary<string, object> s = Util.Obj();
-                s["owner"] = sDbfOwner.FullName; s["owner_id_lower"] = true; s["partner"] = sDbfPartner.FullName;
-                s["partner_active_household"] = sDbfPartner.Household == Household.ActiveHousehold; s["liking"] = sDbfLiking; s["ltr"] = sDbfRel.LTR.CurrentLTR.ToString();
+                s["owner"] = sDbfqOwner.FullName; s["owner_id_lower"] = true; s["partner"] = sDbfqPartner.FullName;
+                s["partner_active_household"] = sDbfqPartner.Household == Household.ActiveHousehold; s["liking"] = sDbfqLiking; s["ltr"] = sDbfqRel.LTR.CurrentLTR.ToString();
                 return s;
             }
             if (op != "read") throw new McpException("decayboarding_force: op setup|read|undo");
-            if (sDbfRel == null || sDbfBase == null) throw new McpException("decayboarding_force: run op setup first");
-            int[] c = DbfCounters();
-            int would = c[kDbfWould] - sDbfBase[kDbfWould], fix = c[kDbfFixed] - sDbfBase[kDbfFixed], err = c[kDbfErr] - sDbfBase[kDbfErr];
+            if (sDbfqRel == null || sDbfqBase == null) throw new McpException("decayboarding_force: run op setup first");
+            int[] c = DbfqCounters();
+            int would = c[kDbfqWould] - sDbfqBase[kDbfqWould], fix = c[kDbfqFixed] - sDbfqBase[kDbfqFixed], err = c[kDbfqErr] - sDbfqBase[kDbfqErr];
             bool ours = ModOn("easpreaddecay") == true;
-            int ran = ours ? c[kDbfOurPasses] - sDbfBase[kDbfOurPasses] : c[kDbfEaRuns] - sDbfBase[kDbfEaRuns];
-            float now = sDbfRel.LTR.Liking;
-            bool moved = now != sDbfLiking;
+            int ran = ours ? c[kDbfqOurPasses] - sDbfqBase[kDbfqOurPasses] : c[kDbfqEaRuns] - sDbfqBase[kDbfqEaRuns];
+            float now = sDbfqRel.LTR.Liking;
+            bool moved = now != sDbfqLiking;
             string verdict = ran <= 0 ? "NOTRUN" : err > 0 ? "NOBUG" : moved && would > 0 && fix == 0 ? "BROKEN" : !moved && fix > 0 && would == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
             res["line"] = "decayboarding force (switch " + (ModOn("decayboarding") == true ? "on" : "off") + ", easpreaddecay " + (ours ? "on" : "off") + "): owner "
-                + sDbfOwner.FullName + " at boarding school, partner " + sDbfPartner.FullName + ": liking " + sDbfLiking.ToString("0.0000") + " -> " + now.ToString("0.0000")
+                + sDbfqOwner.FullName + " at boarding school, partner " + sDbfqPartner.FullName + ": liking " + sDbfqLiking.ToString("0.0000") + " -> " + now.ToString("0.0000")
                 + ", decay passes " + ran + "; owner-side pairs decayed " + would + ", skipped " + fix + ", errors " + err + "; verdict: " + verdict;
             res["would_31640"] = would; res["fixed_31641"] = fix; res["errors_31642"] = err; res["liking_moved"] = moved;
             return res;
         }
 
-        static void DbfUndo()
+        static void DbfqUndo()
         {
-            if (!sDbfEnrolled) return;
+            if (!sDbfqEnrolled) return;
             try
             {
-                if (sDbfOldInfo == null) sDbfOwner.BoardingSchool = null;
-                else { sDbfOwner.BoardingSchool = sDbfOldInfo; sDbfOldInfo.CurrentSchoolType = sDbfOldType; }
+                if (sDbfqOldInfo == null) sDbfqOwner.BoardingSchool = null;
+                else { sDbfqOwner.BoardingSchool = sDbfqOldInfo; sDbfqOldInfo.CurrentSchoolType = sDbfqOldType; }
             }
             catch (Exception) { }
-            sDbfEnrolled = false;
-            sDbfOldInfo = null;
+            sDbfqEnrolled = false;
+            sDbfqOldInfo = null;
         }
     }
 }
