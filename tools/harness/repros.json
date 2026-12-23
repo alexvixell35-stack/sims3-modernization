@@ -270679,6 +270679,169 @@
     ]
   },
   {
+    "id": "strayemptypick-force",
+    "bug": "StrayPets.GetStrayForLot's residential branch returns RandomUtil.GetRandomObjectFromList(list4); with every free stray at liking <= -50 with the household and the 25 % low roll failed, list4 is empty and EA throws ArgumentException, so AlarmManager removes the repeating Stray Pet Alarm for the session",
+    "fix": "ts3fixes StrayEmptyPick.cs (switch strayemptypick, default on, docs/5600): the empty pick returns null (no visit this hour), inside straycap's StrayHook; counters 47201 would, 47200 fixed, 47202 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: GetStrayForLot sorts each free stray by its liking with every member of the lot's household (>= 25 high, <= -50 low, else rest). High is empty, so the 65 % high branch is skipped; rest is empty, and low joins it only on the 25 % roll; the other 75 % of calls reach GetRandomObjectFromList(empty) and throw. The force step sets liking -60 between every free stray (a stray cat is made if the pools are empty) and every active household member, calls EA's GetStrayForLot on the home lot 40 times through a delegate, then puts every liking back. Off: about 30 throws (P(no throw) = 0.25^40). On: 0 throws, about 30 no-visit answers. A stray gnome on the home lot set to cats or dogs can take EA's gnome branch first; the test save's home has none. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (throws > 0, would 47201 >= 1). on: 'verdict: FIXED' (no throw, fixed 47200 >= 1). errors 0.",
+    "switches": [
+      "strayemptypick"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "strayemptypick": false
+        },
+        "waitS": 1,
+        "note": "switch off",
+        "mustMatch": "\"strayemptypick\":false"
+      },
+      {
+        "cmd": "strayemptypick_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "off: every free stray at liking -60 with the household, then 40 EA GetStrayForLot calls on the home lot"
+      },
+      {
+        "cmd": "strayemptypick_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "off: read",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StrayEmptyPickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off arm counters (also logged)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "strayemptypick": true
+        },
+        "waitS": 1,
+        "note": "switch on",
+        "mustMatch": "\"strayemptypick\":true"
+      },
+      {
+        "cmd": "strayemptypick_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "on: every free stray at liking -60 with the household, then 40 EA GetStrayForLot calls on the home lot"
+      },
+      {
+        "cmd": "strayemptypick_force",
+        "args": {
+          "op": "read"
+        },
+        "note": "on: read",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StrayEmptyPickCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on arm counters (also logged)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "strayemptypick": true
+        },
+        "waitS": 1,
+        "note": "back to the default",
+        "mustMatch": "\"strayemptypick\":true"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "strayemptypick": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"strayemptypick\":false": {
+        "match": [
+          "{\"strayemptypick\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"strayemptypick\":true,\"savestackmap\":false}"
+        ]
+      },
+      "\"strayemptypick\":true": {
+        "match": [
+          "{\"strayemptypick\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"strayemptypick\":false,\"savestackmap\":true}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "strayemptypick force (switch off): 40 GetStrayForLot calls on Home with 3 free strays all at liking -60: 31 threw, 9 no visit, 0 picked; deltas would 47201=1, fixed 47200=0, errors 47202=0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "strayemptypick force (switch on): 40 GetStrayForLot calls on Home with 3 free strays all at liking -60: 31 threw, 9 no visit, 0 picked; deltas would 47201=0, fixed 47200=1, errors 47202=0; verdict: FIXED",
+          "strayemptypick force (switch off): 40 GetStrayForLot calls on Home with 3 free strays all at liking -60: 31 threw, 9 no visit, 0 picked; deltas would 47201=0, fixed 47200=0, errors 47202=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "strayemptypick force (switch on): 40 GetStrayForLot calls on Home with 3 free strays all at liking -60: 31 threw, 9 no visit, 0 picked; deltas would 47201=0, fixed 47200=1, errors 47202=0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "strayemptypick force (switch off): 40 GetStrayForLot calls on Home with 3 free strays all at liking -60: 31 threw, 9 no visit, 0 picked; deltas would 47201=1, fixed 47200=0, errors 47202=0; verdict: BROKEN",
+          "strayemptypick force (switch on): 40 GetStrayForLot calls on Home with 3 free strays all at liking -60: 31 threw, 9 no visit, 0 picked; deltas would 47201=0, fixed 47200=0, errors 47202=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "strayemptypick result (switch off): would 47201=1, fixed 47200=0, errors 47202=0"
+        ],
+        "noMatch": [
+          "strayemptypick result (switch off): would 47201=0, fixed 47200=0, errors 47202=0",
+          "strayemptypick result (switch on): would 47201=1, fixed 47200=1, errors 47202=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "strayemptypick result (switch on): would 47201=0, fixed 47200=1, errors 47202=0"
+        ],
+        "noMatch": [
+          "strayemptypick result (switch on): would 47201=1, fixed 47200=0, errors 47202=0",
+          "strayemptypick result (switch on): would 47201=0, fixed 47200=1, errors 47202=2",
+          "strayemptypick result (switch off): would 47201=1, fixed 47200=0, errors 47202=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,168 +274026,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "strayemptypick-force",
-    "bug": "StrayPets.GetStrayForLot's residential branch returns RandomUtil.GetRandomObjectFromList(list4); with every free stray at liking <= -50 with the household and the 25 % low roll failed, list4 is empty and EA throws ArgumentException, so AlarmManager removes the repeating Stray Pet Alarm for the session",
-    "fix": "ts3fixes StrayEmptyPick.cs (switch strayemptypick, default on, docs/5600): the empty pick returns null (no visit this hour), inside straycap's StrayHook; counters 47201 would, 47200 fixed, 47202 errors",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: GetStrayForLot sorts each free stray by its liking with every member of the lot's household (>= 25 high, <= -50 low, else rest). High is empty, so the 65 % high branch is skipped; rest is empty, and low joins it only on the 25 % roll; the other 75 % of calls reach GetRandomObjectFromList(empty) and throw. The force step sets liking -60 between every free stray (a stray cat is made if the pools are empty) and every active household member, calls EA's GetStrayForLot on the home lot 40 times through a delegate, then puts every liking back. Off: about 30 throws (P(no throw) = 0.25^40). On: 0 throws, about 30 no-visit answers. A stray gnome on the home lot set to cats or dogs can take EA's gnome branch first; the test save's home has none. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (throws > 0, would 47201 >= 1). on: 'verdict: FIXED' (no throw, fixed 47200 >= 1). errors 0.",
-    "switches": [
-      "strayemptypick"
-    ],
-    "steps": [
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "note": "live game"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "strayemptypick": false
-        },
-        "waitS": 1,
-        "note": "switch off",
-        "mustMatch": "\"strayemptypick\":false"
-      },
-      {
-        "cmd": "strayemptypick_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "off: every free stray at liking -60 with the household, then 40 EA GetStrayForLot calls on the home lot"
-      },
-      {
-        "cmd": "strayemptypick_force",
-        "args": {
-          "op": "read"
-        },
-        "note": "off: read",
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StrayEmptyPickCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "note": "off arm counters (also logged)",
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "strayemptypick": true
-        },
-        "waitS": 1,
-        "note": "switch on",
-        "mustMatch": "\"strayemptypick\":true"
-      },
-      {
-        "cmd": "strayemptypick_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "on: every free stray at liking -60 with the household, then 40 EA GetStrayForLot calls on the home lot"
-      },
-      {
-        "cmd": "strayemptypick_force",
-        "args": {
-          "op": "read"
-        },
-        "note": "on: read",
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StrayEmptyPickCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "note": "on arm counters (also logged)",
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "strayemptypick": true
-        },
-        "waitS": 1,
-        "note": "back to the default",
-        "mustMatch": "\"strayemptypick\":true"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "strayemptypick": true
-        }
-      }
-    ],
-    "regexCases": {
-      "\"strayemptypick\":false": {
-        "match": [
-          "{\"strayemptypick\":false,\"savestackmap\":false}"
-        ],
-        "noMatch": [
-          "{\"strayemptypick\":true,\"savestackmap\":false}"
-        ]
-      },
-      "\"strayemptypick\":true": {
-        "match": [
-          "{\"strayemptypick\":true,\"savestackmap\":false}"
-        ],
-        "noMatch": [
-          "{\"strayemptypick\":false,\"savestackmap\":true}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "strayemptypick force (switch off): 40 GetStrayForLot calls on Home with 3 free strays all at liking -60: 31 threw, 9 no visit, 0 picked; deltas would 47201=1, fixed 47200=0, errors 47202=0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "strayemptypick force (switch on): 40 GetStrayForLot calls on Home with 3 free strays all at liking -60: 31 threw, 9 no visit, 0 picked; deltas would 47201=0, fixed 47200=1, errors 47202=0; verdict: FIXED",
-          "strayemptypick force (switch off): 40 GetStrayForLot calls on Home with 3 free strays all at liking -60: 31 threw, 9 no visit, 0 picked; deltas would 47201=0, fixed 47200=0, errors 47202=0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "strayemptypick force (switch on): 40 GetStrayForLot calls on Home with 3 free strays all at liking -60: 31 threw, 9 no visit, 0 picked; deltas would 47201=0, fixed 47200=1, errors 47202=0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "strayemptypick force (switch off): 40 GetStrayForLot calls on Home with 3 free strays all at liking -60: 31 threw, 9 no visit, 0 picked; deltas would 47201=1, fixed 47200=0, errors 47202=0; verdict: BROKEN",
-          "strayemptypick force (switch on): 40 GetStrayForLot calls on Home with 3 free strays all at liking -60: 31 threw, 9 no visit, 0 picked; deltas would 47201=0, fixed 47200=0, errors 47202=0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "strayemptypick result (switch off): would 47201=1, fixed 47200=0, errors 47202=0"
-        ],
-        "noMatch": [
-          "strayemptypick result (switch off): would 47201=0, fixed 47200=0, errors 47202=0",
-          "strayemptypick result (switch on): would 47201=1, fixed 47200=1, errors 47202=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "strayemptypick result (switch on): would 47201=0, fixed 47200=1, errors 47202=0"
-        ],
-        "noMatch": [
-          "strayemptypick result (switch on): would 47201=1, fixed 47200=0, errors 47202=0",
-          "strayemptypick result (switch on): would 47201=0, fixed 47200=1, errors 47202=2",
-          "strayemptypick result (switch off): would 47201=1, fixed 47200=0, errors 47202=0"
-        ]
-      }
-    }
   }
 ]
