@@ -11,6 +11,7 @@ namespace Ts3Agent
             Dispatcher.Register("commands", ListCommands);
             Dispatcher.Register("notify", Notify); // kit benchmark start / end notice (docs/315)
             RegisterReflect();
+            RegisterForceTraitPlaces1223(); // ForceTraitPlaces1223Handlers.cs, docs/12351
             RegisterSims();
             RegisterControl();
             RegisterBuild();
