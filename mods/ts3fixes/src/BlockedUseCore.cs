@@ -47,6 +47,10 @@ namespace Ts3Fixes
             return d >= 0 && d < cooldown;
         }
 
+        // The grace before a clip or snap away from a portal: every case on the object's lot and level waits it. A seat
+        // has its own (seatreach); a shower is entered at once, as a portal is.
+        public static bool NeedGrace(bool sameLotAndLevel, bool seat, bool shower) { return sameLotAndLevel && !seat && !shower; }
+
         public const int kKeep = 0, kClip = 1, kSnap = 2;
 
         // After the walk up: a plan that may pass through objects (walls still count) and ends on a free slot within
@@ -72,6 +76,9 @@ namespace Ts3Fixes
             }
             return best;
         }
+
+        // a clip walk that ended on a Sim (it came during the walk) is not an arrival
+        public static bool ClipArrived(bool walked, bool simAtEnd) { return walked && !simAtEnd; }
 
         public const int kExitWait = 0, kExitGone = 1, kExitCheck = 2;
 

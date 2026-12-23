@@ -42,7 +42,7 @@ namespace Ts3Fixes
         public const int kTaskOther = 0, kTaskFire = 1, kTaskFood = 2, kTaskKitchen = 3, kTaskCarry = 4, kTaskCheer = 5, kTaskScare = 6, kTaskComeSee = 7,
             kTaskDance = 8, kTaskCrib = 9, kTaskMeet = 10, kTaskPlay = 11, kTaskChild = 12;
         public const int kKeep = 0, kGrace = 1, kRepair = 2, kClip = 3, kNear = 4, kSnap = 5;
-        public const float kClipMax = 6f, kMaxDy = 1f, kSnapCap = 2f;
+        public const float kClipMax = 6f, kMaxDy = 1f, kSnapCap = HhSharedCore.kSnapCap;
 
         // The table. Fire: the game's own extinguish ring ends at 2.5 m, reachuse reached 4 m. Kitchen, food, carry: the
         // game's 0.7-1 m use radius plus one tile; slot routes snap 2 m at most (blockeduse's walk up puts the Sim near the
@@ -325,11 +325,25 @@ namespace Ts3Fixes
             return -1;
         }
 
+        // The near spot is a redirect: fine for a Sim's own pick, never for a player's order to food, a kitchen task or a carry
+        // (the order gets the grace, the repair, the clip walk and the short snap, which all end at the goal). For the other
+        // tasks (fire, cheer, come and see, dance) a place near the goal is what the order asks for: it stays their fallback.
+        public static bool NearOk(bool playerOrder, int task, float reach)
+        {
+            return reach > 0f && !(playerOrder && (task == kTaskFood || task == kTaskKitchen || task == kTaskCarry));
+        }
+
+        // No walk of ours may end on a Sim. The repaired goal is refused at plan time when a Sim stands on it; a repair,
+        // clip or near walk that ends on a Sim (one that came during the walk) is not an arrival.
+        public static bool RepairOk(bool planOk, bool simAtEnd) { return planOk && !simAtEnd; }
+
+        public static bool EndOnSim(int step, bool simAtEnd) { return simAtEnd && (step == kRepair || step == kClip || step == kNear); }
+
         // The faded snap: same lot and level, within the snap limit (flat), no wall between, not into a locked room, no Sim there.
-        public static bool SnapOk(bool sameLot, float flat, float dy, float snapMax, bool wallBetween, bool lockedRoom, bool simThere)
+        public static bool SnapOk(bool sameLot, float flat, float dy, float snapMax, bool wallBetween, bool endRefused, bool simThere)
         {
             float h = dy < 0f ? -dy : dy;
-            return sameLot && h <= kMaxDy && flat <= SnapLimit(snapMax) && !wallBetween && !lockedRoom && !simThere;
+            return sameLot && h <= kMaxDy && flat <= SnapLimit(snapMax) && !wallBetween && !endRefused && !simThere;
         }
 
         // A plan the game answers before DoRoute (Fridge.RouteToOpen) goes to DoRoute when the Sim is in scope (kGo).

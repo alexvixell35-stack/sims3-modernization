@@ -70,8 +70,11 @@ Locked portals (18), aborted plans and missing objects keep the game's answer. T
 3. **Clip walk**: the same route with `PassThroughObjects` (walls and locked doors still count), at most 6 m, no Sim at its
    end; EA's own animation runs at the real spot.
 4. **Near spot** (point routes): the nearest place `MinDist..Reach` from the goal, on its level, no wall between.
+   Not for a player's order to food, a kitchen task or a carry (the order keeps its goal); fire, cheer, come and see and
+   dance keep it for every Sim: a place near the goal is what those ask for (`ReachAssistCore.NearOk`).
 5. **Faded snap**: onto the goal, at most the policy's limit (cap 2 m), same lot and level, no wall between, never into a
-   room the player locked against the Sim (`HhDoorLockedAgainst`), no Sim there; faded when it can be seen.
+   room the player locked against the Sim (`HhDoorLockedAgainst`), no Sim there; faded when it can be seen. Since the
+   shared end rules (`HhSnapEnd`, docs/686) also: the Sim's own room only, no privacy situation, no crib.
 6. **Keep**: the game's answer; the case cools down 30 sim-min (no retry loop).
 
 Slot routes keep blockeduse's steps (walk up to the object's room, clip, snap) with this order and limits: the grace first,

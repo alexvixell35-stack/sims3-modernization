@@ -10,5 +10,5 @@ const out = join(ROOT, 'build', 'selftest');
 mkdirSync(out, { recursive: true });
 const exe = join(out, 'blockeduse-test.exe');
 execFileSync(CSC, ['/nologo', '/optimize+', '/platform:x86', '/langversion:5', `/out:${exe}`,
-  join(import.meta.dirname, 'BlockedUseTest.cs'), join(ROOT, 'mods', 'ts3fixes', 'src', 'BlockedUseCore.cs')], { stdio: 'inherit' });
+  join(import.meta.dirname, 'BlockedUseTest.cs'), join(ROOT, 'mods', 'ts3fixes', 'src', 'BlockedUseCore.cs'), join(ROOT, 'mods', 'ts3fixes', 'src', 'HhSharedCore.cs')], { stdio: 'inherit' });
 execFileSync(exe, [], { stdio: 'inherit' });

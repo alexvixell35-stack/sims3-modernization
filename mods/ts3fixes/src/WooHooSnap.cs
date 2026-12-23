@@ -53,6 +53,7 @@ namespace Ts3Fixes
     // Counters 4566-4581. Checks: WooHooSnapCheck, PairSnapCheck. Swaps: the two jig plan methods (no yield).
     public static partial class Fixes
     {
+        const float kPrsSnapMax = 4f;  // pairsnap's farthest jig slot (blockeduse's own kBuSnapMax is now the 2 m cap of its snaps)
         const int kWhsTries = 4566, kWhsWould = 4567, kWhsExempt = 4568, kWhsBed = 4569, kWhsPlumbing = 4570, kWhsOther = 4571, kWhsKept = 4572, kWhsNear = 4573,
             kWhsSnapOut = 4574, kWhsErrors = 4575, kPrsTries = 4576, kPrsWould = 4577, kPrsExempt = 4578, kPrsSnap = 4579, kPrsKept = 4580, kPrsErrors = 4581;
 
@@ -454,8 +455,8 @@ namespace Ts3Fixes
             if (w.Rec != null)
             {
                 BuSlots s = BuReadSlots(sim, w.Rec, false);
-                int pick = BlockedUseCore.PickSlot(s.Dist, s.Dy, s.Usable, s.N, kBuSnapMax, kBuSnapMaxDy);
-                if (pick < 0) { PrsKeep(WooHooSnapCore.kPairWhyFar, w.Head + ", no jig slot within " + kBuSnapMax + " m"); return false; }
+                int pick = BlockedUseCore.PickSlot(s.Dist, s.Dy, s.Usable, s.N, kPrsSnapMax, kBuSnapMaxDy);
+                if (pick < 0) { PrsKeep(WooHooSnapCore.kPairWhyFar, w.Head + ", no jig slot within " + kPrsSnapMax + " m"); return false; }
                 Vector3 p = s.Pos[pick], f = s.Obj[pick].GetForwardOfSlot(s.Name[pick]);
                 sim.SetPosition(p);
                 if (BuValid(f)) sim.SetForward(f);

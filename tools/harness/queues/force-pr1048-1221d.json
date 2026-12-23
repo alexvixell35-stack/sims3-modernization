@@ -1,0 +1,52 @@
+{
+  "note": "Forced repro(s) of #1048: reachuse2-force, fire-clip, blockeduse-force; queue added 2026-12-21 for the in-game proof (the repros were already on the branch). Verdict lines come from the repro steps' mustMatch.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-reachuse2-force",
+      "note": "[est 6 min] reachuse2-force: off arms: 'reachassist: cases' unchanged by the fridge (the early answer: no DoRoute), would 0, the routefail line of Fridge_Have. on arms: hand-overs >= 1 per arm, then 'clip walks' or 'snaps faded' up (slot route: blockeduse's steps with ",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "reachuse2-force"
+      },
+      "timeoutMin": 20
+    },
+    {
+      "id": "force-fire-clip",
+      "note": "[est 6 min] fire-clip: off: FireClipCheck result 'cases' > 0 with 'would' = cases (no fallback). on: cases > 0, clip walks or normal places > 0, 'put out after' > 0, errors 0, snaps rare.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fire-clip"
+      },
+      "timeoutMin": 20
+    },
+    {
+      "id": "force-blockeduse-force",
+      "note": "[est 6 min] blockeduse-force: off arm: 'routefail: ... UseToilet target Toilet..., ... FailedBecauseNoPathToDestination blocker Object ... Fridge', 'off: would' up by 2, the Sim does not sit. on arm: 'blockeduse: selected <Sim> -> Toilet... : clip 1.0 m to slot ..., wal",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "blockeduse-force"
+      },
+      "timeoutMin": 20
+    }
+  ]
+}

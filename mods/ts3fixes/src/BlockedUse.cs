@@ -29,13 +29,16 @@ namespace Ts3Fixes
     //   1. Walk up: unless the Sim already stands in the object's room within kBuNearMax of a wanted slot, the game's own
     //      "near the object" plan (1-3 m, the object's room, the plan its route-fail behaviour makes) is walked as a
     //      normal route. No such plan = the object is out of reach: the game's behaviour stays.
-    //   2. Clip: the route is planned again with the game's options "pass through objects" and "no slot obstruction
+    //   2. Grace, then clip: the Sim first stands the shared grace (HhGraceMs, 2-3 s; a shower is entered at once) and
+    //      the route is planned again as the game planned it; a plan that now succeeds is walked. Else the route is planned again with the game's options "pass through objects" and "no slot obstruction
     //      test" (walls still count). A plan of at most kBuClipMax metres whose end no Sim stands on is walked.
     //   3. Snap: otherwise the Sim is put on the nearest wanted slot within kBuSnapMax on its level, facing as the slot
-    //      does, and the route answers as arrived at that slot. A slot behind a wall is such a slot.
+    //      does, and the route answers as arrived at that slot. Only a slot in the Sim's own room, not one behind a wall
+    //      (HhSnapEnd: same room and level, no lock, no privacy situation, no Sim, no crib).
     //   4. Out: the Sim is remembered with the spot it came from. When it later plans a route from the slot, is done with
     //      the interaction, sits or lies in nothing, the plan fails and a plan to the spot it came from fails too, it is
-    //      put back on that spot and the plan is made again.
+    //      put back on that spot and the plan is made again: only from the Sim's own task, and only when the spot passes
+    //      the snap's end rules (HhSnapEnd: no Sim or crib there, same room and level, no lock or privacy, 2 m at most).
     // The game's choice of slot stays whenever one of the wanted slots can be reached: the plan succeeds and none of this
     // runs (a double bed with one free side reachable). Parts in use and slots with weight 0 are never taken.
     //
@@ -58,7 +61,7 @@ namespace Ts3Fixes
         const float kBuNearMax = 3f;        // the game's outer radius of its "near the object" plan
         const float kBuNearMin = 1f;
         const float kBuClipMax = 6f;        // longest walk through objects, metres
-        const float kBuSnapMax = 4f;        // farthest slot the Sim is put on, metres (flat)
+        const float kBuSnapMax = HhSharedCore.kSnapCap;  // farthest slot the Sim is put on, metres (flat): the cap of every snap
         const float kBuSnapMaxDy = 1f;      // and in height
         const float kBuSimRadius = 0.5f;    // a Sim this close to a slot holds it
         const float kBuLeftDist = 0.75f;    // a remembered Sim farther than this from its slot has walked away
@@ -74,6 +77,9 @@ namespace Ts3Fixes
             public RoutePlanResult Saved; public bool OptObjects, OptOverride, OptChecks;
             public bool Seat;  // seatreach (DoorSeat.cs, docs/686 §39): a seat case; grace replan first, snap only with seatsnap, faded on screen
             public bool Door;  // dooradjsnap (DoorAdj.cs, docs/914): a slot by a door or arch; grace replan first, faded when seen
+            public bool Cancelled;  // the Sim was cancelled or destroyed during the grace: the answer is false, nothing else runs
+            public Route Walk;  // the failed route, for the end of the walk (BuEnd)
+            public bool GraceWalk;  // the walk is the plan the grace found (a normal walk): the Sim is not remembered for a snap out
             public ReachPolicy Assist;  // reachuse2 (ReachAssist.cs, docs/626): a kitchen, food or carry case; the shared grace first, snap 2 m at most
             public float SnapDist, SnapLen; public bool SnapClip, SnapAtGoal;  // the picked snap, for BuSnapTail's line (the snap itself runs in a frame without this case)
         }
@@ -230,6 +236,9 @@ namespace Ts3Fixes
             return lot != null && !lot.IsWorldLot;
         }
 
+        // a shower is entered at once, as a portal is (the clip rule: a grace everywhere else)
+        static bool BuShower(GameObject o) { return o.GetType().Name.StartsWith("Shower"); }
+
         static ulong BuCoolKey(Sim sim, GameObject o) { return sim.ObjectId.Value ^ (o.ObjectId.Value * 31UL); }
 
         static void BuCoolSet(Sim sim, GameObject o)
@@ -354,7 +363,7 @@ namespace Ts3Fixes
             int f = BuApproachPre(sim, r, kt, out saved, out task);
             if ((f & 4) != 0) return BlockedUseCore.kKeep;
             if ((f & 1) != 0 && SrGrace(sim, r, kt)) return BlockedUseCore.kClip;  // the slot opened during the grace: walked as planned, options unchanged
-            if ((f & 2) != 0 && RaGraceWait(sim, r, saved)) { PatchCounters()[kRaGrace]++; RpArrived(task); return BlockedUseCore.kClip; }  // reachuse2: the shared grace (HhGraceMs)
+            if ((f & 2) != 0 && RaGraceWait(sim, r, saved)) { BuGraceGo(sim, kt, task); return BlockedUseCore.kClip; }  // the shared grace (HhGraceMs)
             Vector3 pos, fwd;
             bool setFwd, fade;
             uint name, tag;
@@ -365,7 +374,16 @@ namespace Ts3Fixes
             return BuSnapTail(sim, r, kt, pos, name, tag, fade);
         }
 
-        // Flags: 1 seat grace, 2 assist grace, 4 keep at once. Never sleeps.
+        // The slot opened during the shared grace: the game's own plan is walked.
+        static void BuGraceGo(Sim sim, long kt, int task)
+        {
+            BuCase k = SaveHold.Get<BuCase>(kt);
+            if (k == null) return;
+            if (k.Assist != null) { PatchCounters()[kRaGrace]++; RpArrived(task); }
+            BuLine(BuWho(sim) + " " + sim.FullName + " -> " + k.Obj.GetType().Name + ": the slot opened during the grace, walks");
+        }
+
+        // Flags: 1 seat grace, 2 shared grace, 4 keep at once. Never sleeps.
         static int BuApproachPre(Sim sim, Route r, long kt, out RoutePlanResult saved, out int task)
         {
             saved = default(RoutePlanResult);
@@ -381,8 +399,13 @@ namespace Ts3Fixes
             k.OptChecks = r.GetOption(Route.RouteOption.DoSlotObstructionChecksUserOverride);
             saved = k.Saved;
             int f = 0;
+            k.Walk = r;
+            k.GraceWalk = true;  // until BuApproachRest runs: a walk that starts before it is the grace's own plan
             if ((k.Seat || k.Door) && here) f |= 1;
-            if (k.Assist != null && k.Assist.Grace && here) { f |= 2; task = k.Assist.Task; }
+            // Every other case waits the shared grace (HhGraceMs) before anything clips or snaps, household Sims too: plain
+            // blockeduse and reachuse's slot cases as well as reachuse2's (review 1211 r2-clip #1).
+            if (BlockedUseCore.NeedGrace(here, k.Seat, BuShower(obj))) f |= 2;
+            if (k.Assist != null) task = k.Assist.Task;
             return f;
         }
 
@@ -395,11 +418,29 @@ namespace Ts3Fixes
             if (k == null) return BlockedUseCore.kKeep;
             int[] c = PatchCounters();
             GameObject obj = k.Obj;
-            bool here = sim.LotCurrent == obj.LotCurrent && sim.Level == obj.Level;
+            bool here;
             bool clipOk = false, simAtGoal = false;
             float len = 0f;
             RoutePlanResult pr = k.Saved;
-            if (sim.HasBeenDestroyed || sim.HasExitReason()) return BlockedUseCore.kKeep;  // cancelled or gone during a grace: the game's failure, no clip
+            k.GraceWalk = false;  // no plan came out of the grace
+            // a cancel during the grace (seat's or the shared one) stops here, whatever the policy; no cooldown (review 1211 r2-clip #5, #11)
+            if (HhSharedCore.GraceCancelled(sim.HasBeenDestroyed, !sim.HasBeenDestroyed && sim.HasExitReason()))
+            {
+                k.Cancelled = true;
+                r.PlanResult = k.Saved;
+                return BlockedUseCore.kKeep;
+            }
+            // read again after the 2-3 s: the Sim and the object may have changed (sold, moved, another level); the slots are
+            // read below, after this (review 1211 r2-clip #9)
+            if (HhSharedCore.GraceStale(BuSimOk(sim), BuObjOk(obj), 0f, 0f))
+            {
+                r.PlanResult = k.Saved;
+                BuLine(BuWho(sim) + " " + sim.FullName + ": kept, the Sim or the object changed during the grace");
+                return BlockedUseCore.kKeep;
+            }
+            string head = BuWho(sim) + " " + sim.FullName + " -> " + obj.GetType().Name + " 0x" + obj.ObjectId.Value.ToString("X") + " (" + k.Saved.mType + ", blocker " + k.Saved.mBlockerType + ")";
+            here = sim.LotCurrent == obj.LotCurrent && sim.Level == obj.Level;
+            k.Origin = sim.Position;
             bool noClip = k.Assist != null && !k.Assist.ClipWalk;  // reachplay's slots (crib, a jig): the goal repair only, a normal walk
             if (here)
             {
@@ -418,7 +459,6 @@ namespace Ts3Fixes
             int pick = BlockedUseCore.PickSlot(s.Dist, s.Dy, s.Usable, s.N, k.Assist != null ? ReachAssistCore.SnapLimit(k.Assist.SnapMax) : kBuSnapMax, kBuSnapMaxDy);
             int step = BlockedUseCore.Step(here, clipOk, len, kBuClipMax, simAtGoal, pick);
             if (step == BlockedUseCore.kSnap && k.Assist != null && ReachAssistCore.SnapLimit(k.Assist.SnapMax) <= 0f) step = BlockedUseCore.kKeep;  // a policy that never snaps
-            string head = BuWho(sim) + " " + sim.FullName + " -> " + obj.GetType().Name + " 0x" + obj.ObjectId.Value.ToString("X") + " (" + k.Saved.mType + ", blocker " + k.Saved.mBlockerType + ")";
             if (step == BlockedUseCore.kClip)
             {
                 k.Goal = pr.mDestination;
@@ -431,8 +471,10 @@ namespace Ts3Fixes
             }
             BuRestoreOptions(r, k);
             if (step == BlockedUseCore.kSnap && k.Seat && !ShortcutOn("seatsnap")) step = BlockedUseCore.kKeep;  // seatreach without seatsnap: clip only
-            // the player's door lock wins: never a snap into a room whose doors the player locked against this Sim (HhShared.cs, docs/686 §41)
-            if (step == BlockedUseCore.kSnap && s.Obj[pick].RoomId != sim.RoomId && HhDoorLockedAgainst(sim, s.Obj[pick].LotCurrent, s.Obj[pick].RoomId)) step = BlockedUseCore.kKeep;
+            // Every snap ends in the Sim's own room and level within 2 m; the player's door lock and EA's privacy are asked for
+            // the slot's room all the same (HhShared.cs HhSnapEnd, docs/686 §41; review 1211 r2-clip #2, #3).
+            int end = step == BlockedUseCore.kSnap ? HhSnapEnd(sim, s.Pos[pick], kBuSnapMax) : HhSharedCore.kEndOk;
+            if (end != HhSharedCore.kEndOk) step = BlockedUseCore.kKeep;
             if (step == BlockedUseCore.kSnap && k.Seat && IsPlayerSim(sim) && !SrHhSnapOk(sim, s.Pos[pick])) step = BlockedUseCore.kKeep;  // seatsnaphh (DoorSeat.cs): household, selected and unknown-scope Sims snap only when unseen at the Sim and at the seat
             if (step == BlockedUseCore.kSnap)
             {
@@ -447,7 +489,7 @@ namespace Ts3Fixes
             c[kBuNoSlot]++;
             BuCoolSet(sim, obj);
             if (k.Assist != null) RaSlotStep(sim, obj, k.Assist, BlockedUseCore.kKeep, false);
-            BuLine(head + ": kept, " + (here ? "no slot within " + kBuSnapMax + " m (" + s.N + " wanted)" : "the Sim is not on the object's level"));
+            BuLine(head + ": kept, " + (end != HhSharedCore.kEndOk ? "no snap: " + kHhEndWhy[end] : here ? "no slot within " + kBuSnapMax + " m (" + s.N + " wanted)" : "the Sim is not on the object's level"));
             return step;
         }
 
@@ -736,11 +778,44 @@ namespace Ts3Fixes
                         BuFailRestore(r, h);
                     }
                     if (step == BlockedUseCore.kSnap) return kStYes;
+                    if (step != BlockedUseCore.kClip) return BuCancelled(h) ? kStNo : kStStuck;  // cancelled in the grace: false at once, no unstuck look, no route-fail balloon
+                    keep = true;
+                    return kStWalk;
+                }
+                finally { if (!keep) SaveHold.Drop(h); }
+            }
+
+            // BuNear as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            int BuNear_v036(Sim sim, Route r, long h, bool ok)
+            {
+                bool keep = false;
+                try
+                {
+                    if (SaveHold.Get<BuCase>(h) == null) return kStEa;
+                    if (!ok)
+                    {
+                        PatchCounters()[kBuNearStopped]++;  // cancelled or stopped on the way: the game's answer for the failed plan
+                        return kStStuck;
+                    }
+                    int step = BlockedUseCore.kKeep;
+                    try { step = BuApproach(sim, r, h); }
+                    catch (ResetException) { throw; }
+                    catch (Exception e)
+                    {
+                        BuError(1, e);
+                        BuFailRestore(r, h);
+                    }
+                    if (step == BlockedUseCore.kSnap) return kStYes;
                     if (step != BlockedUseCore.kClip) return kStStuck;
                     keep = true;
                     return kStWalk;
                 }
                 finally { if (!keep) SaveHold.Drop(h); }
+            }
+            bool BuCancelled(long h)
+            {
+                BuCase k = SaveHold.Get<BuCase>(h);
+                return k != null && k.Cancelled;
             }
             void BuFailRestore(Route r, long h)
             {
@@ -752,6 +827,43 @@ namespace Ts3Fixes
                 finally { if (drop) SaveHold.Drop(h); }
             }
             int BuEnd(Sim sim, long h, bool walked)
+            {
+                BuCase k = SaveHold.Get<BuCase>(h);
+                try
+                {
+                    if (k == null) return walked ? kStYes : kStNo;
+                    bool onSim = false;
+                    try
+                    {
+                        // the clip walk runs without the game's end test: a Sim that came to the slot meanwhile is stood on (grace walks have the game's test)
+                        onSim = walked && !k.GraceWalk && !sim.HasBeenDestroyed && !BlockedUseCore.ClipArrived(true, BuSimAt(sim.Position, sim, sim.LotCurrent));
+                        if (onSim)
+                        {
+                            PatchCounters()[kBuClipStopped]++;
+                            BuCoolSet(sim, k.Obj);
+                            if (k.Walk != null) k.Walk.PlanResult = k.Saved;  // the failed plan again: the game's route-fail step leads the Sim away
+                            BuLine(BuWho(sim) + " " + sim.FullName + ": the clip walk ended on a Sim, the game's answer");
+                        }
+                        else if (walked)
+                        {
+                            // a normal walk (the grace's plan, reachplay's no-clip slots) needs no way out
+                            if (!k.GraceWalk && (k.Assist == null || k.Assist.ClipWalk)) BuRemember(sim, k, false);
+                        }
+                        else
+                        {
+                            PatchCounters()[kBuClipStopped]++;
+                            if (HhSharedCore.StoppedCools(false, sim.HasBeenDestroyed, !sim.HasBeenDestroyed && sim.HasExitReason())) BuCoolSet(sim, k.Obj);  // review 1211 r2-clip #10
+                        }
+                    }
+                    catch (ResetException) { throw; }
+                    catch (Exception e) { BuError(4, e); }
+                    return onSim ? kStStuck : walked ? kStYes : kStNo;
+                }
+                finally { SaveHold.Drop(h); }
+            }
+
+            // BuEnd as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            int BuEnd_v036(Sim sim, long h, bool walked)
             {
                 BuCase k = SaveHold.Get<BuCase>(h);
                 try
@@ -951,6 +1063,18 @@ namespace Ts3Fixes
             }
             // After the grace, never sleeps. A result lost to a load (Get answers null) leaves the game's own answer.
             int RaStartTail(long rt, out Route walk)
+            {
+                walk = null;
+                ReachResult res = SaveHold.Get<ReachResult>(rt);
+                if (res == null) return kStEa;
+                if (res.Cancelled) return kStNo;
+                if (res.Step == ReachAssistCore.kKeep) return res.Tried ? kStStuck : kStNext;  // kept: unstuck's look, then the game; not tried: the next rule
+                walk = res.Walk;
+                return kStWalk;
+            }
+
+            // RaStartTail as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            int RaStartTail_v036(long rt, out Route walk)
             {
                 walk = null;
                 ReachResult res = SaveHold.Get<ReachResult>(rt);
@@ -1210,6 +1334,9 @@ namespace Ts3Fixes
             if (look == BlockedUseCore.kExitWait) return false;
             if (look == BlockedUseCore.kExitGone || r.Succeeded()) { sBuExits.Remove(id); c[kBuWalkedOut]++; return false; }
             if (kind > 1) return false;  // a plan from a point the caller named says nothing about where the Sim stands
+            // Only on the Sim's own task: the snap out fades (a yield inside Plan) and moves the Sim. A plan made for it from
+            // another task leaves the entry for the Sim's own next plan (review 1211 r2-clip #8).
+            if (!HhSharedCore.OwnTask(Simulator.CurrentTask.Value, id)) return false;
             sBuBusy = true;
             Route probe = sim.CreateRoute();
             probe.DoRouteFail = false;
@@ -1223,6 +1350,15 @@ namespace Ts3Fixes
                 if (Sims3.Gameplay.GlobalFunctions.FindGoodLocation(sim, new World.FindGoodLocationParams(BuValid(to) ? to : sim.Position), out fp, out ff)) { to = fp; fwd = ff; found = true; }
             }
             if (!BuValid(to)) return false;
+            // the way out is a snap like any other: no Sim or crib there, the Sim's room and level, no lock, no privacy,
+            // 2 m at most (the spot can be 6 m away after a clip walk). Else the game's answer (review 1211 r2-clip #6).
+            int end = HhSnapEnd(sim, to, kBuSnapMax);
+            if (!HhSharedCore.SnapOutOk(end, x.Owner == 0))
+            {
+                if (end == HhSharedCore.kEndSim) sBuExits[id] = x;  // a Sim stands there now: asked again at the Sim's next failed plan
+                BuLine(BuWho(sim) + " " + sim.FullName + ": no snap out to " + BuAt(to) + " (" + kHhEndWhy[end] + "), the game's answer");
+                return false;
+            }
             from = sim.Position;
             setFwd = found && BuValid(fwd);
             owner = x.Owner;
