@@ -1,0 +1,162 @@
+{
+  "note": "The two forced repros of docs/12350 in one game session (2026-12-23), each off then on (runtime switches; avantgardeskill is off by default), then a real save and load. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-bandtraitskill",
+      "note": "[est 5 min] bandtraitskill off then on (runtime switch, default on): Virtuoso gained and lost by a pianist; off = BROKEN (would 117991), on = FIXED (117992).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "bandtraitskill-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBandTraitSkill(, |$)": 1,
+        "^ts3fixes: bandtraitskill result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: bandtraitskill result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBandTraitSkill(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBandTraitSkill, kZzz",
+            "ts3fixes: settings on: kBandTraitSkill"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBandTraitSkillX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: bandtraitskill result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: bandtraitskill result (switch off): would 117991=1, fixed 117992=0"
+          ],
+          "noMatch": [
+            "ts3fixes: bandtraitskill result (switch off): would 117991=0, fixed 117992=0",
+            "ts3fixes: bandtraitskill result (switch on): would 117991=1, fixed 117992=1",
+            "bandtraitskill result (switch off): would 117991=1, fixed 117992=0"
+          ]
+        },
+        "^ts3fixes: bandtraitskill result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: bandtraitskill result (switch on): would 117991=1, fixed 117992=1"
+          ],
+          "noMatch": [
+            "ts3fixes: bandtraitskill result (switch on): would 117991=1, fixed 117992=0",
+            "ts3fixes: bandtraitskill result (switch off): would 117991=1, fixed 117992=1",
+            "bandtraitskill result (switch on): would 117991=1, fixed 117992=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 2,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-avantgardeskill",
+      "note": "[est 5 min] avantgardeskill off then on (runtime switch, default off): one point of street art practice with and without the trait; off = BROKEN (would 117995), on = FIXED (117996).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "avantgardeskill-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: avantgardeskill result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: avantgardeskill result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: avantgardeskill result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: avantgardeskill result (switch off): would 117995=1, fixed 117996=0"
+          ],
+          "noMatch": [
+            "ts3fixes: avantgardeskill result (switch off): would 117995=0, fixed 117996=0",
+            "ts3fixes: avantgardeskill result (switch on): would 117995=1, fixed 117996=1",
+            "avantgardeskill result (switch off): would 117995=1, fixed 117996=0"
+          ]
+        },
+        "^ts3fixes: avantgardeskill result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: avantgardeskill result (switch on): would 117995=1, fixed 117996=1"
+          ],
+          "noMatch": [
+            "ts3fixes: avantgardeskill result (switch on): would 117995=1, fixed 117996=0",
+            "ts3fixes: avantgardeskill result (switch off): would 117995=1, fixed 117996=1",
+            "avantgardeskill result (switch on): would 117995=1, fixed 117996=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 2,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "traitskill1223-saveload",
+      "note": "[est 10 min] One real save and one load, needs Late Night: with the switch off EA's code leaves one resident's piano without the bonus of Virtuoso and another's with a bonus he should have lost; the switch goes on, the game is saved and loaded, both are right. A bass with something else on it stays as it is. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "traitskill1223-saveload"
+      },
+      "timeoutMin": 45,
+      "logRequire": {},
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

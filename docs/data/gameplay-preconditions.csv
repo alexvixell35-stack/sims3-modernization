@@ -343,3 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+bandtraitskill_force,ForceTraitSkill1223Handlers,Live,"none (forced repro, test set-up): a resident who plays the piano gains and loses Virtuoso by EA's own calls",stress,,handler,live
+avantgardeskill_force,ForceTraitSkill1223Handlers,Live,"none (forced repro, test set-up): a resident practises street art with and without Avant Garde",stress,,handler,live
+traitskill1223_saved,ForceTraitSkill1223Handlers,Live,"none (forced repro, test set-up): learning bonuses of two residents before a save and after the load",stress,,handler,live
