@@ -77,3 +77,7 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+## Another save in the same session
+
+The note that the owner knows about the missing tower ends when the world is left. Before, the message stayed away in an earlier save loaded afterwards. After a trip it can come once more. Read in the code, not tried in the game.

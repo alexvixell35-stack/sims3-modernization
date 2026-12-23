@@ -66,6 +66,7 @@ namespace Ts3Fixes
 
         static void ApplyResortOpening()
         {
+            Sims3.SimIFace.World.OnWorldQuitEventHandler += delegate { sZcoTold.Clear(); };  // the owner was told in the game played before, not in this one
             Type tip = typeof(GreyedOutTooltipCallback).MakeByRefType();
             if (ShortcutOn("resortcloseowner") && ZcoHave("resortcloseowner", sZcoLot, "ResortManager.mOwnerLot"))
             {
