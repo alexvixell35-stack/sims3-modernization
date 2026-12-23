@@ -167,7 +167,7 @@ namespace Ts3Fixes
                 }
                 else if (!UfPreSim(sim, false)) return UbNo(c, 842, "Sim " + UfPreSimWhy(sim, false));
                 if (sim.Household == null) return UbNo(c, 842, "Sim no household");  // unknown scope counts as household (household rule)
-                if (UbCore.Denied(sim.CurrentInteraction.GetType().FullName)) return UbNo(c, 842, "water interaction");
+                if (DeniedOrSub(sim.CurrentInteraction.GetType(), UbCore.Denied)) return UbNo(c, 842, "water interaction");
                 if (!wide && !UbAlone(sim.CurrentInteraction)) return UbNo(c, 842, "followers");
                 string lw = leave ? UbLeaveWhy(sim) : UfRelaxedLotWhy(sim.LotCurrent, "start", UrCore.StartLotCounts(startOut));  // leaving: a cabin is no reason, the boat's state is
                 if (lw != null) return UbNo(c, 842, lw);

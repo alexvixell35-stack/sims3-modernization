@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.Objects.Alchemy;
 using Sims3.Gameplay.Objects.FireFightingObjects;
 using Sims3.Gameplay.Services;
 using Sims3.Gameplay.Utilities;
@@ -32,12 +35,12 @@ namespace Ts3Fixes
     //      wins (FcpPickTile): with the room's entry on fire that is the tile at the door, sprayed from the doorway side
     //      (EA's room filter excludes exactly those places). As tiles go out their cells free up and EA's own plans
     //      reach the next ones, so the room is cleared from the door inward, one tile at a time with EA's put-out;
-    //   1-6. the reach steps under the fire policy (FireReach.cs, through ReachAssist with policy kTaskFire, docs/642):
+    //   1-6. the reach steps under the fire policy (FireReach.cs, one adapter to be pointed at the shared ReachAssist):
     //      a normal walk as close as the game routes (10 m), the grace (kClipGraceMinutes, counted from the failed plan),
-    //      a normal place in EA's reach (2.5 m; the goal repair, then the doorways of the tile's room and the rings round
-    //      the tile), a walk through furniture and fire footprints (PassThroughObjects, goal footprint check off, walls
-    //      kept) in the tile's room, last a snap of at most 1.5 m (never through a wall, never into a room the player locked, faded when seen; household
-    //      Sims only unseen at both points). Places are never on a burning tile, never across a wall; with the room locked
+    //      a normal place in EA's reach (2.5 m; tile's room first, then any room), a walk through furniture and fire
+    //      footprints (PassThroughObjects, goal footprint check off, walls kept) in the tile's room, then any room, last a
+    //      snap of at most 1.5 m (never through a wall, never into a room the player locked, faded when seen; household
+    //      Sims too when firecliphh is on, SnapUnseenOnly false, docs/1024; firecliphh is OFF in v0.3.6). Places are never on a burning tile, never across a wall; with the room locked
     //      by the player against the Sim, only places inside it (no spraying through that door);
     //   7. else the game's failure, and this Sim leaves that tile to the game for kFcpCoolMin sim-minutes.
     // The chosen plan is handed to EA's RemoveFire through reachuse's plan hook (RuFireHook): EA walks it and plays its own
@@ -49,7 +52,8 @@ namespace Ts3Fixes
     {
         const int kFcpCases = 7960, kFcpWould = 7961, kFcpExempt = 7962, kFcpNear = 7963, kFcpPlace = 7964, kFcpClipRoom = 7965, kFcpClipAny = 7966,
             kFcpClipSeen = 7967, kFcpSnap = 7968, kFcpSnapFaded = 7969, kFcpGaveUp = 7970, kFcpPutOut = 7971, kFcpErrors = 7972, kFcpStalled = 7973,
-            kFcpDoorway = 7974, kFcpAdvance = 7975, kFcpRoomsCleared = 7976, kFcrRepaired = 7977, kFcrWould = 7978, kFcrKept = 7979;
+            kFcpDoorway = 7974, kFcpAdvance = 7975, kFcpRoomsCleared = 7976, kFcrRepaired = 7977, kFcrWould = 7978, kFcrKept = 7979,
+            kFcrFlee = 7980, kFcrRing = 7981, kFcrStay = 7982;  // 7980-7982: react repair by kind (docs/handoff/fireclip-stuck-1220.md)
         const float kFcpNearMax = 10f;    // the first, normal walk: nearest reachable place this close to the tile
         const float kFcpSnapMaxM = 1.5f;  // the last-resort snap moves the Sim at most this far
         const float kFcpSlack = 0.25f;    // a place this much past EA's reach still counts
@@ -74,7 +78,7 @@ namespace Ts3Fixes
         static void ApplyFireClip()
         {
             // called from ApplyTuned: the package tuning is set there
-            if (sFcpHooked || !Instantiator.kFireClip) return;  // default off: no hook (firecliphh needs fireclip)
+            if (sFcpHooked || (!Instantiator.kFireClip && !Instantiator.kFireClipHh)) return;  // default off: no hook
             sFcpHooked = true;
             if (sFcpCur == null) { AppliedLog().Add("fireclip: ExtinguishBase.mCurrentExtinguishable not found, not patched"); return; }
             World.OnWorldQuitEventHandler += delegate { sFcpPlans.Clear(); sFcpArmed.Clear(); sFcpUsed.Clear(); sFcpCool.Clear(); sFcpRoomPutOut.Clear(); };
@@ -130,14 +134,11 @@ namespace Ts3Fixes
             return false;
         }
 
-        // A place to spray from: in reach, the tile's level, not a burning tile, no wall between; the openings of the tile
-        // room's doors (ops, ReachDoor.cs) are no wall, so the doorway side of the room counts (s2416: the game's wall
-        // test counts the door itself).
-        static bool FcpPlaceOk(Lot lot, Fire[] fires, Fire fire, Vector3 at, float max, List<RaOpening> ops)
+        static bool FcpPlaceOk(Lot lot, Fire[] fires, Fire fire, Vector3 at, float max)
         {
             if (!BuValid(at)) return false;
             Vector3 g = fire.Position;
-            return FireClipCore.PlaceOk(BuFlat(at, g), at.y - g.y, max, kFcpSlack, kFcpMaxDy, FcpOnFireTile(fires, at), RaWallOpen(lot.LotId, at, g, ops));
+            return FireClipCore.PlaceOk(BuFlat(at, g), at.y - g.y, max, kFcpSlack, kFcpMaxDy, FcpOnFireTile(fires, at), RuWall(lot.LotId, at, g));
         }
 
 
@@ -160,8 +161,7 @@ namespace Ts3Fixes
                 FireReachPolicy p = new FireReachPolicy();
                 p.Lot = lot; p.Fire = tiles[i]; p.Min = min; p.Max = max;
                 p.RoomLocked = HhDoorLockedAgainst(actor, lot, tiles[i].RoomId);
-                p.Ops = RaOpenings(actor, lot, tiles[i].Position, tiles[i].RoomId);
-                if (FrPlan(actor, p, all) != null) { roomLocked = p.RoomLocked; return tiles[i]; }
+                if (FrPlan(actor, p, all, false, false, false) != null) { roomLocked = p.RoomLocked; return tiles[i]; }
             }
             roomLocked = HhDoorLockedAgainst(actor, lot, tiles[0].RoomId);
             return tiles[0];
@@ -190,6 +190,25 @@ namespace Ts3Fixes
         {
             List<Sim> s = lot.GetObjects<Sim>(FirefighterSituation.IsSimOnFireAndNotBeingHelped);
             return s != null && s.Count > 0;
+        }
+
+        static FireReachPolicy FcpPolicy(Lot lot, Fire fire, float min, float max, bool roomLocked)
+        {
+            FireReachPolicy pol = new FireReachPolicy();
+            pol.Lot = lot; pol.Fire = fire; pol.Min = min; pol.Max = max; pol.NearMax = kFcpNearMax; pol.SnapMaxM = kFcpSnapMaxM;
+            pol.Slack = kFcpSlack; pol.MaxDy = kFcpMaxDy; pol.ClipOk = true; pol.SnapOk = true; pol.SnapUnseenOnly = false; pol.RoomLocked = roomLocked;  // a seen snap is faded (HhSnap); the snap follows a failed EA put-out, so household may too when firecliphh is on (Rodney 2026-12-19, docs/1024; OFF in v0.3.6)
+            pol.FailedAtMs = System.Environment.TickCount;
+            return pol;
+        }
+
+        // The answers FireReachResolve left in the policy; false = the record is gone (a load): no answer, the game's result stays.
+        static bool FcpTakeAnswers(long hp, ref Fire fire, out bool walked, out bool seen, out bool refusedSeen)
+        {
+            FireReachPolicy pol = SaveHold.Get<FireReachPolicy>(hp);
+            walked = seen = refusedSeen = false;
+            if (pol == null) return false;
+            fire = pol.Fire; walked = pol.Walked; seen = pol.Seen; refusedSeen = pol.SnapRefusedSeen;
+            return true;
         }
 
         // After a RemoveFire that ended false. Null: the game's result stays. Otherwise the tile, with `route` the plan
@@ -224,26 +243,30 @@ namespace Ts3Fixes
             string head = BuWho(actor) + " " + actor.FullName + " -> fire at " + BuAt(fire.Position) + (stalled ? " (walk stopped short)" : " (no plan to any tile)");
 
             // fire policy for the reach steps (FireReach.cs: one adapter, to be pointed at the shared ReachAssist)
-            FireReachPolicy pol = new FireReachPolicy();
-            pol.Lot = lot; pol.Fire = fire; pol.Min = min; pol.Max = max; pol.NearMax = kFcpNearMax; pol.SnapMaxM = kFcpSnapMaxM;
-            pol.Slack = kFcpSlack; pol.MaxDy = kFcpMaxDy; pol.ClipOk = true; pol.SnapOk = true; pol.SnapUnseenOnly = IsPlayerSim(actor); pol.RoomLocked = roomLocked;
-            pol.FailedAtMs = System.Environment.TickCount;
-            pol.Ops = RaOpenings(actor, lot, fire.Position, fire.RoomId);
+            // Save stack (docs/handoff/save-stack-g3-1220.md): the walk and the grace sleep, so the policy stays in SaveHold and this frame
+            // holds its number; after a load the record is gone and the game's own result stays.
+            long hp = SaveHold.Put(FcpPolicy(lot, fire, min, max, roomLocked));
             int step;
-            Route got = FireReachResolve(actor, pol, out step);
-            if (step == FireClipCore.kStepGone) return null;  // exit reason, the Sim gone, or no tile left
-            fire = pol.Fire;  // a tile put out during the walk or the grace is replaced by the nearest one
-            if (pol.Walked) c[kFcpNear]++;
+            Route got;
+            bool walked, seen, refusedSeen;
+            try
+            {
+                got = FireReachResolve(actor, hp, out step);
+                if (step == FireClipCore.kStepGone) return null;  // exit reason, the Sim gone, or no tile left
+                if (!FcpTakeAnswers(hp, ref fire, out walked, out seen, out refusedSeen)) return null;  // fire: a tile put out during the walk or the grace is replaced by the nearest one
+            }
+            finally { SaveHold.Drop(hp); }
+            if (walked) c[kFcpNear]++;
             if (got != null)
             {
                 if (step == FireClipCore.kStepPlace) c[kFcpPlace]++;
-                else if (FireClipCore.Clips(step)) { c[step == FireClipCore.kStepClipRoom ? kFcpClipRoom : kFcpClipAny]++; if (pol.Seen) c[kFcpClipSeen]++; }
-                else if (step == FireClipCore.kStepSnap) { c[kFcpSnap]++; if (pol.Seen) c[kFcpSnapFaded]++; }
+                else if (FireClipCore.Clips(step)) { c[step == FireClipCore.kStepClipRoom ? kFcpClipRoom : kFcpClipAny]++; if (seen) c[kFcpClipSeen]++; }
+                else if (step == FireClipCore.kStepSnap) { c[kFcpSnap]++; if (seen) c[kFcpSnapFaded]++; }
                 FcpLine(head + ": " + kFcpStepNames[step] + " to " + BuAt(got.PlanResult.mDestination) + ", " + BuFlat(got.PlanResult.mDestination, fire.Position).ToString("0.0") + " m from the tile");
                 route = got;
                 return fire;
             }
-            if (pol.SnapRefusedSeen) FcpLine(head + ": snap refused, the household Sim can be seen");
+            if (refusedSeen) FcpLine(head + ": snap refused, the household Sim can be seen");
             c[kFcpGaveUp]++;
             if (sFcpCool.Count >= kFcpMaxMaps) sFcpCool.Clear();
             sFcpCool[coolKey] = SimClock.CurrentTicks;
@@ -315,19 +338,108 @@ namespace Ts3Fixes
 
         static void FcrRepair(InteractionInstance ii, Route r, IGameObject t)
         {
-            if (r == null || t == null || r.PlanResult.Succeeded()) return;
+            if (r == null || t == null) return;
+            bool ea = r.PlanResult.Succeeded();  // EA's own plan worked: only a Sim who does not put out is moved off its ring (see below)
             Sim actor = ii.InstanceActor as Sim;
             Lot lot = t.LotCurrent;
             if (actor == null || actor.HasBeenDestroyed || actor.SimDescription == null || !actor.SimDescription.IsHuman || lot == null || lot.IsWorldLot) return;
             int[] c = PatchCounters();
             int d = FireClipCore.Decide(true, IsPlayerSim(actor), ShortcutOn("fireclip"), ShortcutOn("firecliphh"));
-            if (d == FireClipCore.kWould) { c[kFcrWould]++; return; }
+            if (d == FireClipCore.kWould) { if (!ea) c[kFcrWould]++; return; }
             if (d != FireClipCore.kGo) return;
+            // Stuck cause (docs/handoff/fireclip-stuck-1220.md): a Sim who does not put the fire out walks EA's plan and then plays
+            // the panic loop (RunPanicAnimation, DoLoop) at its end, until FireExit (the broadcaster's exit, or its Dispose when the
+            // fire is gone) cancels ReactToFire. EA's ring is 1.5-3 m from the fire INSIDE the burning room, i.e. inside the
+            // broadcast radius for good. So such a Sim flees to a place beyond the radius (never closer to the fire than it stands,
+            // never on a burning tile, never along a line over a burning tile), where the broadcaster lets go. A Sim who goes on to
+            // put out keeps the ring. No flee place: EA's plan stays as it is (a failed plan: no panic, as with the switch off).
+            Vector3 at = actor.Position, g = t.Position;
+            bool puts;
+            try { puts = FcrPutsOut(actor, ii.Target as FireSource, t, lot); }
+            catch (ResetException) { throw; }
+            catch (Exception e) { FcpError(e); return; }  // a condition we cannot read: EA's plan stays
+            if (ea)
+            {
+                if (puts || actor.HasTrait(TraitNames.Coward) || actor.SimDescription.IsMummy) return;  // EA's coward / mummy flow follows its own walk
+                float rad = FireClipCore.FleeMin((ii.Target as FireSource) != null ? ((FireSource)ii.Target).BroadcastRadius() : 0f);
+                if (!FireClipCore.NeedsFlee(BuFlat(r.PlanResult.mDestination, g), rad)) return;  // EA's place is already beyond the radius: no probe plan (19-112 ms)
+                FcrFlee(ii, actor, r, t, lot, at, g, true, c);
+                return;
+            }
             if (HhDoorLockedAgainst(actor, lot, t.RoomId) && !LotManager.RoomIdIsOutside(actor.RoomId) && actor.RoomId != t.RoomId) { c[kFcrKept]++; return; }
-            if (r.PlanToPointRadialRange(t.Position, 1.5f, 3f, RouteDistancePreference.NoPreference, RouteOrientationPreference.TowardsObject, lot.LotId, null).Succeeded()
-                || r.PlanToPointRadialRange(t.Position, 0f, 6f, RouteDistancePreference.PreferNearestToRouteDestination, RouteOrientationPreference.TowardsObject, lot.LotId, null).Succeeded())
-                c[kFcrRepaired]++;
-            else c[kFcrKept]++;
+            if (puts)
+            {
+                if (r.PlanToPointRadialRange(g, 1.5f, 3f, RouteDistancePreference.NoPreference, RouteOrientationPreference.TowardsObject, lot.LotId, null).Succeeded()
+                    || r.PlanToPointRadialRange(g, 0f, 6f, RouteDistancePreference.PreferNearestToRouteDestination, RouteOrientationPreference.TowardsObject, lot.LotId, null).Succeeded())
+                { c[kFcrRepaired]++; c[kFcrRing]++; FcpLine(BuWho(actor) + " " + actor.FullName + " react: ring to " + BuAt(r.PlanResult.mDestination)); }
+                else c[kFcrKept]++;
+                return;
+            }
+            FcrFlee(ii, actor, r, t, lot, at, g, false, c);
+        }
+
+        // The flee place is found on a probe route, so a place that fails the checks never reaches EA's route: a failed plan of EA's
+        // stays failed (no plan to the Sim's own spot: that would succeed and start the panic loop inside the room).
+        static void FcrFlee(InteractionInstance ii, Sim actor, Route r, IGameObject t, Lot lot, Vector3 at, Vector3 g, bool ea, int[] c)
+        {
+            FireSource fs = ii.Target as FireSource;
+            float min = FireClipCore.FleeMin(fs != null ? fs.BroadcastRadius() : 0f);
+            float from = BuFlat(at, g);
+            Route probe = actor.CreateRoute();
+            if (probe != null && probe.PlanToPointRadialRange(g, min, min + 6f, RouteDistancePreference.NoPreference, RouteOrientationPreference.AwayFromObject, lot.LotId, null).Succeeded())
+            {
+                Vector3 to = probe.PlanResult.mDestination;
+                Fire[] fires = lot.GetObjects<Fire>();
+                float[] fx = new float[fires.Length], fz = new float[fires.Length];
+                for (int i = 0; i < fires.Length; i++) { bool live = fires[i] != null && !fires[i].HasBeenDestroyed; fx[i] = live ? fires[i].Position.x : float.MaxValue; fz[i] = live ? fires[i].Position.z : float.MaxValue; }
+                if (FireClipCore.FleeOk(BuFlat(to, g), min, from, FcpOnFireTile(fires, to))
+                    && !FireClipCore.PathNearFire(at.x, at.z, to.x, to.z, fx, fz, FireClipCore.kFlamePathR)
+                    && (!ea || probe.PlanToPoint(to).Succeeded()))  // ea: the place is proved on the probe before EA's route is touched
+                {
+                    int step = FireClipCore.ReplanStep(ea, r.PlanToPoint(to).Succeeded());
+                    if (step == FireClipCore.kReplanFled)
+                    { c[kFcrRepaired]++; c[kFcrFlee]++; FcpLine(BuWho(actor) + " " + actor.FullName + " react: flee to " + BuAt(to) + ", " + BuFlat(to, g).ToString("0.0") + " m from the fire (was " + from.ToString("0.0") + ", min " + min.ToString("0.0") + (ea ? ", over EA's own plan" : "") + ")"); return; }
+                    if (step == FireClipCore.kReplanRestore) FcrReplayEa(r, t, g, lot);
+                }
+            }
+            c[kFcrStay]++;  // 7982 now: no flee place, EA's plan left as it is
+            FcpLine(BuWho(actor) + " " + actor.FullName + " react: no flee place, EA's plan left as it is (min " + min.ToString("0.0") + " m)");
+        }
+
+        // EA's own two PlanToNearestFire calls again, after a failed re-plan of ours replaced its route; the result is checked and counted.
+        static void FcrReplayEa(Route r, IGameObject t, Vector3 g, Lot lot)
+        {
+            bool ok = r.PlanToPointRadialRange(g, 1.5f, 3f, RouteDistancePreference.NoPreference, RouteOrientationPreference.TowardsObject, lot.LotId, new int[1] { t.RoomId }).Succeeded();
+            if (!ok)
+            {
+                r.AddObjectToIgnoreForRoute(t.ObjectId);
+                ok = r.PlanToPointRadialRange(g, 0f, 3f, RouteDistancePreference.PreferFurthestFromRouteDestination, RouteOrientationPreference.TowardsObject, lot.LotId, new int[1] { t.RoomId }).Succeeded();
+            }
+            if (!ok) FcpLine("react: EA's plan could not be restored after a failed flee re-plan");
+        }
+
+        // Who goes on to act on the fire after the walk: ReactToFire.DoHumanReactions / TryToExtinguishFire (decompiled), condition by
+        // condition, in FireClipCore.PutsOut, incl. the ice-blast test (the game's own Test) and helping a burning Sim.
+        static bool FcrPutsOut(Sim a, FireSource fs, IGameObject t, Lot lot)
+        {
+            bool emergency = fs != null && fs.EmergencyFireType != Sims3.Gameplay.Controllers.FireManager.FireSituationTypes.None;
+            bool svc = (a.Service != null && (a.Service.ServiceType == ServiceType.Repoman || a.Service.ServiceType == ServiceType.Burglar)) || a.SimDescription.IsMummy;
+            bool protector = false;
+            if (!emergency && a.BuffManager.HasElement(BuffNames.SomeoneToWatchOverMe) && a.LotCurrent != null)
+                foreach (Sim o in a.LotCurrent.GetSims()) if (o != a && o.BuffManager.HasElement(BuffNames.PromiseToProtect)) protector = true;
+            bool power = a.TraitManager.HasElement(TraitNames.Daredevil) || a.TraitManager.HasElement(TraitNames.ImmuneToFire) || a.BuffManager.HasAnyElement(BuffNames.OddlyPowerful, BuffNames.Blizzard);
+            bool ice = false, burning = false;
+            if (!emergency && !svc)
+            {
+                if (t is Fire)
+                {
+                    InteractionInstanceParameters ip = new InteractionInstanceParameters(new InteractionObjectPair(MagicWand.CastIceBlastTerrain.Singleton, t), a, new InteractionPriority(InteractionPriorityLevel.Fire, 5f), false, true);
+                    GreyedOutTooltipCallback cb = null;
+                    ice = InteractionDefinitionUtilities.IsPass(MagicWand.CastIceBlastTerrain.Singleton.Test(ref ip, ref cb));
+                }
+                else burning = lot.GetObjects<Sim>(FirefighterSituation.IsSimOnFireAndNotBeingHelped).Count > 0;
+            }
+            return FireClipCore.PutsOut(emergency, a.IsActiveFirefighter, a.IsSelectable, t is Fire, svc, a.IsBrave, protector, power, ice, burning);
         }
 
         public static object FireClipCheck(string what)
@@ -340,7 +452,7 @@ namespace Ts3Fixes
                     && !FireClipCore.IsCase(false, 0, 0, false, false, false)    // control: no plan was asked
                     && !FireClipCore.IsCase(false, 0, 3, true, false, false)     // control: exit reason
                     && !FireClipCore.IsCase(false, 0, 3, false, true, false)     // control: a burning Sim waits
-                    && FireClipCore.Decide(true, true, true, true) == FireClipCore.kGo && FireClipCore.Decide(true, true, false, true) == FireClipCore.kWould && FireClipCore.Decide(true, true, true, false) == FireClipCore.kExempt
+                    && FireClipCore.Decide(true, true, false, true) == FireClipCore.kGo && FireClipCore.Decide(true, true, true, false) == FireClipCore.kExempt
                     && FireClipCore.SnapPoint(3.5f, 0f, 0f, 0f, 2.25f, 1.5f, out px, out pz, out moved) && Math.Abs(px - 2.25f) < 0.01f
                     && !FireClipCore.SnapPoint(5f, 0f, 0f, 0f, 2.25f, 1.5f, out px, out pz, out moved);  // control: too far
                 return "FireClipCheck run: rules " + (ok ? "ok" : "WRONG") + ", handles " + (sFcpCur != null && sFcpMaxF != null && sFcpMinF != null ? "ok" : "MISSING")
@@ -350,7 +462,7 @@ namespace Ts3Fixes
                 + ", near walks " + c[kFcpNear] + ", normal place " + c[kFcpPlace] + ", clip walks " + (c[kFcpClipRoom] + c[kFcpClipAny]) + " (room " + c[kFcpClipRoom]
                 + ", any " + c[kFcpClipAny] + ", seen " + c[kFcpClipSeen] + "), snaps " + c[kFcpSnap] + " (faded " + c[kFcpSnapFaded] + "), gave up " + c[kFcpGaveUp]
                 + ", put out after " + c[kFcpPutOut] + " (from the doorway side " + c[kFcpDoorway] + "), advances into the room " + c[kFcpAdvance]
-                + ", rooms cleared " + c[kFcpRoomsCleared] + (sFcpRooms.Length > 0 ? " (" + sFcpRooms + ")" : "") + "; react plans repaired " + c[kFcrRepaired] + ", would " + c[kFcrWould] + ", kept " + c[kFcrKept] + ", errors " + c[kFcpErrors] + "; last: " + sFcpLast + (sFcpLastError.Length > 0 ? "; " + sFcpLastError : "");
+                + ", rooms cleared " + c[kFcpRoomsCleared] + (sFcpRooms.Length > 0 ? " (" + sFcpRooms + ")" : "") + "; react plans repaired " + c[kFcrRepaired] + " (flee " + c[kFcrFlee] + ", ring " + c[kFcrRing] + ", stay " + c[kFcrStay] + "), would " + c[kFcrWould] + ", kept " + c[kFcrKept] + ", errors " + c[kFcpErrors] + "; last: " + sFcpLast + (sFcpLastError.Length > 0 ? "; " + sFcpLastError : "");
         }
     }
 }

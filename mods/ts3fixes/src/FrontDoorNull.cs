@@ -31,9 +31,11 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, int> sFdnLots = new Dictionary<ulong, int>();  // lot id -> searches that found no door
         static readonly Dictionary<ulong, bool> sFdnCached = new Dictionary<ulong, bool>();
 
+        // world quit: lot ids of the old world must not leak into the next one (sFdnCached had no cap)
+        public static void FdnWorldQuit() { sFdnLots.Clear(); sFdnCached.Clear(); }
+
         static void ApplyFrontDoorNull()
         {
-            if (!Instantiator.kFrontDoorNull) return;  // Lot.GetFrontDoor swapped only when on at load (frontdoornullhh needs it)
             Patch(typeof(Lot), "GetFrontDoor", new Type[] { typeof(eFrontDoorType) }, typeof(FrontDoorNullHook), "DoorHook", "DoorOrig");
         }
 

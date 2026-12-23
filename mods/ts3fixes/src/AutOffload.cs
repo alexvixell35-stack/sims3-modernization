@@ -332,7 +332,7 @@ namespace Ts3Fixes
                 // docs/208 §11: later than its period by more than an answer lives = its updates stopped (low LOD runs none,
                 // docs/144 §1.1); with the largest share it held a top slot for good and its answers aged out unasked
                 if (now - d.Last - d.Period > kDryTicks) { PatchCounters()[cEnvLoss]++; continue; }
-                if (scoped && AutOffloadCore.Scope(SafeUfWhy(s)) != AutOffloadCore.kScopeApply) { PatchCounters()[cPickScope]++; continue; }
+                if (scoped && AutOffloadCore.Scope(SafeUfWhyCut(s)) != AutOffloadCore.kScopeApply) { PatchCounters()[cPickScope]++; continue; }
                 sEnvN = AutOffloadCore.InsertTop(sEnvPick, sEnvSims, sEnvN, kEnvMax, f, s);
             }
             for (int i = 0; i < sEnvGone.Count; i++) sEnvDue.Remove(sEnvGone[i]);
@@ -449,7 +449,6 @@ namespace Ts3Fixes
             }
         }
 
-        // ic-gate: offload batch (OffScore), posted only after Ready() said yes (docs/700, tools/static/ic-guard-scan)
         static void Settle(ref int abort)
         {
             int ab = AutShadowNative.Aborted();  // always clear off the worker
@@ -592,7 +591,6 @@ namespace Ts3Fixes
         static int BcClass(BcRes w, BcRes r) { return AutOffloadCore.SeqClass(w.Sims, w.Near, w.N, r.Sims, r.Near, r.N); }
 
         static int sOffLogged;
-        // ic-gate: offload batch (OffScore), posted only after Ready() said yes (docs/700, tools/static/ic-guard-scan)
         static void OffLog(string what, IGameObject o, float wa, float ra, float wb, float rb, int wf, int rf)
         {
             if (sOffLogged >= 100) return;
@@ -709,7 +707,6 @@ namespace Ts3Fixes
             r.Flags = flags | (window ? 2 : 0) | (light ? 4 : 0);
         }
 
-        // ic-gate: offload batch (OffScore), posted only after Ready() said yes (docs/700, tools/static/ic-guard-scan)
         static bool EnvObjOk(GameObject o, bool worker)
         {
             bool ok = OffTypeOk(o.GetType(), worker);
@@ -792,7 +789,6 @@ namespace Ts3Fixes
             IcG1(o, v); IcAb(r, 0); IcG2(o, v); IcAb(r, 1); IcG3(o, v); IcAb(r, 2); IcG4(o, v); IcAb(r, 3); IcG5(o, v); IcAb(r, 4);
             IcG6(o, v); IcAb(r, 5); IcG7(o, v); IcAb(r, 6); IcG8(o, v); IcAb(r, 7); IcG9(o, v); IcAb(r, 8);
         }
-        // ic-gate: offload batch (OffScore), posted only after Ready() said yes (docs/700, tools/static/ic-guard-scan)
         static void IcAb(IcRes r, int g)
         {
             int ab = AutShadowNative.Aborted();  // as Settle, per group; the sim thread never aborts
@@ -1578,42 +1574,35 @@ namespace Ts3Fixes
             public Lot LotOrig(Lot homeLot, ref Vector3 cameraTargetAsVec3) { return null; } // receives Camera.GetClosestVisibleLot's original header
         }
 
-        // docs/208 §10 autoffunseen, env: the actor by the go-live rule (SafeUfWhy 0 = unseen, not household, not selected,
-        // not on the camera lot; unknown = household), and no household or unknown Sim among the other Sims of the stored
+        // docs/208 §10 autoffunseen, env: the actor by the go-live rule (SafeUfWhyCut 0 = unseen, household Sims too (docs/1024 §1),
+        // not on the camera lot; unknown = game path), and no unknown Sim among the other Sims of the stored
         // scan (their reactions to the actor run in EnvApply).
         static int EnvScopeOf(Sim s, EnvRes a)
         {
-            int sc = AutOffloadCore.Scope(SafeUfWhy(s));
+            int sc = AutOffloadCore.Scope(SafeUfWhyCut(s));
             for (int i = 0; i < a.SeqN && sc == AutOffloadCore.kScopeApply; i++)
             {
                 Sim o = a.Seq[i] as Sim;
-                if (o != null && o != s) sc = AutOffloadCore.OtherScope(SafeUfWhy(o));
+                if (o != null && o != s) sc = AutOffloadCore.OtherScope(SafeUfWhyCut(o));
             }
             return sc;
         }
 
-        // docs/208 §10 autoffunseen, bcast: the reactors are what changes, so no active-household Sim on the broadcaster's lot
-        // or within the game's query radius (one that walked in since the cut is not among the worker's candidates), the
-        // broadcaster's lot and query circle unseen (UfLotSeen / UfPosUnseen, the checks inside UfWhy: a seen Sim in range must
-        // get the game's set), a Sim broadcaster and every candidate unseen by SafeUfWhy.
+        // docs/208 §10 autoffunseen, bcast: the reactors are what changes (household Sims near it get the worker answer too, docs/1024),
+        // the broadcaster's lot and query circle unseen (UfLotSeen / UfPosUnseen, the checks inside UfWhy: a seen Sim in range must
+        // get the game's set), a Sim broadcaster and every candidate unseen by SafeUfWhyCut (docs/1024 §1).
         static int BcScopeOf(ReactionBroadcaster b, BcRes w, float pulseRadius)
         {
             IGameObject o = b.BroadcastingObject;
             if (o == null) return AutOffloadCore.kScopeUnknown;
             float rq = pulseRadius + sBcBuffer + kBcFoot;
             Lot lot = o.LotCurrent;
-            Sims3.Gameplay.CAS.Household h = Sims3.Gameplay.CAS.Household.ActiveHousehold;
-            if (h == null) return AutOffloadCore.kScopeUnknown;
-            foreach (Sim hs in h.AllActors)
-            {
-                if (hs == null) continue;
-                if ((lot != null && !lot.IsWorldLot && hs.LotCurrent == lot) || o.GetDistanceToObject(hs) <= rq) return AutOffloadCore.kScopeHousehold;
-            }
+            if (Sims3.Gameplay.CAS.Household.ActiveHousehold == null) return AutOffloadCore.kScopeUnknown;
             Sim os = o as Sim;
-            int sc = os != null ? AutOffloadCore.Scope(SafeUfWhy(os)) : AutOffloadCore.kScopeApply;
+            int sc = os != null ? AutOffloadCore.Scope(SafeUfWhyCut(os)) : AutOffloadCore.kScopeApply;
             if (sc == AutOffloadCore.kScopeApply && (UfLotSeen(lot) || !UfPosUnseen(o.Position, rq))) sc = AutOffloadCore.kScopeSeen;
             for (int i = 0; i < w.N && sc == AutOffloadCore.kScopeApply; i++)
-                if (w.Sims[i] != null && !w.Sims[i].HasBeenDestroyed) sc = AutOffloadCore.Scope(SafeUfWhy(w.Sims[i]));
+                if (w.Sims[i] != null && !w.Sims[i].HasBeenDestroyed) sc = AutOffloadCore.Scope(SafeUfWhyCut(w.Sims[i]));
             return sc;
         }
 

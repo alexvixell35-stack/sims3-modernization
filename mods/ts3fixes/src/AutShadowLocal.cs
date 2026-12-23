@@ -94,7 +94,7 @@ namespace Ts3Fixes
                 }
                 bool hhToo = HouseholdTooOn();
                 Sim actor = a.Actor as Sim;
-                int why = hhToo ? SafeUfWhy(actor) : -1;
+                int why = SafeUfWhy(actor);
                 bool lift = hhToo && why == UnseenFallbackCore.kHousehold && HouseholdLift(actor);
                 int code = AutShadowLocalCore.Post(ShortcutOn("autt2local"), hhToo, a.CurrentSearchType == AutonomySearchType.Autonomy,
                     (bool)fLocForce.GetValue(a), fLocOverLot.GetValue(a) != null, (bool)fLocForceSolo.GetValue(a),
@@ -121,7 +121,7 @@ namespace Ts3Fixes
             int at = sReqN;
             Request q = sReq = sReqs[at];
             q.Live = null; q.Local = true;
-            q.Id = ++sNextId; q.Mode = mode; q.Actor = actor; q.Aut = a; q.C = sLocC; q.Hh = HouseholdExempt(actor);
+            q.Id = ++sNextId; q.Mode = mode; q.Actor = actor; q.Aut = a; q.C = sLocC; q.Hh = false;  // docs/1024
             q.SearchType = a.CurrentSearchType; q.Flags = a.GetInteractionFlagsForCurrentSearch(); q.Hours = SimClock.HoursPassedOfDay;
             q.Objs = q.Pairs = 0;
             sRefs[at].Id = sWorks[at].Id = -1;
@@ -224,7 +224,6 @@ namespace Ts3Fixes
             for (int k = 0; k < q.LKindN; k++) LocalRowsList(map.InteractionsForCommodity((CommodityKind)q.LKinds[k]));
         }
 
-        // ic-gate: LocalFill, after LocalRequest passed Ready() (docs/700, tools/static/ic-guard-scan)
         static void LocalRowsList(List<InteractionObjectPair> list)
         {
             if (list == null) return;

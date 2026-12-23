@@ -89,7 +89,7 @@ run goes through EA's planning again (from inside the room most of them now rout
 fallbacks per put-out interaction.
 
 Scope: `fireclip` = Sims the player does not control (the fire department, NPC helpers), `firecliphh` = household and
-selected Sims, only with `fireclip` on (hh needs the base). Off: counted as "would" (the hook is in only when `fireclip` is True in the package).
+selected Sims; each stands alone. Off: counted as "would" (the hook is in only when one of the two is True in the package).
 Counters: [7960] cases, [7961] would, [7962] exempt (other scope, cap, cooling, no tile), [7963] near walks,
 [7964] normal place, [7965] clip walks in the room, [7966] clip walks any room, [7967] clip walks seen on screen,
 [7968] snaps, [7969] snaps faded, [7970] gave up, [7971] put out after the fallback, [7972] errors, [7973] walks stopped
@@ -132,8 +132,9 @@ NaN distance; never seen]; `HangAroundThenExtinguish.Init` reads the `as RouteCl
 
 ## 5. Proof status and repro
 
-docs/642 (post/reachprop-1206): FireReach now goes through ReachAssist (policy kTaskFire with NearFirst and the fire place
-test), and the place test counts the openings of the tile room's doors as no wall (s2702's "no place in reach").
+docs/642 (#1003) routed FireReach through ReachAssist (policy kTaskFire, doorway openings, no any-room clip). Those
+FireReach.cs / FireClip.cs hunks were cut at the v0.3.5 release merge (2026-12-12: changed shipped v0.3.4 behaviour without
+its own proof; s2426 partial): fireclip runs exactly the v0.3.4 path below. The kTaskFire code in ReachAssist / ReachDoor stays, unused.
 
 Built from code, not yet run in game. Offline: `node tools/selftest/fireclip/run.ts` (30 rule checks). Agent step
 `start_room_fire {max, radius, call, force, doors, outside, clear, status}` (StoryHandlers.cs), built after the player's
@@ -150,7 +151,7 @@ FireManager.CreateFire past 10; the player's log also shows exactly 10 fire tile
 showed a firefighter giving up with no clip walk: the game's radial plan picks one goal nearest the tile, and with the
 tiles round it burning that goal is on fire, which the fire policy refuses. FrPlan now tries places round the tile one by
 one (in reach, on its level, not burning, no wall to it; nearest the Sim first, at most 8 plans) when the game's pick is
-refused, for the normal and the clip steps. `clear` puts the lot's fires out between firings. Repro `fire-clip` (repros.json) and
+refused, for the normal and the clip steps. `clear` puts the lot's fires out between firings. EA RC job bp-onsw-fire-clip-earc1211r1 (2026-12-11) was hollow the same way: `pick: "smallest"` still took a 48-tile upstairs bedroom, 10 tiles burned, 0 doorway tiles found, fireclip cases/would/near walks 0 in both arms. `pick: "fits"` (since then the repro's pick) takes the largest indoor room of 2..`fit` (10) tiles so the cap burns all of it; `status` reports `room_full`, and the repro's until-steps fail fast (room not full or no case in 240 s = hollow). Repro `fire-clip` (repros.json) and
 spool jobs s2700 to s2703-fireclip-force (ABBA off/on/on/off, ~13 min,
 package built `--on kFireClip,kFireClipHh`). To read: off `cases` > 0 with `would` = cases; on `clip walks` or `normal
 place` > 0, `put out after` > 0, errors 0, snaps rare and counted.

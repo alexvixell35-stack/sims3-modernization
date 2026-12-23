@@ -1072,7 +1072,7 @@ static void TestAutShadowRun() {
     assert(g_mtOnEnter == AsSimEnter && g_mtOnLeave == AsSimLeaveLoop && g_mtJobHook == AsJobHook && g_asMode == 0 && g_sppN == 0);
     // ICs register at the first Simulate entry; Begin refuses until the methods are set
     AsSimEnter();
-    assert(g_t5Ics == 38 && k.icRegistered == 38 && AsIcConfig(35) == 1 && AsIcConfig(37) == 1 && AsIcVersion() == 11 && AsIcConfig(1) == 4 && AsIcConfig(2) == 20);
+    assert(g_t5Ics == 39 && k.icRegistered == 39 && AsIcConfig(35) == 1 && AsIcConfig(37) == 1 && AsIcConfig(38) == 1 && AsIcVersion() == 11 && AsIcConfig(1) == 4 && AsIcConfig(2) == 20);
     {   // docs/362 IsSimThread: 1 only on the thread in the game's sim thread id slot, 0 while the slot is empty
         static DWORD st;
         const DWORD* savedSt = g_rtSimTidSlot;
@@ -1097,6 +1097,34 @@ static void TestAutShadowRun() {
         assert(AsIcImageSha((const u8*)mi, (u8*)arr) == 0);  // no "MZ": not an image
         img[0] = 'M';
         assert(AsIcImageSha(nullptr, (u8*)arr) == 0);
+        // docs/712 ImageShaAsync: pending (0) while the worker hashes, then the same bytes and hash as ImageSha; a second
+        // image in parallel; a bad image fails (-1) on the worker; a short array is refused at once
+        static u8 img2[0x400] = { 'M', 'Z', 1 };
+        static u8 bad[0x200] = { 'X', 'Z' };
+        DWORD mi2[16] = {}, mib[16] = {}, arr2[4 + 8] = {}, want2[4 + 8] = {};
+        mi2[2] = (DWORD)(uintptr_t)img2; mi2[3] = sizeof(img2);
+        mib[2] = (DWORD)(uintptr_t)bad; mib[3] = sizeof(bad);
+        arr2[2] = 32; want2[2] = 32;
+        assert(AsIcImageSha((const u8*)mi2, (u8*)want2) == 0x400);
+        memset(arr, 0, sizeof(arr)); arr[2] = 32;
+        assert(AsIcConfig(38) == 1);
+        assert(AsIcImageShaAsync((const u8*)mi, (u8*)small) == -1);
+        int r1 = AsIcImageShaAsync((const u8*)mi, (u8*)arr), r2 = AsIcImageShaAsync((const u8*)mi2, (u8*)arr2), rb = AsIcImageShaAsync((const u8*)mib, (u8*)arr2);
+        assert(r1 == 0 && r2 == 0 && rb == 0);  // queued
+        for (int w = 0; w < 500 && (r1 == 0 || r2 == 0 || rb == 0); w++) {
+            Sleep(10);
+            if (r1 == 0) r1 = AsIcImageShaAsync((const u8*)mi, (u8*)arr);
+            if (r2 == 0) r2 = AsIcImageShaAsync((const u8*)mi2, (u8*)arr2);
+            if (rb == 0) rb = AsIcImageShaAsync((const u8*)mib, (u8*)arr2);  // a failed image never writes the array
+        }
+        assert(r1 == 0x200 && memcmp((const u8*)arr + 16, want, 32) == 0);
+        assert(r2 == 0x400 && memcmp((const u8*)arr2 + 16, (const u8*)want2 + 16, 32) == 0);
+        assert(rb == -1);
+        assert(AsIcImageShaAsync((const u8*)mi, (u8*)arr) == 0x200);  // answered again from its slot
+        assert(AsIcImageShaAsync(nullptr, (u8*)arr) == -1);
+        for (int w = 0; w < 500 && g_asShaRunning; w++) Sleep(10);
+        assert(!g_asShaRunning);  // the worker exits when none is queued
+        memset(g_asShaSlot, 0, sizeof(g_asShaSlot));
     }
     // docs/124 §17.10 cost-guard keys: marker, then the counters as they stand
     assert(AsIcConfig(24) == 1 && AsIcConfig(25) == k.cutUs && AsIcConfig(26) == k.cuts && AsIcConfig(29) == k.refUs && AsIcConfig(30) == k.refRuns);
@@ -1111,7 +1139,7 @@ static void TestAutShadowRun() {
     g_mtInvoke = AfT5Invoke;
     AfT5Request(40);
     AsSimLeave();
-    assert(g_t5Ics == 38 && g_t5Roots == 4 && (k.rooted & 3) == 3 && g_asRefsRooted);
+    assert(g_t5Ics == 39 && g_t5Roots == 4 && (k.rooted & 3) == 3 && g_asRefsRooted);
     assert(k.cutReq == 1 && k.refRuns == 0 && k.noWorker == 1 && g_t5Finish == 1 && g_t5Last == AS_LAST_NOWORKER && g_asRun == AS_RUN_IDLE);
     assert(k.batchReqs == 1 && k.batchCuts == 0 && k.simTicks == 1);
     {  // shared cut (docs/122 §14.18): requests posted before the cut join it, one cut and one finish; a full batch is busy

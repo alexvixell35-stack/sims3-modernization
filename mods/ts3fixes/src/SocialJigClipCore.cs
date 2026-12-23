@@ -70,3 +70,9 @@ namespace Ts3Fixes
         }
     }
 }
+// mutant: ["own social jig ignored","if (!blockerIsSocialJig || simInThatSocial) return false;","if (!blockerIsSocialJig) return false;"]
+// mutant: ["walk ends on a Sim","return !inJig && !simThere && !crib","return !inJig && !crib"]
+// mutant: ["walk ends inside the jig","return !inJig && !simThere","return !simThere"]
+// mutant: ["same jig ignored again","&& !alreadyIgnored && ignored < kMaxJigs;","&& ignored < kMaxJigs;"]
+// mutant: ["hh switch alone acts","HhSharedCore.Scope(true, human, player, on, on && hhOn);","HhSharedCore.Scope(true, human, player, on, hhOn);"]
+// mutant: ["grace skipped","if (graceOk) return kGrace;",""]

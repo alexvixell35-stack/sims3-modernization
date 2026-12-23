@@ -1,6 +1,6 @@
 # 761: socialjigclip: walk through another pair's social jig after the grace
 
-Status: built 2026-12-09, default off (`socialjigclip`, `socialjigcliphh`), self-check 31/31, **proven in game s2637** (2026-12-09).
+Status: built 2026-12-09, `socialjigclip` ON in the v0.3.5 RC, `socialjigcliphh` default off, self-check 31/31, **proven in game s2637** (2026-12-09).
 Code: `mods/ts3fixes/src/SocialJigClip.cs`, `SocialJigClipCore.cs`; rule `RouteJig` in blockeduse's DoRoute hook
 (`BlockedUse.cs`, no new hook). Counters 8300-8309. Repro `socialjigclip-force`, agent step `social_jig`.
 
