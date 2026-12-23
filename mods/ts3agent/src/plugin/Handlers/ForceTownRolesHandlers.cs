@@ -185,7 +185,12 @@ namespace Ts3Agent
 
         static bool FtrGrim(Sim s) { return s.HasTrait(TraitNames.Grumpy) || s.HasTrait(TraitNames.Loner); }
 
-        static bool FtrNeighbour(Sim s) { return s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && s.LotHome != null; }
+        // EA's conditions for the wagon, but for being at home.
+        static bool FtrNeighbour(Sim s)
+        {
+            return s.IsHuman && !s.IsSelectable && s.SimDescription != null && s.SimDescription.YoungAdultOrAbove && s.LotHome != null && s.LotHome.IsResidentialLot && !s.LotHome.IsPlayerHomeLot && !s.LotHome.IsActive
+                && !s.IsSimInSituationWhichRulesOutMetaAutonomy && s.SimDescription.CelebrityLevel <= (int)FtrField(typeof(WelcomeWagonSituation), "kMaximumCelebrityLevel").GetValue(null);
+        }
 
         static readonly List<KeyValuePair<Sim, Vector3>> sFtrMoved = new List<KeyValuePair<Sim, Vector3>>();
         static readonly List<KeyValuePair<Sim, TraitNames>> sFtrGiven = new List<KeyValuePair<Sim, TraitNames>>(), sFtrTaken = new List<KeyValuePair<Sim, TraitNames>>();
@@ -255,7 +260,8 @@ namespace Ts3Agent
                 away++;
                 if (FtrGrim(s)) awayGrim++;
             }
-            if (away < 12 || awayGrim < 2 || away - awayGrim < 6) throw new McpException("setup: too few neighbours at home, or none grumpy or a loner (" + away + ", " + awayGrim + "); moved home " + sFtrMoved.Count + ", made grumpy " + sFtrGiven.Count);
+            // enough when the largest wagon can be filled with others; more only makes the numbers rounder
+            if (awayGrim < 2 || away - awayGrim <= high) throw new McpException("setup: too few neighbours at home, or none grumpy or a loner (" + away + ", " + awayGrim + "; EA's largest wagon " + high + "); moved home " + sFtrMoved.Count + ", made grumpy " + sFtrGiven.Count);
             try
             {
                 radius.SetValue(null, 5000f);  // the whole town as neighbours, so that both kinds are among them
