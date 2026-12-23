@@ -270679,6 +270679,203 @@
     ]
   },
   {
+    "id": "questchainkeep-force",
+    "bug": "A quest is lost without a word when a merchant that only a later step needs is not in the world yet (docs/12395)",
+    "fix": "ts3fixes QuestChainKeep.cs: questchainkeep (default on), docs/12395",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: no trip needed. A quest of the tables gets the line \"a nectar merchant is here\" on a later step, in a town that has none; EA's own chained add runs as after a finished step. Controls: the step's own merchant missing = refused, a new offer = refused, nothing missing = added, the lists are put back. The added step is cancelled at once. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 119451 up). on: 'verdict: FIXED' (119452 up).",
+    "switches": [
+      "questchainkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestChainKeepCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "questchainkeep check: hooks 1 of 1; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "questchainkeep": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"questchainkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "questchainkeep_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "questchainkeep force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 120
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestChainKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "questchainkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "questchainkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "questchainkeep": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"questchainkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "questchainkeep_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "questchainkeep force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 120
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.QuestChainKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "questchainkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "questchainkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "questchainkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "questchainkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"questchainkeep\":false": {
+        "match": [
+          "{\"questchainkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"questchainkeep\":true}"
+        ]
+      },
+      "\"questchainkeep\":true": {
+        "match": [
+          "{\"questchainkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"questchainkeep\":false}"
+        ]
+      },
+      "questchainkeep force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"questchainkeep force (switch off): Aaa1 -> Aaa2, merchant missing for Aaa3: the next step is lost; own merchant missing refused, new offer refused, nothing missing added: control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"questchainkeep force (switch off): horse packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"questchainkeep force (switch on): Aaa1 -> Aaa2, merchant missing for Aaa3: the next step is there; own merchant missing refused, new offer refused, nothing missing added: control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "questchainkeep force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"questchainkeep force (switch on): Aaa1 -> Aaa2, merchant missing for Aaa3: the next step is there; own merchant missing refused, new offer refused, nothing missing added: control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"questchainkeep force (switch on): horse packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"questchainkeep force (switch off): Aaa1 -> Aaa2, merchant missing for Aaa3: the next step is lost; own merchant missing refused, new offer refused, nothing missing added: control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "questchainkeep result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"questchainkeep result (switch off): would 119451=1, fixed 119452=0, errors 119453=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"questchainkeep result (switch off): would 119451=0, fixed 119452=0, errors 119453=0\"}",
+          "{\"result\": \"questchainkeep result (switch on): would 119451=1, fixed 119452=0, errors 119453=0\"}"
+        ]
+      },
+      "questchainkeep result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"questchainkeep result (switch on): would 119451=0, fixed 119452=1, errors 119453=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"questchainkeep result (switch on): would 119451=0, fixed 119452=0, errors 119453=0\"}",
+          "{\"result\": \"questchainkeep result (switch off): would 119451=0, fixed 119452=1, errors 119453=0\"}"
+        ]
+      },
+      "questchainkeep check: hooks 1 of 1; verdict: OK": {
+        "match": [
+          "{\"result\": \"questchainkeep check: hooks 1 of 1; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"questchainkeep check: hooks 0 of 1; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

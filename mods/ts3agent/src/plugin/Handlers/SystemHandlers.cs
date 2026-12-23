@@ -20,6 +20,7 @@ namespace Ts3Agent
             RegisterSocialRound(); // SocialRoundHandlers.cs
             RegisterCareerLadder(); // CareerLadderHandlers.cs
             RegisterAutCensus(); // AutCensusHandlers.cs, docs/546 row 2
+            RegisterForceQuestChain(); // ForceQuestChainHandlers.cs, docs/12395
             RegisterHitchWatch(); RegisterRoutine(); // HitchWatchHandlers.cs, docs/546 §6
             RegisterSaveCensus(); // SaveCensusHandlers.cs, docs/1016
             RegisterPreSaveDump(); // PreSaveDump.cs, srm3 save-fail series
