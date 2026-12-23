@@ -21,32 +21,32 @@ namespace Ts3Agent
     {
         static void RegisterForcePregReveal() { Dispatcher.Register("pregreveal_force", ForcePregReveal); }
 
-        const int kPrfFixed = 43630, kPrfWould = 43631, kPrfErr = 43632;
-        static Sim sPrfMom;
-        static int[] sPrfBase;
-        static readonly BindingFlags kPrfAll = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        const int kPrfqFixed = 43630, kPrfqWould = 43631, kPrfqErr = 43632;
+        static Sim sPrfqMom;
+        static int[] sPrfqBase;
+        static readonly BindingFlags kPrfqAll = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
-        static int[] PrfCounters()
+        static int[] PrfqCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kPrfErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kPrfqErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
-        static Type PrfShowType() { return typeof(Pregnancy).GetNestedType("ShowPregnancy", BindingFlags.NonPublic | BindingFlags.Public); }
+        static Type PrfqShowType() { return typeof(Pregnancy).GetNestedType("ShowPregnancy", BindingFlags.NonPublic | BindingFlags.Public); }
 
-        static bool PrfQueued(Sim s) { Type t = PrfShowType(); return t != null && s.InteractionQueue != null && s.InteractionQueue.HasInteractionOfType(t); }
+        static bool PrfqQueued(Sim s) { Type t = PrfqShowType(); return t != null && s.InteractionQueue != null && s.InteractionQueue.HasInteractionOfType(t); }
 
-        static void PrfCancelReveal(Sim s)
+        static void PrfqCancelReveal(Sim s)
         {
-            Type t = PrfShowType();
+            Type t = PrfqShowType();
             if (t == null || s.InteractionQueue == null) return;
             List<InteractionInstance> found = new List<InteractionInstance>();
             foreach (InteractionInstance ii in s.InteractionQueue.InteractionList) if (ii != null && ii.GetType() == t) found.Add(ii);
             foreach (InteractionInstance ii in found) s.InteractionQueue.CancelInteraction(ii, false);
         }
 
-        static bool PrfNpc(Sim s, bool female)
+        static bool PrfqNpc(Sim s, bool female)
         {
             return s != null && !s.HasBeenDestroyed && s.InWorld && !s.IsSelectable && s.SimDescription != null && s.SimDescription.IsHuman
                 && s.SimDescription.IsFemale == female && (s.SimDescription.YoungAdult || s.SimDescription.Adult) && s.Household != null
@@ -59,52 +59,52 @@ namespace Ts3Agent
             string op = a.Str("op", "read");
             if (op == "setup")
             {
-                PrfUndo();
+                PrfqUndo();
                 Sim mom = null, dad = null;
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 {
-                    if (mom == null && PrfNpc(s, true) && !s.SimDescription.IsPregnant) mom = s;
-                    else if (dad == null && PrfNpc(s, false)) dad = s;
+                    if (mom == null && PrfqNpc(s, true) && !s.SimDescription.IsPregnant) mom = s;
+                    else if (dad == null && PrfqNpc(s, false)) dad = s;
                 }
                 if (mom == null || dad == null) throw new McpException("pregreveal_force: need an NPC young adult or adult woman (not pregnant) and man");
                 if (!Pregnancy.Start(mom, dad) || mom.SimDescription.Pregnancy == null) throw new McpException("pregreveal_force: EA's Pregnancy.Start refused");
-                sPrfMom = mom;
+                sPrfqMom = mom;
                 Pregnancy p = mom.SimDescription.Pregnancy;
-                typeof(Pregnancy).GetField("mHourOfPregnancy", kPrfAll).SetValue(p, 30);
-                typeof(Pregnancy).GetField("mHasShownPregnancy", kPrfAll).SetValue(p, false);
+                typeof(Pregnancy).GetField("mHourOfPregnancy", kPrfqAll).SetValue(p, 30);
+                typeof(Pregnancy).GetField("mHasShownPregnancy", kPrfqAll).SetValue(p, false);
                 mom.BuffManager.RemoveElement(BuffNames.Pregnant);
-                PrfCancelReveal(mom);
-                sPrfBase = (int[])PrfCounters().Clone();
+                PrfqCancelReveal(mom);
+                sPrfqBase = (int[])PrfqCounters().Clone();
                 Dictionary<string, object> r = Util.Obj(); r["mom"] = mom.FullName; r["dad"] = dad.FullName; return r;
             }
-            if (op == "undo") { bool had = PrfUndo(); Dictionary<string, object> u = Util.Obj(); u["cleared"] = had; return u; }
-            if (sPrfMom == null || sPrfBase == null || sPrfMom.SimDescription.Pregnancy == null) throw new McpException("pregreveal_force: run op setup first");
-            Pregnancy pr = sPrfMom.SimDescription.Pregnancy;
+            if (op == "undo") { bool had = PrfqUndo(); Dictionary<string, object> u = Util.Obj(); u["cleared"] = had; return u; }
+            if (sPrfqMom == null || sPrfqBase == null || sPrfqMom.SimDescription.Pregnancy == null) throw new McpException("pregreveal_force: run op setup first");
+            Pregnancy pr = sPrfqMom.SimDescription.Pregnancy;
             if (op == "trigger")
             {
                 pr.HourlyCallback();  // EA's hourly update (hour 30 -> 31)
-                Dictionary<string, object> t = Util.Obj(); t["hour"] = typeof(Pregnancy).GetField("mHourOfPregnancy", kPrfAll).GetValue(pr); return t;
+                Dictionary<string, object> t = Util.Obj(); t["hour"] = typeof(Pregnancy).GetField("mHourOfPregnancy", kPrfqAll).GetValue(pr); return t;
             }
             if (op != "read") throw new McpException("pregreveal_force: op setup|trigger|read|undo");
-            int[] c = PrfCounters();
-            int would = c[kPrfWould] - sPrfBase[kPrfWould], fixd = c[kPrfFixed] - sPrfBase[kPrfFixed], err = c[kPrfErr] - sPrfBase[kPrfErr];
-            bool shown = (bool)typeof(Pregnancy).GetField("mHasShownPregnancy", kPrfAll).GetValue(pr), queued = PrfQueued(sPrfMom);
+            int[] c = PrfqCounters();
+            int would = c[kPrfqWould] - sPrfqBase[kPrfqWould], fixd = c[kPrfqFixed] - sPrfqBase[kPrfqFixed], err = c[kPrfqErr] - sPrfqBase[kPrfqErr];
+            bool shown = (bool)typeof(Pregnancy).GetField("mHasShownPregnancy", kPrfqAll).GetValue(pr), queued = PrfqQueued(sPrfqMom);
             bool? on = ModOn("pregreveal");
             string verdict = err > 0 ? "NOCASE" : !shown && !queued && would >= 1 && fixd == 0 ? "BROKEN" : (shown || queued) && fixd >= 1 && would == 0 ? "FIXED" : "NOCASE";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "pregreveal force (switch " + (on == true ? "on" : "off") + "): " + sPrfMom.FullName + "; reveal queued " + queued + ", shown " + shown
+            res["line"] = "pregreveal force (switch " + (on == true ? "on" : "off") + "): " + sPrfqMom.FullName + "; reveal queued " + queued + ", shown " + shown
                 + "; lost reveals seen " + would + ", pushed " + fixd + ", errors " + err + "; verdict: " + verdict;
             res["would_43631"] = would; res["fixed_43630"] = fixd; res["errors_43632"] = err;
             return res;
         }
 
-        static bool PrfUndo()
+        static bool PrfqUndo()
         {
-            if (sPrfMom == null || sPrfMom.HasBeenDestroyed || sPrfMom.SimDescription == null) return false;
-            PrfCancelReveal(sPrfMom);
-            bool had = sPrfMom.SimDescription.Pregnancy != null;
-            if (had) sPrfMom.SimDescription.ClearPregnancyData();
-            if (sPrfMom.BuffManager != null) sPrfMom.BuffManager.RemoveElement(BuffNames.Pregnant);
+            if (sPrfqMom == null || sPrfqMom.HasBeenDestroyed || sPrfqMom.SimDescription == null) return false;
+            PrfqCancelReveal(sPrfqMom);
+            bool had = sPrfqMom.SimDescription.Pregnancy != null;
+            if (had) sPrfqMom.SimDescription.ClearPregnancyData();
+            if (sPrfqMom.BuffManager != null) sPrfqMom.BuffManager.RemoveElement(BuffNames.Pregnant);
             return had;
         }
     }
