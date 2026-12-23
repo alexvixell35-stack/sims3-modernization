@@ -45,3 +45,8 @@ namespace Ts3Fixes
         }
     }
 }
+// mutant: ["household refreshed by the NPC switch","if (!(household ? hhOn : npcOn)) return false;","if (!npcOn) return false;"]
+// mutant: ["parented Sim refreshed","if (!noGoal || !free || !liveValid ||","if (!noGoal || !liveValid ||"]
+// mutant: ["refresh without a gap","return sinceMs >= kRefreshGapMs;","return true;"]
+// mutant: ["script copy read as native","if (nativeLevel == liveLevel && nativeRoom == liveRoom) return \"script\";",""]
+// mutant: ["far edit named","dist[i] >= 0f && dist[i] <= kNear && (best","dist[i] >= 0f && (best"]

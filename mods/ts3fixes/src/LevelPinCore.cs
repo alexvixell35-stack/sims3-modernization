@@ -40,3 +40,8 @@ namespace Ts3Fixes
         }
     }
 }
+// mutant: ["routing Sim refreshed","return free && sameLot && liveValid","return sameLot && liveValid"]
+// mutant: ["household without the hh switch","if (player) return hhOn ? kGo : kExempt;","if (player) return kGo;"]
+// mutant: ["hh switch alone acts","if (!on) return kNone;","if (!on && !hhOn) return kNone;"]
+// mutant: ["no cool-down","return tried && unchecked(now - last) >= 0 && unchecked(now - last) < kCoolMs;","return false;"]
+// mutant: ["still wrong reads as fixed","return nowMatches ? 3 : 4;","return 3;"]
