@@ -41,6 +41,7 @@ namespace Ts3Fixes
     //    kThoughtBalloonChance (shipped 75, a percent): always true. Around EA's method it is the fraction 0.75.
     public static partial class Fixes
     {
+        static int sMthErrors;  // of v0.3.6, used only by the kept released bodies
         static readonly Type[] sMthRegTypes = { typeof(ConsignmentRegister), typeof(PotionShopConsignmentRegister), typeof(BotShopRegister) };
         static readonly FieldInfo[] sMthRegMin = new FieldInfo[3], sMthRegMax = new FieldInfo[3];
         static readonly FieldInfo sMthHeckleK = typeof(PerformanceCareer).GetField("kChangeOfHeckleFail", kStaticAll);
@@ -173,6 +174,13 @@ namespace Ts3Fixes
                 float ea = HeckleOrig();
                 try { return MthHeckle((PerformanceCareer)(object)this, ea); } catch (Exception) { MthCount(kMthErr); return ea; }
             }
+
+            // HeckleHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public float HeckleHook_v036()
+            {
+                float ea = HeckleOrig();
+                try { return MthHeckle((PerformanceCareer)(object)this, ea); } catch (Exception) { sMthErrors++; return ea; }
+            }
             public float HeckleOrig() { return 0f; } // receives PerformanceCareer.get_ChanceOfHeckleFail's original header
         }
 
@@ -206,6 +214,16 @@ namespace Ts3Fixes
                 try { RewardOrig(); }
                 finally { sMthUfoActive = false; sMthUfoGuids.SetValue(null, keep); }
             }
+
+            // RewardHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void RewardHook_v036()
+            {
+                RockGemMetal[] keep = null;
+                try { keep = MthUfoBegin((InteractionInstance)(object)this); } catch (Exception) { sMthErrors++; keep = null; }
+                if (keep == null) { RewardOrig(); return; }
+                try { RewardOrig(); }
+                finally { sMthUfoActive = false; sMthUfoGuids.SetValue(null, keep); }
+            }
             public void RewardOrig() { } // receives CarUFO.TravelTo.GiveReward's original header
         }
 
@@ -233,6 +251,17 @@ namespace Ts3Fixes
                 float keep = 0f;
                 bool on = false;
                 try { on = MthBalloonBegin(actor, target, out keep); } catch (Exception) { MthCount(kMthErr); on = false; }
+                if (!on) { StartOrig(actor, target, harvestable, smc); return; }
+                try { StartOrig(actor, target, harvestable, smc); }
+                finally { sMthBalloonActive = false; sMthBalloon.SetValue(null, keep); }
+            }
+
+            // StartHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static void StartHook_v036(Sim actor, Sim target, GameObject harvestable, StateMachineClient smc)
+            {
+                float keep = 0f;
+                bool on = false;
+                try { on = MthBalloonBegin(actor, target, out keep); } catch (Exception) { sMthErrors++; on = false; }
                 if (!on) { StartOrig(actor, target, harvestable, smc); return; }
                 try { StartOrig(actor, target, harvestable, smc); }
                 finally { sMthBalloonActive = false; sMthBalloon.SetValue(null, keep); }

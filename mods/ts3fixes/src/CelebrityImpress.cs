@@ -22,8 +22,8 @@ namespace Ts3Fixes
     // are guarded the same way here but not seen as reachable. Fix: with no SocializingPosture on the celebrity, the meter
     // is skipped; the points, the impress attempt and EA's "impressed" notice run as EA wrote them. The meter is left off
     // in that case: only SocializingPosture's exit hides it.
-    // Scope: celebimpress = the switch (NPC pairs); celebimpresshh = also when the actor or the celebrity is a household
-    // or selected Sim (needs celebimpress on).
+    // Scope: celebimpress = every pair, household and selected Sims too (docs/1024 §1; celebimpresshh, once that gate,
+    // is dead).
     //
     // Counters: [8289] before callbacks: meter skipped, [8290] after callbacks: meter skipped after EA's points,
     // [8291] exempt (household, hh off), [8292] would (switch off), [8293] errors. Check: CelebrityFansChecks.cs "impress".
@@ -44,7 +44,7 @@ namespace Ts3Fixes
         {
             if (actor == null || target == null) return false;  // EA's body (it throws for a null Sim as before)
             int s = CelebrityFansCore.ImpressScope(!(target.Posture is Sim.SocializingPosture), IsPlayerSim(actor) || IsPlayerSim(target),
-                ShortcutOn("celebimpress"), ShortcutOn("celebimpresshh"));
+                ShortcutOn("celebimpress"), ShortcutOn("celebimpress"));  // docs/1024 §1: an EA NRE fix, household too; celebimpresshh dead
             if (s == CelebrityFansCore.kGo) return true;
             if (s == CelebrityFansCore.kExempt) PatchCounters()[8291]++;
             else if (s == CelebrityFansCore.kWould) PatchCounters()[8292]++;
