@@ -398,6 +398,7 @@ tools/selftest/npcstallend/run.ts SLOW
 tools/selftest/objshare/run.ts SLOW
 tools/selftest/outfitwait/run.ts SLOW
 tools/selftest/overwatchspread/run.ts SLOW
+tools/selftest/panicdrowntimer/run.ts SLOW
 tools/selftest/replanlog/run.ts SLOW
 tools/selftest/routesrc/run.ts SLOW
 tools/selftest/savecomplete/run.ts SLOW
@@ -631,7 +632,6 @@ tools/selftest/plantalarms/run.ts PURE
 tools/selftest/socialworker/run.ts PURE
 tools/selftest/servicefix/run.ts PURE
 tools/selftest/bufffix/run.ts PURE
-tools/selftest/panicdrowntimer/run.ts PURE
 # R7 build-laptop CI tools (redemptor/ci-build-1216, docs/1022): the trap is the proof; self-check paths use injected clocks and fakes.
 tools/usage-meter.ts TIMING
 tools/gen-retired-modules.ts PURE
