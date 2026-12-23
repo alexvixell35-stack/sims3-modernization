@@ -502,6 +502,7 @@ tools/local-re/run.ts PURE-TRAP
 tools/mod-set.ts PURE-TRAP
 tools/monohost-stress.ts PURE-TRAP
 tools/mts-zip.ts PURE
+tools/native-install-once.ts PURE
 tools/port-fingerprints.ts PURE-TRAP
 tools/port-report.ts PURE-TRAP
 tools/port-run.ts PURE
