@@ -21,7 +21,7 @@ namespace Ts3Agent
         const BindingFlags kFcmAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFcmBase;
         static bool sFcmSet;
-        static bool sFcmBug, sFcmJob;
+        static bool sFcmBug, sFcmJob1865;
         static object sFcmWas;
         static string sFcmWhat;
         delegate void FcmVoidFn();
@@ -84,7 +84,7 @@ namespace Ts3Agent
                     if (me.Occupation == null)
                     {
                         if (!me.AcquireOccupation(new Sims3.Gameplay.Careers.AcquireOccupationParameters(Sims3.Gameplay.Careers.OccupationNames.Fisher, false, false))) throw new McpException("the played Sim has no job and got none (Ambitions is not installed?)");
-                        sFcmJob = true;
+                        sFcmJob1865 = true;
                     }
                     FcmPanel();
                     break;
@@ -144,8 +144,8 @@ namespace Ts3Agent
                 FcmMinutes(panel, true);
                 FcmSet(panel, panel.GetType(), "mUpdateControls", sFcmWas);
             }
-            if (sFcmJob && Sim.ActiveActor != null && Sim.ActiveActor.Occupation != null) Sim.ActiveActor.Occupation.LeaveJob(Sims3.Gameplay.Careers.Career.LeaveJobReason.kDebug);
-            sFcmWas = null; sFcmJob = false; sFcmWhat = null; sFcmBug = false;
+            if (sFcmJob1865 && Sim.ActiveActor != null && Sim.ActiveActor.Occupation != null) Sim.ActiveActor.Occupation.LeaveJob(Sims3.Gameplay.Careers.Career.LeaveJobReason.kDebug);
+            sFcmWas = null; sFcmJob1865 = false; sFcmWhat = null; sFcmBug = false;
             sFcmSet = false; sFcmBase = null;
         }
     }
