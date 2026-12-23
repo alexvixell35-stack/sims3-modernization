@@ -216,6 +216,7 @@ tools/selftest/stuttersweep/run.ts
 tools/selftest/swapinvoke/run.ts
 tools/selftest/switchcache/run.ts
 tools/selftest/termlenguard/run.ts
+tools/selftest/traitaudit/run.ts PURE
 tools/selftest/traitscan/run.ts
 tools/selftest/trashoutsidefallback/run.ts
 tools/selftest/tripstage/run.ts
