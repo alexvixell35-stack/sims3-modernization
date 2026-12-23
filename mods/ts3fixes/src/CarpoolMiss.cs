@@ -135,7 +135,7 @@ namespace Ts3Fixes
                 case CarpoolMissCore.kChosenExit: c[kCmChosen]++; return false;
                 case CarpoolMissCore.kNotWork: c[kCmNotWork]++; return false;
                 case CarpoolMissCore.kAlarm:
-                    sCmGoToWorkAlarm.Invoke(job, null);
+                    ((Sims3.Gameplay.Function)Bind(typeof(Sims3.Gameplay.Function), job, sCmGoToWorkAlarm))();  // not Invoke: worktripmeasure (#1444) hooks it
                     c[kCmAlarm]++;
                     return true;
                 case CarpoolMissCore.kPush:
