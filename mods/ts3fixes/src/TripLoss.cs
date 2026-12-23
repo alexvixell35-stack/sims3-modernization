@@ -23,10 +23,12 @@ namespace Ts3Fixes
     //   genderprefkeep  [113900-113902] a trip or a move no longer wipes whom a Sim is attracted to, nor the marks "adopted",
     //                   "born in game" and "trained" (pet traits)
     //   selfregnohall   [113903-113905] registering as self-employed by phone, computer or newspaper works without a city hall
+    //   dischold        [113906-113908] the discs in a sold or deleted disc holder go to the family inventory
     public static partial class Fixes
     {
         const int kTplPref = 113900;
         const int kTplReg = 113903;
+        const int kTplDisc = 113906;
         const BindingFlags kTplAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         // For a change that can fail: counts only "would" (switch off). TplDone counts fixed, or an error when the changed state
@@ -70,6 +72,11 @@ namespace Ts3Fixes
                     Patch(call, "OnPhoneFinished", Type.EmptyTypes, typeof(TplPhoneHook), "PhoneHook", "PhoneOrig");
                 Patch(typeof(Computer.RegisterAsSelfEmployedComputer), "Run", Type.EmptyTypes, typeof(TplComputerHook), "RunHook", "RunOrig");
                 Patch(typeof(RegisterAsSelfEmployedNewspaper), "DoFindJob", new Type[] { typeof(bool) }, typeof(TplPaperHook), "PaperHook", "PaperOrig");
+            }
+            if (ShortcutOn("dischold"))
+            {
+                Patch(typeof(DataDiscStorage), "Dispose", Type.EmptyTypes, typeof(TplDiscHook), "DisposeHook", "DisposeOrig");
+                Patch(typeof(GameObject), "SellBase", new Type[] { typeof(int) }, typeof(TplSellHook), "SellHook", "SellOrig");
             }
         }
 
@@ -295,6 +302,65 @@ namespace Ts3Fixes
                 return ok;
             }
             public bool PaperOrig(bool bFromInventory) { return false; }
+        }
+
+        // ---- dischold ----------------------------------------------------------------------------------------------------
+
+        // The lot belongs to the active household: its home, or a property it owns in full (the rule of containergiveback).
+        static bool TplOwned(Lot lot, Household active)
+        {
+            if (lot == null || active == null || lot.IsWorldLot) return false;
+            if (lot == active.LotHome) return true;
+            PropertyData p = active.RealEstateManager == null ? null : active.RealEstateManager.FindProperty(lot);
+            return p != null && p.IsFullOwner;
+        }
+
+        // EA's own move of its other containers.
+        static void TplGiveBack(DataDiscStorage box, Household to)
+        {
+            if (box.Inventory == null || box.Inventory.NumItemsStored == 0 || to == null || to.SharedFamilyInventory == null) return;
+            Sims3.Gameplay.Inventory family = to.SharedFamilyInventory.Inventory;
+            if (family == null || !TplTry("dischold", kTplDisc)) return;
+            int before = family.NumItemsStored, n = box.Inventory.NumItemsStored;
+            box.Inventory.MoveObjectsTo(family);
+            TplDone(family.NumItemsStored - before == n, kTplDisc);
+        }
+
+        public class TplDiscHook
+        {
+            public void DisposeHook()
+            {
+                try
+                {
+                    DataDiscStorage box = (DataDiscStorage)(object)this;
+                    if (LotManager.sIsBuildBuyModeOn && TplOwned(box.GetOwnerLot() ?? box.LotCurrent, Household.ActiveHousehold)) TplGiveBack(box, Household.ActiveHousehold);
+                }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[kTplDisc + 2]++; }
+                DisposeOrig();
+            }
+            public void DisposeOrig() { }
+        }
+
+        // The holder is a pocket item, so it can also be sold in live mode; EA pays the active household and then destroys it.
+        public class TplSellHook
+        {
+            public void SellHook(int value)
+            {
+                DataDiscStorage box = (object)this as DataDiscStorage;
+                if (box != null)
+                {
+                    try
+                    {
+                        Sim a = Sim.ActiveActor;
+                        if (a != null && box.CanBeSold()) TplGiveBack(box, a.Household);
+                    }
+                    catch (ResetException) { throw; }
+                    catch (Exception) { PatchCounters()[kTplDisc + 2]++; }
+                }
+                SellOrig(value);
+            }
+            public void SellOrig(int value) { }
         }
     }
 }

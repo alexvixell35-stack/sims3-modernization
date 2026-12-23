@@ -7,6 +7,7 @@ namespace Ts3Fixes
         // (also to ts3native.log for the queue's logRequire)
         public static object GenderprefkeepCheck(string what) { return TplCheck("genderprefkeep", what, kTplPref); }
         public static object SelfregnohallCheck(string what) { return TplCheck("selfregnohall", what, kTplReg); }
+        public static object DischoldCheck(string what) { return TplCheck("dischold", what, kTplDisc); }
 
         // would / fixed / errors are three slots in a row
         static object TplCheck(string sw, string what, int would)

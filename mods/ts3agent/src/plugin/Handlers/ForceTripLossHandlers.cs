@@ -26,10 +26,11 @@ namespace Ts3Agent
         {
             Dispatcher.Register("genderprefkeep_force", delegate (Args a) { return FtlRun(a, 0); });
             Dispatcher.Register("selfregnohall_force", delegate (Args a) { return FtlRun(a, 1); });
+            Dispatcher.Register("dischold_force", delegate (Args a) { return FtlRun(a, 2); });
         }
 
-        static readonly string[] kFtlSwitch = { "genderprefkeep", "selfregnohall" };
-        static readonly int[] kFtlWould = { 113900, 113903 };
+        static readonly string[] kFtlSwitch = { "genderprefkeep", "selfregnohall", "dischold" };
+        static readonly int[] kFtlWould = { 113900, 113903, 113906 };
         const BindingFlags kFtlAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFtlBase;
         static bool sFtlSet;
@@ -81,6 +82,29 @@ namespace Ts3Agent
             public Array GetObjectsIntersectingObject(Type type, ObjectGuid objId) { return mReal.GetObjectsIntersectingObject(type, objId); }
         }
 
+        static readonly DataDiscStorage[] sFtlBox = new DataDiscStorage[2];
+        static readonly DataDisc[] sFtlDisc = new DataDisc[2];
+
+        static T FtlMake<T>() where T : GameObject
+        {
+            IGameObject g = GlobalFunctions.CreateObjectOutOfWorld("Package", typeof(T).FullName, null);
+            T t = g as T;
+            if (t == null) { if (g != null) g.Destroy(); throw new McpException("no object of class " + typeof(T).Name); }
+            return t;
+        }
+
+        // A disc holder with one disc: 0 is deleted in buy mode, 1 lies in the pocket of the active Sim and is sold.
+        static void FtlHolder(int i)
+        {
+            sFtlBox[i] = FtlMake<DataDiscStorage>();
+            sFtlDisc[i] = FtlMake<DataDiscCheap>();
+            if (sFtlBox[i].Inventory == null || !sFtlBox[i].Inventory.TryToAdd(sFtlDisc[i])) throw new McpException("the holder did not take the disc");
+            if (i == 0) sFtlBox[i].SetOwnerLot(Household.ActiveHousehold.LotHome);
+            else if (!Sim.ActiveActor.Inventory.TryToAdd(sFtlBox[i])) throw new McpException("the pocket did not take the holder");
+        }
+
+        static bool FtlSaved(int i) { return !sFtlDisc[i].HasBeenDestroyed && Household.ActiveHousehold.SharedFamilyInventory.Inventory.Contains(sFtlDisc[i]); }
+
         static object FtlRun(Args a, int part)
         {
             RequireLive();
@@ -90,7 +114,7 @@ namespace Ts3Agent
             if (op == "undo") { r["undone"] = sFtlSet; FtlUndo(); return r; }
             if (!sFtlSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= 113905) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= 113908) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFtlBase = (int[])c.Clone(); FtlTrigger(part, r); return r; }
             if (op == "do") return FtlDo(a.Str("what"), r);
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|do|read|undo");
@@ -142,6 +166,13 @@ namespace Ts3Agent
                     r["cityHalls"] = Sims3.Gameplay.Queries.GetObjects<CityHall>().Length;
                     break;
                 }
+                case "dischold":
+                {
+                    if (Household.ActiveHousehold == null || Household.ActiveHousehold.LotHome == null || Sim.ActiveActor == null) throw new McpException("no active household with a home");
+                    FtlHolder(0);
+                    FtlHolder(1);
+                    break;
+                }
             }
         }
 
@@ -183,6 +214,15 @@ namespace Ts3Agent
                     }));
                     break;
                 }
+                case "dischold":
+                {
+                    bool was = LotManager.sIsBuildBuyModeOn;
+                    LotManager.sIsBuildBuyModeOn = true;
+                    try { sFtlBox[0].Destroy(); }
+                    finally { LotManager.sIsBuildBuyModeOn = was; }
+                    sFtlBox[1].SellBase(0);
+                    break;
+                }
             }
         }
 
@@ -206,6 +246,14 @@ namespace Ts3Agent
                     sFtlWhat = "the call to register as a painter ended without a city hall: job " + (sFtlSim.Occupation == null ? "none" : sFtlSim.Occupation.Guid.ToString());
                     break;
                 }
+                case "dischold":
+                {
+                    if (!sFtlBox[0].HasBeenDestroyed || !sFtlBox[1].HasBeenDestroyed) throw new McpException("a holder is still there");
+                    sFtlBug = !FtlSaved(0) && !FtlSaved(1);
+                    sFtlWhat = "disc of the holder deleted in buy mode in the family inventory " + FtlSaved(0) + ", of the holder sold from a pocket " + FtlSaved(1);
+                    if (FtlSaved(0) != FtlSaved(1)) throw new McpException("only one of the two was kept: " + sFtlWhat);
+                    break;
+                }
             }
             bug = sFtlBug;
             return sFtlWhat;
@@ -225,6 +273,12 @@ namespace Ts3Agent
             sFtlId = 0;
             if (sFtlSim != null && sFtlSim.Occupation != null && sFtlSim.Occupation.Guid == OccupationNames.Painter) sFtlSim.Occupation.LeaveJob(false, Career.LeaveJobReason.kNone);
             sFtlSim = null;
+            for (int i = 0; i < 2; i++)
+            {
+                if (sFtlDisc[i] != null && !sFtlDisc[i].HasBeenDestroyed) sFtlDisc[i].Destroy();
+                if (sFtlBox[i] != null && !sFtlBox[i].HasBeenDestroyed) sFtlBox[i].Destroy();
+                sFtlDisc[i] = null; sFtlBox[i] = null;
+            }
             sFtlBug = false; sFtlWhat = null;
             sFtlSet = false; sFtlBase = null;
         }
