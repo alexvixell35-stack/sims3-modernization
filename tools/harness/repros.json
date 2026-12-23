@@ -320789,7 +320789,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.StayfamilyCheck",
           "args": [
             "result"
           ]
@@ -320841,7 +320841,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.StayfamilyCheck",
           "args": [
             "result"
           ]
@@ -320993,7 +320993,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.RudeasleepCheck",
           "args": [
             "result"
           ]
@@ -321045,7 +321045,7 @@
       {
         "cmd": "reflect_call",
         "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "path": "Ts3Fixes.Fixes.RudeasleepCheck",
           "args": [
             "result"
           ]

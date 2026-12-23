@@ -66,7 +66,8 @@ namespace Ts3Agent
         static bool FsfqFree(Lot l)
         {
             Sim me = Sim.ActiveActor;
-            return l.Household != null && !l.IsActive && l != me.LotCurrent && l.Household != me.Household && !l.IsApartmentLot && !l.IsDormitoryLot && !l.IsHouseboatLot();
+            // In a tower with public halls (Bridgeport) EA makes no visit for a guest who stands in the hall.
+            return l.Household != null && !l.HasVirtualResidentialSlots && !l.IsActive && l != me.LotCurrent && l.Household != me.Household && !l.IsApartmentLot && !l.IsDormitoryLot && !l.IsHouseboatLot();
         }
 
         // Teen or older, at home, human, no ghost, no service.
@@ -74,7 +75,7 @@ namespace Ts3Agent
         {
             List<Sim> found = new List<Sim>();
             foreach (Sim s in l.Household.Sims)
-                if (s.IsAtHome && s.SimDescription.TeenOrAbove && !s.SimDescription.IsGhost && s.Service == null) found.Add(s);
+                if (s.IsAtHome && s.IsHuman && s.SimDescription.TeenOrAbove && !s.SimDescription.IsGhost && s.Service == null) found.Add(s);
             return found;
         }
 
@@ -106,8 +107,12 @@ namespace Ts3Agent
                 if (s.LotCurrent != sFsfqLot) throw new McpException("a guest is not on the lot of the hosts");
                 s.InteractionQueue.CancelAllInteractions();
                 s.GreetSimOnLot(sFsfqLot);
-                VisitSituation v = VisitSituation.FindVisitSituationInvolvingGuest(s) ?? VisitSituation.Create(s, sFsfqLot);
-                if (v == null || v.Lot != sFsfqLot || !v.IsHost(sFsfqHost)) throw new McpException("no visit with a host at home came about");
+                VisitSituation v = VisitSituation.FindVisitSituationInvolvingGuest(s);
+                if (v == null || v.Lot != sFsfqLot) v = VisitSituation.Create(s, sFsfqLot);
+                if (v == null) throw new McpException("setup: EA makes no visit here (guest in a public hall " + s.IsInPublicResidentialRoom + ", host at home " + sFsfqHost.IsAtHome + ")");
+                // The host may have left since setup: then another grown one of the family who is a host of this visit.
+                if (!v.IsHost(sFsfqHost)) sFsfqHost = FsfqGrown(sFsfqLot).Find(delegate (Sim h) { return v.IsHost(h); }) ?? sFsfqHost;
+                if (!v.IsHost(sFsfqHost)) throw new McpException("setup: the visit has no grown host (host at home " + sFsfqHost.IsAtHome + ")");
                 v.AllowedToStayOver = false;
                 sFsfqVisits.Add(v);
             }
