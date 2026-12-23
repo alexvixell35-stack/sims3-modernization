@@ -1672,6 +1672,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kEnumCmpNoBox value="True" />
     <kAlarmCmpNoBox value="True" />
     <kSarcMummyNpc value="True" />
+    <kRehireRound value="True" />
+    <kJobPickerLevel value="True" />
+    <kSuatEducation value="True" />
+    <kWhizTech value="True" />
+    <kRoommateParent value="True" />
   </Current_Tuning>
 </base>
 `;

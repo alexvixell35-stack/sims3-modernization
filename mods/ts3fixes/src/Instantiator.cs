@@ -1692,6 +1692,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kBoxStallWaitHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); boxstallwaithh: the boxstallwait cap for household, selected and unknown-scope Sims too
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
+        [Tunable] public static bool kRehireRound = true;  // ON by default; rehireround (docs/12368): with University installed too, a Sim who takes an old job back gets half the old level rounded up
+        [Tunable] public static bool kJobPickerLevel = true;  // ON by default; jobpickerlevel (docs/12368): the job picker shows the level this Sim will be hired at
+        [Tunable] public static bool kSuatEducation = true;  // ON by default; suateducation (docs/12368): Education counts in the Business part of the aptitude test
+        [Tunable] public static bool kWhizTech = true;  // ON by default; whiztech (docs/12368): Computer Whiz helps in the Technology major
+        [Tunable] public static bool kRoommateParent = true;  // ON by default; roommateparent (docs/12368): a single parent whose children would be left without an adult is not taken as a roommate
 
         public const string Version = "0.1.1";
 
