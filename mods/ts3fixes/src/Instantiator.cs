@@ -9,6 +9,7 @@ namespace Ts3Fixes
     // a fix runs, so a changed tuning file takes effect at the next game start.
     public class Instantiator
     {
+        [Tunable] public static bool kPetadoptteen = true;  // ON by default (EA bug fix); petadoptteen (docs/12313): a pet adoption ends normally when no grown-up belongs to the family and every teen is away
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
