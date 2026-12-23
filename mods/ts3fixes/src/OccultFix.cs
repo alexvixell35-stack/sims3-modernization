@@ -1,0 +1,342 @@
+using System;
+using System.Collections;
+using System.Reflection;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
+using Sims3.UI.Hud;
+
+namespace Ts3Fixes
+{
+    // Occult fixes (docs/2036). Seven EA defects in the vampire, werewolf, zombie and mermaid code, the same in simler90's
+    // core [verified, decompiled]. Each fix is a base switch plus an `...hh` switch that widens it to household, selected and
+    // unknown-scope Sims (defaults: Instantiator.cs, not all on), except zombiegohomehh (it acts on household and selected Sims only) and
+    // brainfreezechance (opt-in tuning reading, every Sim). Rules: OccultFixCore.cs, tools/selftest/occultfix. No counters,
+    // nothing saved; the numbers are statics read by OccultFixCheck.
+    //
+    // 1. vampcuretrait: OccultVampire.OnRemoval returns at once for a Sim that is not instantiated (story progression's
+    //    RemoveVampires) and removes VampireHiddenTrait only for a young adult or older; OnAddition adds it at every age.
+    //    OccultManager.RestoreOccultIfNecessary (every live-mode start) and RestoreOccults then make the Sim a vampire
+    //    again from the trait. After EA's RemoveOccultType (DoorGen.cs's hook, the method is swapped there) a Sim that is
+    //    no vampire any more loses the trait through EA's TraitManager.RemoveElement.
+    // 2. curebite (default OFF, design call): The Cure (BuffFeelingCured.CureTheSim) removes the occults but not a vampire
+    //    or werewolf bite, whose OnRemoval then turns the Sim (CurrentOccultTypes == None). After EA's CureTheSim the two
+    //    bite buffs are removed and their OnRemoval runs EA's body without the turn.
+    // 3. zombieflagswap: BuffZombie / BuffPermaZombie.OnAddition set IsZombie, then BuffTransformation.OnAddition removes
+    //    the other zombie buff (same priority 2), whose OnRemoval clears IsZombie. EA's flag is set again after EA's method.
+    // 4. werewolfvoice: the transformation to werewolf saves the pitch and sets 0; only the transformation to human puts
+    //    it back. A Werewolf buff that ends any other way (The Cure in wolf form, another transformation, travel, reset)
+    //    leaves pitch 0, and after Practice Fight's wolf form (no save) EA writes back an old or never-saved value. After
+    //    EA's RemoveEffects the saved pitch goes back while the Sim still has EA's 0; when the wolf form never set 0, the
+    //    transformation to human runs EA's method and then puts back the pitch the Sim had before it.
+    // 5. zombiegohomehh: BuffTransformationCallback.OnRemovalOfZombification sends every Sim home (Autonomous GoHome),
+    //    household Sims included. Skipped for a selectable or active-household Sim; NPCs keep EA's push.
+    // 6. brainfreezechance (default OFF): BuffZombieFreeze.OnTimeout reads kPercentChanceZombified /
+    //    kPercentChancePermaZombified as percent, the shipped tuning has 0.5 / 0.1 (code defaults 50 / 50). A shipped
+    //    value <= 1 is read as a 0-1 fraction for the call.
+    // 9. mermaidtimer: OccultMermaid.SetupSimHandlers (every load and instantiation) removes and re-adds the 24-hour
+    //    Diving Deficiency alarm. When the mermaid's own alarm is still pending, EA's method runs with the field cleared,
+    //    then its fresh alarm is removed and the pending one put back.
+    public static partial class Fixes
+    {
+        static readonly FieldInfo sOccOwner = typeof(OccultManager).GetField("mOwnerDescription", kInstAll);
+        static readonly FieldInfo sOccMermAlarm = typeof(OccultMermaid).GetField("mDivingDeficiencyAlarm", kInstAll);
+        static readonly FieldInfo sOccMermDesc = typeof(OccultMermaid).GetField("mSimDescription", kInstAll);
+        static readonly FieldInfo sOccTimers = typeof(AlarmManager).GetField("mTimers", kInstAll);
+        static Sim sOccCuring;  // the Sim whose bites CureTheSim's hook is removing, else null
+        static int sOccVamp, sOccCure, sOccZombie, sOccVoice, sOccVoiceKept, sOccGoHome, sOccFreeze, sOccMerm, sOccErrors;
+
+        static void ApplyOccultFix()
+        {
+            if (sOccOwner == null) AppliedLog().Add("vampcuretrait: not found: OccultManager.mOwnerDescription");
+            if (sOccMermAlarm == null || sOccMermDesc == null || sOccTimers == null) AppliedLog().Add("mermaidtimer: not found: OccultMermaid.mDivingDeficiencyAlarm / mSimDescription or AlarmManager.mTimers");
+            Type[] bmbi = new Type[] { typeof(BuffManager), typeof(BuffInstance) };
+            Type[] add = new Type[] { typeof(BuffManager), typeof(BuffInstance), typeof(bool) };
+            Patch(typeof(BuffFeelingCured), "CureTheSim", new Type[] { typeof(BuffManager) }, typeof(OccCureHook), "CureHook", "CureOrig");
+            Patch(typeof(BuffVampireBite), "OnRemoval", bmbi, typeof(OccBiteHook), "VampHook", "VampOrig");
+            Patch(typeof(BuffOnceBittenTwiceShy), "OnRemoval", bmbi, typeof(OccBiteHook), "WolfHook", "WolfOrig");
+            Patch(typeof(BuffZombie), "OnAddition", add, typeof(OccZombieHook), "ZombieHook", "ZombieOrig");
+            Patch(typeof(BuffPermaZombie), "OnAddition", add, typeof(OccZombieHook), "PermaHook", "PermaOrig");
+            Patch(typeof(BuffWerewolf.BuffInstanceWerewolf), "RemoveEffects", new Type[] { typeof(Sim), typeof(BuffInstance) }, typeof(OccWolfFxHook), "RemoveHook", "RemoveOrig");
+            Patch(typeof(OccultWerewolf.TransformationBase), "RemoveWerewolfFormEffects", new Type[] { typeof(StateMachineClient), typeof(IEvent) }, typeof(OccWolfRevertHook), "RevertHook", "RevertOrig");
+            Patch(typeof(BuffTransformationCallback), "OnRemovalOfZombification", new Type[] { typeof(Sim), typeof(BuffInstance) }, typeof(OccGoHomeHook), "GoHomeHook", "GoHomeOrig");
+            Patch(typeof(BuffZombieFreeze), "OnTimeout", new Type[] { typeof(BuffManager), typeof(BuffInstance), typeof(Buff.OnTimeoutReasons) }, typeof(OccFreezeHook), "TimeoutHook", "TimeoutOrig");
+            if (sOccMermAlarm != null && sOccMermDesc != null && sOccTimers != null) Patch(typeof(OccultMermaid), "SetupSimHandlers", Type.EmptyTypes, typeof(OccMermaidHook), "SetupHook", "SetupOrig");
+        }
+
+        // ---- 1. vampcuretrait --------------------------------------------------------------------------------------
+        // Called by DoorGenOccultHook.RemHook after EA's RemoveOccultType (one swap per method: DoorGen.cs owns it).
+        internal static void OccVampTrait(object self, OccultTypes t)
+        {
+            try
+            {
+                OccultManager om = self as OccultManager;
+                if ((t & OccultTypes.Vampire) == OccultTypes.None || om == null || sOccOwner == null || !ShortcutOn("vampcuretrait")) return;
+                SimDescription d = sOccOwner.GetValue(om) as SimDescription;
+                if (d == null || d.TraitManager == null) return;
+                if (!OccultFixCore.DropVampTrait(true, om.HasOccultType(OccultTypes.Vampire), d.TraitManager.HasElement(TraitNames.VampireHiddenTrait))) return;
+                if (!OccultFixCore.Applies(true, ShortcutOn("vampcuretraithh"), IsPlayerDesc(d))) return;
+                if (TraitManager.GetTraitFromDictionary(TraitNames.VampireHiddenTrait) == null) return;  // EA's RemoveElement reads it for a live Sim
+                d.TraitManager.RemoveElement(TraitNames.VampireHiddenTrait);  // EA's own call (OnRemoval, live young adult or older)
+                sOccVamp++;
+            }
+            catch (Exception) { sOccErrors++; }
+        }
+
+        // ---- 2. curebite -------------------------------------------------------------------------------------------
+        static void OccCureBites(BuffManager bm)
+        {
+            Sim a = bm != null ? bm.Actor : null;
+            if (a == null || !ShortcutOn("curebite")) return;
+            bool vamp = bm.HasElement(BuffNames.VampireBite), wolf = bm.HasElement(BuffNames.OnceBittenTwiceShy);
+            if (!vamp && !wolf) return;
+            if (!OccultFixCore.Applies(true, ShortcutOn("curebitehh"), IsPlayerSim(a))) return;
+            sOccCuring = a;
+            try
+            {
+                if (vamp) bm.RemoveElement(BuffNames.VampireBite);
+                if (wolf) bm.RemoveElement(BuffNames.OnceBittenTwiceShy);
+            }
+            finally { sOccCuring = null; }
+            sOccCure++;
+        }
+
+        static bool OccCuringNow(BuffManager bm) { return sOccCuring != null && bm != null && bm.Actor == sOccCuring; }
+
+        public class OccCureHook
+        {
+            public void CureHook(BuffManager bm)
+            {
+                CureOrig(bm);
+                try { OccCureBites(bm); } catch (Exception) { sOccErrors++; }
+            }
+            public void CureOrig(BuffManager bm) { } // receives BuffFeelingCured.CureTheSim's original body
+        }
+
+        public class OccBiteHook
+        {
+            public void VampHook(BuffManager bm, BuffInstance bi)
+            {
+                if (!OccCuringNow(bm)) { VampOrig(bm, bi); return; }
+                // EA's body without the turn: the bite alarm goes; base Buff.OnRemoval is empty
+                BuffVampireBite.BuffInstanceBuffVampireBite inst = bi as BuffVampireBite.BuffInstanceBuffVampireBite;
+                if (inst != null && inst.VampireBiteAlarm != AlarmHandle.kInvalidHandle)
+                {
+                    bm.Actor.RemoveAlarm(inst.VampireBiteAlarm);
+                    inst.VampireBiteAlarm = AlarmHandle.kInvalidHandle;
+                }
+            }
+            public void VampOrig(BuffManager bm, BuffInstance bi) { } // receives BuffVampireBite.OnRemoval's original body
+
+            // EA's body is the turn plus base Buff.OnRemoval (empty): nothing is left while curing
+            public void WolfHook(BuffManager bm, BuffInstance bi) { if (!OccCuringNow(bm)) WolfOrig(bm, bi); }
+            public void WolfOrig(BuffManager bm, BuffInstance bi) { } // receives BuffOnceBittenTwiceShy.OnRemoval's original body
+        }
+
+        // ---- 3. zombieflagswap -------------------------------------------------------------------------------------
+        static void OccZombieFlag(BuffManager bm)
+        {
+            try
+            {
+                Sim a = bm != null ? bm.Actor : null;
+                SimDescription d = a != null ? a.SimDescription : null;
+                if (d == null || d.IsZombie || !ShortcutOn("zombieflagswap")) return;
+                if (!OccultFixCore.Applies(true, ShortcutOn("zombieflagswaphh"), IsPlayerSim(a))) return;
+                d.IsZombie = true;  // EA's own first line, undone by the replaced zombie buff's OnRemoval inside base.OnAddition
+                sOccZombie++;
+            }
+            catch (Exception) { sOccErrors++; }
+        }
+
+        public class OccZombieHook
+        {
+            public void ZombieHook(BuffManager bm, BuffInstance bi, bool travelReaddition) { ZombieOrig(bm, bi, travelReaddition); OccZombieFlag(bm); }
+            public void ZombieOrig(BuffManager bm, BuffInstance bi, bool travelReaddition) { } // receives BuffZombie.OnAddition's original body
+            public void PermaHook(BuffManager bm, BuffInstance bi, bool travelReaddition) { PermaOrig(bm, bi, travelReaddition); OccZombieFlag(bm); }
+            public void PermaOrig(BuffManager bm, BuffInstance bi, bool travelReaddition) { } // receives BuffPermaZombie.OnAddition's original body
+        }
+
+        // ---- 4. werewolfvoice --------------------------------------------------------------------------------------
+        static OccultWerewolf OccWolf(Sim a) { return a != null && a.OccultManager != null ? a.OccultManager.GetOccultType(OccultTypes.Werewolf) as OccultWerewolf : null; }
+
+        static void OccWolfPitch(Sim actor)
+        {
+            try
+            {
+                SimDescription d = actor != null ? actor.SimDescription : null;
+                OccultWerewolf w = d != null ? OccWolf(actor) : null;  // still listed during OccultWerewolf.OnRemoval (The Cure)
+                if (w == null || !ShortcutOn("werewolfvoice")) return;
+                if (!OccultFixCore.RestorePitch(d.VoicePitchModifier, w.mOriginalVoicePitchModifier)) return;
+                if (!OccultFixCore.Applies(true, ShortcutOn("werewolfvoicehh"), IsPlayerSim(actor))) return;
+                d.VoicePitchModifier = w.mOriginalVoicePitchModifier;  // the pitch EA saved when it set the wolf pitch
+                sOccVoice++;
+            }
+            catch (Exception) { sOccErrors++; }
+        }
+
+        static bool OccWolfSkipEaPitch(Sim actor)
+        {
+            SimDescription d = actor != null ? actor.SimDescription : null;
+            if (d == null || OccWolf(actor) == null || !ShortcutOn("werewolfvoice")) return false;
+            if (!OccultFixCore.SkipEaPitch(d.VoicePitchModifier)) return false;
+            return OccultFixCore.Applies(true, ShortcutOn("werewolfvoicehh"), IsPlayerSim(actor));
+        }
+
+        public class OccWolfFxHook
+        {
+            public void RemoveHook(Sim actor, BuffInstance bi) { RemoveOrig(actor, bi); OccWolfPitch(actor); }
+            public void RemoveOrig(Sim actor, BuffInstance bi) { } // receives BuffWerewolf.BuffInstanceWerewolf.RemoveEffects's original body
+        }
+
+        public class OccWolfRevertHook
+        {
+            public void RevertHook(StateMachineClient smc, IEvent evt)
+            {
+                Sim actor = null;
+                bool skip = false;
+                try { actor = ((OccultWerewolf.TransformationBase)(object)this).Actor; skip = OccWolfSkipEaPitch(actor); } catch (Exception) { sOccErrors++; skip = false; }
+                if (!skip) { RevertOrig(smc, evt); return; }
+                // EA's method runs; this wolf form never saved a pitch (Practice Fight's), so the pitch the Sim had before
+                // it is put back after EA's write
+                SimDescription d = actor.SimDescription;
+                float before = d.VoicePitchModifier;
+                try { RevertOrig(smc, evt); }
+                finally
+                {
+                    try
+                    {
+                        if (OccultFixCore.PutPitchBack(true, before, d.VoicePitchModifier)) { d.VoicePitchModifier = before; sOccVoiceKept++; }
+                    }
+                    catch (Exception) { sOccErrors++; }
+                }
+            }
+            public void RevertOrig(StateMachineClient smc, IEvent evt) { } // receives OccultWerewolf.TransformationBase.RemoveWerewolfFormEffects's original body
+        }
+
+        // ---- 5. zombiegohomehh -------------------------------------------------------------------------------------
+        // Not IsPlayerSim: this switch spares the player's Sims, so a Sim of unknown scope keeps EA's push.
+        static bool OccSpareGoHome(Sim a)
+        {
+            if (a == null || !ShortcutOn("zombiegohomehh")) return false;
+            SimDescription d = a.SimDescription;
+            Household h = d != null ? d.Household : null;
+            return OccultFixCore.SpareGoHome(true, a.IsSelectable || a == PlumbBob.SelectedActor, h != null && h == Household.ActiveHousehold);
+        }
+
+        public class OccGoHomeHook
+        {
+            public static void GoHomeHook(Sim actor, BuffInstance buffInst)
+            {
+                bool spare = false;
+                try { spare = OccSpareGoHome(actor); } catch (Exception) { sOccErrors++; spare = false; }
+                if (spare) { sOccGoHome++; return; }  // EA's body is the one MakeSimGoHome call
+                GoHomeOrig(actor, buffInst);
+            }
+            public static void GoHomeOrig(Sim actor, BuffInstance buffInst) { } // receives BuffTransformationCallback.OnRemovalOfZombification's original body
+        }
+
+        // ---- 6. brainfreezechance ----------------------------------------------------------------------------------
+        public class OccFreezeHook
+        {
+            public void TimeoutHook(BuffManager bm, BuffInstance bi, Buff.OnTimeoutReasons reason)
+            {
+                float z = BuffZombieFreeze.kPercentChanceZombified, p = BuffZombieFreeze.kPercentChancePermaZombified;
+                float z2 = z, p2 = p;
+                bool scaled = false;
+                try
+                {
+                    if (ShortcutOn("brainfreezechance")) { z2 = OccultFixCore.Percent(z); p2 = OccultFixCore.Percent(p); scaled = z2 != z || p2 != p; }
+                }
+                catch (Exception) { sOccErrors++; scaled = false; }
+                if (!scaled) { TimeoutOrig(bm, bi, reason); return; }
+                sOccFreeze++;
+                BuffZombieFreeze.kPercentChanceZombified = z2; BuffZombieFreeze.kPercentChancePermaZombified = p2;
+                try { TimeoutOrig(bm, bi, reason); }
+                finally { BuffZombieFreeze.kPercentChanceZombified = z; BuffZombieFreeze.kPercentChancePermaZombified = p; }
+            }
+            public void TimeoutOrig(BuffManager bm, BuffInstance bi, Buff.OnTimeoutReasons reason) { } // receives BuffZombieFreeze.OnTimeout's original body
+        }
+
+        // ---- 9. mermaidtimer ---------------------------------------------------------------------------------------
+        // The handle's first timer in the global manager, when its callback is this mermaid's (a handle from another world
+        // after travel can name some other alarm).
+        static bool OccAlarmOwnedBy(AlarmHandle h, object owner)
+        {
+            IDictionary timers = sOccTimers.GetValue(AlarmManager.Global) as IDictionary;
+            IList l = timers != null ? timers[h] as IList : null;
+            object first = l != null && l.Count > 0 ? l[0] : null;
+            FieldInfo cbf = first != null ? first.GetType().GetField("CallBack", kInstAll) : null;
+            Delegate cb = cbf != null ? cbf.GetValue(first) as Delegate : null;
+            return cb != null && ReferenceEquals(cb.Target, owner);
+        }
+
+        static bool OccMermaidKeep(OccultMermaid m)
+        {
+            if (m == null || AlarmManager.Global == null || !ShortcutOn("mermaidtimer")) return false;
+            AlarmHandle h = (AlarmHandle)sOccMermAlarm.GetValue(m);
+            bool valid = h != AlarmHandle.kInvalidHandle;
+            float left = valid ? AlarmManager.Global.GetTimeLeft(h, TimeUnit.Minutes) : 0f;
+            bool own = valid && left > 0f && OccAlarmOwnedBy(h, m);
+            if (!OccultFixCore.KeepAlarm(valid, left, own)) return false;
+            return OccultFixCore.Applies(true, ShortcutOn("mermaidtimerhh"), IsPlayerDesc(sOccMermDesc.GetValue(m) as SimDescription));
+        }
+
+        static void OccMermaidPutBack(OccultMermaid m, AlarmHandle old)
+        {
+            try
+            {
+                AlarmHandle fresh = (AlarmHandle)sOccMermAlarm.GetValue(m);
+                bool oldPending = AlarmManager.Global.GetTimeLeft(old, TimeUnit.Minutes) > 0f && OccAlarmOwnedBy(old, m);
+                bool freshValid = fresh != AlarmHandle.kInvalidHandle;
+                if (!OccultFixCore.PutAlarmBack(true, oldPending)) return;  // the kept alarm is gone after all: EA's result stays
+                if (OccultFixCore.RemoveFresh(true, freshValid, fresh == old)) AlarmManager.Global.RemoveAlarm(fresh);
+                sOccMermAlarm.SetValue(m, old);
+                sOccMerm++;
+            }
+            catch (Exception) { sOccErrors++; }
+        }
+
+        public class OccMermaidHook
+        {
+            public void SetupHook()
+            {
+                OccultMermaid m = (OccultMermaid)(object)this;
+                bool keep = false;
+                AlarmHandle old = AlarmHandle.kInvalidHandle;
+                try { keep = OccMermaidKeep(m); if (keep) { old = (AlarmHandle)sOccMermAlarm.GetValue(m); sOccMermAlarm.SetValue(m, AlarmHandle.kInvalidHandle); } }
+                catch (Exception) { sOccErrors++; keep = false; }
+                if (!keep) { SetupOrig(); return; }
+                // EA's method runs with the field cleared, so its stop finds no alarm and the pending one keeps its time;
+                // then EA's fresh 24-hour alarm is removed and the pending one goes back into the field
+                try { SetupOrig(); }
+                finally { OccMermaidPutBack(m, old); }
+            }
+            public void SetupOrig() { } // receives OccultMermaid.SetupSimHandlers's original body
+        }
+
+        // ---- check -------------------------------------------------------------------------------------------------
+        static string OccSw(string name) { return (ShortcutOn(name) ? "1" : "0") + (ShortcutOn(name + "hh") ? "1" : "0"); }
+
+        // 'status': hooks in place (12 on a full install, DoorGen.cs's two OccultManager swaps included) and, per fix, how
+        // often it acted this session: traits dropped, cures that took the bites, zombie flags set again, pitches put back
+        // (the transformation to human's own removal included, EA then writes the same value) / EA writes skipped, go-home
+        // pushes spared, Brain Freeze rolls read as 0-1, mermaid alarms kept.
+        public static string OccultFixCheck(string op)
+        {
+            if (op != "status") return "occultfix <status>";
+            int hooks = EpSwapCount(typeof(DoorGenOccultHook)) + EpSwapCount(typeof(OccCureHook)) + EpSwapCount(typeof(OccBiteHook)) + EpSwapCount(typeof(OccZombieHook))
+                + EpSwapCount(typeof(OccWolfFxHook)) + EpSwapCount(typeof(OccWolfRevertHook)) + EpSwapCount(typeof(OccGoHomeHook)) + EpSwapCount(typeof(OccFreezeHook))
+                + EpSwapCount(typeof(OccMermaidHook));
+            string missing = (sOccOwner == null ? " OccultManager.mOwnerDescription" : "") + (sOccMermAlarm == null ? " OccultMermaid.mDivingDeficiencyAlarm" : "")
+                + (sOccMermDesc == null ? " OccultMermaid.mSimDescription" : "") + (sOccTimers == null ? " AlarmManager.mTimers" : "");
+            return "occultfix: status hooks=" + hooks + "/12 vampcuretrait=" + sOccVamp + " curebite=" + sOccCure + " zombieflagswap=" + sOccZombie
+                + " werewolfvoice=" + sOccVoice + "/" + sOccVoiceKept + " zombiegohomehh=" + sOccGoHome + " brainfreezechance=" + sOccFreeze + " mermaidtimer=" + sOccMerm
+                + " errors=" + sOccErrors + " not-found=" + (missing.Length == 0 ? "none" : missing.Trim())
+                + " switches=" + OccSw("vampcuretrait") + OccSw("curebite") + OccSw("zombieflagswap") + OccSw("werewolfvoice") + OccSw("mermaidtimer")
+                + (ShortcutOn("zombiegohomehh") ? "1" : "0") + (ShortcutOn("brainfreezechance") ? "1" : "0");
+        }
+    }
+}
