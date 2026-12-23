@@ -33,7 +33,7 @@ namespace Ts3Fixes
         {
             if (!ShortcutOn("slumberbedtime")) return;
             if (sSbtAlarm == null || sSbtSleep == null || sSbtHome == null || sSbtCallback == null) { AppliedLog().Add("slumberbedtime: SlumberParty members not found, not patched"); return; }
-            Patch(typeof(SlumberParty), "OnHappening", Type.EmptyTypes, typeof(SbtHook), "HappeningHook", "HappeningOrig");
+            Patch(typeof(SlumberParty), "OnHappening", Type.EmptyTypes, typeof(SbtHook1297), "HappeningHook", "HappeningOrig");
         }
 
         // Pure (also used by the check): minutes until bedtime. EA's formula, except that an hour before kHourToGoHome
@@ -44,7 +44,7 @@ namespace Ts3Fixes
             return MathUtils.Clamp((sleepHour - hour) * 60 - minute, 0, 1440);
         }
 
-        public class SbtHook
+        public class SbtHook1297
         {
             public void HappeningHook()
             {
