@@ -270679,6 +270679,214 @@
     ]
   },
   {
+    "id": "wrongpicks-force",
+    "bug": "Two EA picks take any Sim on the lot: the store cauldron's Warm Fuzzy potion draws its hug partner at random from every Sim on the lot (the drinker, pets, babies and toddlers included; EA's Friendly Hug needs a human child or older), and a window peeper is shooed by list[0] of Lot.GetSims() (a guest, the maid, a toddler or a pet) although EA's tunable says a Sim from the intruded household.",
+    "fix": "ts3fixes WrongPicks.cs: hugpotionpartner and peepshoopick (default on, restore EA intent), docs/2204",
+    "save": "Baseline-BP-Spring (any save whose active Sim is home and awake in the evening)",
+    "note": "Case trace: PotionCallback returns early only while the drinker sleeps or works (setup refuses those) and draws from Queries.GetObjects<Sim>(lot), which always holds the drinker, so the would counter rises on every off-arm draw; the step builds a BuffInstanceCurioslyCompulsive (public constructor) and calls EA's private PotionCallback by reflection, no cauldron needed. The shoo: RunTowardsPeepingSimAndShooAway.Definition.Test answers true for anyone and InteractionQueue.InsertInteraction tests what it adds, so EA's push line (same priority and flags) with the guest S as list[0] reaches the hook; S is a new non-household Sim made on A's lot, the trigger refuses to run when S is not on that lot (gate). No peeping or window needed.",
+    "expect": "off: 'verdict: BROKEN' (the shoo stays on the guest; hug would and shoo would up). on: 'verdict: FIXED' (hug partner a human child or older other than the drinker, the shoo moved to a teen or older household member). errors 0. Counters: off 29672 and 29675 up; on 29673 and 29676 up; errors 29678 = 0.",
+    "switches": [
+      "hugpotionpartner",
+      "peepshoopick"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 19
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "evening: the active Sim home from work and awake"
+      },
+      {
+        "cmd": "wrongpicks_force",
+        "args": {
+          "op": "setup"
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "the active Sim A, and two new non-household Sims made on A's lot: S (guest, wrong shooer) and P (peeper)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hugpotionpartner": false,
+          "peepshoopick": false
+        },
+        "mustMatch": "^(?=.*\"hugpotionpartner\":false)(?=.*\"peepshoopick\":false)",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "wrongpicks_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's Warm Fuzzy PotionCallback for A, then EA's shoo push from LookInWindow.Run with the guest S as list[0]"
+      },
+      {
+        "cmd": "wrongpicks_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(hug off, peep off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WrongPicksCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(hug off, peep off\\): hug would \\d+=[1-9].*peep would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wrongpicks_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: cancel the hug, wait and shoo the trigger queued"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hugpotionpartner": true,
+          "peepshoopick": true
+        },
+        "mustMatch": "^(?=.*\"hugpotionpartner\":true)(?=.*\"peepshoopick\":true)",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "wrongpicks_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's Warm Fuzzy PotionCallback for A, then EA's shoo push from LookInWindow.Run with the guest S as list[0]"
+      },
+      {
+        "cmd": "wrongpicks_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(hug on, peep on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WrongPicksCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(hug on, peep on\\): .*hug fixed \\d+=[1-9].*peep fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wrongpicks_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: cancel the hug, wait and shoo the trigger queued"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hugpotionpartner": true,
+          "peepshoopick": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hugpotionpartner": true,
+          "peepshoopick": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "wrongpicks_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "cancel what a cut-off trigger queued"
+      },
+      {
+        "cmd": "remove_sims",
+        "args": {},
+        "note": "remove S and P"
+      }
+    ],
+    "regexCases": {
+      "^(?=.*\"hugpotionpartner\":false)(?=.*\"peepshoopick\":false)": {
+        "match": [
+          "{\"hugpotionpartner\":false,\"peepshoopick\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"hugpotionpartner\":true,\"peepshoopick\":true,\"counters\":{}}",
+          "{\"hugpotionpartner\":false,\"peepshoopick\":true}"
+        ]
+      },
+      "^(?=.*\"hugpotionpartner\":true)(?=.*\"peepshoopick\":true)": {
+        "match": [
+          "{\"hugpotionpartner\":true,\"peepshoopick\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"hugpotionpartner\":false,\"peepshoopick\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(hug off, peep off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"wrongpicks force (hug off, peep off): drinker Ann Lee, hug partner Ann Lee (valid False; would 1, fixed 0); guest Bob Ray pushed to shoo, shooer Bob Ray (household False; would 1, replaced 0); errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"wrongpicks force (hug on, peep on): drinker Ann Lee, hug partner Cy Ray (valid True; would 0, fixed 1); guest Bob Ray pushed to shoo, shooer Ann Lee (household True; would 0, replaced 1); errors 0; verdict: FIXED\"}",
+          "{\"line\":\"wrongpicks force (hug on, peep on): drinker Ann Lee, hug partner none (valid False; would 0, fixed 0); guest Bob Ray pushed to shoo, shooer none (household False; would 0, replaced 0); errors 1; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(hug on, peep on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"wrongpicks force (hug on, peep on): drinker Ann Lee, hug partner Cy Ray (valid True; would 0, fixed 1); guest Bob Ray pushed to shoo, shooer Ann Lee (household True; would 0, replaced 1); errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"wrongpicks force (hug off, peep off): drinker Ann Lee, hug partner Ann Lee (valid False; would 1, fixed 0); guest Bob Ray pushed to shoo, shooer Bob Ray (household False; would 1, replaced 0); errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"wrongpicks force (hug on, peep on): drinker Ann Lee, hug partner none (valid False; would 0, fixed 0); guest Bob Ray pushed to shoo, shooer none (household False; would 0, replaced 0); errors 1; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(hug off, peep off\\): hug would \\d+=[1-9].*peep would \\d+=[1-9]": {
+        "match": [
+          "wrongpicks result (hug off, peep off): hug would 29672=1, hug fixed 29673=0, hug none 29674=0, peep would 29675=1, peep fixed 29676=0, peep none 29677=0, errors 29678=0"
+        ],
+        "noMatch": [
+          "wrongpicks result (hug off, peep off): hug would 29672=0, hug fixed 29673=0, hug none 29674=0, peep would 29675=0, peep fixed 29676=0, peep none 29677=0, errors 29678=0",
+          "wrongpicks result (hug on, peep on): hug would 29672=1, hug fixed 29673=1, hug none 29674=0, peep would 29675=1, peep fixed 29676=1, peep none 29677=0, errors 29678=0"
+        ]
+      },
+      "\\(hug on, peep on\\): .*hug fixed \\d+=[1-9].*peep fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "wrongpicks result (hug on, peep on): hug would 29672=1, hug fixed 29673=1, hug none 29674=0, peep would 29675=1, peep fixed 29676=1, peep none 29677=0, errors 29678=0"
+        ],
+        "noMatch": [
+          "wrongpicks result (hug on, peep on): hug would 29672=1, hug fixed 29673=1, hug none 29674=0, peep would 29675=1, peep fixed 29676=1, peep none 29677=0, errors 29678=2",
+          "wrongpicks result (hug on, peep on): hug would 29672=1, hug fixed 29673=0, hug none 29674=0, peep would 29675=1, peep fixed 29676=0, peep none 29677=0, errors 29678=0",
+          "wrongpicks result (hug off, peep off): hug would 29672=1, hug fixed 29673=0, hug none 29674=0, peep would 29675=1, peep fixed 29676=0, peep none 29677=0, errors 29678=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,213 +274071,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "wrongpicks-force",
-    "bug": "Two EA picks take any Sim on the lot: the store cauldron's Warm Fuzzy potion draws its hug partner at random from every Sim on the lot (the drinker, pets, babies and toddlers included; EA's Friendly Hug needs a human child or older), and a window peeper is shooed by list[0] of Lot.GetSims() (a guest, the maid, a toddler or a pet) although EA's tunable says a Sim from the intruded household.",
-    "fix": "ts3fixes WrongPicks.cs: hugpotionpartner and peepshoopick (default on, restore EA intent), docs/2204",
-    "save": "Baseline-BP-Spring (any save whose active Sim is home and awake in the evening)",
-    "note": "Case trace: PotionCallback returns early only while the drinker sleeps or works (setup refuses those) and draws from Queries.GetObjects<Sim>(lot), which always holds the drinker, so the would counter rises on every off-arm draw; the step builds a BuffInstanceCurioslyCompulsive (public constructor) and calls EA's private PotionCallback by reflection, no cauldron needed. The shoo: RunTowardsPeepingSimAndShooAway.Definition.Test answers true for anyone and InteractionQueue.InsertInteraction tests what it adds, so EA's push line (same priority and flags) with the guest S as list[0] reaches the hook; S is a new non-household Sim made on A's lot, the trigger refuses to run when S is not on that lot (gate). No peeping or window needed.",
-    "expect": "off: 'verdict: BROKEN' (the shoo stays on the guest; hug would and shoo would up). on: 'verdict: FIXED' (hug partner a human child or older other than the drinker, the shoo moved to a teen or older household member). errors 0. Counters: off 29672 and 29675 up; on 29673 and 29676 up; errors 29678 = 0.",
-    "switches": [
-      "hugpotionpartner",
-      "peepshoopick"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 19
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "evening: the active Sim home from work and awake"
-      },
-      {
-        "cmd": "wrongpicks_force",
-        "args": {
-          "op": "setup"
-        },
-        "setup": true,
-        "waitS": 3,
-        "note": "the active Sim A, and two new non-household Sims made on A's lot: S (guest, wrong shooer) and P (peeper)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hugpotionpartner": false,
-          "peepshoopick": false
-        },
-        "mustMatch": "^(?=.*\"hugpotionpartner\":false)(?=.*\"peepshoopick\":false)",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "wrongpicks_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's Warm Fuzzy PotionCallback for A, then EA's shoo push from LookInWindow.Run with the guest S as list[0]"
-      },
-      {
-        "cmd": "wrongpicks_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(hug off, peep off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WrongPicksCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(hug off, peep off\\): hug would \\d+=[1-9].*peep would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "wrongpicks_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: cancel the hug, wait and shoo the trigger queued"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hugpotionpartner": true,
-          "peepshoopick": true
-        },
-        "mustMatch": "^(?=.*\"hugpotionpartner\":true)(?=.*\"peepshoopick\":true)",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "wrongpicks_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's Warm Fuzzy PotionCallback for A, then EA's shoo push from LookInWindow.Run with the guest S as list[0]"
-      },
-      {
-        "cmd": "wrongpicks_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(hug on, peep on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WrongPicksCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(hug on, peep on\\): .*hug fixed \\d+=[1-9].*peep fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "wrongpicks_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: cancel the hug, wait and shoo the trigger queued"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hugpotionpartner": true,
-          "peepshoopick": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "hugpotionpartner": true,
-          "peepshoopick": true
-        },
-        "note": "switches back to the default"
-      },
-      {
-        "cmd": "wrongpicks_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "cancel what a cut-off trigger queued"
-      },
-      {
-        "cmd": "remove_sims",
-        "args": {},
-        "note": "remove S and P"
-      }
-    ],
-    "regexCases": {
-      "^(?=.*\"hugpotionpartner\":false)(?=.*\"peepshoopick\":false)": {
-        "match": [
-          "{\"hugpotionpartner\":false,\"peepshoopick\":false,\"counters\":{}}"
-        ],
-        "noMatch": [
-          "{\"hugpotionpartner\":true,\"peepshoopick\":true,\"counters\":{}}",
-          "{\"hugpotionpartner\":false,\"peepshoopick\":true}"
-        ]
-      },
-      "^(?=.*\"hugpotionpartner\":true)(?=.*\"peepshoopick\":true)": {
-        "match": [
-          "{\"hugpotionpartner\":true,\"peepshoopick\":true,\"counters\":{}}"
-        ],
-        "noMatch": [
-          "{\"hugpotionpartner\":false,\"peepshoopick\":false,\"counters\":{}}"
-        ]
-      },
-      "\\(hug off, peep off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"wrongpicks force (hug off, peep off): drinker Ann Lee, hug partner Ann Lee (valid False; would 1, fixed 0); guest Bob Ray pushed to shoo, shooer Bob Ray (household False; would 1, replaced 0); errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"wrongpicks force (hug on, peep on): drinker Ann Lee, hug partner Cy Ray (valid True; would 0, fixed 1); guest Bob Ray pushed to shoo, shooer Ann Lee (household True; would 0, replaced 1); errors 0; verdict: FIXED\"}",
-          "{\"line\":\"wrongpicks force (hug on, peep on): drinker Ann Lee, hug partner none (valid False; would 0, fixed 0); guest Bob Ray pushed to shoo, shooer none (household False; would 0, replaced 0); errors 1; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(hug on, peep on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"wrongpicks force (hug on, peep on): drinker Ann Lee, hug partner Cy Ray (valid True; would 0, fixed 1); guest Bob Ray pushed to shoo, shooer Ann Lee (household True; would 0, replaced 1); errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"wrongpicks force (hug off, peep off): drinker Ann Lee, hug partner Ann Lee (valid False; would 1, fixed 0); guest Bob Ray pushed to shoo, shooer Bob Ray (household False; would 1, replaced 0); errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"wrongpicks force (hug on, peep on): drinker Ann Lee, hug partner none (valid False; would 0, fixed 0); guest Bob Ray pushed to shoo, shooer none (household False; would 0, replaced 0); errors 1; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(hug off, peep off\\): hug would \\d+=[1-9].*peep would \\d+=[1-9]": {
-        "match": [
-          "wrongpicks result (hug off, peep off): hug would 29672=1, hug fixed 29673=0, hug none 29674=0, peep would 29675=1, peep fixed 29676=0, peep none 29677=0, errors 29678=0"
-        ],
-        "noMatch": [
-          "wrongpicks result (hug off, peep off): hug would 29672=0, hug fixed 29673=0, hug none 29674=0, peep would 29675=0, peep fixed 29676=0, peep none 29677=0, errors 29678=0",
-          "wrongpicks result (hug on, peep on): hug would 29672=1, hug fixed 29673=1, hug none 29674=0, peep would 29675=1, peep fixed 29676=1, peep none 29677=0, errors 29678=0"
-        ]
-      },
-      "\\(hug on, peep on\\): .*hug fixed \\d+=[1-9].*peep fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "wrongpicks result (hug on, peep on): hug would 29672=1, hug fixed 29673=1, hug none 29674=0, peep would 29675=1, peep fixed 29676=1, peep none 29677=0, errors 29678=0"
-        ],
-        "noMatch": [
-          "wrongpicks result (hug on, peep on): hug would 29672=1, hug fixed 29673=1, hug none 29674=0, peep would 29675=1, peep fixed 29676=1, peep none 29677=0, errors 29678=2",
-          "wrongpicks result (hug on, peep on): hug would 29672=1, hug fixed 29673=0, hug none 29674=0, peep would 29675=1, peep fixed 29676=0, peep none 29677=0, errors 29678=0",
-          "wrongpicks result (hug off, peep off): hug would 29672=1, hug fixed 29673=0, hug none 29674=0, peep would 29675=1, peep fixed 29676=0, peep none 29677=0, errors 29678=0"
-        ]
-      }
-    }
   }
 ]
