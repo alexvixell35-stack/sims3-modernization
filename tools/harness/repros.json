@@ -444493,6 +444493,183 @@
     }
   },
   {
+    "id": "groupexit-rest2-check",
+    "bug": "open question, no fix: three cases of the first round whose lines were the fault of the test (hot tub: one is sent home, the tub is sold; balloon fight: one is reset)",
+    "fix": "none: a measurement only",
+    "save": "Baseline-BP-Spring",
+    "note": "Free NPCs begin it by EA's own orders; it is broken one way per case; up to 60 Sim minutes later everybody who was in it is looked at. STUCK is a lead to read EA's code for, not proof of a bug. 'setup:' = the case did not come about and says nothing; its step fails softly and the next case runs. A Sim who gets a role, goes to work or vanishes during a case makes it 'setup:'.",
+    "expect": "hottub leave: OK, slow exits named; hottub remove: OK, EA does not let an occupied tub be sold; waterfight reset: OK, no LockedPlayers line",
+    "switches": [],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 11
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "midday, everybody is awake"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "the usual speed"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "hottub",
+          "brk": "leave"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a hot tub: one Sim is sent home",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 520
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "hottub",
+          "brk": "remove"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a hot tub is sold: EA must refuse while somebody sits in it",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 520
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "start",
+          "activity": "waterfight",
+          "brk": "reset"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "note": "a balloon fight: one Sim is reset",
+        "until": {
+          "cmd": "groupexit_check",
+          "args": {
+            "op": "status"
+          },
+          "timeoutS": 60,
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 4,
+          "maxS": 520
+        }
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "read"
+        },
+        "timeoutS": 60,
+        "soft": true,
+        "max": 9000,
+        "mustMatch": "groupexit \\w+ \\w+: (OK|STUCK)",
+        "note": "the line of this case"
+      },
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "note": "stop and tidy up"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "groupexit_check",
+        "args": {
+          "op": "undo"
+        },
+        "note": "stop and tidy up"
+      }
+    ],
+    "regexCases": {
+      "groupexit \\w+ \\w+: (OK|STUCK)": {
+        "match": [
+          "groupexit date cancel: OK | after 15 Sim minutes"
+        ],
+        "noMatch": [
+          "groupexit date cancel: setup: EA refuses the group"
+        ]
+      }
+    }
+  },
+  {
     "id": "groupexit-group-check",
     "bug": "open question, no fix: does everybody get out of a group outing of three when it is broken off",
     "fix": "none: a measurement only",

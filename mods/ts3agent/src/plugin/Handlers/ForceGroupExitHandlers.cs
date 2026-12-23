@@ -35,7 +35,7 @@ namespace Ts3Agent
         static void RegisterForceGroupExit() { Dispatcher.Register("groupexit_check", FgexCheck); }
 
         const BindingFlags kFgexAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        const float kFgexSetupMin = 60f, kFgexWatchMin = 60f, kFgexLookMin = 5f, kFgexOrderMin = 10f, kFgexWorkH = 7f, kFgexLeaveH = 24f, kFgexFreeMin = 30f;  // Sim minutes; 60 and 10 are the task's, the others our own
+        const float kFgexSetupMin = 60f, kFgexWatchMin = 60f, kFgexLookMin = 5f, kFgexOrderMin = 10f, kFgexNewOrderMin = 30f, kFgexWorkH = 7f, kFgexLeaveH = 24f, kFgexFreeMin = 30f;  // Sim minutes; 60 and 10 are the task; 30 for the new order is our own number: EA waits up to 15 for Sims pushed off the exit side of a hot tub, then he still has to climb out's, the others our own
         // kFgexWorkH: a case is at most 4.5 hours long (a party), a group 3 hours, and EA ends a group 4 hours before work (kNumHoursBeforeWorkToLeaveGroup).
         const float kFgexBeginMin = 40f, kFgexHostMin = 160f, kFgexEndMin = 30f;  // our own: a case "begin" waits this long; a party whose host left is watched this long and has this long after EA's earliest end
         const int kFgexTries = 2, kFgexGives = 4;  // our own: failed beginnings after which an activity is skipped; endings of one order before the case gives up
@@ -63,6 +63,8 @@ namespace Ts3Agent
             public string How = "";              // what the break was, in words
             public InteractionInstance Cut, Home;  // the canceled order; the order to go home (or out)
             public bool HomeRan;
+            public string Refused;               // EA does not allow this break: nothing was done
+            public string Slow = "";             // who needed more than kFgexOrderMin for the new order
             public readonly List<FgexOrder> Orders = new List<FgexOrder>();
             public readonly List<string> Log = new List<string>();  // orders that ended by themselves, Sims put back on the lot
             public readonly List<SimDescription> Desc = new List<SimDescription>();
@@ -236,6 +238,14 @@ namespace Ts3Agent
                 s.Motives.MaxEverything();
             }
             FgexBreak(r);
+            if (r.Refused != null)
+            {
+                List<string> late = new List<string>();
+                string all = FgexAll(r, false);
+                try { FgexFarewell(r, late); }
+                catch (FgexSetup e) { all += "; sending everybody home was not finished: " + e.Message; }
+                return (late.Count == 0 ? "OK" : "STUCK: " + string.Join("; ", late.ToArray())) + " | " + r.Refused + " | " + all + FgexLog(r);
+            }
             r.Stage = "watching";
             t0 = SimClock.CurrentTime();
             Dictionary<string, string> last = null, now = null;
@@ -261,7 +271,7 @@ namespace Ts3Agent
             if (before == 0 && bad.Count > 0) state += "; after the new order: " + FgexAll(r, true);
             try { FgexFarewell(r, bad); }
             catch (FgexSetup e) { state += "; sending everybody home was not finished: " + e.Message; }
-            return (bad.Count == 0 ? "OK" : "STUCK: " + string.Join("; ", bad.ToArray())) + " | " + r.How + " | after " + (int)past + " Sim minutes: " + state + FgexLog(r) + (bad.Count == 0 ? "" : " (a lead, not proof)");
+            return (bad.Count == 0 ? "OK" : "STUCK: " + string.Join("; ", bad.ToArray())) + " | " + r.How + " | after " + (int)past + " Sim minutes: " + state + r.Slow + FgexLog(r) + (bad.Count == 0 ? "" : " (a lead, not proof)");
         }
 
         static string FgexLog(FgexRun r) { return (r.Cleared == 0 ? "" : "; other orders taken out: " + r.Cleared) + (r.Log.Count == 0 ? "" : "; before the break: " + string.Join(", ", r.Log.ToArray())); }
@@ -957,6 +967,8 @@ namespace Ts3Agent
                     GameObject o = r.Things[r.Act == "jam" ? 1 : 0];
                     r.How = FgexName(o) + " sold";
                     if (!o.CanBeSold()) throw new FgexSetup("EA does not let " + FgexName(o) + " be sold");
+                    // Buy mode asks the same (HandToolAllowUserPickupBase): a player cannot take away what somebody uses
+                    if (!o.IsSafeToDelete()) { r.How = FgexName(o) + " not sold"; r.Refused = "EA does not let an occupied " + FgexName(o) + " be sold"; break; }
                     int funds = Household.ActiveHousehold == null ? 0 : Household.ActiveHousehold.FamilyFunds;
                     o.SellBase();  // pays, and takes it away by a task of its own
                     if (Household.ActiveHousehold != null) Household.ActiveHousehold.ModifyFamilyFunds(funds - Household.ActiveHousehold.FamilyFunds);
@@ -1099,6 +1111,13 @@ namespace Ts3Agent
                 foreach (object x in l)
                 {
                     Sim u = x as Sim;
+                    // LockedPlayers only means "busy, don't pair now": left over it does no harm, unless he still plays (in PlayerSlots) and neither throws nor catches
+                    if (field == "LockedPlayers")
+                    {
+                        if (u != null && FgexOk(u) && FgexHas(o, "PlayerSlots", u) && !(u.CurrentInteraction is SnowWaterFight.SnowWaterFightThrow) && !(u.CurrentInteraction is SnowWaterFight.SnowWaterFightCatch))
+                            bad["place locked" + FgexRole(r, u)] = FgexRole(r, u) + " still plays at " + FgexName(o) + " and stays locked (LockedPlayers), he does " + FgexName(u.CurrentInteraction);
+                        continue;
+                    }
                     if (u != null && (!FgexOk(u) || !FgexAt(u, o))) bad["place " + field + (FgexOk(u) ? FgexRole(r, u) : "gone")] = "player place (" + field + ") of " + FgexName(o) + " still held by " + (FgexOk(u) ? FgexRole(r, u) + ", who does " + FgexName(u.CurrentInteraction) : "a Sim who is gone");
                 }
             }
@@ -1143,20 +1162,27 @@ namespace Ts3Agent
                 {
                     if (go[i] == null) continue;
                     Sim s = r.Sims[i];
-                    if (!FgexOk(s) || s.CurrentInteraction == go[i] || !s.InteractionQueue.HasInteraction(go[i])) go[i] = null;  // runs, or has run
+                    if (!FgexOk(s) || s.CurrentInteraction == go[i] || !s.InteractionQueue.HasInteraction(go[i]))  // runs, or has run
+                    {
+                        go[i] = null;
+                        float took = SimClock.ElapsedTime(TimeUnit.Minutes, t0);
+                        if (took > kFgexOrderMin) r.Slow += "; " + FgexRole(r, s) + " began to go here only after " + (int)took + " Sim minutes";
+                    }
                     else open = true;
                 }
                 if (!open) return;
-                if (SimClock.ElapsedTime(TimeUnit.Minutes, t0) > kFgexOrderMin) break;
+                if (SimClock.ElapsedTime(TimeUnit.Minutes, t0) > kFgexNewOrderMin) break;
                 FgexPause(r);
             }
             for (int i = 0; i < n; i++)
                 if (go[i] != null)
                 {
                     FgexGo(r, i);
-                    if (!r.Steps[i].Nearer) bad.Add(FgexRole(r, r.Sims[i]) + " did not begin to go here within " + (int)kFgexOrderMin + " Sim minutes: before " + was[i] + ", now order " + FgexName(r.Sims[i].CurrentInteraction) + " posture " + FgexName(r.Sims[i].Posture));
+                    if (!r.Steps[i].Nearer) bad.Add(FgexRole(r, r.Sims[i]) + " did not begin to go here within " + (int)kFgexNewOrderMin + " Sim minutes: before " + was[i] + ", now order " + FgexName(r.Sims[i].CurrentInteraction) + " posture " + FgexName(r.Sims[i].Posture) + ", transition " + FgexName(r.Sims[i].InteractionQueue.TransitionInteraction) + (FgexHolds(r, r.Sims[i]) ? ", NOT free of it" : ", free of it"));
                 }
         }
+
+        static bool FgexHolds(FgexRun r, Sim s) { foreach (GameObject o in r.Things) if (o != null && !o.HasBeenDestroyed && (FgexAt(s, o) || o.ActorsUsingMe.Contains(s))) return true; return false; }
 
         // Each step on its own: one that throws must not keep the next from being done.
         static void FgexTidy(FgexRun r)
