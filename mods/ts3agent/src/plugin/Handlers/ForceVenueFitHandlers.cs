@@ -9,6 +9,7 @@ using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
+using Sims3.UI.Controller;
 
 namespace Ts3Agent
 {
