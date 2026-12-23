@@ -1,0 +1,347 @@
+{
+  "note": "The five forced repros of docs/12360 in one game session (2026-12-23), each off then on (runtime switches, all on by default). They need Pets, petsingmore also Supernatural; the fishing ones need a pond on a community lot that is not frozen. Built 2026-12-23 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-catfishpresent",
+      "note": "[est 4 min] catfishpresent off then on (runtime switch, default on): the cat fishes for itself, then for a Sim on another lot (controls), then for a Sim beside the pond; off = BROKEN (would 118301), on = FIXED (118302). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "catfishpresent-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCatFishPresent(, |$)": 1,
+        "^ts3fixes: catfishpresent result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: catfishpresent result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCatFishPresent(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCatFishPresent, kZzz",
+            "ts3fixes: settings on: kCatFishPresent"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCatFishPresentX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: catfishpresent result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: catfishpresent result (switch off): would 118301=1, fixed 118302=0"
+          ],
+          "noMatch": [
+            "ts3fixes: catfishpresent result (switch off): would 118301=0, fixed 118302=0",
+            "ts3fixes: catfishpresent result (switch on): would 118301=1, fixed 118302=1",
+            "catfishpresent result (switch off): would 118301=1, fixed 118302=0"
+          ]
+        },
+        "^ts3fixes: catfishpresent result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: catfishpresent result (switch on): would 118301=1, fixed 118302=1"
+          ],
+          "noMatch": [
+            "ts3fixes: catfishpresent result (switch on): would 118301=1, fixed 118302=0",
+            "ts3fixes: catfishpresent result (switch off): would 118301=1, fixed 118302=1",
+            "catfishpresent result (switch on): would 118301=1, fixed 118302=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-alphafish",
+      "note": "[est 4 min] alphafish off then on (runtime switch, default on): a cat without the reward fishes (control), then one with it; off = BROKEN (would 118304), on = FIXED (118305). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "alphafish-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAlphaFish(, |$)": 1,
+        "^ts3fixes: alphafish result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: alphafish result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAlphaFish(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAlphaFish, kZzz",
+            "ts3fixes: settings on: kAlphaFish"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kAlphaFishX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: alphafish result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: alphafish result (switch off): would 118304=1, fixed 118305=0"
+          ],
+          "noMatch": [
+            "ts3fixes: alphafish result (switch off): would 118304=0, fixed 118305=0",
+            "ts3fixes: alphafish result (switch on): would 118304=1, fixed 118305=1",
+            "alphafish result (switch off): would 118304=1, fixed 118305=0"
+          ]
+        },
+        "^ts3fixes: alphafish result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: alphafish result (switch on): would 118304=1, fixed 118305=1"
+          ],
+          "noMatch": [
+            "ts3fixes: alphafish result (switch on): would 118304=1, fixed 118305=0",
+            "ts3fixes: alphafish result (switch off): would 118304=1, fixed 118305=1",
+            "alphafish result (switch on): would 118304=1, fixed 118305=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-loyaldog",
+      "note": "[est 4 min] loyaldog off then on (runtime switch, default on): a dog with neither trait, a Friendly dog, a Loyal dog below and above both limits (controls), then a Loyal dog between them; off = BROKEN (would 118307), on = FIXED (118308). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "loyaldog-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLoyalDog(, |$)": 1,
+        "^ts3fixes: loyaldog result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: loyaldog result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLoyalDog(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLoyalDog, kZzz",
+            "ts3fixes: settings on: kLoyalDog"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLoyalDogX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: loyaldog result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: loyaldog result (switch off): would 118307=1, fixed 118308=0"
+          ],
+          "noMatch": [
+            "ts3fixes: loyaldog result (switch off): would 118307=0, fixed 118308=0",
+            "ts3fixes: loyaldog result (switch on): would 118307=1, fixed 118308=1",
+            "loyaldog result (switch off): would 118307=1, fixed 118308=0"
+          ]
+        },
+        "^ts3fixes: loyaldog result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: loyaldog result (switch on): would 118307=1, fixed 118308=1"
+          ],
+          "noMatch": [
+            "ts3fixes: loyaldog result (switch on): would 118307=1, fixed 118308=0",
+            "ts3fixes: loyaldog result (switch off): would 118307=1, fixed 118308=1",
+            "loyaldog result (switch on): would 118307=1, fixed 118308=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-catfishmeal",
+      "note": "[est 4 min] catfishmeal off then on (runtime switch, default on): a cat that is not hungry (control), then a hungry one; off = BROKEN (would 118310), on = FIXED (118311). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "catfishmeal-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCatFishMeal(, |$)": 1,
+        "^ts3fixes: catfishmeal result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: catfishmeal result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCatFishMeal(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCatFishMeal, kZzz",
+            "ts3fixes: settings on: kCatFishMeal"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCatFishMealX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: catfishmeal result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: catfishmeal result (switch off): would 118310=1, fixed 118311=0"
+          ],
+          "noMatch": [
+            "ts3fixes: catfishmeal result (switch off): would 118310=0, fixed 118311=0",
+            "ts3fixes: catfishmeal result (switch on): would 118310=1, fixed 118311=1",
+            "catfishmeal result (switch off): would 118310=1, fixed 118311=0"
+          ]
+        },
+        "^ts3fixes: catfishmeal result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: catfishmeal result (switch on): would 118310=1, fixed 118311=1"
+          ],
+          "noMatch": [
+            "ts3fixes: catfishmeal result (switch on): would 118310=1, fixed 118311=0",
+            "ts3fixes: catfishmeal result (switch off): would 118310=1, fixed 118311=1",
+            "catfishmeal result (switch on): would 118310=1, fixed 118311=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-petsingmore",
+      "note": "[est 4 min] petsingmore off then on (runtime switch, default on): an empty fairy house (control), then a party in it with a dog beside it; off = BROKEN (would 118313), on = FIXED (118314). Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "petsingmore-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPetSingMore(, |$)": 1,
+        "^ts3fixes: petsingmore result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: petsingmore result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPetSingMore(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPetSingMore, kZzz",
+            "ts3fixes: settings on: kPetSingMore"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPetSingMoreX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: petsingmore result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: petsingmore result (switch off): would 118313=1, fixed 118314=0"
+          ],
+          "noMatch": [
+            "ts3fixes: petsingmore result (switch off): would 118313=0, fixed 118314=0",
+            "ts3fixes: petsingmore result (switch on): would 118313=1, fixed 118314=1",
+            "petsingmore result (switch off): would 118313=1, fixed 118314=0"
+          ]
+        },
+        "^ts3fixes: petsingmore result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: petsingmore result (switch on): would 118313=1, fixed 118314=1"
+          ],
+          "noMatch": [
+            "ts3fixes: petsingmore result (switch on): would 118313=1, fixed 118314=0",
+            "ts3fixes: petsingmore result (switch off): would 118313=1, fixed 118314=1",
+            "petsingmore result (switch on): would 118313=1, fixed 118314=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    }
+  ]
+}

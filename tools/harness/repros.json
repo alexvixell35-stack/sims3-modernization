@@ -270679,6 +270679,1211 @@
     ]
   },
   {
+    "id": "catfishpresent-force",
+    "bug": "A cat sent to fish by a Sim keeps the fish (docs/12360)",
+    "fix": "ts3fixes PetLife.cs: catfishpresent (default on, EA bug fix), docs/12360",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the cat fishes for itself, then for a Sim on another lot (controls), then for a Sim beside the pond. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118301 up). on: 'verdict: FIXED' (118302 up).",
+    "switches": [
+      "catfishpresent"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLifeCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "petlife check: hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "catfishpresent": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"catfishpresent\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "catfishpresent_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "catfishpresent_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: the cat fishes for itself, then for a Sim on another lot (controls), then for a Sim beside the pond"
+      },
+      {
+        "cmd": "catfishpresent_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "catfishpresent force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLifeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "catfishpresent result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "catfishpresent_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "catfishpresent": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"catfishpresent\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "catfishpresent_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "catfishpresent_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: the cat fishes for itself, then for a Sim on another lot (controls), then for a Sim beside the pond"
+      },
+      {
+        "cmd": "catfishpresent_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "catfishpresent force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLifeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "catfishpresent result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "catfishpresent_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "catfishpresent": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "catfishpresent_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"catfishpresent\":false": {
+        "match": [
+          "{\"catfishpresent\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"catfishpresent\":true}"
+        ]
+      },
+      "\"catfishpresent\":true": {
+        "match": [
+          "{\"catfishpresent\":true}"
+        ],
+        "noMatch": [
+          "{\"catfishpresent\":false}"
+        ]
+      },
+      "catfishpresent force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"catfishpresent force (switch off): fish kept by the cat 1, none presented, learning x1.00; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"catfishpresent force (switch off): fish kept by the cat 1, none presented, learning x1.00; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"catfishpresent force (switch on): fish kept by the cat 0, presented 1.0 m from the Sim, learning x1.25; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "catfishpresent force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"catfishpresent force (switch on): fish kept by the cat 0, presented 1.0 m from the Sim, learning x1.25; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"catfishpresent force (switch on): fish kept by the cat 1, none presented, learning x1.00; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"catfishpresent force (switch off): fish kept by the cat 1, none presented, learning x1.00; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "catfishpresent result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"catfishpresent result (switch off): would 118301=1, fixed 118302=0, errors 118303=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"catfishpresent result (switch off): would 118301=0, fixed 118302=0, errors 118303=0\"}",
+          "{\"result\": \"catfishpresent result (switch on): would 118301=1, fixed 118302=0, errors 118303=0\"}"
+        ]
+      },
+      "catfishpresent result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"catfishpresent result (switch on): would 118301=0, fixed 118302=1, errors 118303=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"catfishpresent result (switch on): would 118301=0, fixed 118302=0, errors 118303=0\"}",
+          "{\"result\": \"catfishpresent result (switch off): would 118301=0, fixed 118302=1, errors 118303=0\"}"
+        ]
+      },
+      "petlife check: hooks missing: none; verdict: OK": {
+        "match": [
+          "{\"result\": \"petlife check: hooks missing: none; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"petlife check: hooks missing: PtlAskHook; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "alphafish-force",
+    "bug": "Alpha Pet does nothing for a cat that fishes (docs/12360)",
+    "fix": "ts3fixes PetLife.cs: alphafish (default on, EA bug fix), docs/12360",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a cat without the reward fishes (control), then one with it. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118304 up). on: 'verdict: FIXED' (118305 up).",
+    "switches": [
+      "alphafish"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLifeCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "petlife check: hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alphafish": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"alphafish\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "alphafish_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "alphafish_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a cat without the reward fishes (control), then one with it"
+      },
+      {
+        "cmd": "alphafish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "alphafish force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLifeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "alphafish result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "alphafish_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "alphafish": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"alphafish\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "alphafish_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "alphafish_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a cat without the reward fishes (control), then one with it"
+      },
+      {
+        "cmd": "alphafish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "alphafish force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLifeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "alphafish result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "alphafish_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "alphafish": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "alphafish_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"alphafish\":false": {
+        "match": [
+          "{\"alphafish\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"alphafish\":true}"
+        ]
+      },
+      "\"alphafish\":true": {
+        "match": [
+          "{\"alphafish\":true}"
+        ],
+        "noMatch": [
+          "{\"alphafish\":false}"
+        ]
+      },
+      "alphafish force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"alphafish force (switch off): fish caught with the reward 0 of 1; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alphafish force (switch off): fish caught with the reward 0 of 1; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"alphafish force (switch on): fish caught with the reward 1 of 1; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "alphafish force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"alphafish force (switch on): fish caught with the reward 1 of 1; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"alphafish force (switch on): fish caught with the reward 0 of 1; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"alphafish force (switch off): fish caught with the reward 0 of 1; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "alphafish result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"alphafish result (switch off): would 118304=1, fixed 118305=0, errors 118306=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"alphafish result (switch off): would 118304=0, fixed 118305=0, errors 118306=0\"}",
+          "{\"result\": \"alphafish result (switch on): would 118304=1, fixed 118305=0, errors 118306=0\"}"
+        ]
+      },
+      "alphafish result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"alphafish result (switch on): would 118304=0, fixed 118305=1, errors 118306=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"alphafish result (switch on): would 118304=0, fixed 118305=0, errors 118306=0\"}",
+          "{\"result\": \"alphafish result (switch off): would 118304=0, fixed 118305=1, errors 118306=0\"}"
+        ]
+      },
+      "petlife check: hooks missing: none; verdict: OK": {
+        "match": [
+          "{\"result\": \"petlife check: hooks missing: none; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"petlife check: hooks missing: PtlRollHook; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "loyaldog-force",
+    "bug": "A Loyal dog has no easier way to become a best friend (docs/12360)",
+    "fix": "ts3fixes PetLife.cs: loyaldog (default on, EA bug fix), docs/12360",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a dog with neither trait, a Friendly dog, a Loyal dog below and above both limits (controls), then a Loyal dog between them. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118307 up). on: 'verdict: FIXED' (118308 up).",
+    "switches": [
+      "loyaldog"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLifeCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "petlife check: hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loyaldog": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"loyaldog\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "loyaldog_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "loyaldog_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a dog with neither trait, a Friendly dog, a Loyal dog below and above both limits (controls), then a Loyal dog between them"
+      },
+      {
+        "cmd": "loyaldog_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "loyaldog force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLifeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "loyaldog result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "loyaldog_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "loyaldog": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"loyaldog\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "loyaldog_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "loyaldog_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a dog with neither trait, a Friendly dog, a Loyal dog below and above both limits (controls), then a Loyal dog between them"
+      },
+      {
+        "cmd": "loyaldog_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "loyaldog force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLifeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "loyaldog result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "loyaldog_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "loyaldog": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "loyaldog_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"loyaldog\":false": {
+        "match": [
+          "{\"loyaldog\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"loyaldog\":true}"
+        ]
+      },
+      "\"loyaldog\":true": {
+        "match": [
+          "{\"loyaldog\":true}"
+        ],
+        "noMatch": [
+          "{\"loyaldog\":false}"
+        ]
+      },
+      "loyaldog force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"loyaldog force (switch off): Loyal dog at liking 52.5: no best friend; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"loyaldog force (switch off): Loyal dog at liking 52.5: no best friend; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"loyaldog force (switch on): Loyal dog at liking 52.5: best friend; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "loyaldog force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"loyaldog force (switch on): Loyal dog at liking 52.5: best friend; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"loyaldog force (switch on): Loyal dog at liking 52.5: no best friend; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"loyaldog force (switch off): Loyal dog at liking 52.5: no best friend; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "loyaldog result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"loyaldog result (switch off): would 118307=1, fixed 118308=0, errors 118309=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"loyaldog result (switch off): would 118307=0, fixed 118308=0, errors 118309=0\"}",
+          "{\"result\": \"loyaldog result (switch on): would 118307=1, fixed 118308=0, errors 118309=0\"}"
+        ]
+      },
+      "loyaldog result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"loyaldog result (switch on): would 118307=0, fixed 118308=1, errors 118309=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"loyaldog result (switch on): would 118307=0, fixed 118308=0, errors 118309=0\"}",
+          "{\"result\": \"loyaldog result (switch off): would 118307=0, fixed 118308=1, errors 118309=0\"}"
+        ]
+      },
+      "petlife check: hooks missing: none; verdict: OK": {
+        "match": [
+          "{\"result\": \"petlife check: hooks missing: none; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"petlife check: hooks missing: PtlLoyalHook; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "catfishmeal-force",
+    "bug": "A cat that eats its catch at the water gets no meal moodlet (docs/12360)",
+    "fix": "ts3fixes PetLife.cs: catfishmeal (default on, EA bug fix), docs/12360",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a cat that is not hungry (control), then a hungry one. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118310 up). on: 'verdict: FIXED' (118311 up).",
+    "switches": [
+      "catfishmeal"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLifeCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "petlife check: hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "catfishmeal": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"catfishmeal\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "catfishmeal_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "catfishmeal_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a cat that is not hungry (control), then a hungry one"
+      },
+      {
+        "cmd": "catfishmeal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "catfishmeal force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLifeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "catfishmeal result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "catfishmeal_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "catfishmeal": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"catfishmeal\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "catfishmeal_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "catfishmeal_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a cat that is not hungry (control), then a hungry one"
+      },
+      {
+        "cmd": "catfishmeal_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "catfishmeal force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLifeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "catfishmeal result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "catfishmeal_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "catfishmeal": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "catfishmeal_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"catfishmeal\":false": {
+        "match": [
+          "{\"catfishmeal\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"catfishmeal\":true}"
+        ]
+      },
+      "\"catfishmeal\":true": {
+        "match": [
+          "{\"catfishmeal\":true}"
+        ],
+        "noMatch": [
+          "{\"catfishmeal\":false}"
+        ]
+      },
+      "catfishmeal force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"catfishmeal force (switch off): the hungry cat ate its fish, moodlet missing; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"catfishmeal force (switch off): the hungry cat ate its fish, moodlet missing; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"catfishmeal force (switch on): the hungry cat ate its fish, moodlet there; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "catfishmeal force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"catfishmeal force (switch on): the hungry cat ate its fish, moodlet there; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"catfishmeal force (switch on): the hungry cat ate its fish, moodlet missing; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"catfishmeal force (switch off): the hungry cat ate its fish, moodlet missing; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "catfishmeal result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"catfishmeal result (switch off): would 118310=1, fixed 118311=0, errors 118312=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"catfishmeal result (switch off): would 118310=0, fixed 118311=0, errors 118312=0\"}",
+          "{\"result\": \"catfishmeal result (switch on): would 118310=1, fixed 118311=0, errors 118312=0\"}"
+        ]
+      },
+      "catfishmeal result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"catfishmeal result (switch on): would 118310=0, fixed 118311=1, errors 118312=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"catfishmeal result (switch on): would 118310=0, fixed 118311=0, errors 118312=0\"}",
+          "{\"result\": \"catfishmeal result (switch off): would 118310=0, fixed 118311=1, errors 118312=0\"}"
+        ]
+      },
+      "petlife check: hooks missing: none; verdict: OK": {
+        "match": [
+          "{\"result\": \"petlife check: hooks missing: none; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"petlife check: hooks missing: PtlFishHook; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petsingmore-force",
+    "bug": "No pet can sing along at a fairy house party (docs/12360)",
+    "fix": "ts3fixes PetLife.cs: petsingmore (default on, EA bug fix), docs/12360",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: an empty fairy house (control), then a party in it with a dog beside it. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118313 up). on: 'verdict: FIXED' (118314 up).",
+    "switches": [
+      "petsingmore"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLifeCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "petlife check: hooks missing: none; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petsingmore": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"petsingmore\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "petsingmore_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "petsingmore_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: an empty fairy house (control), then a party in it with a dog beside it"
+      },
+      {
+        "cmd": "petsingmore_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "petsingmore force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLifeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "petsingmore result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petsingmore_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petsingmore": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"petsingmore\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "petsingmore_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "petsingmore_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: an empty fairy house (control), then a party in it with a dog beside it"
+      },
+      {
+        "cmd": "petsingmore_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "petsingmore force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetLifeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "petsingmore result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petsingmore_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petsingmore": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "petsingmore_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"petsingmore\":false": {
+        "match": [
+          "{\"petsingmore\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petsingmore\":true}"
+        ]
+      },
+      "\"petsingmore\":true": {
+        "match": [
+          "{\"petsingmore\":true}"
+        ],
+        "noMatch": [
+          "{\"petsingmore\":false}"
+        ]
+      },
+      "petsingmore force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"petsingmore force (switch off): party in the fairy house: sing-along not offered; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petsingmore force (switch off): party in the fairy house: sing-along not offered; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"petsingmore force (switch on): party in the fairy house: sing-along offered, the dog sings; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "petsingmore force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"petsingmore force (switch on): party in the fairy house: sing-along offered, the dog sings; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petsingmore force (switch on): party in the fairy house: sing-along not offered; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"petsingmore force (switch off): party in the fairy house: sing-along not offered; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "petsingmore result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"petsingmore result (switch off): would 118313=1, fixed 118314=0, errors 118315=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"petsingmore result (switch off): would 118313=0, fixed 118314=0, errors 118315=0\"}",
+          "{\"result\": \"petsingmore result (switch on): would 118313=1, fixed 118314=0, errors 118315=0\"}"
+        ]
+      },
+      "petsingmore result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"petsingmore result (switch on): would 118313=0, fixed 118314=1, errors 118315=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"petsingmore result (switch on): would 118313=0, fixed 118314=0, errors 118315=0\"}",
+          "{\"result\": \"petsingmore result (switch off): would 118313=0, fixed 118314=1, errors 118315=0\"}"
+        ]
+      },
+      "petlife check: hooks missing: none; verdict: OK": {
+        "match": [
+          "{\"result\": \"petlife check: hooks missing: none; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"petlife check: hooks missing: PtlHouseHook; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
