@@ -30,6 +30,7 @@ shipped tuning.
 - Cause: your idle vampire stays in the sun until he collapses, unless you tell him to go in
 - When: BuffHeatingUp.OnAddition shows a message and sends only townies home. The moodlet ends after 180 minutes with a knock-out.
 - Fix: with free will on and nothing in the queue he goes inside with EA's own action, by EA's own test (outside, not protected, a front door). Looked at when the moodlet comes and every 10 minutes while it lasts.
+- EA queues the idle animations of a Sim who does nothing as actions of priority Zero. The fix took them for "busy" and asked again 10 minutes later (r22-snfix: "still busy with Idle"); they count as idle now.
 - Log: `vampgoinsidehh: not sent inside: ...` names what stopped it (busy, free will off, EA's test), once per reason.
 - Repro: the first game run borrowed an NPC and the fix gave up without a count; likely he was busy. The step now makes a vampire of its own in the active household, waits until he is idle, and removes him. `vampgoinside` (docs/6603) leaves him alone, so both repros can run in one load. Not yet run in game again.
 

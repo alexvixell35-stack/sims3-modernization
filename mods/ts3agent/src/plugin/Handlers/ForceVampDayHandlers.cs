@@ -214,9 +214,17 @@ namespace Ts3Agent
                     Sim s = sFvdSim;
                     s.InteractionQueue.CancelAllInteractions();
                     // cancelling leaves the running action at the head until it has ended; the fix sends only an idle Sim (setup-retry.ts asks again on "still")
-                    if (s.InteractionQueue.Count != 0) throw new McpException("vampgoinsidehh_force: he is still busy with " + s.InteractionQueue.GetHeadInteraction());
+                    foreach (InteractionInstance busy in s.InteractionQueue.InteractionList)
+                        if (busy != null && busy.GetPriority().Level != InteractionPriorityLevel.Zero) throw new McpException("vampgoinsidehh_force: he is still busy with " + busy);  // Zero: only EA's idle animations
                     if (!s.IsSelectable || !AutonomyRestrictions.IsLocalAutonomyEnabled(s)) throw new McpException("vampgoinsidehh_force: free will is off, or he is not of the household");
-                    if (!s.IsOutside) throw new McpException("vampgoinsidehh_force: he went inside before the test");
+                    if (!s.IsOutside)
+                    {
+                        // his own free will took him in: out again, and the step is asked once more
+                        Vector3 spot;
+                        if (!RrSpot(s.LotHome, s, false, out spot)) throw new McpException("vampgoinsidehh_force: no free spot outside the house");
+                        s.SetPosition(spot);
+                        if (!s.IsOutside) throw new McpException("vampgoinsidehh_force: he is not outside yet");
+                    }
                     BuffInstance bi = BuffManager.BuffDictionary[(ulong)BuffNames.HeatingUp].Clone();
 
                     InteractionDefinition inside = (InteractionDefinition)typeof(Sim).GetNestedType("GoInside", kFvdAll).GetField("FixTemperatureSingleton", kFvdAll).GetValue(null);

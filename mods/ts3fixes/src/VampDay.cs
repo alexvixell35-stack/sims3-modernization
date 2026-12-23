@@ -141,11 +141,19 @@ namespace Ts3Fixes
             DiagLine("vampgoinsidehh: not sent inside: " + why);
         }
 
+        // EA queues the little idle animations of a Sim who does nothing as actions of priority Zero: he is still idle.
+        static bool VdyBusy(Sim s)
+        {
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
+                if (i != null && i.GetPriority().Level != InteractionPriorityLevel.Zero) return true;
+            return false;
+        }
+
         // EA tells the player and leaves him in the sun; after 3 hours he collapses. Asked when it begins and every 10 minutes while it lasts.
         static void VdyShade(Sim s)
         {
             if (s.HasBeenDestroyed || s.InteractionQueue == null || !s.BuffManager.HasElement(BuffNames.HeatingUp) && s != sVdyTest || !VdyPlayed(s)) return;
-            if (s.InteractionQueue.Count != 0) VdyWhy("he is busy with " + s.InteractionQueue.GetHeadInteraction().GetType().FullName);
+            if (VdyBusy(s)) VdyWhy("he is busy with " + s.InteractionQueue.GetHeadInteraction().GetType().FullName);
             else if (!AutonomyRestrictions.IsLocalAutonomyEnabled(s)) VdyWhy("free will is off for him");
             else
             {
