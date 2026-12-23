@@ -29,18 +29,18 @@ namespace Ts3Agent
     {
         static void RegisterForceDiverMermaid()
         {
-            Dispatcher.Register("mermaidleaveboat_force", delegate (Args a) { return DmfRun(a, 0); });
-            Dispatcher.Register("divetired_force", delegate (Args a) { return DmfRun(a, 1); });
-            Dispatcher.Register("diveagain_force", delegate (Args a) { return DmfRun(a, 2); });
+            Dispatcher.Register("mermaidleaveboat_force", delegate (Args a) { return DmfqRun(a, 0); });
+            Dispatcher.Register("divetired_force", delegate (Args a) { return DmfqRun(a, 1); });
+            Dispatcher.Register("diveagain_force", delegate (Args a) { return DmfqRun(a, 2); });
         }
 
-        static readonly string[] kDmfSwitch = { "mermaidleaveboat", "divetired", "diveagain" };
-        static readonly int[] kDmfWould = { 98030, 98033, 98036 };
-        const BindingFlags kDmfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sDmfBase;
-        static bool sDmfSet;
+        static readonly string[] kDmfqSwitch = { "mermaidleaveboat", "divetired", "diveagain" };
+        static readonly int[] kDmfqWould = { 98030, 98033, 98036 };
+        const BindingFlags kDmfqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sDmfqBase;
+        static bool sDmfqSet;
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
-        static Sim DmfPick(params Sim[] not)
+        static Sim DmfqPick(params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
@@ -54,68 +54,68 @@ namespace Ts3Agent
         }
 
         // An object of this class: a new one out of the world, else one that is in town already.
-        static T DmfObj<T>(params string[] names) where T : GameObject
+        static T DmfqObj<T>(params string[] names) where T : GameObject
         {
             foreach (string n in names)
             {
                 GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
                 T t = g as T;
-                if (t != null) { sDmfMade.Add(t); return t; }
+                if (t != null) { sDmfqMade.Add(t); return t; }
                 if (g != null) g.Destroy();
             }
             foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>()) if (t != null && !t.HasBeenDestroyed && !t.InUse) return t;
             throw new McpException("no object of class " + typeof(T).Name + " (put one on a lot, or the pack is not installed)");
         }
 
-        static readonly List<GameObject> sDmfMade = new List<GameObject>();
-        delegate void DmfVoidFn();
-        static object DmfGet(object o, Type t, string f) { return t.GetField(f, kDmfAll).GetValue(o); }
-        static void DmfSet(object o, Type t, string f, object v) { t.GetField(f, kDmfAll).SetValue(o, v); }
-        static Delegate DmfFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kDmfAll)); }  // bind-ok: EA's concrete methods
-        static InteractionInstance DmfMake(Type t, IGameObject target, Sim actor)
+        static readonly List<GameObject> sDmfqMade = new List<GameObject>();
+        delegate void DmfqVoidFn();
+        static object DmfqGet(object o, Type t, string f) { return t.GetField(f, kDmfqAll).GetValue(o); }
+        static void DmfqSet(object o, Type t, string f, object v) { t.GetField(f, kDmfqAll).SetValue(o, v); }
+        static Delegate DmfqFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kDmfqAll)); }  // bind-ok: EA's concrete methods
+        static InteractionInstance DmfqMake(Type t, IGameObject target, Sim actor)
         {
-            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kDmfAll | BindingFlags.DeclaredOnly).GetValue(null);
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kDmfqAll | BindingFlags.DeclaredOnly).GetValue(null);
             return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
         }
-        static Sim sDmfSim;
-        static Houseboat sDmfHouse;
-        static Lot sDmfLand;
-        static Vector3 sDmfWas;
-        static bool sDmfBug, sDmfSea, sDmfPlan, sDmfMade1, sDmfOwn;
-        static string sDmfWhat;
-        delegate bool DmfTestFn(Sim a, Sim t, bool autonomous, ref GreyedOutTooltipCallback cb);
-        delegate void DmfStatusFn(Houseboat.Status s);
+        static Sim sDmfqSim;
+        static Houseboat sDmfqHouse;
+        static Lot sDmfqLand;
+        static Vector3 sDmfqWas;
+        static bool sDmfqBug, sDmfqSea, sDmfqPlan, sDmfqMade1, sDmfqOwn;
+        static string sDmfqWhat;
+        delegate bool DmfqTestFn(Sim a, Sim t, bool autonomous, ref GreyedOutTooltipCallback cb);
+        delegate void DmfqStatusFn(Houseboat.Status s);
 
-        static MethodInfo DmfFixes(string name)
+        static MethodInfo DmfqFixes(string name)
         {
             foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
             {
                 Type t = a.GetType("Ts3Fixes.Fixes");
-                MethodInfo m = t != null ? t.GetMethod(name, kDmfAll) : null;
+                MethodInfo m = t != null ? t.GetMethod(name, kDmfqAll) : null;
                 if (m != null) return m;
             }
             throw new McpException("Ts3Fixes.Fixes." + name + " not found");
         }
 
-        static void DmfStatus(Houseboat.Status st) { ((DmfStatusFn)DmfFn(typeof(DmfStatusFn), sDmfHouse, typeof(Houseboat), "SetStatus"))(st); }
+        static void DmfqStatus(Houseboat.Status st) { ((DmfqStatusFn)DmfqFn(typeof(DmfqStatusFn), sDmfqHouse, typeof(Houseboat), "SetStatus"))(st); }
 
         // A houseboat that is not the player's and does not sail; one that lies at sea first.
-        static void DmfHouse()
+        static void DmfqHouse()
         {
             Houseboat docked = null;
             foreach (Houseboat h in Sims3.Gameplay.Queries.GetObjects<Houseboat>())
             {
                 Lot l = h.GetHouseboatLot();
                 if (l == null || l.Household != null && l.Household.IsActive || h.CurrentRoute != null || h.IsAutopiloting || h.GetHouseboatJig() == null) continue;
-                if (h.CurrentStatus == Houseboat.Status.StationaryAtSea) { sDmfHouse = h; return; }
+                if (h.CurrentStatus == Houseboat.Status.StationaryAtSea) { sDmfqHouse = h; return; }
                 if (docked == null) docked = h;
             }
-            sDmfHouse = docked;
+            sDmfqHouse = docked;
             if (docked == null) throw new McpException("no idle houseboat of another household (Isla Paradiso needed)");
         }
 
         // An adult NPC, made a mermaid for the test (as a reward, so EA rolls no trait; no outfits are made).
-        static void DmfMermaid()
+        static void DmfqMermaid()
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost && !s.SimDescription.IsRobot
@@ -123,7 +123,7 @@ namespace Ts3Agent
                 {
                     s.InteractionQueue.CancelAllInteractions();
                     if (!s.OccultManager.AddOccultType(OccultTypes.Mermaid, false, true, false)) continue;
-                    sDmfSim = s; sDmfMade1 = true; sDmfWas = s.Position;
+                    sDmfqSim = s; sDmfqMade1 = true; sDmfqWas = s.Position;
                     AutonomyCmd(new Args(new Dictionary<string, object> { { "sim", s.SimDescription.SimDescriptionId.ToString() }, { "enabled", false } }));
                     return;
                 }
@@ -131,7 +131,7 @@ namespace Ts3Agent
         }
 
         // The active Sim at a dive lot, swimming on the surface (diveagain is for Sims of the player only; EA's own surface posture).
-        static void DmfDiver()
+        static void DmfqDiver()
         {
             Sim s = Util.ActiveSim();
             Lot dive = null;
@@ -139,7 +139,7 @@ namespace Ts3Agent
             if (dive == null) throw new McpException("no dive lot for beginners in this world (Isla Paradiso needed)");
             if (!ScubaDiving.ScubaTest(s, dive)) throw new McpException("the active Sim cannot dive (teen or older, human, not pregnant)");
             s.SkillManager.AddElement(Sims3.Gameplay.Skills.SkillNames.ScubaDiving);
-            sDmfSim = s; sDmfWas = s.Position; sDmfOwn = true;
+            sDmfqSim = s; sDmfqWas = s.Position; sDmfqOwn = true;
             s.InteractionQueue.CancelAllInteractions();
             AutonomyCmd(new Args(new Dictionary<string, object> { { "sim", s.SimDescription.SimDescriptionId.ToString() }, { "enabled", false } }));
             Vector3 at = dive.Position;
@@ -155,23 +155,23 @@ namespace Ts3Agent
             }));
         }
 
-        static object DmfRun(Args a, int part)
+        static object DmfqRun(Args a, int part)
         {
             RequireLive();
-            string sw = kDmfSwitch[part], op = a.Str("op", "read");
+            string sw = kDmfqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { DmfUndo(); sDmfSet = true; DmfSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sDmfSet; DmfUndo(); return r; }
-            if (!sDmfSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { DmfqUndo(); sDmfqSet = true; DmfqSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sDmfqSet; DmfqUndo(); return r; }
+            if (!sDmfqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 98038) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sDmfBase = (int[])c.Clone(); DmfTrigger(part, r); return r; }
+            if (op == "trigger") { sDmfqBase = (int[])c.Clone(); DmfqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sDmfBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kDmfWould[part];
-            int would = c[ws] - sDmfBase[ws], fixd = c[ws + 1] - sDmfBase[ws + 1], err = c[ws + 2] - sDmfBase[ws + 2];
+            if (sDmfqBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kDmfqWould[part];
+            int would = c[ws] - sDmfqBase[ws], fixd = c[ws + 1] - sDmfqBase[ws + 1], err = c[ws + 2] - sDmfqBase[ws + 2];
             bool bug;
-            string detail = DmfRead(part, out bug);
+            string detail = DmfqRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -179,42 +179,42 @@ namespace Ts3Agent
             return r;
         }
 
-        static void DmfSetup(int part, Dictionary<string, object> r)
+        static void DmfqSetup(int part, Dictionary<string, object> r)
         {
-            string sw = kDmfSwitch[part];
+            string sw = kDmfqSwitch[part];
             switch (sw)
             {
                 case "mermaidleaveboat":
                 {
-                    DmfHouse();
-                    DmfMermaid();
-                    sDmfSea = sDmfHouse.CurrentStatus == Houseboat.Status.Docked;
-                    if (sDmfSea) DmfStatus(Houseboat.Status.StationaryAtSea);  // as if it had sailed: no gangway, only the ladder or a boat
-                    if (!sDmfHouse.PlaceSimAtEntrance(sDmfSim)) sDmfSim.SetPosition(sDmfHouse.GetHouseboatJig().GetPositionOfSlot(Slot.RoutingSlot_2));
+                    DmfqHouse();
+                    DmfqMermaid();
+                    sDmfqSea = sDmfqHouse.CurrentStatus == Houseboat.Status.Docked;
+                    if (sDmfqSea) DmfqStatus(Houseboat.Status.StationaryAtSea);  // as if it had sailed: no gangway, only the ladder or a boat
+                    if (!sDmfqHouse.PlaceSimAtEntrance(sDmfqSim)) sDmfqSim.SetPosition(sDmfqHouse.GetHouseboatJig().GetPositionOfSlot(Slot.RoutingSlot_2));
                     break;
                 }
                 case "divetired":
                 {
-                    sDmfSim = DmfPick();
+                    sDmfqSim = DmfqPick();
                     break;
                 }
                 case "diveagain":
                 {
-                    DmfDiver();
+                    DmfqDiver();
                     break;
                 }
             }
         }
 
-        static void DmfTrigger(int part, Dictionary<string, object> r)
+        static void DmfqTrigger(int part, Dictionary<string, object> r)
         {
-            string sw = kDmfSwitch[part];
+            string sw = kDmfqSwitch[part];
             switch (sw)
             {
                 case "mermaidleaveboat":
                 {
-                    Sim s = sDmfSim;
-                    Lot boat = sDmfHouse.GetHouseboatLot(), land = null;
+                    Sim s = sDmfqSim;
+                    Lot boat = sDmfqHouse.GetHouseboatLot(), land = null;
                     if (s.LotCurrent != boat) throw new McpException("mermaidleaveboat_force: the mermaid is not on the houseboat lot");
                     if (!s.SimDescription.IsMatureMermaid) throw new McpException("mermaidleaveboat_force: the Sim is no grown mermaid");
                     float best = float.MaxValue;
@@ -223,88 +223,88 @@ namespace Ts3Agent
                     if (land == null) throw new McpException("mermaidleaveboat_force: no community lot on land");
                     Route r1 = s.CreateRoute();
                     land.PlanToLot(r1);
-                    sDmfPlan = r1.PlanResult.Succeeded();  // the question of the lead: is there any way at all?
-                    sDmfLand = land;
-                    if (!s.InteractionQueue.Add(VisitCommunityLot.Singleton.CreateInstance(land, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) sDmfWhat = "the visit was refused";
+                    sDmfqPlan = r1.PlanResult.Succeeded();  // the question of the lead: is there any way at all?
+                    sDmfqLand = land;
+                    if (!s.InteractionQueue.Add(VisitCommunityLot.Singleton.CreateInstance(land, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) sDmfqWhat = "the visit was refused";
                     break;
                 }
                 case "divetired":
                 {
-                    Sim s = sDmfSim;
+                    Sim s = sDmfqSim;
                     s.BuffManager.RemoveElement(BuffNames.Exhausted);
                     s.BuffManager.AddElement(BuffNames.Exhausted, Origin.None);
                     if (!s.BuffManager.HasElement(BuffNames.Exhausted)) throw new McpException("divetired_force: the Sim did not get tired");
-                    Type t = typeof(Sims3.Gameplay.Scuba.ScubaDive).GetNestedType("Definition", kDmfAll);
+                    Type t = typeof(Sims3.Gameplay.Scuba.ScubaDive).GetNestedType("Definition", kDmfqAll);
                     GreyedOutTooltipCallback why = null;
-                    DmfTestFn test = (DmfTestFn)Delegate.CreateDelegate(typeof(DmfTestFn), Sims3.Gameplay.Scuba.ScubaDive.Singleton, t.GetMethod("Test", kDmfAll, null, new Type[] { typeof(Sim), typeof(Sim), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null));  // bind-ok: EA's concrete method
+                    DmfqTestFn test = (DmfqTestFn)Delegate.CreateDelegate(typeof(DmfqTestFn), Sims3.Gameplay.Scuba.ScubaDive.Singleton, t.GetMethod("Test", kDmfqAll, null, new Type[] { typeof(Sim), typeof(Sim), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() }, null));  // bind-ok: EA's concrete method
                     bool own = test(s, s, true, ref why), order = test(s, s, false, ref why);
                     s.BuffManager.RemoveElement(BuffNames.Exhausted);
-                    sDmfBug = own || !order;
-                    sDmfWhat = "an exhausted Sim: may dive of his own free will " + own + ", on an order " + order;
+                    sDmfqBug = own || !order;
+                    sDmfqWhat = "an exhausted Sim: may dive of his own free will " + own + ", on an order " + order;
                     break;
                 }
                 case "diveagain":
                 {
-                    Sim s = sDmfSim;
+                    Sim s = sDmfqSim;
                     if (!(s.Posture is SwimmingInPool)) throw new McpException("diveagain_force: the Sim does not swim at the dive lot (posture " + s.Posture.GetType().Name + ")");
                     s.BuffManager.RemoveElement(BuffNames.Repressurizing);
                     foreach (CommodityKind k in kShownMotives) if (s.Motives.HasMotive(k)) s.Motives.SetMax(k);
-                    sDmfBug = true; sDmfWhat = "the first dive has not begun";
+                    sDmfqBug = true; sDmfqWhat = "the first dive has not begun";
                     if (!s.InteractionQueue.Add(Sims3.Gameplay.Scuba.ScubaDive.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw new McpException("diveagain_force: the dive was refused");
-                    MethodInfo look = DmfFixes("DvmLook");
+                    MethodInfo look = DmfqFixes("DvmLook");
                     Simulator.AddObject(new OneShotFunctionTask(delegate
                     {
                         for (int n = 0; n < 900 && !(s.Posture is ScubaDiving && s.CurrentInteraction == null); n++) Simulator.Sleep(10u);
-                        if (!(s.Posture is ScubaDiving)) { sDmfWhat = "the first dive never began"; return; }
+                        if (!(s.Posture is ScubaDiving)) { sDmfqWhat = "the first dive never began"; return; }
                         s.BuffManager.AddElement(BuffNames.GaspingForAir, Origin.FromScubaDiving);
                         Type up = typeof(ScubaDiving).Assembly.GetType("Sims3.Gameplay.Scuba.EndScubaDive");
-                        InteractionInstance end = ((InteractionDefinition)up.GetField("Singleton", kDmfAll).GetValue(null)).CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                        InteractionInstance end = ((InteractionDefinition)up.GetField("Singleton", kDmfqAll).GetValue(null)).CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                         s.InteractionQueue.AddNext(end);  // what EA's Gasping For Air moodlet does
                         for (int n = 0; n < 900 && !(s.Posture is SwimmingInPool && s.CurrentInteraction == null); n++) Simulator.Sleep(10u);
-                        if (!(s.Posture is SwimmingInPool)) { sDmfWhat = "the Sim never came up"; return; }
+                        if (!(s.Posture is SwimmingInPool)) { sDmfqWhat = "the Sim never came up"; return; }
                         foreach (CommodityKind k in kShownMotives) if (s.Motives.HasMotive(k)) s.Motives.SetMax(k);
                         s.BuffManager.RemoveElement(BuffNames.Repressurizing);  // the pause is over
                         look.Invoke(null, null);
                         bool again = s.InteractionQueue.HasInteractionOfType(Sims3.Gameplay.Scuba.ScubaDive.Singleton);
-                        sDmfBug = !again;
-                        sDmfWhat = "after the pause for breath of an ordered dive: dives again " + again;
+                        sDmfqBug = !again;
+                        sDmfqWhat = "after the pause for breath of an ordered dive: dives again " + again;
                     }));
                     break;
                 }
             }
         }
 
-        static string DmfRead(int part, out bool bug)
+        static string DmfqRead(int part, out bool bug)
         {
-            if (kDmfSwitch[part] == "mermaidleaveboat")
+            if (kDmfqSwitch[part] == "mermaidleaveboat")
             {
-                bool left = sDmfSim.LotCurrent != sDmfHouse.GetHouseboatLot();
-                sDmfBug = !sDmfPlan && !left;  // BROKEN only when the plan fails and the ordered trip fails too: this is what the lead claims
-                sDmfWhat = "a mermaid on a houseboat at sea: a way to " + (sDmfLand != null ? sDmfLand.Name : "land") + " exists " + sDmfPlan + ", after the order to visit it she left the boat " + left + (sDmfSea ? " (boat docked, set to at sea for the test)" : "")
-                    + (sDmfPlan || left ? "" : ", she cannot leave");
+                bool left = sDmfqSim.LotCurrent != sDmfqHouse.GetHouseboatLot();
+                sDmfqBug = !sDmfqPlan && !left;  // BROKEN only when the plan fails and the ordered trip fails too: this is what the lead claims
+                sDmfqWhat = "a mermaid on a houseboat at sea: a way to " + (sDmfqLand != null ? sDmfqLand.Name : "land") + " exists " + sDmfqPlan + ", after the order to visit it she left the boat " + left + (sDmfqSea ? " (boat docked, set to at sea for the test)" : "")
+                    + (sDmfqPlan || left ? "" : ", she cannot leave");
             }
-            bug = sDmfBug;
-            return sDmfWhat;
+            bug = sDmfqBug;
+            return sDmfqWhat;
         }
 
-        static void DmfUndo()
+        static void DmfqUndo()
         {
-            if (sDmfSim != null && !sDmfSim.HasBeenDestroyed)
+            if (sDmfqSim != null && !sDmfqSim.HasBeenDestroyed)
             {
-                sDmfSim.InteractionQueue.CancelAllInteractions();
-                if (sDmfSim.Posture is ScubaDiving || sDmfSim.Posture is SwimmingInPool) sDmfSim.SetObjectToReset();
-                if (sDmfMade1 && sDmfSim.OccultManager.HasOccultType(OccultTypes.Mermaid)) sDmfSim.OccultManager.RemoveOccultType(OccultTypes.Mermaid);
-                if (sDmfMade1 || sDmfOwn)
+                sDmfqSim.InteractionQueue.CancelAllInteractions();
+                if (sDmfqSim.Posture is ScubaDiving || sDmfqSim.Posture is SwimmingInPool) sDmfqSim.SetObjectToReset();
+                if (sDmfqMade1 && sDmfqSim.OccultManager.HasOccultType(OccultTypes.Mermaid)) sDmfqSim.OccultManager.RemoveOccultType(OccultTypes.Mermaid);
+                if (sDmfqMade1 || sDmfqOwn)
                 {
-                    sDmfSim.SetPosition(sDmfWas);
-                    AutonomyCmd(new Args(new Dictionary<string, object> { { "sim", sDmfSim.SimDescription.SimDescriptionId.ToString() }, { "enabled", true } }));
+                    sDmfqSim.SetPosition(sDmfqWas);
+                    AutonomyCmd(new Args(new Dictionary<string, object> { { "sim", sDmfqSim.SimDescription.SimDescriptionId.ToString() }, { "enabled", true } }));
                 }
             }
-            if (sDmfSea && sDmfHouse != null && sDmfHouse.CurrentStatus == Houseboat.Status.StationaryAtSea) DmfStatus(Houseboat.Status.Docked);
-            foreach (GameObject g in sDmfMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
-            sDmfMade.Clear();
-            sDmfSim = null; sDmfHouse = null; sDmfLand = null; sDmfWhat = null; sDmfBug = sDmfSea = sDmfPlan = sDmfMade1 = sDmfOwn = false;
-            sDmfSet = false; sDmfBase = null;
+            if (sDmfqSea && sDmfqHouse != null && sDmfqHouse.CurrentStatus == Houseboat.Status.StationaryAtSea) DmfqStatus(Houseboat.Status.Docked);
+            foreach (GameObject g in sDmfqMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
+            sDmfqMade.Clear();
+            sDmfqSim = null; sDmfqHouse = null; sDmfqLand = null; sDmfqWhat = null; sDmfqBug = sDmfqSea = sDmfqPlan = sDmfqMade1 = sDmfqOwn = false;
+            sDmfqSet = false; sDmfqBase = null;
         }
     }
 }
