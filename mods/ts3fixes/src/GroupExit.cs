@@ -94,6 +94,11 @@ namespace Ts3Fixes
             return u != null && u.Commodity == CommodityTypes.Friendly && u.STCIncrement == (float)stc.GetValue(null) && u.LTRIncrement == (float)ltr.GetValue(null);
         }
 
+        static bool GxAre(FieldInfo stc, float s, FieldInfo ltr, float l)
+        {
+            return stc != null && ltr != null && (float)stc.GetValue(null) == s && (float)ltr.GetValue(null) == l;
+        }
+
         // Takes the tag entries of `of` towards `to` away; counts one case for the pair.
         static void GxDropTag(Sim of, Sim to)
         {
@@ -141,6 +146,8 @@ namespace Ts3Fixes
         {
             int tags = 0, jobs = 0;
             if (sGxUpdates == null) return "not run";
+            // only with the shipped amounts: changed ones can be those of another activity (75 and 2 are also playing catch's)
+            bool tagKind = GxAre(sGxTagStc, 70f, sGxTagLtr, 5f), jobKind = GxAre(sGxJobStc, 50f, sGxJobLtr, 1f);
             foreach (Sim s in new List<Sim>(LotManager.Actors))
             {
                 try
@@ -151,13 +158,13 @@ namespace Ts3Fixes
                     {
                         RelUpdate u = list[i];
                         if (u == null || u.Target == null || u.Target.HasBeenDestroyed) continue;  // EA drops these itself
-                        if (sGxTagStc != null && sGxTagLtr != null && GxIs(u, sGxTagStc, sGxTagLtr))
+                        if (tagKind && GxIs(u, sGxTagStc, sGxTagLtr))
                         {
                             if (GxStillTag(s, u.Target)) continue;
                             tags++;
                             if (GxCase("tagfriendsleft", kGxTag)) list.RemoveAt(i);
                         }
-                        else if (sGxJobStc != null && sGxJobLtr != null && GxIs(u, sGxJobStc, sGxJobLtr))
+                        else if (jobKind && GxIs(u, sGxJobStc, sGxJobLtr))
                         {
                             if (GxStillJob(s, u.Target)) continue;
                             jobs++;
@@ -255,7 +262,7 @@ namespace Ts3Fixes
                     {
                         others = game.GetPlayers();
                         others.Remove(player);
-                        bystander = player != game.Hunter && player != game.Prey;  // for those two EA ends the round itself
+                        bystander = player != game.Hunter;  // for him EA ends the round itself; for the prey it only picks another
                     }
                 }
                 catch (Exception e) { GxError("tagfriendsleft", kGxTag, e); }
@@ -327,12 +334,14 @@ namespace Ts3Fixes
 
         // ---- fightlockleft -------------------------------------------------------------------------------------------------
 
-        // True while somebody will still take this lock off: he throws or catches himself (running or next), or a throw at him is on its way.
+        // True while somebody will still take this lock off: he throws or catches himself (running or next), a throw at him is on its way,
+        // or he is still walking to his place (EA locks him for the walk; his wait order has no state machine until he is there).
         static bool GxLockLive(SnowWaterFight fight, Sim[] slots, Sim locked)
         {
-            if (locked == null || locked.HasBeenDestroyed || Array.IndexOf(slots, locked) < 0) return true;  // not in the fight: nothing to win here
+            if (locked == null || locked.HasBeenDestroyed || locked.InteractionQueue == null || Array.IndexOf(slots, locked) < 0) return true;  // not in the fight: nothing to win here
             foreach (InteractionInstance i in locked.InteractionQueue.InteractionList)
-                if (i.Target == fight && (i is SnowWaterFight.SnowWaterFightThrow || i is SnowWaterFight.SnowWaterFightCatch)) return true;
+                if (i.Target == fight && (i is SnowWaterFight.SnowWaterFightThrow || i is SnowWaterFight.SnowWaterFightCatch
+                    || i is SnowWaterFight.SnowWaterFightWait && i.mCurrentStateMachine == null)) return true;
             foreach (Sim s in slots)
             {
                 if (s == null || s == locked || s.InteractionQueue == null) continue;

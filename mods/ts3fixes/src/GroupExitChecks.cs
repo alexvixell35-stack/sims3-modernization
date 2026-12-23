@@ -229,9 +229,16 @@ namespace Ts3Fixes
             bool early = !locked.Contains(p[0]);
             GxFightPass(f);
             bug = locked.Contains(p[0]);
-            controls = queued && !early && locked.Contains(p[1]);
-            string line = "marked without a thrower: after one minute " + !early + ", after two " + bug + "; marked with a throw on its way " + locked.Contains(p[1]);
+            bool third = locked.Contains(p[1]);
+            // now he walks to his place: EA's wait order without a state machine, his mark stays
+            bool walks = p[0].InteractionQueue.Add(SnowWaterFight.SnowWaterFightWait.JoinSingleton.CreateInstance(f, p[0], new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+            if (!locked.Contains(p[0])) locked.Add(p[0]);
+            GxFightPass(f); GxFightPass(f); GxFightPass(f);
+            bool walking = locked.Contains(p[0]);
+            controls = queued && !early && third && walks && walking;
+            string line = "marked without a thrower: after one minute " + !early + ", after two " + bug + "; marked with a throw on its way " + third + "; marked on the walk to his place " + walking;
             sGxStale.Remove(f);
+            p[0].InteractionQueue.CancelAllInteractions();
             p[2].InteractionQueue.CancelAllInteractions();
             for (int i = 0; i < slots.Length; i++) slots[i] = null;
             locked.Clear();
