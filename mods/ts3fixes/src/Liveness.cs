@@ -50,6 +50,7 @@ namespace Ts3Fixes
         static long sLgFrame;
         static int sLgHour = -1;
         static PropertyInfo sLgOnLotP;
+        delegate int LgCountFn();
         const ulong kLgSlotVisit = 0x1002;   // own draw slots (G2), far from FarSimModel's
 
         static bool LgFloorOn() { return ShortcutOn("farsimfloor") && sFs != null && FsoLive(); }
@@ -321,7 +322,7 @@ namespace Ts3Fixes
             try
             {
                 if (sLgOnLotP == null) sLgOnLotP = typeof(Lot).GetProperty("NumSimsGoingToOrAtThisLot", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-                if (sLgOnLotP != null) return Convert.ToSingle(sLgOnLotP.GetValue(l, null));
+                if (sLgOnLotP != null) return ((LgCountFn)Bind(typeof(LgCountFn), l, sLgOnLotP.GetGetMethod(true)))();   // not GetValue: it throws once the getter is hooked
             }
             catch (Exception) { }
             int n = 0;
