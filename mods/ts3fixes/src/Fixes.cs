@@ -856,6 +856,7 @@ namespace Ts3Fixes
             ApplyChoreFixes();         // ChoreFixes.cs (docs/9603): freshforall, binwait, secondtrip, laundryskip, toyskip, billaway; hooks only when on at load
             ApplyPetWeek();            // PetWeek.cs (docs/11000): petwayout, petpeeoutside, sniffclock, tricktraits, ledhorsestays, puppybowlsound, grazefull, dogfindpickup, feedpetaway; hooks only when on at load
             ApplyTalkOrders();         // TalkOrders.cs (docs/10000): socialorders, petjoinstalk, hugkeepsgroup; hooks only when on at load
+            ApplyFamilyBoats();        // FamilyBoats.cs (docs/11100): gohomeboat, boathomereturn, boathomepark, boatreboard, diveboatwait, boatkidshome, shorehouseboat, npcboatowner; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyNightSpeed();         // NightSpeed.cs (docs/12305): autospeedswitch, alarmpartner (counts either way)
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
@@ -2288,6 +2289,7 @@ namespace Ts3Fixes
         // [83150-83167] freshforall / binwait / secondtrip / laundryskip / toyskip / billaway (ChoreFixes.cs, docs/9603; block 83150-83199): would / fixed / errors each, in that order.
         // [97000-97026] petwayout / petpeeoutside / sniffclock / tricktraits / ledhorsestays / puppybowlsound / grazefull / dogfindpickup / feedpetaway (PetWeek.cs, docs/11000; block 97000-97029): would / fixed / errors each, in that order.
         // [87000-87008] socialorders / petjoinstalk / hugkeepsgroup (TalkOrders.cs, docs/10000; block 87000-87059): would / fixed / errors each, in that order.
+        // [98000-98023] gohomeboat / boathomereturn / boathomepark / boatreboard / diveboatwait / boatkidshome / shorehouseboat / npcboatowner (FamilyBoats.cs, docs/11100; block 98000-98029): would / fixed / errors each, in that order; [98024] boathomepark: no mooring post after EA's Park.
         const int kCounterSlots = 116573;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3508,6 +3510,14 @@ namespace Ts3Fixes
                 case "socialorders": return Instantiator.kSocialorders;  // TalkOrders.cs (docs/10000): a social from another Sim goes in front of the socials the player queued, it does not delete them, ON (EA bug fix)
                 case "petjoinstalk": return Instantiator.kPetjoinstalk;  // TalkOrders.cs (docs/10000): an animal waits with its own socials until the person has finished talking, ON (improvement: a talk between people is not broken off by an animal)
                 case "hugkeepsgroup": return Instantiator.kHugkeepsgroup;  // TalkOrders.cs (docs/10000): a hug or handshake in a group no longer sends everybody else away, off
+                case "gohomeboat": return Instantiator.kGohomeboat;  // FamilyBoats.cs (docs/11100): "Go Home" after a boat trip takes the passengers along although a car stands at home, ON (EA bug fix)
+                case "boathomereturn": return Instantiator.kBoathomereturn;  // FamilyBoats.cs (docs/11100): the boat of a Sim who came home another way comes home too, ON (restores EA's rule for cars; a boat stays when another driver of the family is still there or somebody swims beside it)
+                case "boathomepark": return Instantiator.kBoathomepark;  // FamilyBoats.cs (docs/11100): a boat in the pocket is moored at home when a post is free, ON (same rule as carhomepark; not for a boat he already carried when he left home)
+                case "boatreboard": return Instantiator.kBoatreboard;  // FamilyBoats.cs (docs/11100): a driver who swims beside his occupied boat climbs back in before a trip by boat, ON (EA's own way back into the boat, used for every trip; the order itself stays)
+                case "diveboatwait": return Instantiator.kDiveboatwait;  // FamilyBoats.cs (docs/11100): the boat, its passengers and the claim wait while the driver dives or windsurfs, ON (EA's code is for a driver who leaves; a diver comes back)
+                case "boatkidshome": return Instantiator.kBoatkidshome;  // FamilyBoats.cs (docs/11100): who waits in a boat whose driver does not come back gets home, ON (nobody is left at sea; EA's own Go Home, helm change and park)
+                case "shorehouseboat": return Instantiator.kShorehouseboat;  // FamilyBoats.cs (docs/11100): "Return to Shore" goes to the houseboat the boat came from, ON (EA's own way from a boat onto a houseboat)
+                case "npcboatowner": return Instantiator.kNpcboatowner;  // FamilyBoats.cs (docs/11100): the new boat of an NPC belongs to his home from the first trip on, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

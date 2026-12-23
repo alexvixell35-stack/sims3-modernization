@@ -498,6 +498,14 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSocialorders value="True" />
     <kPetjoinstalk value="True" />
     <kHugkeepsgroup value="False" />
+    <kGohomeboat value="True" />
+    <kBoathomereturn value="True" />
+    <kBoathomepark value="True" />
+    <kBoatreboard value="True" />
+    <kDiveboatwait value="True" />
+    <kBoatkidshome value="True" />
+    <kShorehouseboat value="True" />
+    <kNpcboatowner value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />
