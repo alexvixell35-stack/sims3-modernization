@@ -134,8 +134,7 @@ namespace Ts3Fixes
             Sim s = h != null ? h.Target as Sim : null;
             SimDescription d = s != null ? s.SimDescription : null;
             if (d == null) return false;
-            // a cached answer is not an EA fix: household, selected and unknown-scope Sims always get EA's own call (#908 review)
-            if (!FixGateCore.Cap(true, HouseholdExempt(s))) return false;
+            // docs/1024: a cached answer applies to every Sim, household and selected included
             cls = (uint)d.Species | (uint)d.Age;
             return true;
         }

@@ -1272,6 +1272,7 @@ shower: no new interaction. Source `ShowerShare.cs`, rules `ShowerShareCore.cs`,
   bladder delta when the shower becomes an actor of its state machine (`StateMachineClient.SetActor`, `SmcSetActor.cs`
   (actdelay's hook on the combo branch); 5 sim-minutes to full), and the bladder is set full when the Sim steps out. Hygiene is the shower's own.
 - An all-in-one bathroom is a toilet for this rule: when it is free the game uses it.
+- Scope fix 2026-12-19 (`bugfix/showerpee-household-1219`, v0.3.6): the bladder fill is a faked result, so household, selected and unknown-scope Sims (`Fixes.IsPlayerSim`, errors and null count as player) are in scope only with `showerpeehh` / `showerpeeplanhh` (both ON in v0.3.6: Rodney's explicit exception 2026-12-19, docs/1024; off restores the exemption). `ShowerShare.cs` ShpNote and ShpPush had used `ShlScope`, which has returned true since 2026-12-17 (docs/1024), so a household Sim got the queued shower and a full bladder; they now use `ShowerShareCore.PeeScope(hhSwitch, IsPlayerSim)`. `ShlScope` is unchanged (lane sharing relies on it). [verified, read] No other site in ShowerShare.cs queues Take Shower or sets Bladder (ShpAdd is called only from these two; ShpFull only from a ShpRun). `rhexitshare` (`RxsShare`): rc3 correction 2026-12-19: taking a held exit slot is a `SetPosition` (teleport), so the base switch now exempts household, selected and unknown-scope Sims by its own scope (`RhExitShareCore.Scope(hhSwitch, IsPlayerSim)`, RhExitShare.cs:177) and only `rhexitsharehh` (OFF in v0.3.6) brings them in; NPCs share as before. Selftest: `tools/selftest/showershare` (PeeScope cases and a source check of the call sites).
 
 `showersharelog`: one `showertogether:` / `showerpee:` line per act.
 
@@ -2414,6 +2415,13 @@ Scope is the user's (household users need `facilityquickhh`). Logged with the wa
 - `showerpeeplan` / `showerpeeplanhh`: a shower that starts while the Sim has to pee, or will within 2 sim-hours, fills
   the bladder whatever the toilets (base `showerpee` needs no usable toilet). The planner may send a long toilet line's
   Sim to a free shower (36.3). User-approved behaviour change ("if they really need to piss").
+  v0.3.6 rc3 (Rodney 2026-12-19): `showerpeeplan` ON, `showerpeeplanhh` ON (household bladder fill is a faked result, explicit exception, docs/1024); no game test of the plan yet, repro `showerpeeplan-defer` queued.
+  Off-arm proof (2026-12-19, `duet/shp-plan-would-1219`, NOT RUN): with `showerpeeplan` off, every shower start the plan would
+  fill (has to pee or urgent within 2 sim-hours, any toilets, the base did not fill; any scope) counts `kShpPlanWould` 4761,
+  also with `showerpee` off (both off: read-only, no toilet walk, `sShp` untouched; before, both off returned early unless
+  `facilityplanlog` was on, and the would counted only a Sim that had to pee with a usable toilet). `ShowerShareCheck result`
+  shows `showerpeeplan: filled with the plan N, would fill with it off N`; with `showersharelog` or `facilityplanlog` on, the
+  line `showerpeeplan: <Sim> <who>, bladder N ...: would fill the bladder in <Obj> (showerpeeplan off)`.
 - `showerdirty`: a shower that filled the bladder ends at Hygiene 76 (`kPeeHygieneCap`, 88 %), a shared shower at 80
   (`kShareHygieneCap`, 90 %) for both partners: `Motives.SetValue` as the Sim steps out (EA's commodity updates are over
   by then). One switch for both; base `showerpee` and `showertogether` keep their old result with it off.
@@ -3700,7 +3708,7 @@ enter slot is objshare's hook, and nothing touched the exit slot before. EA desi
   waiting (the game's own age), hands the Sim back to the game's code. The fade-in, door, walk-out animation, posture
   and events are the game's: the next Sim fades in on the slot while the one before walks out (a small crowd leaving
   through one door, clipping at the door, no two Sims playing the same frames on one spot).
-- Scope: `rhexitshare` = Sims the player does not control; `rhexitsharehh` = household and selected Sims too. The Sim is
+- Scope: `rhexitshare` = Sims the player does not control (household, selected and unknown-scope Sims are exempt by `RhExitShareCore.Scope`, a teleport); `rhexitsharehh` = household and selected Sims too, OFF in v0.3.6. The Sim is
   the one whose task runs the exit (unknown = the game's wait). Mounted exits, horses, riders, carriers and toddlers keep
   the game's wait. Nothing is bypassed: the Sim is already inside, so a locked door or rabbit hole never comes into it,
   and no order is redirected.
@@ -3774,64 +3782,13 @@ Checks: `node tools/selftest/privacyshoo/run.ts` (the watch: waste measured with
 detected when EA consumes our `StageComplete`, a returning Sim resets the clear time, scope). In game: pending, party A/B
 on Baseline-BP (`party-small-house-normal`), `privacyshoolog` on in both arms.
 
-## 56. Sims sharing a platter lose their plate when the platter is crowded (`servingshareretry`; `servinggrab` log)
+## 52. Household twins on (2026-12-15, `redemptor/household-on-1215`, offline only, NOT RUN)
 
-Branch `post/servingsharecrowd-1213`, ts3fixes `ObjShare.cs` + `ObjShareCore.cs`; `servingshareretry` **off** by default.
-Counters 9820-9823. The log line `servinggrab:` (with `linewaitlog`) needs no switch.
-
-**Where it shows** [verified, a player's birthday log 2026-12-12; decompiled]. `Cake.ServeCakeSlice` queues Grab a
-Serving for every Sim in the cake's room at once (PR #1081, §54). `servingshare` (§14, ON for NPCs in the v0.3.4 RC)
-lets every Sim in scope skip the platter's line and the surface's line. §14.5 was measured with 4 Sims; a party is 8 or
-more.
-
-**The bug** [measured]. Every run below: 16 arms from one snapshot (off, on, on, off ...), 8 household Sims and one
-`BowlLarge`, census at 90 s.
-
-| run | platter | arms | plates taken (of 64) | runs that ended with no plate | longest line wait |
-|---|---|---|---|---|---|
-| `sscr-1213a` | ground | the platter's line (`servingsharehh` off) | 62 | 2, in 1 of 8 arms | 9.5-15.1 sim-min |
-| `sscr-1213a` | ground | `servingshare` (`servingsharehh` on) | 53 | 11, in 8 of 8 arms | none |
-| `sscr-1213e` | counter | the platter's line | 44 | 20, in 7 of 8 arms | 13.1-20.8 sim-min, 1 time-out |
-| `sscr-1213e` | counter | `servingshare` | 36 | 28, in 8 of 8 arms | none |
-
-With the lines skipped, every Sim walks to the take spot at once. On the ground that is
-`RouteToObjectRadius(CarryRouteToObjectRadius)` (1 m for `BowlLarge`). On a counter it is
-`SurfaceSlotWithRoutingSlots.RouteToSurfaceSlot`: `PlanToSlot(surface, RoutingSlots)`, one fixed spot. With the spot or
-the ring full, the walk fails 0.6-3.0 m out: `RouteFailed`, or false with no exit reason. Near the counter's spot the
-plans fail with `Replan FailedBecauseNoDestinationSpecified` while another Sim stands on it. The game's run then ends
-before `StandardEntry`, with no plate. One ground case (1.0 m, platter in use, `ObjectInUse`) likely came between
-another Sim's `StandardEntry` and its first `SetActor`, where §14's fix takes it off the use list [inferred].
-
-The platter's line also lost plates on the counter here. §54's rewind A/B (`pdc-1213b`) had 0 failed grab walks in 3
-counter arms of EA's line, so the two counter setups differ [inferred]. This section does not change the line.
-
-**The fix.** `servingshareretry`, same scope as `servingshare` (`servingsharehh` for household Sims). After a shared run
-ends with no plate, `ObjShareCore.Retry` asks:
-- servings left that no other run takes now (a buffet never runs out);
-- no exit reason but `RouteFailed` / `ObjectInUse` (a cancel or a higher-priority order ends the run as before);
-- fewer than `kRetryMax` (2) retries.
-
-Then the Sim waits a random 0.25-0.75 sim-min, and for the Sims taking now, up to `kRetryWaitMinutes` (1 sim-min) in
-all. `RouteFailed` and `ObjectInUse` are taken off and the game's body (`GrabOrig`) runs again. Its failed paths all
-return before `StandardEntry`, so nothing of the first try is left over [verified, decompiled]. Off = compare mode:
-9822 counts runs it would retry.
-
-**Log.** `servinggrab:` (`linewaitlog`): one line per finished Grab a Serving from a platter, shared or the game's:
-took / no plate, servings left, in use, distance, exit reasons. `servingshareretry:` one line per retry.
-
-**Measured** [measured]. `servingshare` + `servingsharehh` on in both arms, `servingshareretry` off / on:
-
-| run | platter | build | no plate, off | no plate, on | plates taken, on (of 64) | objshare errors |
-|---|---|---|---|---|---|---|
-| `sscr-1213c` | ground | no random wait | 14, in 8 of 8 arms | 1, in 1 of 8 arms | 63 | 0 |
-| `sscr-1213d` | counter | no random wait | 21, in 8 of 8 arms | 11, in 4 of 8 arms | 51 | 0 |
-| `sscr-1213f` | counter | final | 27, in 8 of 8 arms | 5, in 2 of 8 arms | 59 | 0 |
-
-- No line waits in any arm (the platter's line: up to 15.1 sim-min on the ground, 20.8 on the counter).
-- In `sscr-1213d`, 33 of 38 retries fired at once, into the same crowd at the counter's one spot. One arm lost 7 of 8
-  plates that way. The random wait came from this. In `sscr-1213f`, 40 retries were made; 4 Sims of one arm ran out of
-  retries.
-
-Checks: `node tools/selftest/objshare/run.ts` (34 checks: retry only a plate-less run with food left, no cancel, at most
-`kRetryMax`); `ObjShareCheck run` controls. Repros `servingshareretry-crowd-off/-on` (ground) and
-`servingshareretry-counter-off/-on` (a counter bought next to the mailbox, the platter put on it).
+Rodney's 12-15 decision: bugfixes and contributor fixes apply to household Sims too. Defaults changed in `Instantiator.cs` and the
+shipped tuning in `tools/setup/build-fixes.ts` for the twins of this doc's families: `kStandWaitFixHousehold`, `kStandWaitSocialHh`,
+`kStandWaitNoDestHh`, `kShareLanesHousehold`, `kLadderShareHousehold`, `kSpiralShareHousehold`, `kLaneWaitSpotHousehold`,
+`kRhShareHousehold`, `kRhExitShareHh` (§50), `kMopClaimHh` (§43 household repro s702c), `kElevHoldHousehold`, `kElevParkedHousehold`,
+`kStairFlowHousehold`, `kStairChainHousehold`, `kStairStopHh`, `kDoorStopHh`, `kLadderKeepHousehold`, `kSpiralKeepHousehold` now ON.
+`kSimPassHousehold`, `kAngleEntryHousehold`, `kClipWaitHousehold`, `kPoolShareHousehold` and `kPrivacyShooHousehold` (§51, new repro
+`privacyshoo-household-force`) wait for a household run; `kCrowdPortHousehold`, `kElevSkipHousehold`, `kStairResetHh` keep the exemption
+(teleport / reset). New twin `stairwaitendhh` (`kStairWaitEndHh`, off). Full table: `docs/handoff/household-on-1215.md`.

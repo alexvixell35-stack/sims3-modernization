@@ -221,7 +221,7 @@ namespace Ts3Fixes
         {
             PatchCounters()[kRhsShared]++;
             OjsRhList(rh, slot);  // the caller's cleanup reads the slot's list
-            OjsShareLine("rhshare", s.FullName + " " + ShlWho(s) + " walks to enter slot " + slot + " of " + rh.GetType().Name + " held by another Sim, " + w.Length + " waiting, at " + V(s.Position));
+            OjsShareLine("rhshare", s.FullName + " " + ShlWho(s) + " walks to enter slot " + slot + " of " + rh.GetType().Name + " held by another Sim, " + (w == null ? 0 : w.Length) + " waiting, at " + V(s.Position));
         }
 
         // A reservation nobody uses is taken off; the game's code then reserves for the Sim that asked.
@@ -267,6 +267,69 @@ namespace Ts3Fixes
             return ObjShareCore.kGotTurn;
         }
 
+        // The same wait with the record in SaveHold (docs/1016 section 20): the sleeping frame keeps a token and game objects, never the OjsRhWait.
+        // A token lost to a load: the walk-now line counts with no length, the record's end line is skipped, the game's wait follows.
+        static bool OjsRhLoopStart(long t, out ObjectGuid first, out long holderSince)
+        {
+            OjsRhWait w = SaveHold.Get<OjsRhWait>(t);
+            first = w == null ? ObjectGuid.InvalidObjectGuid : w.Holder;
+            holderSince = w == null ? SimClock.CurrentTicks : w.Start;
+            return w != null;
+        }
+
+        static void OjsRhShareT(long t, RabbitHole rh, Slot slot, Sim s) { OjsRhShare(rh, slot, s, SaveHold.Get<OjsRhWait>(t)); }
+
+        static int OjsRhWaitLoopT(long t, RabbitHole rh, Slot slot, Sim s)
+        {
+            ObjectGuid first;
+            long holderSince;
+            if (!OjsRhLoopStart(t, out first, out holderSince)) return ObjShareCore.kGotTurn;
+            List<ObjectGuid> list = OjsRhList(rh, slot);
+            if (!list.Contains(s.ObjectId)) list.Add(s.ObjectId);
+            while (true)
+            {
+                s.LoopIdle();
+                Simulator.Sleep(10u);
+                list = OjsRhList(rh, slot);  // a rabbit hole reset clears the table
+                ObjectGuid holder;
+                if (!OjsRhHeld(rh, slot, s, out holder)) break;
+                if (s.HasExitReason(ExitReason.Default))
+                {
+                    if (!list.Contains(s.ObjectId)) list.Add(s.ObjectId);
+                    return ObjShareCore.kCancelled;
+                }
+                int d = OjsRhDecide(rh, slot, s, out holder);
+                if (d == ObjShareCore.kGo) { list.Remove(s.ObjectId); OjsRhShareT(t, rh, slot, s); return ObjShareCore.kShared; }
+                if (d == ObjShareCore.kStale) { OjsRhDrop(rh, slot, s, holder, "the holder is gone"); break; }
+                if (d != ObjShareCore.kKeep) break;  // switched off meanwhile: the game's wait
+                if (holder != first) { first = holder; holderSince = SimClock.CurrentTicks; }
+                else if (ObjShareCore.RhBreak(OjsMinutes(holderSince))) { OjsRhDrop(rh, slot, s, holder, "held " + ObjShareCore.kRhStaleMinutes + " sim-min"); break; }
+            }
+            list.Remove(s.ObjectId);  // the game's code enters the Sim again
+            return ObjShareCore.kGotTurn;
+        }
+
+        static int OjsRhDec(long t) { OjsRhWait w = SaveHold.Get<OjsRhWait>(t); return w == null ? -1 : w.Decision; }
+
+        // WaitHook's sleeping part: CpRhIn, then the wait. Only the token is on the frame.
+        static int OjsRhSteps(long t, RabbitHole rh, Slot slot, Sim s)
+        {
+            int dec = OjsRhDec(t);
+            if (dec < 0) return ObjShareCore.kGotTurn;
+            if (dec == ObjShareCore.kGo) return ObjShareCore.kShared;
+            int outcome = CpRhInT(t, rh, slot, s);  // docs/686 section 19 (CrowdPort.cs): a crowd at the slot, or a short wait, then the Sim is set on it
+            if (outcome == ObjShareCore.kGotTurn && OjsRhDec(t) == ObjShareCore.kKeep) outcome = OjsRhWaitLoopT(t, rh, slot, s);
+            return outcome;
+        }
+
+        static void OjsRhEndT(long t, RabbitHole rh, Sim s, int outcome)
+        {
+            OjsRhWait w = SaveHold.Get<OjsRhWait>(t);
+            if (w != null) OjsRhEnd(rh, s, w, outcome);
+        }
+
+        static void OjsRhLateT(long t) { OjsRhWait w = SaveHold.Get<OjsRhWait>(t); if (w != null) CpRhLate(w); }
+
         static void OjsRhEnd(RabbitHole rh, Sim s, OjsRhWait w, int outcome)
         {
             try
@@ -285,6 +348,23 @@ namespace Ts3Fixes
         public abstract class OjsRhHook : RabbitHole
         {
             public void WaitHook(Slot slotChosen, Sim s)
+            {
+                RabbitHole rh = RabbitHoleProxy;
+                long t = 0;
+                try { t = SaveHold.Put(OjsRhBegin(rh, slotChosen, s)); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { OjsError(1, e); }
+                if (t == 0) { WaitOrig(slotChosen, s); return; }
+                try
+                {
+                    int outcome = OjsRhSteps(t, rh, slotChosen, s);  // the record lives in SaveHold (docs/1016 section 20), not on this sleeping frame
+                    if (outcome == ObjShareCore.kGotTurn) { WaitOrig(slotChosen, s); OjsRhLateT(t); }
+                    OjsRhEndT(t, rh, s, outcome);
+                }
+                finally { SaveHold.Drop(t); }
+            }
+            // WaitHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public void WaitHook_v035(Slot slotChosen, Sim s)
             {
                 RabbitHole rh = RabbitHoleProxy;
                 OjsRhWait w = null;
@@ -506,6 +586,22 @@ namespace Ts3Fixes
                         try { OjsServeEnd(k); }
                         catch (Exception e) { OjsError(5, e); }
                     if (!bInInventory) OjsGrabDone(Actor, Target, k != null, got);
+                }
+            }
+
+            // GrabHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public bool GrabHook_v036(Sim Actor, ServingContainerGroup Target, ServingContainerGroup_GrabAServing instance, bool bInInventory)
+            {
+                OjsServe k = null;
+                try { k = OjsServeBegin(Actor, Target, bInInventory); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { OjsError(4, e); }
+                if (k == null) return GrabOrig(Actor, Target, instance, bInInventory);
+                try { return GrabOrig(Actor, Target, instance, bInInventory); }
+                finally
+                {
+                    try { OjsServeEnd(k); }
+                    catch (Exception e) { OjsError(5, e); }
                 }
             }
             public bool GrabOrig(Sim Actor, ServingContainerGroup Target, ServingContainerGroup_GrabAServing instance, bool bInInventory) { return false; }  // receives RunBodyForGrabAServing's original body

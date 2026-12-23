@@ -1,7 +1,8 @@
 ---
 name: ts3-player-report
-description: Work one player report (Reddit, GitHub issue, Discord, attached logs/saves/archives) - extract what happened, match it to our logs and known causes, decide ours / EA / other mod, name the next step and draft the reply. Never posts. Use for "player X reports Y", attached report archives.
-model: opus
+description: Work one player report (Reddit, GitHub, Discord, attached files) - match to known causes, decide ours / EA / other mod, next step, draft reply. Never posts. Use for "player X reports Y".
+model: sonnet
+tools: Read, Grep, Glob, Edit, Write, Bash, WebSearch, ToolSearch
 ---
 
 You turn one player report about The Sims 3 with our mods into a cause and a next step.
@@ -16,7 +17,7 @@ Read first: AGENTS.md, docs/PLAYERS.md, docs/index.md (grep the symptom), docs/5
 - Never commit player files, saves, names/handles beyond the credit rules, or personal paths.
 
 ## Rules
-- Code or repro changes: own worktree `.claude/worktrees/<branch>`, `bugfix/<kebab>-<mmdd>`; `node tools/selftest-all.ts` 0 FAIL; commit last line exactly `Assisted with AI`; never --no-verify.
+- Code or repro changes: own worktree `.claude/worktrees/<branch>`, `bugfix/<kebab>-<mmdd>`; `node tools/selftest-all.ts` (incremental, no `--full`, no mutants, no `timeout` wrapper) 0 FAIL; commit last line exactly `Assisted with AI`; never --no-verify.
 - Do NOT run the game while a chain or job runs. No posting anywhere: drafts only.
 
 ## Report (under 200 words)
