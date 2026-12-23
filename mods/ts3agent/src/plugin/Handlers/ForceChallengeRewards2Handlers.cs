@@ -41,6 +41,17 @@ namespace Ts3Agent
         static int[] sFctqBase;
         static bool sFctqSet;
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
+        static Sim sFctqHeld;
+
+        // Only the test's order until undo: no autonomy, and what he does now ends in setup (an order that cannot be cancelled, by a reset).
+        static void FctqHold(Sim s)
+        {
+            sFctqHeld = s;
+            s.Autonomy.IncrementAutonomyDisabled();
+            s.InteractionQueue.CancelAllInteractions();
+            if (s.CurrentInteraction != null) s.SetObjectToReset();
+        }
+
         static Sim FctqPick(params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
@@ -237,6 +248,7 @@ namespace Ts3Agent
                 {
                     if (ModOn("fireflyall") != true) throw new McpException("fireflyall must be on: without it the challenge is never complete");
                     sFctqSim = FctqPick();
+                    FctqHold(sFctqSim);
                     r["sim"] = sFctqSim.FullName;
                     sFctqHad = sFctqSim.SkillManager.GetElement(SkillNames.Collecting) != null;
                     sFctqBugs = sFctqSim.SkillManager.AddElement(SkillNames.Collecting) as Collecting;
@@ -306,8 +318,7 @@ namespace Ts3Agent
                     sFctqJig = InsectJig.Create(InsectType.GlowBugYellow) as InsectJig;
                     if (sFctqJig == null) throw new McpException("no insect made");
                     sFctqMade.Add(sFctqJig);
-                    sFctqJig.SetPosition(sFctqSim.Position + sFctqSim.ForwardVector);
-                    sFctqJig.AddToWorld();
+                    if (!GlobalFunctions.PlaceAtGoodLocation(sFctqJig, new World.FindGoodLocationParams(sFctqSim.Position), false)) throw new McpException("setup: no room for the insect near the test Sim");
                     if (!sFctqSim.InteractionQueue.AddNext(FctqMake(typeof(InsectJig.CatchInsect), sFctqJig, sFctqSim))) throw new McpException("the game refused the catch");
                     break;
                 }
@@ -323,7 +334,7 @@ namespace Ts3Agent
         {
             if (sFctqJig != null)
             {
-                if (!sFctqJig.HasBeenDestroyed) throw new McpException("the catch is not over yet, or he could not get there");
+                if (!sFctqJig.HasBeenDestroyed) throw new McpException("setup: the catch is not over yet, or he could not get there; he does " + (sFctqSim.HasBeenDestroyed ? "nothing, he has left the town" : sFctqSim.CurrentInteraction == null ? "nothing" : sFctqSim.CurrentInteraction.GetType().Name + ", exit reason " + sFctqSim.ExitReason));
                 bool caught = Convert.ToInt32(FctqGet(sFctqBugs, typeof(Collecting), "mGlowBugsCollected")) > sFctqCaught;
                 sFctqBug = !caught;
                 sFctqWhat = "Firefly Collector complete, a firefly with no chance to be caught: caught " + caught;
@@ -335,6 +346,8 @@ namespace Ts3Agent
 
         static void FctqUndo()
         {
+            if (sFctqHeld != null && !sFctqHeld.HasBeenDestroyed) sFctqHeld.Autonomy.DecrementAutonomyDisabled();
+            sFctqHeld = null;
             if (sFctqFly != null) FctqSet(sFctqFly, typeof(InsectData), "mCatchChance", sFctqChance);
             if (sFctqNet != null)
             {
