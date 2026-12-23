@@ -455,6 +455,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kBookgnome value="True" />
     <kGradestudy value="True" />
     <kPregclasskeep value="True" />
+    <kPetadoptcaller value="True" />
+    <kRoommatemarkgone value="True" />
+    <kWoohooresetend value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />

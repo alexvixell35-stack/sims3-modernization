@@ -790,3 +790,6 @@ gradsoundonce_force,ForceGradBedsHandlers,Live,none: an annex is put down and ge
 movekeeproommates_force,ForceGradBedsHandlers,Live,none: the active household gets a roommate and its Sim opens and cancels the move window (docs/12287 repro),stress,,handler,none
 harpcolouralarm_force,ForceGradBedsHandlers,Live,none: a laser harp with random colours is put on and off (docs/12287 repro),stress,,handler,none
 selfregcancel_force,ForceGradBedsHandlers,Live,none: the active Sim reads a newspaper to register as self-employed and the order is clicked away (docs/12287 repro),stress,,handler,none
+petadoptcaller_force,ForceRoomiePetsHandlers,Live,none: EA's step that hands an adopted kitten over runs for a kitten made for the test (docs/12288 repro),stress,,handler,none
+roommatemarkgone_force,ForceRoomiePetsHandlers,Live,none: two NPCs become roommates in EA's list and one leaves the household (docs/12288 repro),stress,,handler,none
+woohooresetend_force,ForceRoomiePetsHandlers,Live,none: EA's clean-up of a WooHoo order in a tent and a trailer runs without the act (docs/12288 repro),stress,,handler,none

@@ -862,6 +862,7 @@ namespace Ts3Fixes
                 case "perfjobmissedlistener": return EpLive(typeof(PjmHook), 1);
                 case "permamemo": return EpJoin(EpLive(typeof(BuffParseHook), 0), EpLive(typeof(PermaMemoHook), 0));
                 case "permazombiemoon": return EpLive(typeof(PermaZombieHook), 1);
+                case "petadoptcaller": return EpJoin(EpJoin(EpLive(typeof(RmpBedHook), 0, "sRmpAlarm", sRmpAlarm, null), EpLive(typeof(RmpDoorHook), 0, "sRmpCaller", sRmpCaller, null)), EpLive(typeof(RmpTrailerHook), 0));
                 case "petaginground": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "petagingroundhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "petarrivepoint": return EpLive(typeof(PetArriveHook), 1);
@@ -1047,6 +1048,7 @@ namespace Ts3Fixes
                 case "romancecooldown": return EpLive(typeof(B12RcHook), 1, "sRcStc", sRcStc, null, "sRcStc", sRcStc, "static");
                 case "roommatemeal": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(GrdAskHook), 0), EpLive(typeof(GrdBlessHook), 0)), EpLive(typeof(GrdDormHook), 0)), EpLive(typeof(GrdFertDefHook), 0)), EpLive(typeof(GrdFertTestHook), 0)), EpLive(typeof(GrdMateHook), 0)), EpLive(typeof(GrdMealHook), 0)), EpLive(typeof(GrdNearHook), 0)), EpLive(typeof(GrdQualHook), 0)), EpLive(typeof(GrdRainHook), 0)), EpLive(typeof(GrdReserveHook), 0)), EpLive(typeof(GrdSeedHook), 0)), EpLive(typeof(GrdStationHook), 0)), EpLive(typeof(GrdWaterDefHook), 0)), EpLive(typeof(GrdWaterRunHook), 0)), EpLive(typeof(GrdWetHook), 0));
                 case "roommatetend": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(GrdAskHook), 0), EpLive(typeof(GrdBlessHook), 0)), EpLive(typeof(GrdDormHook), 0)), EpLive(typeof(GrdFertDefHook), 0)), EpLive(typeof(GrdFertTestHook), 0)), EpLive(typeof(GrdMateHook), 0)), EpLive(typeof(GrdNearHook), 0)), EpLive(typeof(GrdQualHook), 0)), EpLive(typeof(GrdRainHook), 0)), EpLive(typeof(GrdReserveHook), 0)), EpLive(typeof(GrdSeedHook), 0)), EpLive(typeof(GrdStationHook), 0)), EpLive(typeof(GrdWaterDefHook), 0)), EpLive(typeof(GrdWaterRunHook), 0)), EpLive(typeof(GrdWetHook), 0));
+                case "roommatemarkgone": return EpJoin(EpJoin(EpLive(typeof(RmpBedHook), 0, "sRmpAlarm", sRmpAlarm, null), EpLive(typeof(RmpMarkHook), 0)), EpLive(typeof(RmpTrailerHook), 0));
                 case "roundupgone": return EpLive(typeof(B13RuHook), 1);
                 case "roundupreturn": return EpLive(typeof(B13RuHook), 1);
                 case "routableasync": return EpLive(typeof(RouteBackoffHook), 4);
@@ -1498,6 +1500,7 @@ namespace Ts3Fixes
                 case "woohoobathboth": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ShcrBathHook), 0), EpLive(typeof(ShcrPhotoHook), 0)), EpLive(typeof(ShcrTesterHook), 0, "sShcrMaster", sShcrMaster, typeof(bool))), EpLive(typeof(ShcrWooHook), 0, "sShcrHooer", sShcrHooer, null));
                 case "woohootyout": return EpLive(typeof(TxsdOutHook), 0);
                 case "woohootysent": return EpLive(typeof(TxsdSentHook), 0);
+                case "woohooresetend": return EpJoin(EpLive(typeof(RmpBedHook), 0, "sRmpAlarm", sRmpAlarm, null), EpLive(typeof(RmpTrailerHook), 0));
                 case "woohootywait": return EpLive(typeof(WooHootyWaitHook), 0);
                 case "workleadclamp": return EpLive(typeof(WlcHook), 1);
                 case "workpushretry": return EpLive(typeof(WprHook), 1);

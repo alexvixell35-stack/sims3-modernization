@@ -841,6 +841,7 @@ namespace Ts3Fixes
             ApplyBoatFixes();          // BoatFixes.cs (docs/8300): rowboatseat, boatgetinflag, boatstowfree, waterskiqueued, waterskistandin, hbentryplace, hbautopilotload; hooks only when on at load
             ApplyUniWeek();            // UniWeek.cs (docs/10601): firstclassnotice, groupstudyseats, studytonekeep, workouttonekeep, reportcardonce, traitkeepneeds, gradefreezekeep, bookgnome, gradestudy, pregclasskeep; hooks only when on at load
             ApplyGradBeds();         // GradBeds.cs (docs/12287): murphyhalffree, gradguestgone, gradsoundonce, movekeeproommates, harpcolouralarm, selfregcancel; hooks only when on at load
+            ApplyRoomiePets();         // RoomiePets.cs (docs/12288): petadoptcaller, roommatemarkgone, woohooresetend; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2256,6 +2257,7 @@ namespace Ts3Fixes
         // [14550-14551] holidayseasonlen would counters (switch off at run time): would skip (holiday ran) / would keep (running holiday).
         // [93030-93059] firstclassnotice / groupstudyseats / studytonekeep / workouttonekeep / reportcardonce / traitkeepneeds / gradefreezekeep / bookgnome / gradestudy / pregclasskeep (UniWeek.cs, docs/10601; block 93030-93069): would / fixed / errors each, in that order.
         // [116223-116240] murphyhalffree / gradguestgone / gradsoundonce / movekeeproommates / harpcolouralarm / selfregcancel (GradBeds.cs, docs/12287; block 116223-116252): would / fixed / errors each, in that order.
+        // [116253-116261] petadoptcaller / roommatemarkgone / woohooresetend (RoomiePets.cs, docs/12288; block 116253-116282): would / fixed / errors each, in that order.
         const int kCounterSlots = 116293;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3430,6 +3432,9 @@ namespace Ts3Fixes
                 case "movekeeproommates": return Instantiator.kMovekeeproommates;  // GradBeds.cs (docs/12287): the roommates go when the move is confirmed, not when its window opens, OFF (EA warns the player first)
                 case "harpcolouralarm": return Instantiator.kHarpcolouralarm;  // GradBeds.cs (docs/12287): the laser harp's colour alarm ends with the lasers, ON (EA bug fix)
                 case "selfregcancel": return Instantiator.kSelfregcancel;  // GradBeds.cs (docs/12287): a clicked away 'Register as Self-Employed' sends nobody to the city hall, ON (EA bug fix)
+                case "petadoptcaller": return Instantiator.kPetadoptcaller;  // RoomiePets.cs (docs/12288): a pet ordered by phone or computer goes to the Sim who ordered it, ON (EA bug fix)
+                case "roommatemarkgone": return Instantiator.kRoommatemarkgone;  // RoomiePets.cs (docs/12288): a roommate who left the list in any way loses the roommate mark; stuck marks heal at load, ON (EA bug fix)
+                case "woohooresetend": return Instantiator.kWoohooresetend;  // RoomiePets.cs (docs/12288): WooHoo in a tent, igloo or trailer that a reset broke off stops making passers-by react, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)
