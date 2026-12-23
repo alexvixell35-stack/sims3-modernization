@@ -42,10 +42,11 @@ namespace Ts3Fixes
                 && WprDecide(false, false, false, false, false, false, true, false, false, false, true, false, true) == WprAct.Wait
                 && WprDecide(false, false, false, false, false, false, true, false, false, false, true, true, false) == WprAct.Would
                 && WprDecide(false, false, false, false, false, false, true, false, false, false, true, true, true) == WprAct.Ask;
+            rows = rows && PlcRows();
             bool bound = WprBind();
             string verdict = !rows || !bound ? "UNEXPECTED" : on ? "FIXED" : "BROKEN";
             return "workpushretry check (switch " + (on ? "on" : "off") + "): rows=" + rows + " bound=" + bound + " hook=" + EpSwapCount(typeof(WprHook))
-                + " watches=" + WprCount() + "; verdict: " + verdict + "; " + counters;
+                + " " + PlcState() + " watches=" + WprCount() + "; verdict: " + verdict + "; " + counters;
         }
     }
 }

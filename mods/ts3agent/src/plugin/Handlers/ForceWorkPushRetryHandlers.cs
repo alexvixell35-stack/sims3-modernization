@@ -19,8 +19,8 @@ namespace Ts3Agent
     //                   then EA's SetHoursUntilWork (the cached hours the work interaction's Test reads).
     //   {op: "trigger"} EA's own Occupation.CreateGoToWorkHandle on that career (what the two-hour alarm calls; our hook starts the watch);
     //                   EA's push alarm fires in 0-15 sim-minutes.
-    //   {op: "cancel"}  once EA's push has run (2 sim-minutes past it) and the work interaction is queued: cancels it by script
-    //                   (InteractionQueue.CancelInteraction(entry, false) = CanceledByScript, not a player's cancel). "cancelled": true then.
+    //   {op: "cancel"}  once EA's push has run (2 sim-minutes past it) and the work interaction is queued: EA's
+    //                   InteractionQueue.CancelAllInteractions (leaves UserCanceled without any click; lightning, roles, parties). "cancelled": true then.
     //                   Poll it with until.
     //   {op: "read"}    "done": true 35 sim-minutes after the cancel (two re-ask slots); line "workpushretry force (switch off|on): ...;
     //                   verdict: BROKEN|FIXED|NOBUG" + counter deltas since trigger. BROKEN = still no work queued and would 30260 rose;
@@ -118,7 +118,7 @@ namespace Ts3Agent
                 r["queued"] = q != null; r["due"] = due; r["cancelled"] = sWpfzCancelAt != 0;
                 if (sWpfzCancelAt == 0 && due && q != null)
                 {
-                    sWpfzSim.InteractionQueue.CancelInteraction(q, false); // CanceledByScript: the lost push (not a player's cancel)
+                    sWpfzSim.InteractionQueue.CancelAllInteractions(); // EA's own cancel: UserCanceled, but no click of the player
                     sWpfzCancelAt = SimClock.CurrentTicks;
                     r["cancelled"] = true;
                 }
@@ -135,7 +135,7 @@ namespace Ts3Agent
             Dictionary<string, object> o = Util.Obj();
             o["done"] = since >= 35f;
             o["line"] = "workpushretry force (switch " + (on == true ? "on" : "off") + "): " + sWpfzSim.FullName + " (" + sWpfzCareer.GetType().Name + ", start " + sWpfzCareer.StartTime
-                + "), push " + sWpfzPushMin.ToString("0") + " min after trigger, work cancelled by script " + (since < 0f ? "never" : since.ToString("0") + " sim-min ago")
+                + "), push " + sWpfzPushMin.ToString("0") + " min after trigger, work cancelled by EA " + (since < 0f ? "never" : since.ToString("0") + " sim-min ago")
                 + "; now queued " + queued + ", at work " + atWork + "; would " + would + ", fixed " + fixd + ", asked " + asked + ", refused " + refused + ", errors " + err
                 + "; verdict: " + verdict;
             o["would_30260"] = would; o["fixed_30261_30262"] = fixd; o["errors_30263"] = err;
