@@ -63,7 +63,7 @@ namespace Ts3Agent
             Type rv = asm.GetType("Sims3.Gameplay.StoryProgression.RemoveVampires");
             object act = System.Runtime.Serialization.FormatterServices.GetUninitializedObject(rv);
             rv.GetField("mSimDescriptionId", kRsoF).SetValue(act, sRsoSim);
-            float ne = (float)dem.GetType().GetMethod("CalculateNewError", kRsoF).Invoke(dem, new object[] { act });
+            float ne = demo.CalculateNewError((Sims3.Gameplay.StoryProgression.StoryAction)act);  // compiled for the same reason
             res["line"] = "spoccultremove repro: sim=" + sd.FullName + " vampire=" + sd.OccultManager.HasOccultType(Sims3.UI.Hud.OccultTypes.Vampire)
                 + " total_error=" + Math.Round(total, 5) + " predicted_error=" + Math.Round(ne, 5) + " drop=" + Math.Round(total - ne, 5);
             return res;
