@@ -343,3 +343,11 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+carrychild_force,ForceCareerCarryOnHandlers,Live,none: a hired NPC firefighter gets a made fire job with a trapped child NPC and one order (docs/9103 repro),stress,,handler,none
+carrygnome_force,ForceCareerCarryOnHandlers,Live,none: a hired NPC firefighter gets a made gnome job with two angry gnomes and one order (docs/9103 repro),stress,,handler,none
+carrybanish_force,ForceCareerCarryOnHandlers,Live,none: a hired NPC ghost hunter gets a made job with two angry ghosts and one order (docs/9103 repro),stress,,handler,none
+carryspirit_force,ForceCareerCarryOnHandlers,Live,none: two spirits are made beside a hired NPC ghost hunter and one order (docs/9103 repro),stress,,handler,none
+carrysnoop_force,ForceCareerCarryOnHandlers,Live,none: a hired NPC investigator gets a case step with three marked lots and one order (docs/9103 repro),stress,,handler,none
+carrydust_force,ForceCareerCarryOnHandlers,Live,none: a hired NPC investigator gets a case step with objects to dust and one order (docs/9103 repro),stress,,handler,none
+carryreport_force,ForceCareerCarryOnHandlers,Live,none: a hired NPC investigator gets two reports to write and one order (docs/9103 repro),stress,,handler,none
+ambcarry_play,ForceCareerCarryOnHandlers,Live,none: a hired NPC gets one job order and works on alone (docs/9103 play repro),stress,,handler,live

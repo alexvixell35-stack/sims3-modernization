@@ -91,6 +91,15 @@ Snoop For Clues is not in it, because it needs a drive across the town.
 - When: A tool to see how far EA's own free will carries a job, and how much the other switches add.
 - Fix: off by default. The line in ts3native.log has the action, how it began, the three counts, and the minutes with an empty queue. Its counters are tasks done after a click / without a click / errors.
 
+## When it stops (corrected 2026-12-23)
+
+It stops when the player orders something else, clicks his own order away, or clicks two carried actions away. The first version told that by the
+exit reason `UserCanceled`, but EA's own `CancelAllInteractions` (lightning, a meteor, an answered phone) leaves the same reason, so the Sim also stopped
+carrying on after those. Now `PlayerClick.cs` notes which orders were clicked away in the queue on screen (EA's `HudModel`: an order, the picture of the
+partner, the picture of the seat). In doubt it counts as the player's click; so does every cancel if those hooks are not in place. After an order that EA
+cancelled the Sim goes on with the next task, but not with the same target: a target that did not work out is still left until something else has worked.
+So a report that EA interrupted is not taken up again at the same computer. The file is the same on every branch that has it. No switch and no counter of its own.
+
 ## Overlap
 
 - #1754 (docs/9000): `ordersfirst` and `emergencyorders` tell the orders of the player by EA's UserDirected mark. A carried action has no such mark, so it is cleared with the call as before, and never stands in the way of an order that is kept. Both swap the queue in different methods.
@@ -114,4 +123,6 @@ stress limit for hunger is -62). The file is the same on every branch that has i
 ## Repros
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
-`verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+`verdict: BROKEN`, on `verdict: FIXED`, errors 0. Except for `carryreport-force`, each also ends a second order by hand the way
+EA's `CancelAllInteractions` leaves a running one: "carries on after EA cancelled an order" is False with the switch off and True with it on. No real
+lightning or call is played, and the player's click is not tested: the test Sims are NPCs.

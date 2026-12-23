@@ -377,6 +377,18 @@ namespace Ts3Agent
             sFccwWhat = "one task was ordered and is done, one is left, the Sim stands there " + sFccwBug;
             if (next != null) r["next"] = next.GetType().FullName;
             s.InteractionQueue.CancelAllInteractions();
+            // Then an order that ends the way EA's CancelAllInteractions (lightning, a meteor, a phone call) leaves a running one: UserCanceled
+            // without a click. A target that did not work out is not taken again, so this needs a second one: not with one computer.
+            if (part == 6) { sFccwWhat += ", EA's cancel NOT tested (one computer)"; return; }
+            InteractionInstance second = part == 4 || part == 5 ? FccwOrder(part == 4 ? (InteractionDefinition)PrivateEyeInteractions.SnoopForClues.Singleton : PrivateEyeInteractions.DustForPrints.Singleton, sFccwFirst) : FccwFirst(part);
+            if (s.InteractionQueue.GetHeadInteraction() != second) throw new McpException(kFccwSwitch[part] + "_force: setup: the second order is not at the head of the queue");
+            second.Cancelled = true;
+            second.CancelledReason = ExitReason.UserCanceled;
+            s.InteractionQueue.DeQueue(false);
+            bool goes = s.InteractionQueue.GetHeadInteraction() != null;
+            sFccwBug |= !goes;
+            sFccwWhat += ", carries on after EA cancelled an order " + goes;
+            s.InteractionQueue.CancelAllInteractions();
         }
 
         static string FccwRead(int part, out bool bug)
