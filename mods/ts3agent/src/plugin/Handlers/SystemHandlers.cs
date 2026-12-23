@@ -68,6 +68,7 @@ namespace Ts3Agent
             RegisterForceTreeAbroad(); // ForceTreeAbroadHandlers.cs, repros treeabroad-force (docs/12217)
             RegisterForceEmptyHouse(); // ForceEmptyHouseHandlers.cs, repros stayoveralone-force, mailwaitletter-force (docs/12193)
             RegisterForceDateParty(); // ForceDatePartyHandlers.cs, repros partybuffstay-force, dateownleave-force, datehalfresult-force, dateageup-force, partyswitchlot-force (docs/12230)
+            RegisterForceMenuTest(); // ForceMenuTestHandlers.cs, repros menutestends-force, holodiscuser-force (docs/12225)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterTombMummy(); // TombMummyHandlers.cs, docs/607 §3 in-game repro

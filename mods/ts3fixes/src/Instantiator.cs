@@ -152,6 +152,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kDatehalfresult = true;  // ON by default (EA bug fix); datehalfresult (docs/12230): the Bad Date moodlet goes with the lost liking
         [Tunable] public static bool kDateageup = true;  // ON by default (EA bug fix); dateageup (docs/12230): a date ends without result as soon as the two no longer fit by age
         [Tunable] public static bool kPartyswitchlot = true;  // ON by default (decided by the user); partyswitchlot (docs/12230): a party of a family that is not played goes on without its notices
+        [Tunable] public static bool kMenutestends = true;  // ON by default (EA bug fix); menutestends (docs/12225): opening the menu of the store's grill, oven, lemonade stand, produce stand or register no longer ends what a tired or full-bladder Sim is doing, and the grey reason names the need
+        [Tunable] public static bool kHolodiscuser = true;  // ON by default (EA bug fix); holodiscuser (docs/12225): a Holo Disc that lies in the world asks the Sim who uses it which forms are unlocked, not its last user
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

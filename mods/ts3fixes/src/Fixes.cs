@@ -759,6 +759,7 @@ namespace Ts3Fixes
             ApplyTreeAbroad();         // TreeAbroad.cs (docs/12217): treeabroad; hooks only when on at load
             ApplyEmptyHouse();         // EmptyHouse.cs (docs/12193): stayoveralone, mailwaitletter; hooks only when on at load
             ApplyDateParty();          // DateParty.cs (docs/12230): partybuffstay, dateownleave, datehalfresult, dateageup, partyswitchlot; hooks only when on at load
+            ApplyMenuTest();           // MenuTest.cs (docs/12225): menutestends, holodiscuser; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2157,6 +2158,7 @@ namespace Ts3Fixes
         // [114000-114002] treeabroad (TreeAbroad.cs, docs/12217; block 114000-114029): would / fixed / errors each, in that order.
         // [113130-113135] stayoveralone / mailwaitletter (EmptyHouse.cs, docs/12193; block 113130-113149): would / fixed / errors each, in that order.
         // [114550-114564] partybuffstay / dateownleave / datehalfresult / dateageup / partyswitchlot (DateParty.cs, docs/12230; block 114550-114599): would / fixed / errors each, in that order.
+        // [114250-114255] menutestends / holodiscuser (MenuTest.cs, docs/12225; block 114250-114299): would / fixed / errors each, in that order.
         const int kCounterSlots = 114600;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3021,6 +3023,8 @@ namespace Ts3Fixes
                 case "datehalfresult": return Instantiator.kDatehalfresult;  // DateParty.cs (docs/12230): the Bad Date moodlet goes with the lost liking, ON (EA bug fix)
                 case "dateageup": return Instantiator.kDateageup;  // DateParty.cs (docs/12230): a date ends without result as soon as the two no longer fit by age, ON (EA bug fix)
                 case "partyswitchlot": return Instantiator.kPartyswitchlot;  // DateParty.cs (docs/12230): a party of a family that is not played goes on without its notices, ON (decided by the user)
+                case "menutestends": return Instantiator.kMenutestends;  // MenuTest.cs (docs/12225): opening the menu of the store's grill, oven, lemonade stand, produce stand or register no longer ends what a tired or full-bladder Sim is doing, and the grey reason names the need, ON (EA bug fix)
+                case "holodiscuser": return Instantiator.kHolodiscuser;  // MenuTest.cs (docs/12225): a Holo Disc that lies in the world asks the Sim who uses it which forms are unlocked, not its last user, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)
