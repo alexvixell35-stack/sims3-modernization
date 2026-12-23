@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro lasturnkeep-force (2026-12-22): lasturnkeep off then on (runtime switch, default on): the reaper's own last step (LastSimCleanup) runs for him; off = BROKEN (would 112700), on = FIXED (fixed 112701). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-lasturnkeep",
+      "note": "[est 8 min] lasturnkeep off then on (runtime switch, default on): the reaper's own last step (LastSimCleanup) runs for him; off = BROKEN (would 112700), on = FIXED (fixed 112701).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "lasturnkeep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLasturnkeep(, |$)": 1,
+        "^ts3fixes: lasturnkeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: lasturnkeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: lasturnkeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLasturnkeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLasturnkeep, kZzz",
+            "ts3fixes: settings on: kLasturnkeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLasturnkeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: lasturnkeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lasturnkeep result (switch off): would 112700=1, fixed 112701=0, errors 112702=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lasturnkeep result (switch off): would 112700=0, fixed 112701=0, errors 112702=0",
+            "ts3fixes: lasturnkeep result (switch on): would 112700=1, fixed 112701=1, errors 112702=0",
+            "lasturnkeep result (switch off): would 112700=1, fixed 112701=0, errors 112702=0"
+          ]
+        },
+        "^ts3fixes: lasturnkeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lasturnkeep result (switch on): would 112700=1, fixed 112701=1, errors 112702=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lasturnkeep result (switch on): would 112700=1, fixed 112701=0, errors 112702=0",
+            "ts3fixes: lasturnkeep result (switch off): would 112700=1, fixed 112701=0, errors 112702=0",
+            "lasturnkeep result (switch on): would 112700=1, fixed 112701=1, errors 112702=0"
+          ]
+        },
+        "^ts3fixes: lasturnkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lasturnkeep result (switch on): would 112700=1, fixed 112701=1, errors 112702=2"
+          ],
+          "noMatch": [
+            "ts3fixes: lasturnkeep result (switch on): would 112700=1, fixed 112701=1, errors 112702=0",
+            "ts3fixes: lasturnkeep result (switch off): would 112700=1, fixed 112701=0, errors 112702=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

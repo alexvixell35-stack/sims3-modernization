@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro lastsimhomelot-force (2026-12-22): lastsimhomelot off then on (runtime switch, default on): the reaper's own last step runs with the community lot as the place of death; off = BROKEN (would 112706), on = FIXED (fixed 112707). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-lastsimhomelot",
+      "note": "[est 8 min] lastsimhomelot off then on (runtime switch, default on): the reaper's own last step runs with the community lot as the place of death; off = BROKEN (would 112706), on = FIXED (fixed 112707).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "lastsimhomelot-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLastsimhomelot(, |$)": 1,
+        "^ts3fixes: lastsimhomelot result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: lastsimhomelot result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: lastsimhomelot result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLastsimhomelot(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLastsimhomelot, kZzz",
+            "ts3fixes: settings on: kLastsimhomelot"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLastsimhomelotX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: lastsimhomelot result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lastsimhomelot result (switch off): would 112706=1, fixed 112707=0, errors 112708=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lastsimhomelot result (switch off): would 112706=0, fixed 112707=0, errors 112708=0",
+            "ts3fixes: lastsimhomelot result (switch on): would 112706=1, fixed 112707=1, errors 112708=0",
+            "lastsimhomelot result (switch off): would 112706=1, fixed 112707=0, errors 112708=0"
+          ]
+        },
+        "^ts3fixes: lastsimhomelot result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lastsimhomelot result (switch on): would 112706=1, fixed 112707=1, errors 112708=0"
+          ],
+          "noMatch": [
+            "ts3fixes: lastsimhomelot result (switch on): would 112706=1, fixed 112707=0, errors 112708=0",
+            "ts3fixes: lastsimhomelot result (switch off): would 112706=1, fixed 112707=0, errors 112708=0",
+            "lastsimhomelot result (switch on): would 112706=1, fixed 112707=1, errors 112708=0"
+          ]
+        },
+        "^ts3fixes: lastsimhomelot result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: lastsimhomelot result (switch on): would 112706=1, fixed 112707=1, errors 112708=2"
+          ],
+          "noMatch": [
+            "ts3fixes: lastsimhomelot result (switch on): would 112706=1, fixed 112707=1, errors 112708=0",
+            "ts3fixes: lastsimhomelot result (switch off): would 112706=1, fixed 112707=0, errors 112708=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

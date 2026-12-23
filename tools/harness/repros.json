@@ -273863,5 +273863,1414 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "lasturnkeep-force",
+    "bug": "the last Sim has nobody to hand his things to, so EA destroys them with him, and the family inventory with the household. An urn that is destroyed also deletes the dead Sim in it (docs/12221)",
+    "fix": "ts3fixes LastSimUrns.cs: lasturnkeep (default on, EA bug fix), docs/12221",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A lone Sim who carries the urns of his ancestors, or keeps them in the family inventory, dies. The same happens when he is a playable ghost and goes back to his grave. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112700 up). on: 'verdict: FIXED' (fixed 112701 up). errors 112702 = 0.",
+    "switches": [
+      "lasturnkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lasturnkeep": false
+        },
+        "mustMatch": "\"lasturnkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult alone in an empty house, one urn in his pocket and one in the family inventory"
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the reaper's own last step (LastSimCleanup) runs for him"
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LasturnkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lasturnkeep": true
+        },
+        "mustMatch": "\"lasturnkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult alone in an empty house, one urn in his pocket and one in the family inventory"
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the reaper's own last step (LastSimCleanup) runs for him"
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LasturnkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lasturnkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lasturnkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lasturnkeep force (switch off): the last Sim of a family dies with one urn in his pocket and one in the family inventory: urns lost 2, in a graveyard 0, on the ground 0, elsewhere 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lasturnkeep force (switch on): the last Sim of a family dies with one urn in his pocket and one in the family inventory: urns lost 2, in a graveyard 0, on the ground 0, elsewhere 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"lasturnkeep force (switch off): the last Sim of a family dies with one urn in his pocket and one in the family inventory: urns lost 2, in a graveyard 0, on the ground 0, elsewhere 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lasturnkeep force (switch on): the last Sim of a family dies with one urn in his pocket and one in the family inventory: urns lost 2, in a graveyard 0, on the ground 0, elsewhere 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lasturnkeep force (switch off): the last Sim of a family dies with one urn in his pocket and one in the family inventory: urns lost 2, in a graveyard 0, on the ground 0, elsewhere 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"lasturnkeep force (switch on): the last Sim of a family dies with one urn in his pocket and one in the family inventory: urns lost 2, in a graveyard 0, on the ground 0, elsewhere 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"lasturnkeep\":false": {
+        "match": [
+          "{\"lasturnkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lasturnkeep\":true}"
+        ]
+      },
+      "\"lasturnkeep\":true": {
+        "match": [
+          "{\"lasturnkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"lasturnkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lasturnkeep result (switch off): would 112700=1, fixed 112701=0, errors 112702=0"
+        ],
+        "noMatch": [
+          "lasturnkeep result (switch on): would 112700=1, fixed 112701=1, errors 112702=0",
+          "lasturnkeep result (switch off): would 112700=0, fixed 112701=0, errors 112702=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lasturnkeep result (switch on): would 112700=1, fixed 112701=1, errors 112702=0"
+        ],
+        "noMatch": [
+          "lasturnkeep result (switch off): would 112700=1, fixed 112701=0, errors 112702=0",
+          "lasturnkeep result (switch on): would 112700=1, fixed 112701=1, errors 112702=2",
+          "lasturnkeep result (switch on): would 112700=1, fixed 112701=0, errors 112702=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "swurnkeep-force",
+    "bug": "a dead parent's things, urns too, go to the oldest child, and EA destroys that child's object with its pocket when the social worker takes him (docs/12221)",
+    "fix": "ts3fixes LastSimUrns.cs: swurnkeep (default on, EA bug fix), docs/12221",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The last parent dies and the social worker comes for the children. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112703 up). on: 'verdict: FIXED' (fixed 112704 up). errors 112705 = 0.",
+    "switches": [
+      "swurnkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "swurnkeep": false
+        },
+        "mustMatch": "\"swurnkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "swurnkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a child alone in an empty house with an urn in the pocket"
+      },
+      {
+        "cmd": "swurnkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the social worker's own step moves the child to a new family, then the child leaves the world as EA does it"
+      },
+      {
+        "cmd": "swurnkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SwurnkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "swurnkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "swurnkeep": true
+        },
+        "mustMatch": "\"swurnkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "swurnkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a child alone in an empty house with an urn in the pocket"
+      },
+      {
+        "cmd": "swurnkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the social worker's own step moves the child to a new family, then the child leaves the world as EA does it"
+      },
+      {
+        "cmd": "swurnkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SwurnkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "swurnkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "swurnkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "swurnkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "swurnkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"swurnkeep force (switch off): the social worker takes the last child, who has an urn in his pocket: urns lost 1, in a graveyard 0, on the ground 0, elsewhere 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"swurnkeep force (switch on): the social worker takes the last child, who has an urn in his pocket: urns lost 1, in a graveyard 0, on the ground 0, elsewhere 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"swurnkeep force (switch off): the social worker takes the last child, who has an urn in his pocket: urns lost 1, in a graveyard 0, on the ground 0, elsewhere 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"swurnkeep force (switch on): the social worker takes the last child, who has an urn in his pocket: urns lost 1, in a graveyard 0, on the ground 0, elsewhere 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"swurnkeep force (switch off): the social worker takes the last child, who has an urn in his pocket: urns lost 1, in a graveyard 0, on the ground 0, elsewhere 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"swurnkeep force (switch on): the social worker takes the last child, who has an urn in his pocket: urns lost 1, in a graveyard 0, on the ground 0, elsewhere 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"swurnkeep\":false": {
+        "match": [
+          "{\"swurnkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"swurnkeep\":true}"
+        ]
+      },
+      "\"swurnkeep\":true": {
+        "match": [
+          "{\"swurnkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"swurnkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "swurnkeep result (switch off): would 112703=1, fixed 112704=0, errors 112705=0"
+        ],
+        "noMatch": [
+          "swurnkeep result (switch on): would 112703=1, fixed 112704=1, errors 112705=0",
+          "swurnkeep result (switch off): would 112703=0, fixed 112704=0, errors 112705=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "swurnkeep result (switch on): would 112703=1, fixed 112704=1, errors 112705=0"
+        ],
+        "noMatch": [
+          "swurnkeep result (switch off): would 112703=1, fixed 112704=0, errors 112705=0",
+          "swurnkeep result (switch on): would 112703=1, fixed 112704=1, errors 112705=2",
+          "swurnkeep result (switch on): would 112703=1, fixed 112704=0, errors 112705=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lastsimhomelot-force",
+    "bug": "EA tidies the lot where he died: service requests, bills, trash and broken things there are removed or repaired, and his home keeps all of it for the next owner (docs/12221)",
+    "fix": "ts3fixes LastSimUrns.cs: lastsimhomelot (default on, EA bug fix), docs/12221",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The last Sim of a family dies on a community lot or at a friend's house. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112706 up). on: 'verdict: FIXED' (fixed 112707 up). errors 112708 = 0.",
+    "switches": [
+      "lastsimhomelot"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lastsimhomelot": false
+        },
+        "mustMatch": "\"lastsimhomelot\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lastsimhomelot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult alone in an empty house, a burnt chair there and one on a community lot"
+      },
+      {
+        "cmd": "lastsimhomelot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the reaper's own last step runs with the community lot as the place of death"
+      },
+      {
+        "cmd": "lastsimhomelot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LastsimhomelotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lastsimhomelot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lastsimhomelot": true
+        },
+        "mustMatch": "\"lastsimhomelot\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lastsimhomelot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult alone in an empty house, a burnt chair there and one on a community lot"
+      },
+      {
+        "cmd": "lastsimhomelot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the reaper's own last step runs with the community lot as the place of death"
+      },
+      {
+        "cmd": "lastsimhomelot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LastsimhomelotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lastsimhomelot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lastsimhomelot": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lastsimhomelot": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lastsimhomelot_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lastsimhomelot force (switch off): the last Sim dies away from home, a burnt thing on both lots: tidied home False, place of death True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lastsimhomelot force (switch on): the last Sim dies away from home, a burnt thing on both lots: tidied home False, place of death True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"lastsimhomelot force (switch off): the last Sim dies away from home, a burnt thing on both lots: tidied home False, place of death True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lastsimhomelot force (switch on): the last Sim dies away from home, a burnt thing on both lots: tidied home False, place of death True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lastsimhomelot force (switch off): the last Sim dies away from home, a burnt thing on both lots: tidied home False, place of death True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"lastsimhomelot force (switch on): the last Sim dies away from home, a burnt thing on both lots: tidied home False, place of death True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"lastsimhomelot\":false": {
+        "match": [
+          "{\"lastsimhomelot\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lastsimhomelot\":true}"
+        ]
+      },
+      "\"lastsimhomelot\":true": {
+        "match": [
+          "{\"lastsimhomelot\":true}"
+        ],
+        "noMatch": [
+          "{\"lastsimhomelot\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lastsimhomelot result (switch off): would 112706=1, fixed 112707=0, errors 112708=0"
+        ],
+        "noMatch": [
+          "lastsimhomelot result (switch on): would 112706=1, fixed 112707=1, errors 112708=0",
+          "lastsimhomelot result (switch off): would 112706=0, fixed 112707=0, errors 112708=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lastsimhomelot result (switch on): would 112706=1, fixed 112707=1, errors 112708=0"
+        ],
+        "noMatch": [
+          "lastsimhomelot result (switch off): would 112706=1, fixed 112707=0, errors 112708=0",
+          "lastsimhomelot result (switch on): would 112706=1, fixed 112707=1, errors 112708=2",
+          "lastsimhomelot result (switch on): would 112706=1, fixed 112707=0, errors 112708=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "swabsentkids-force",
+    "bug": "EA collects only the children who have a Sim in the world. It has a way for the others (GatherPlaceholderKids), but does not use it when the family ends, so they stay in a household without anyone (docs/12221)",
+    "fix": "ts3fixes LastSimUrns.cs: swabsentkids (default on, EA bug fix), docs/12221",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The last adult dies while one child is at home and another one is away, for example with a caregiver or at boarding school. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112709 up). on: 'verdict: FIXED' (fixed 112710 up). errors 112711 = 0.",
+    "switches": [
+      "swabsentkids"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "swabsentkids": false
+        },
+        "mustMatch": "\"swabsentkids\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "swabsentkids_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a child at home and a toddler without a Sim in the world"
+      },
+      {
+        "cmd": "swabsentkids_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the social worker's own step for the end of a family runs with the child who is there"
+      },
+      {
+        "cmd": "swabsentkids_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SwabsentkidsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "swabsentkids_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "swabsentkids": true
+        },
+        "mustMatch": "\"swabsentkids\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "swabsentkids_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a child at home and a toddler without a Sim in the world"
+      },
+      {
+        "cmd": "swabsentkids_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the social worker's own step for the end of a family runs with the child who is there"
+      },
+      {
+        "cmd": "swabsentkids_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SwabsentkidsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "swabsentkids_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "swabsentkids": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "swabsentkids": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "swabsentkids_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"swabsentkids force (switch off): the family ends with a child at home and a toddler who is not in the world: child has a new family True, toddler False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"swabsentkids force (switch on): the family ends with a child at home and a toddler who is not in the world: child has a new family True, toddler False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"swabsentkids force (switch off): the family ends with a child at home and a toddler who is not in the world: child has a new family True, toddler False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"swabsentkids force (switch on): the family ends with a child at home and a toddler who is not in the world: child has a new family True, toddler False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"swabsentkids force (switch off): the family ends with a child at home and a toddler who is not in the world: child has a new family True, toddler False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"swabsentkids force (switch on): the family ends with a child at home and a toddler who is not in the world: child has a new family True, toddler False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"swabsentkids\":false": {
+        "match": [
+          "{\"swabsentkids\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"swabsentkids\":true}"
+        ]
+      },
+      "\"swabsentkids\":true": {
+        "match": [
+          "{\"swabsentkids\":true}"
+        ],
+        "noMatch": [
+          "{\"swabsentkids\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "swabsentkids result (switch off): would 112709=1, fixed 112710=0, errors 112711=0"
+        ],
+        "noMatch": [
+          "swabsentkids result (switch on): would 112709=1, fixed 112710=1, errors 112711=0",
+          "swabsentkids result (switch off): would 112709=0, fixed 112710=0, errors 112711=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "swabsentkids result (switch on): would 112709=1, fixed 112710=1, errors 112711=0"
+        ],
+        "noMatch": [
+          "swabsentkids result (switch off): would 112709=1, fixed 112710=0, errors 112711=0",
+          "swabsentkids result (switch on): would 112709=1, fixed 112710=1, errors 112711=2",
+          "swabsentkids result (switch on): would 112709=1, fixed 112710=0, errors 112711=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "swkin-force",
+    "bug": "EA invents a new family of up to seven Sims for every single child, so brothers and sisters are split up (docs/12221)",
+    "fix": "ts3fixes LastSimUrns.cs: swkin (default off), docs/12221",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The social worker takes two or more children from one family. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112712 up). on: 'verdict: FIXED' (fixed 112713 up). errors 112714 = 0.",
+    "switches": [
+      "swkin"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "swkin": false
+        },
+        "mustMatch": "\"swkin\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "swkin_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: a child and a toddler of one family"
+      },
+      {
+        "cmd": "swkin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: the social worker's own step moves both, one after the other"
+      },
+      {
+        "cmd": "swkin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SwkinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "swkin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "swkin": true
+        },
+        "mustMatch": "\"swkin\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "swkin_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: a child and a toddler of one family"
+      },
+      {
+        "cmd": "swkin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: the social worker's own step moves both, one after the other"
+      },
+      {
+        "cmd": "swkin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SwkinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "swkin_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "swkin": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "swkin": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "swkin_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"swkin force (switch off): the social worker takes a brother and a sister: same new family False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"swkin force (switch on): the social worker takes a brother and a sister: same new family False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"swkin force (switch off): the social worker takes a brother and a sister: same new family False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"swkin force (switch on): the social worker takes a brother and a sister: same new family False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"swkin force (switch off): the social worker takes a brother and a sister: same new family False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"swkin force (switch on): the social worker takes a brother and a sister: same new family False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"swkin\":false": {
+        "match": [
+          "{\"swkin\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"swkin\":true}"
+        ]
+      },
+      "\"swkin\":true": {
+        "match": [
+          "{\"swkin\":true}"
+        ],
+        "noMatch": [
+          "{\"swkin\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "swkin result (switch off): would 112712=1, fixed 112713=0, errors 112714=0"
+        ],
+        "noMatch": [
+          "swkin result (switch on): would 112712=1, fixed 112713=1, errors 112714=0",
+          "swkin result (switch off): would 112712=0, fixed 112713=0, errors 112714=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "swkin result (switch on): would 112712=1, fixed 112713=1, errors 112714=0"
+        ],
+        "noMatch": [
+          "swkin result (switch off): would 112712=1, fixed 112713=0, errors 112714=0",
+          "swkin result (switch on): would 112712=1, fixed 112713=1, errors 112714=2",
+          "swkin result (switch on): would 112712=1, fixed 112713=0, errors 112714=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lasturnkeep-ground",
+    "bug": "without a mausoleum that takes them, the urns of a family that ends stand at its mailbox, also after a save and a load (docs/12221)",
+    "fix": "ts3fixes LastSimUrns.cs: lasturnkeep (default on), docs/12221",
+    "save": "Baseline-BP-Spring",
+    "note": "The last Sim of a family dies with two urns while every mausoleum in town refuses new urns; then the game is saved and loaded. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "all_on_ground true, then same true after the load",
+    "switches": [
+      "lasturnkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lasturnkeep": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "a lone adult with two urns"
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "do",
+          "what": "ground"
+        },
+        "mustMatch": "\"all_on_ground\":\\s*true",
+        "note": "he dies; both urns stand on the home lot"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "do",
+          "what": "count"
+        },
+        "mustMatch": "\"test_lost\":\\s*0",
+        "note": "everything is counted"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "LastUrn-Ground"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "main_menu",
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "LastUrn-Ground.sims3"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "load"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "do",
+          "what": "after"
+        },
+        "mustMatch": "\"same\":\\s*true",
+        "note": "same urns, same dead Sims"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lasturnkeep": true
+        },
+        "note": "default"
+      }
+    ],
+    "regexCases": {
+      "\"same\":\\s*true": {
+        "match": [
+          "{\"same\": true}"
+        ],
+        "noMatch": [
+          "{\"same\": false}"
+        ]
+      },
+      "\"test_lost\":\\s*0": {
+        "match": [
+          "{\"test_lost\": 0}"
+        ],
+        "noMatch": [
+          "{\"test_lost\": 2}"
+        ]
+      },
+      "\"all_on_ground\":\\s*true": {
+        "match": [
+          "{\"all_on_ground\": true}"
+        ],
+        "noMatch": [
+          "{\"all_on_ground\": false}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lasturnkeep-save",
+    "bug": "save test of lasturnkeep: the urns that were moved, and all others, are still there after a save and a load, once each (docs/12221)",
+    "fix": "ts3fixes LastSimUrns.cs: lasturnkeep (default on), docs/12221",
+    "save": "Baseline-BP-Spring",
+    "note": "The last Sim of a family dies with two urns; then the game is saved and loaded twice, and every urn and every dead Sim in town is counted before and after. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "same true after both loads: as many urns and dead Sims as before, none of the test urns lost",
+    "switches": [
+      "lasturnkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lasturnkeep": true
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "a lone adult with two urns"
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "he dies"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "do",
+          "what": "count"
+        },
+        "mustMatch": "\"test_lost\":\\s*0",
+        "note": "both test urns are safe; everything is counted"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "LastUrn-Test"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "main_menu",
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "LastUrn-Test.sims3"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "first load"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "do",
+          "what": "after"
+        },
+        "mustMatch": "\"same\":\\s*true",
+        "note": "same urns, same dead Sims"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "LastUrn-Test"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "main_menu",
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "LastUrn-Test.sims3"
+        },
+        "waitS": 2,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "note": "saved and loaded again"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "lasturnkeep_force",
+        "args": {
+          "op": "do",
+          "what": "after"
+        },
+        "mustMatch": "\"same\":\\s*true",
+        "note": "still the same"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lasturnkeep": true
+        },
+        "note": "default"
+      }
+    ],
+    "regexCases": {
+      "\"same\":\\s*true": {
+        "match": [
+          "{\"same\": true}"
+        ],
+        "noMatch": [
+          "{\"same\": false}"
+        ]
+      },
+      "\"test_lost\":\\s*0": {
+        "match": [
+          "{\"test_lost\": 0}"
+        ],
+        "noMatch": [
+          "{\"test_lost\": 2}"
+        ]
+      }
+    }
   }
 ]
