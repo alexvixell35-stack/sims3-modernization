@@ -31,7 +31,7 @@ namespace Ts3Fixes
     //   synthprogramdone    [71136-71138] a cancelled "Program Recipe" teaches the food synthesizer nothing
     //   futureupgradecarry  [71142-71144] synthesizer and sonic shower keep their upgrades when they are packed
     //   sonicjetreset       [71145-71147] a reset turns off all jets of the sonic shower
-    //   cleanupbase         [71148-71150] the shower upgrade and the sleeping bag run the end of EA's base class
+    //   showerbagcleanup         [71148-71150] the shower upgrade and the sleeping bag run the end of EA's base class
     //   almanacqueststeps   [71151-71153] the almanac knows the later steps of a future quest too
     public static partial class Fixes
     {
@@ -81,7 +81,7 @@ namespace Ts3Fixes
             }
             if (ShortcutOn("sonicjetreset") && FwoHave("sonicjetreset", sFwoJet, "SonicShower.mShowerSideJetFx") && FwoHave("sonicjetreset", sFwoJet2, "SonicShower.mShowerSideJetFx2"))
                 Patch(typeof(SonicShower), "DoReset", null, typeof(FwoResetHook), "ResetHook", "ResetOrig");
-            if (ShortcutOn("cleanupbase") && FwoHave("cleanupbase", sFwoUpgrade, "SonicShower.UpgradePowerCleanse"))
+            if (ShortcutOn("showerbagcleanup") && FwoHave("showerbagcleanup", sFwoUpgrade, "SonicShower.UpgradePowerCleanse"))
             {
                 Patch(sFwoUpgrade, "Cleanup", Type.EmptyTypes, typeof(FwoUpgradeHook), "CleanupHook", "CleanupOrig");
                 Patch(typeof(SleepingBag.Sleep), "Cleanup", Type.EmptyTypes, typeof(FwoBagHook), "CleanupHook", "CleanupOrig");
@@ -336,7 +336,7 @@ namespace Ts3Fixes
             protected void ResetOrig(ResetInformation info) { }
         }
 
-        // ---- cleanupbase ---------------------------------------------------------------------------------------------------
+        // ---- showerbagcleanup ---------------------------------------------------------------------------------------------------
 
         // The part of EA's Cleanup that these two leave out: progress meter, motives that still run, the use list, requested walk styles.
         static void FwoEnd(object self, Type cls)
@@ -345,7 +345,7 @@ namespace Ts3Fixes
             MethodInfo end = null;
             try
             {
-                if (!i.StandardEntryCalled || !FwoTry("cleanupbase", kFwoBase)) return;
+                if (!i.StandardEntryCalled || !FwoTry("showerbagcleanup", kFwoBase)) return;
                 end = cls.BaseType.GetMethod("Cleanup", kFwoAll);
                 FwoDone(end != null, kFwoBase);
             }

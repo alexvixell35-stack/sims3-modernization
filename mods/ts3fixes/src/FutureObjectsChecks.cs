@@ -10,7 +10,7 @@ namespace Ts3Fixes
         public static object SynthprogramdoneCheck(string what) { return FwoCheck("synthprogramdone", what, kFwoProgram); }
         public static object FutureupgradecarryCheck(string what) { return FwoCheck("futureupgradecarry", what, kFwoCarry); }
         public static object SonicjetresetCheck(string what) { return FwoCheck("sonicjetreset", what, kFwoJets); }
-        public static object CleanupbaseCheck(string what) { return FwoCheck("cleanupbase", what, kFwoBase); }
+        public static object ShowerbagcleanupCheck(string what) { return FwoCheck("showerbagcleanup", what, kFwoBase); }
         public static object AlmanacqueststepsCheck(string what) { return FwoCheck("almanacqueststeps", what, kFwoQuest); }
 
         // would / fixed / errors are three slots in a row

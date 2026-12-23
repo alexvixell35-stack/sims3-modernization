@@ -163,7 +163,6 @@ namespace Ts3Fixes
                 case "cleandeferhh": return EpLive(typeof(CdHook), 1);
                 case "cleandeferlog": return EpLive(typeof(CdHook), 1);
                 case "cleanflag": return EpJoin(EpLive(typeof(CfBasketHook), 0), EpLive(typeof(CfPitHook), 0));
-                case "cleanupbase": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwoBagHook), 0), EpLive(typeof(FwoDystopiaHook), 0)), EpLive(typeof(FwoFundsHook), 0)), EpLive(typeof(FwoNameHook), 0)), EpLive(typeof(FwoNormalHook), 0)), EpLive(typeof(FwoPriceHook), 0)), EpLive(typeof(FwoUpgradeHook), 0)), EpLive(typeof(FwoUtopiaHook), 0));
                 case "cleanupvfx": return EpLive(typeof(B12CvHook), 1, "sCvList", sCvList, null);
                 case "cloudedborn": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CbAptHooks), 1), EpLive(typeof(CbChestHooks), 1)), EpLive(typeof(CbEpVenueHook), 1)), EpLive(typeof(CbHooks), 4)), EpLive(typeof(CbLotHook), 2)), EpLive(typeof(CbSaveHook), 2)), EpLive(typeof(CbTruckHook), 2));
                 case "combojob": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ComboJobHook), 1), EpLive(typeof(ComboJobMapTagHook), 1)), EpLive(typeof(ComboOppHook), 2)), EpLive(typeof(ComboOppTestHook), 4));
@@ -803,6 +802,7 @@ namespace Ts3Fixes
                 case "shoostrayroutehh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfGreetHook), 1), EpLive(typeof(PfLazyHook), 1)), EpLive(typeof(PfNauseaHook), 1)), EpLive(typeof(PfShooHook), 0)), EpLive(typeof(PfSniffHook), 1)), EpLive(typeof(PfSpotHook), 1)), EpLive(typeof(PfThrowHook), 0)), EpLive(typeof(PfTreatHook), 1));
                 case "shorememo": return EpLive(typeof(ShoreMemoHook), 0);
                 case "shorememoverify": return EpLive(typeof(ShoreMemoHook), 0);
+                case "showerbagcleanup": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FwoBagHook), 0), EpLive(typeof(FwoDystopiaHook), 0)), EpLive(typeof(FwoFundsHook), 0)), EpLive(typeof(FwoNameHook), 0)), EpLive(typeof(FwoNormalHook), 0)), EpLive(typeof(FwoPriceHook), 0)), EpLive(typeof(FwoUpgradeHook), 0)), EpLive(typeof(FwoUtopiaHook), 0));
                 case "showstagerelease": return EpJoin(EpLive(typeof(SsrDjHook), 0), EpLive(typeof(SsrShowHook), 0));
                 case "showstagereleasehh": return EpJoin(EpLive(typeof(SsrDjHook), 0), EpLive(typeof(SsrShowHook), 0));
                 case "showstagethrowables": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(BoatParkGoneHook), 1), EpLive(typeof(BookHandPutDownHook), 1)), EpLive(typeof(BookHandQueueHook), 1, "sBhActor", sBhActor, null)), EpLive(typeof(BribeHook), 1, "sBribeTable", sBribeTable, null)), EpLive(typeof(CarryHook), 1)), EpLive(typeof(ConvTurnHook), 1)), EpLive(typeof(FireworksFizzleHook), 0)), EpLive(typeof(GraduationAttendHook), 1)), EpLive(typeof(GraduationCityHallHook), 1)), EpLive(typeof(OutfitClearHook), 2)), EpLive(typeof(ThrowHook), 3)), EpLive(typeof(TopicHook), 4));

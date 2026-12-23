@@ -35,11 +35,11 @@ namespace Ts3Agent
             Dispatcher.Register("synthprogramdone_force", delegate (Args a) { return FfoRun(a, 2); });
             Dispatcher.Register("futureupgradecarry_force", delegate (Args a) { return FfoRun(a, 3); });
             Dispatcher.Register("sonicjetreset_force", delegate (Args a) { return FfoRun(a, 4); });
-            Dispatcher.Register("ffocleanupbase_force", delegate (Args a) { return FfoRun(a, 5); });
+            Dispatcher.Register("showerbagcleanup_force", delegate (Args a) { return FfoRun(a, 5); });
             Dispatcher.Register("almanacqueststeps_force", delegate (Args a) { return FfoRun(a, 6); });
         }
 
-        static readonly string[] kFfoSwitch = { "hologroupgenre", "hologroupprice", "synthprogramdone", "futureupgradecarry", "sonicjetreset", "cleanupbase", "almanacqueststeps" };
+        static readonly string[] kFfoSwitch = { "hologroupgenre", "hologroupprice", "synthprogramdone", "futureupgradecarry", "sonicjetreset", "showerbagcleanup", "almanacqueststeps" };
         static readonly int[] kFfoWould = { 71130, 71133, 71136, 71142, 71145, 71148, 71151 };
         const BindingFlags kFfoAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFfoBase;
@@ -166,7 +166,7 @@ namespace Ts3Agent
                     sFfoShower.SetPosition(sFfoSims[0].Position); sFfoShower.AddToWorld();
                     break;
                 }
-                case "cleanupbase":
+                case "showerbagcleanup":
                 {
                     sFfoSims[0] = FfoPick();
                     sFfoShower = FfoObj<SonicShower>("sonicShower");
@@ -266,7 +266,7 @@ namespace Ts3Agent
                     }));
                     break;
                 }
-                case "cleanupbase":
+                case "showerbagcleanup":
                 {
                     InteractionInstance i = FfoMake(typeof(SonicShower).GetNestedType("UpgradePowerCleanse", kFfoAll), sFfoShower, sFfoSims[0]);
                     i.StandardEntry(true);  // the work has begun

@@ -11,7 +11,7 @@ otherwise.
 | `synthprogramdone` | on | 71136 / 71137 / 71138 | a cancelled "Program Recipe" teaches the food synthesizer nothing |
 | `futureupgradecarry` | on | 71142 / 71143 / 71144 | food synthesizer and sonic shower keep their upgrades when they are packed |
 | `sonicjetreset` | on | 71145 / 71146 / 71147 | a reset turns off all jets of the sonic shower |
-| `cleanupbase` | on | 71148 / 71149 / 71150 | a broken off shower upgrade or night in a sleeping bag leaves nothing behind |
+| `showerbagcleanup` | on | 71148 / 71149 / 71150 | a broken off shower upgrade or night in a sleeping bag leaves nothing behind |
 | `almanacqueststeps` | on | 71151 / 71152 / 71153 | the Time Almanac knows the later steps of a future quest too |
 
 71139-71141 and 71154-71189 are spare. 71139-71141 were `synthautonew` (which recipe a Sim programs by himself), taken out on
@@ -48,7 +48,7 @@ could never act.
 - When: A Sim is reset in the shower: the side jets go on for good.
 - Fix: EA's own StopFullShowerFX runs first.
 
-## cleanupbase
+## showerbagcleanup
 
 - Cause: the Cleanup of the two does not call the one of EA's base class, which gives the object free and removes the progress meter and running motive changes.
 - When: An error or a reset in the middle leaves the shower or the bag in use and the meter over the Sim.
