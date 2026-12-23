@@ -83,9 +83,9 @@ namespace Ts3Fixes
                 case "beeperendhh": return EpJoin(EpLive(typeof(BeLawHook), 1), EpLive(typeof(BeMedHook), 1));
                 case "betrayaltrip": return EpLive(typeof(M6dDressHook), 0);
                 case "betrayednullsim": return EpLive(typeof(BBtHook), 1);
-                case "binsplitpockets": return EpLive(typeof(EtmPocketHook), 0);
                 case "billgone": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BpqAllHook), 0), EpLive(typeof(BpqBoxHook), 0)), EpLive(typeof(BpqGoneHook), 0)), EpLive(typeof(BpqOneHook), 0));
                 case "billputaway": return EpJoin(EpJoin(EpLive(typeof(BpqAllHook), 0), EpLive(typeof(BpqBoxHook), 0)), EpLive(typeof(BpqOneHook), 0));
+                case "binsplitpockets": return EpLive(typeof(EtmPocketHook), 0);
                 case "birdtvnull": return EpLive(typeof(BirdHook), 0);
                 case "birthbabyshow": return EpJoin(EpJoin(EpLive(typeof(PbiAllHook), 0), EpLive(typeof(PbiOneHook), 0)), EpLive(typeof(PbiPieHook), 0));
                 case "birthdayagerecord": return EpLive(typeof(BapAgeHook), 1);
@@ -236,8 +236,8 @@ namespace Ts3Fixes
                 case "curebite": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(OccBiteHook), 2), EpLive(typeof(OccCureHook), 1)), EpLive(typeof(OccGoHomeHook), 1)), EpLive(typeof(OccMermaidHook), 0, "sOccMermAlarm", sOccMermAlarm, null)), EpLive(typeof(OccWolfFxHook), 1)), EpLive(typeof(OccWolfRevertHook), 1)), EpLive(typeof(OccZombieHook), 2));
                 case "curebitehh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(OccBiteHook), 2), EpLive(typeof(OccCureHook), 1)), EpLive(typeof(OccGoHomeHook), 1)), EpLive(typeof(OccMermaidHook), 0, "sOccMermAlarm", sOccMermAlarm, null)), EpLive(typeof(OccWolfFxHook), 1)), EpLive(typeof(OccWolfRevertHook), 1)), EpLive(typeof(OccZombieHook), 2));
                 case "curfewmovebreak": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FhsCallHook), 0), EpLive(typeof(FhsCreditHook), 0)), EpLive(typeof(FhsMoveHook), 0)), EpLive(typeof(FhsPaperHook), 0)), EpLive(typeof(FhsSaleHook), 0));
-                case "curfewwarnall": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FhsCallHook), 0), EpLive(typeof(FhsCreditHook), 0)), EpLive(typeof(FhsPaperHook), 0)), EpLive(typeof(FhsSaleHook), 0)), EpLive(typeof(FhsWarnHook), 0));
                 case "curfewparentwork": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(TntCurfewHook), 0), EpLive(typeof(TntLeaveHook), 0)), EpLive(typeof(TntPoliceHook), 1)), EpLive(typeof(TntPostHook), 0)), EpLive(typeof(TntSneakHook), 0));
+                case "curfewwarnall": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FhsCallHook), 0), EpLive(typeof(FhsCreditHook), 0)), EpLive(typeof(FhsPaperHook), 0)), EpLive(typeof(FhsSaleHook), 0)), EpLive(typeof(FhsWarnHook), 0));
                 case "dancefloorlistdiag": return EpLive(typeof(DanceFloorDiagHook), 1);
                 case "dancefloorlistguard": return EpLive(typeof(DanceFloorDiagHook), 1);
                 case "dancetargetexit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(RxDanceHook), 1), EpLive(typeof(RxFireHook), 1)), EpLive(typeof(RxHbTravelHook), 1)), EpLive(typeof(RxInterviewHook), 1)), EpLive(typeof(RxMournHook), 0)), EpLive(typeof(RxShyHook), 0, "sRxShyCount", sRxShyCount, null, "sRxShyCount", sRxShyCount, "static")), EpLive(typeof(RxVampHook), 2));
@@ -567,8 +567,8 @@ namespace Ts3Fixes
                 case "jukesilent": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(JbxCompleteHook), 0), EpLive(typeof(JbxDancersHook), 0)), EpLive(typeof(JbxEndHook), 0)), EpLive(typeof(JbxPlayHook), 0)), EpLive(typeof(JbxResetHook), 0, "sJbxQueued", sJbxQueued, null)), EpLive(typeof(JbxShowHook), 0)), EpLive(typeof(JbxSongHook), 0)), EpLive(typeof(JbxUpgradeHook), 0));
                 case "jukestay": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(JbxCompleteHook), 0), EpLive(typeof(JbxDancersHook), 0)), EpLive(typeof(JbxEndHook), 0)), EpLive(typeof(JbxLotHook), 0)), EpLive(typeof(JbxPlayHook), 0)), EpLive(typeof(JbxResetHook), 0, "sJbxQueued", sJbxQueued, null)), EpLive(typeof(JbxShowHook), 0)), EpLive(typeof(JbxSongHook), 0)), EpLive(typeof(JbxUpgradeHook), 0));
                 case "kegbreakage": return EpLive(typeof(B12KbHook), 1, "sKbChance", sKbChance, 0, "sKbDorm", sKbDorm, typeof(float), "sKbDorm", sKbDorm, "static");
-                case "kelpplague": return EpJoin(EpJoin(EpLive(typeof(Ml3NegativeHook), 0), EpLive(typeof(Ml3SpicyHook), 0)), EpLive(typeof(Ml3TooSpicyHook), 0));
                 case "kegvenuehome": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(WspqAddHook), 0, "sWspqSpeakers", sWspqSpeakers, null, "sWspqSound", sWspqSound, null), EpLive(typeof(WspqCasterHook), 0)), EpLive(typeof(WspqEmptyHook), 0)), EpLive(typeof(WspqHomeHook), 0)), EpLive(typeof(WspqNoKegHook), 0)), EpLive(typeof(WspqOnHook), 0)), EpLive(typeof(WspqRankHook), 0, "sWspqToRank", sWspqToRank, null, "sWspqToRank", sWspqToRank, "static")), EpLive(typeof(WspqResetHook), 0)), EpLive(typeof(WspqStartHook), 0, "sWspqFile", sWspqFile, typeof(string), "sWspqSparksOf", sWspqSparksOf, null));
+                case "kelpplague": return EpJoin(EpJoin(EpLive(typeof(Ml3NegativeHook), 0), EpLive(typeof(Ml3SpicyHook), 0)), EpLive(typeof(Ml3TooSpicyHook), 0));
                 case "kickoutofflot": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
                 case "kickoutofflothh": return EpJoin(EpJoin(EpLive(typeof(MvfModelHook), 0), EpLive(typeof(MvfObjHook), 3)), EpLive(typeof(MvfStaticHook), 2));
                 case "kinmourn": return EpLive(typeof(KmnDeathHook), 1);
@@ -633,10 +633,10 @@ namespace Ts3Fixes
                 case "maidactiveonly": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
                 case "maidbonehildaquit": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SvfBurglarHook), 0), EpLive(typeof(SvfCleanHook), 0)), EpLive(typeof(SvfLectureHook), 1)), EpLive(typeof(SvfMaidHook), 1)), EpLive(typeof(SvfQuitHook), 1)), EpLive(typeof(SvfRepoHook), 0));
                 case "maildogchaser": return EpLive(typeof(BMdHook), 1, "sMdDog", sMdDog, null);
+                case "mailempty": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BpqAllHook), 0), EpLive(typeof(BpqBoxHook), 0)), EpLive(typeof(BpqMailHook), 0)), EpLive(typeof(BpqOneHook), 0));
                 case "mailgonesender": return EpJoin(EpJoin(EpJoin(EpLive(typeof(MstCardHook), 0), EpLive(typeof(MstCoupleHook), 0)), EpLive(typeof(MstGiftHook), 0)), EpLive(typeof(MstLetterHook), 0));
                 case "mailwaitletter": return EpLive(typeof(EhlMailHook), 0);
                 case "malepregsafe": return EpJoin(EpLive(typeof(HemAgeHook), 0, "sHemAged", sHemAged, null), EpLive(typeof(HemKillHook), 0));
-                case "mailempty": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BpqAllHook), 0), EpLive(typeof(BpqBoxHook), 0)), EpLive(typeof(BpqMailHook), 0)), EpLive(typeof(BpqOneHook), 0));
                 case "maptagtaskalive": return EpJoin(EpLive(typeof(MtkCtlHook), 1), EpLive(typeof(MtkVisHook), 0));
                 case "mapviewkeep": return EpLive(typeof(MapViewKeepHook), 0);
                 case "marrymovefunds": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
@@ -769,9 +769,9 @@ namespace Ts3Fixes
                 case "paparazziradius": return EpLive(typeof(PrHook), 1, "sPrJig", sPrJig, null);
                 case "paparazzizeroweight": return EpJoin(EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2)), EpLive(typeof(FfmPapHook), 2));
                 case "paparazzizeroweighthh": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
+                case "paperback": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BpqAllHook), 0), EpLive(typeof(BpqBoxHook), 0)), EpLive(typeof(BpqOneHook), 0)), EpLive(typeof(BpqPaperHook), 0));
                 case "partybuffstay": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(DatAskHook), 0), EpLive(typeof(DatBeginHook), 0)), EpLive(typeof(DatEndHook), 0)), EpLive(typeof(DatHomeHook), 0)), EpLive(typeof(DatLeaveHook), 0)), EpLive(typeof(DatNoticeHook), 0)), EpLive(typeof(DatOverHook), 0)), EpLive(typeof(DatReadyHook), 0));
                 case "partychairs": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SnwBallHook), 0), EpLive(typeof(SnwCleanHook), 0)), EpLive(typeof(SnwEventsHook), 0)), EpLive(typeof(SnwLoopHook), 0)), EpLive(typeof(SnwTailHook), 0)), EpLive(typeof(SnwVictoryHook), 0));
-                case "paperback": return EpJoin(EpJoin(EpJoin(EpLive(typeof(BpqAllHook), 0), EpLive(typeof(BpqBoxHook), 0)), EpLive(typeof(BpqOneHook), 0)), EpLive(typeof(BpqPaperHook), 0));
                 case "partycleanupnull": return EpLive(typeof(BPcHapHook), 1, "sPcMotives", sPcMotives, null);
                 case "partyfriendodds": return EpLive(typeof(SmpPickHook), 0);
                 case "partylotlistener": return EpJoin(EpLive(typeof(BPlHappenHook), 1), EpLive(typeof(BPlWaitHook), 1));
