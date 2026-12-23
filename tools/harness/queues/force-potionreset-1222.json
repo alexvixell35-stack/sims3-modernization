@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro potionreset-force (2026-12-22): potionreset off then on (runtime switch, default on): the NPC drinks it and is reset while it does; off = BROKEN (would 58000), on = FIXED (fixed 58001). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-potionreset",
+      "note": "[est 8 min] potionreset off then on (runtime switch, default on): the NPC drinks it and is reset while it does; off = BROKEN (would 58000), on = FIXED (fixed 58001).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "potionreset-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPotionReset(, |$)": 1,
+        "^ts3fixes: potionreset result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: potionreset result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: potionreset result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPotionReset(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPotionReset, kZzz",
+            "ts3fixes: settings on: kPotionReset"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPotionResetX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: potionreset result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: potionreset result (switch off): would 58000=1, fixed 58001=0, errors 58002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: potionreset result (switch off): would 58000=0, fixed 58001=0, errors 58002=0",
+            "ts3fixes: potionreset result (switch on): would 58000=1, fixed 58001=1, errors 58002=0",
+            "potionreset result (switch off): would 58000=1, fixed 58001=0, errors 58002=0"
+          ]
+        },
+        "^ts3fixes: potionreset result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: potionreset result (switch on): would 58000=1, fixed 58001=1, errors 58002=0"
+          ],
+          "noMatch": [
+            "ts3fixes: potionreset result (switch on): would 58000=1, fixed 58001=0, errors 58002=0",
+            "ts3fixes: potionreset result (switch off): would 58000=1, fixed 58001=0, errors 58002=0",
+            "potionreset result (switch on): would 58000=1, fixed 58001=1, errors 58002=0"
+          ]
+        },
+        "^ts3fixes: potionreset result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: potionreset result (switch on): would 58000=1, fixed 58001=1, errors 58002=2"
+          ],
+          "noMatch": [
+            "ts3fixes: potionreset result (switch on): would 58000=1, fixed 58001=1, errors 58002=0",
+            "ts3fixes: potionreset result (switch off): would 58000=1, fixed 58001=0, errors 58002=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

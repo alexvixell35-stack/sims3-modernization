@@ -16627,6 +16627,26 @@
       "what": "motivefillswap 58080-58082, unbreakablemore 58083-58085, graffitiqueue 58086-58088, the rest spare",
       "at": "2026-12-22T11:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-6900",
+      "kind": "doc",
+      "from": 6900,
+      "to": 6900,
+      "by": "snrest-build-1222",
+      "what": "potionreset, elixirwhy, spikecredit, alchsharexp, cloneopposite, masteralchbook, alchspawnerfail, alchcandlekeep",
+      "at": "2026-12-22T11:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-58000",
+      "kind": "fixes",
+      "from": 58000,
+      "to": 58029,
+      "by": "snrest-build-1222",
+      "what": "potionreset 58000-58002, elixirwhy 58003-58005, spikecredit 58006-58008, alchsharexp 58009-58011, cloneopposite 58012-58014, masteralchbook 58015-58017, alchspawnerfail 58018-58020, alchcandlekeep 58021-58023, the rest spare",
+      "at": "2026-12-22T11:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -430,6 +430,14 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kMotiveFillSwap value="True" />
     <kUnbreakableMore value="True" />
     <kGraffitiQueue value="True" />
+    <kPotionReset value="True" />
+    <kElixirWhy value="True" />
+    <kSpikeCredit value="True" />
+    <kAlchShareXp value="True" />
+    <kCloneOpposite value="True" />
+    <kMasterAlchBook value="True" />
+    <kAlchSpawnerFail value="True" />
+    <kAlchCandleKeep value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

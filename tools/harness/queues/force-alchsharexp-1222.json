@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro alchsharexp-force (2026-12-22): alchsharexp off then on (runtime switch, default on): one sale of 10 as EA's daily alarm does it: the household share, then SoldFor; off = BROKEN (would 58009), on = FIXED (fixed 58010). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-alchsharexp",
+      "note": "[est 8 min] alchsharexp off then on (runtime switch, default on): one sale of 10 as EA's daily alarm does it: the household share, then SoldFor; off = BROKEN (would 58009), on = FIXED (fixed 58010).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "alchsharexp-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAlchShareXp(, |$)": 1,
+        "^ts3fixes: alchsharexp result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: alchsharexp result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: alchsharexp result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAlchShareXp(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAlchShareXp, kZzz",
+            "ts3fixes: settings on: kAlchShareXp"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kAlchShareXpX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: alchsharexp result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: alchsharexp result (switch off): would 58009=1, fixed 58010=0, errors 58011=0"
+          ],
+          "noMatch": [
+            "ts3fixes: alchsharexp result (switch off): would 58009=0, fixed 58010=0, errors 58011=0",
+            "ts3fixes: alchsharexp result (switch on): would 58009=1, fixed 58010=1, errors 58011=0",
+            "alchsharexp result (switch off): would 58009=1, fixed 58010=0, errors 58011=0"
+          ]
+        },
+        "^ts3fixes: alchsharexp result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: alchsharexp result (switch on): would 58009=1, fixed 58010=1, errors 58011=0"
+          ],
+          "noMatch": [
+            "ts3fixes: alchsharexp result (switch on): would 58009=1, fixed 58010=0, errors 58011=0",
+            "ts3fixes: alchsharexp result (switch off): would 58009=1, fixed 58010=0, errors 58011=0",
+            "alchsharexp result (switch on): would 58009=1, fixed 58010=1, errors 58011=0"
+          ]
+        },
+        "^ts3fixes: alchsharexp result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: alchsharexp result (switch on): would 58009=1, fixed 58010=1, errors 58011=2"
+          ],
+          "noMatch": [
+            "ts3fixes: alchsharexp result (switch on): would 58009=1, fixed 58010=1, errors 58011=0",
+            "ts3fixes: alchsharexp result (switch off): would 58009=1, fixed 58010=0, errors 58011=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

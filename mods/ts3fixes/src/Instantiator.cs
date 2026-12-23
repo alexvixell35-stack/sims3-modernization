@@ -409,6 +409,14 @@ namespace Ts3Fixes
         [Tunable] public static bool kMotiveFillSwap = true;  // ON by default (EA bug fix); motivefillswap (docs/6903): a fill of Energy or Hygiene also fills an alien's brain power or a mermaid's hydration
         [Tunable] public static bool kUnbreakableMore = true;  // ON by default (EA bug fix); unbreakablemore (docs/6903): evil gnomes, tantrums and the alien shockwave leave Unbreakable objects alone
         [Tunable] public static bool kGraffitiQueue = true;  // ON by default (EA bug fix); graffitiqueue (docs/6903): a cancelled street artist leaves the painter's tip jar and credit alone
+        [Tunable] public static bool kPotionReset = true;  // ON by default (EA bug fix); potionreset (docs/6900): a reset in the middle of drinking, throwing or mixing gives the elixir back
+        [Tunable] public static bool kElixirWhy = true;  // ON by default (EA bug fix); elixirwhy (docs/6900): a greyed-out elixir says why the Sim cannot use it
+        [Tunable] public static bool kSpikeCredit = true;  // ON by default (EA bug fix); spikecredit (docs/6900): who spiked a drink is credited for the cure or the change it causes
+        [Tunable] public static bool kAlchShareXp = true;  // ON by default (EA bug fix); alchsharexp (docs/6900): no second career XP for the maker of a consigned elixir
+        [Tunable] public static bool kCloneOpposite = true;  // ON by default (EA bug fix); cloneopposite (docs/6900): the opposite clone keeps a full set of traits
+        [Tunable] public static bool kMasterAlchBook = true;  // ON by default (EA bug fix); masteralchbook (docs/6900): the last recipe from a book announces Master Alchemist
+        [Tunable] public static bool kAlchSpawnerFail = true;  // ON by default (EA bug fix); alchspawnerfail (docs/6900): a station's spawner that finds no place is destroyed
+        [Tunable] public static bool kAlchCandleKeep = true;  // ON by default (EA bug fix); alchcandlekeep (docs/6900): a Sim that never got to the station leaves its candles and bubbles alone
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

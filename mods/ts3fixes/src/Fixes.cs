@@ -835,6 +835,7 @@ namespace Ts3Fixes
             ApplyPetSmallFixes();      // PetSmallFixes.cs (docs/8900): petbedghost, lookatsback, arkbuilder, minorpetwait, stallgateportal, stallleader, raceplaceshown, junglegymfull, jumpfootprint, exhibitionlate; hooks only when on at load
             ApplyPetStall();           // PetStall.cs (docs/11001): stallsleeper, stallcleanfirst, foalstallhungry; hooks only when on at load
             ApplySnFollowups();        // SnFollowups.cs (docs/6903): motivefillswap, unbreakablemore, graffitiqueue; hooks only when on at load
+            ApplySnAlchemy();          // SnAlchemy.cs (docs/6900): potionreset, elixirwhy, spikecredit, alchsharexp, cloneopposite, masteralchbook, alchspawnerfail, alchcandlekeep; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2233,6 +2234,7 @@ namespace Ts3Fixes
         // [76000-76029] petbedghost / lookatsback / arkbuilder / minorpetwait / stallgateportal / stallleader / raceplaceshown / junglegymfull / jumpfootprint / exhibitionlate (PetSmallFixes.cs, docs/8900; block 76000-76059): would / fixed / errors each, in that order.
         // [97030-97038] stallsleeper / stallcleanfirst / foalstallhungry (PetStall.cs, docs/11001; block 97030-97059): would / fixed / errors each, in that order.
         // [58080-58088] motivefillswap / unbreakablemore / graffitiqueue (SnFollowups.cs, docs/6903; block 58080-58099): would / fixed / errors each, in that order.
+        // [58000-58023] potionreset / elixirwhy / spikecredit / alchsharexp / cloneopposite / masteralchbook / alchspawnerfail / alchcandlekeep (SnAlchemy.cs, docs/6900; block 58000-58029): would / fixed / errors each, in that order.
         const int kCounterSlots = 116223;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3364,6 +3366,14 @@ namespace Ts3Fixes
                 case "motivefillswap": return Instantiator.kMotiveFillSwap;  // SnFollowups.cs (docs/6903): a fill of Energy or Hygiene also fills an alien's brain power or a mermaid's hydration, ON (EA bug fix)
                 case "unbreakablemore": return Instantiator.kUnbreakableMore;  // SnFollowups.cs (docs/6903): evil gnomes, tantrums and the alien shockwave leave Unbreakable objects alone, ON (EA bug fix)
                 case "graffitiqueue": return Instantiator.kGraffitiQueue;  // SnFollowups.cs (docs/6903): a cancelled street artist leaves the painter's tip jar and credit alone, ON (EA bug fix)
+                case "potionreset": return Instantiator.kPotionReset;  // SnAlchemy.cs (docs/6900): a reset in the middle of drinking, throwing or mixing gives the elixir back, ON (EA bug fix)
+                case "elixirwhy": return Instantiator.kElixirWhy;  // SnAlchemy.cs (docs/6900): a greyed-out elixir says why the Sim cannot use it, ON (EA bug fix)
+                case "spikecredit": return Instantiator.kSpikeCredit;  // SnAlchemy.cs (docs/6900): who spiked a drink is credited for the cure or the change it causes, ON (EA bug fix)
+                case "alchsharexp": return Instantiator.kAlchShareXp;  // SnAlchemy.cs (docs/6900): no second career XP for the maker of a consigned elixir, ON (EA bug fix)
+                case "cloneopposite": return Instantiator.kCloneOpposite;  // SnAlchemy.cs (docs/6900): the opposite clone keeps a full set of traits, ON (EA bug fix)
+                case "masteralchbook": return Instantiator.kMasterAlchBook;  // SnAlchemy.cs (docs/6900): the last recipe from a book announces Master Alchemist, ON (EA bug fix)
+                case "alchspawnerfail": return Instantiator.kAlchSpawnerFail;  // SnAlchemy.cs (docs/6900): a station's spawner that finds no place is destroyed, ON (EA bug fix)
+                case "alchcandlekeep": return Instantiator.kAlchCandleKeep;  // SnAlchemy.cs (docs/6900): a Sim that never got to the station leaves its candles and bubbles alone, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)
