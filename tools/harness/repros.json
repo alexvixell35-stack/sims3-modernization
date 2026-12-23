@@ -270679,6 +270679,402 @@
     ]
   },
   {
+    "id": "staleflagclear-forced",
+    "bug": "A Sim reset during the walk to a sprinkler (Upgrade / Tinker) or toddler walker (Take Out) leaves the saved busy flag set (IsBeingUpgraded / mToddlerBeingPickedUp): the object refuses Turn On, play, upgrades (walker: Take Out, Learn To Walk, drag) for good (docs/2326)",
+    "fix": "ts3fixes StaleFlagClear.cs: staleflagclear (+hh), docs/2326",
+    "save": "Baseline-BP (home lot with room for a sprinkler; Seasons installed for the sprinkler, the job FAILs at buy_object otherwise)",
+    "note": "Case trace (ilspycmd Sims3GameplayObjects Sprinkler): UpgradeMakeAutoWater.Run sets Target.IsBeingUpgraded = true, then Actor.RouteToObjectRadius(Target, 0.6); StandardEntry (use list) comes after the route; every later return clears the flag, there is no Cleanup. The step queues that Run for the selected Sim and resets the Sim on the first tick the flag is set and the Sim is not yet on the sprinkler's use list, so Run ends on the route with the flag set and the sprinkler is not reset (Sprinkler's reset is the only other clear). The hook saw the flag clear at Run start and set at Run end. Off (both switches): staleflagclear_would 16320 +1, EA's flag kept (status flag_now true). On: the selected Sim is a household Sim, staleflagclearhh releases it, staleflagclear_sprinklerhh 12648 +1. Each arm buys a fresh sprinkler and removes it at the status read. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "OFF arm: staleflagclear_would >= 1, EA's behaviour kept; ON arm: staleflagclear_sprinklerhh >= 1; staleflagclear_errors 0. Built from code (repro-1221), not yet run in game.",
+    "fixesRequire": "staleflagclear_would>=1,staleflagclear_sprinklerhh>=1,staleflagclear_errors<1",
+    "regexCases": {
+      "\"staleflagclear\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"staleflagclear\":false,\"staleflagclear_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"staleflagclear\":true,\"staleflagclear_errors\":0}"
+        ]
+      },
+      "\"queued\":true": {
+        "match": [
+          "{\"sprinkler\":\"Sprinkler\",\"flag_before\":false,\"queued\":true}"
+        ],
+        "noMatch": [
+          "{\"sprinkler\":\"Sprinkler\",\"flag_before\":false,\"queued\":false}"
+        ]
+      },
+      "\"fired\":true": {
+        "match": [
+          "{\"fired\":true,\"flag_now\":true,\"ticks\":4,\"removed\":true}"
+        ],
+        "noMatch": [
+          "{\"fired\":false,\"flag_now\":false,\"ticks\":1800,\"removed\":true}"
+        ]
+      },
+      "\"staleflagclear_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"staleflagclear_would\":1,\"staleflagclear_errors\":0}",
+          "{\"staleflagclear_would\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"staleflagclear_would\":0,\"staleflagclear_errors\":0}"
+        ]
+      },
+      "\"staleflagclear\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"staleflagclear\":true,\"staleflagclear_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"staleflagclear\":false,\"staleflagclear_errors\":0}"
+        ]
+      },
+      "\"staleflagclear_sprinklerhh\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"staleflagclear_sprinklerhh\":1,\"staleflagclear_errors\":0}",
+          "{\"staleflagclear_sprinklerhh\":12}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"staleflagclear_sprinklerhh\":0,\"staleflagclear_errors\":0}"
+        ]
+      },
+      "\"staleflagclear_errors\":0[,}]": {
+        "match": [
+          "{\"staleflagclear_sprinklerhh\":1,\"staleflagclear_errors\":0,\"x\":1}",
+          "{\"staleflagclear_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"staleflagclear_sprinklerhh\":1,\"staleflagclear_errors\":3}",
+          "{\"staleflagclear_errors\":10}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "staleflagclear": false,
+          "staleflagclearhh": false
+        },
+        "note": "OFF arm: switch read-back (hh switch off too)",
+        "mustMatch": "\"staleflagclear\":false",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Sprinkler",
+          "free": true,
+          "must_place": true,
+          "label": "sfcspr"
+        },
+        "waitS": 2,
+        "note": "OFF arm: a fresh sprinkler on the home lot (Seasons)",
+        "max": 300
+      },
+      {
+        "cmd": "repro_staleflag",
+        "args": {
+          "target": "@label:sfcspr",
+          "maxS": 60
+        },
+        "waitS": 12,
+        "note": "OFF arm: EA's UpgradeMakeAutoWater queued for the selected Sim; the Sim is reset during the walk, after Run set IsBeingUpgraded",
+        "mustMatch": "\"queued\":true",
+        "max": 300
+      },
+      {
+        "cmd": "repro_staleflag",
+        "args": {
+          "status": true,
+          "remove": true
+        },
+        "note": "OFF arm: the reset fired during the walk (status), then the sprinkler is removed",
+        "mustMatch": "\"fired\":true",
+        "hollow": "the Sim reached the sprinkler before the reset (no stale flag)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "OFF: would-fix counted, EA's behaviour kept",
+        "mustMatch": "\"staleflagclear_would\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "staleflagclear": true,
+          "staleflagclearhh": true
+        },
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"staleflagclear\":true",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Sprinkler",
+          "free": true,
+          "must_place": true,
+          "label": "sfcspr"
+        },
+        "waitS": 2,
+        "note": "ON arm: a fresh sprinkler on the home lot (Seasons) (fresh state)",
+        "max": 300
+      },
+      {
+        "cmd": "repro_staleflag",
+        "args": {
+          "target": "@label:sfcspr",
+          "maxS": 60
+        },
+        "waitS": 12,
+        "note": "ON arm: EA's UpgradeMakeAutoWater queued for the selected Sim; the Sim is reset during the walk, after Run set IsBeingUpgraded (fresh state)",
+        "mustMatch": "\"queued\":true",
+        "max": 300
+      },
+      {
+        "cmd": "repro_staleflag",
+        "args": {
+          "status": true,
+          "remove": true
+        },
+        "note": "ON arm: the reset fired during the walk (status), then the sprinkler is removed (fresh state)",
+        "mustMatch": "\"fired\":true",
+        "hollow": "the Sim reached the sprinkler before the reset (no stale flag)",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: fixed counted",
+        "mustMatch": "\"staleflagclear_sprinklerhh\":[1-9]",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "note": "ON: errors 0",
+        "mustMatch": "\"staleflagclear_errors\":0[,}]",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "staleflagclear": true,
+          "staleflagclearhh": true
+        },
+        "note": "back to the branch defaults (Instantiator.cs)",
+        "waitS": 1,
+        "max": 300
+      }
+    ]
+  },
+  {
+    "id": "playpenpickup-force",
+    "bug": "PlaypenClassic+TakeOut.Run sets the saved mToddlerBeingPickedUp1/2 after StandardEntry and clears it only at its normal end (no Cleanup); a reset of the adult keeps it, and the toddler's non-cancellable BeingPickedUp loops on IsBeingPickedUp forever (docs/4102)",
+    "fix": "ts3fixes PlaypenPickup.cs: playpenpickup / playpenpickuphh (default on, staleflagclear's SfcDecide): when the TakeOut Run that set the slot ends by any path with the slot still holding the toddler's id, EA's release runs (slot = 0), docs/4102",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: TakeOut.Run -> StandardEntry -> mToddlerBeingPickedUpN = toddler id -> (adult reset: Standing, no container, so the playpen is not reset) -> the toddler's BeingPickedUp.Run 'while (Target.IsBeingPickedUp(Actor)) Sleep(1)'. State replay (a live TakeOut needs a toddler in the pen and a reset at the right instant): the force step writes slot 1 exactly as TakeOut does, runs the hook's end-of-Run path (Fixes.PlaypenPickupAfter, what its finally runs on the reset) and reads EA's private IsBeingPickedUp. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (stuck True, would 38223 up). on: 'verdict: FIXED' (stuck False, cleared 38220 up). errors 38224 = 0.",
+    "switches": [
+      "playpenpickup",
+      "playpenpickuphh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PlaypenClassic",
+          "free": true
+        },
+        "waitS": 5,
+        "setup": true,
+        "note": "a store playpen next to the active Sim (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "playpenpickup": false,
+          "playpenpickuphh": false
+        },
+        "mustMatch": "\"playpenpickup\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "playpenpickup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: setup"
+      },
+      {
+        "cmd": "playpenpickup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "playpenpickup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(npc off, hh off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaypenPickupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(npc off, hh off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "playpenpickup": true,
+          "playpenpickuphh": true
+        },
+        "mustMatch": "\"playpenpickup\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "playpenpickup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: setup"
+      },
+      {
+        "cmd": "playpenpickup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "playpenpickup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(npc on, hh on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PlaypenPickupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(npc on, hh on\\): .*cleared \\d+=[1-9], .*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "playpenpickup": true,
+          "playpenpickuphh": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "playpenpickup": true,
+          "playpenpickuphh": true
+        },
+        "note": "switches back to the default (on)"
+      }
+    ],
+    "regexCases": {
+      "\\(npc off, hh off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"playpenpickup force (npc off, hh off): Al Day taking out Bo Lee; stuck after Run end: True; would 1, cleared 0, cleared hh 0, hh left 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"playpenpickup force (npc on, hh on): Al Day taking out Bo Lee; stuck after Run end: False; would 0, cleared 1, cleared hh 0, hh left 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"playpenpickup force (npc off, hh off): Al Day taking out Bo Lee; stuck after Run end: False; would 0, cleared 0, cleared hh 0, hh left 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(npc on, hh on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"playpenpickup force (npc on, hh on): Al Day taking out Bo Lee; stuck after Run end: False; would 0, cleared 1, cleared hh 0, hh left 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"playpenpickup force (npc off, hh off): Al Day taking out Bo Lee; stuck after Run end: True; would 1, cleared 0, cleared hh 0, hh left 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"playpenpickup force (npc on, hh on): Al Day taking out Bo Lee; stuck after Run end: True; would 0, cleared 0, cleared hh 0, hh left 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"playpenpickup\":false": {
+        "match": [
+          "{\"playpenpickup\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"playpenpickup\":true}"
+        ]
+      },
+      "\"playpenpickup\":true": {
+        "match": [
+          "{\"playpenpickup\":true}"
+        ],
+        "noMatch": [
+          "{\"playpenpickup\":false}"
+        ]
+      },
+      "\\(npc off, hh off\\): would \\d+=[1-9]": {
+        "match": [
+          "playpenpickup result (npc off, hh off): would 38223=1, cleared 38220=0, cleared hh 38221=0, hh left 38222=0, errors 38224=0"
+        ],
+        "noMatch": [
+          "playpenpickup result (npc off, hh off): would 38223=0, cleared 38220=0, cleared hh 38221=0, hh left 38222=0, errors 38224=0",
+          "playpenpickup result (npc on, hh on): would 38223=1, cleared 38220=1, cleared hh 38221=0, hh left 38222=0, errors 38224=0"
+        ]
+      },
+      "\\(npc on, hh on\\): .*cleared \\d+=[1-9], .*errors \\d+=0\\b": {
+        "match": [
+          "playpenpickup result (npc on, hh on): would 38223=1, cleared 38220=1, cleared hh 38221=0, hh left 38222=0, errors 38224=0"
+        ],
+        "noMatch": [
+          "playpenpickup result (npc off, hh off): would 38223=1, cleared 38220=1, cleared hh 38221=0, hh left 38222=0, errors 38224=0",
+          "playpenpickup result (npc on, hh on): would 38223=1, cleared 38220=0, cleared hh 38221=0, hh left 38222=0, errors 38224=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,401 +274259,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "staleflagclear-forced",
-    "bug": "A Sim reset during the walk to a sprinkler (Upgrade / Tinker) or toddler walker (Take Out) leaves the saved busy flag set (IsBeingUpgraded / mToddlerBeingPickedUp): the object refuses Turn On, play, upgrades (walker: Take Out, Learn To Walk, drag) for good (docs/2326)",
-    "fix": "ts3fixes StaleFlagClear.cs: staleflagclear (+hh), docs/2326",
-    "save": "Baseline-BP (home lot with room for a sprinkler; Seasons installed for the sprinkler, the job FAILs at buy_object otherwise)",
-    "note": "Case trace (ilspycmd Sims3GameplayObjects Sprinkler): UpgradeMakeAutoWater.Run sets Target.IsBeingUpgraded = true, then Actor.RouteToObjectRadius(Target, 0.6); StandardEntry (use list) comes after the route; every later return clears the flag, there is no Cleanup. The step queues that Run for the selected Sim and resets the Sim on the first tick the flag is set and the Sim is not yet on the sprinkler's use list, so Run ends on the route with the flag set and the sprinkler is not reset (Sprinkler's reset is the only other clear). The hook saw the flag clear at Run start and set at Run end. Off (both switches): staleflagclear_would 16320 +1, EA's flag kept (status flag_now true). On: the selected Sim is a household Sim, staleflagclearhh releases it, staleflagclear_sprinklerhh 12648 +1. Each arm buys a fresh sprinkler and removes it at the status read. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "OFF arm: staleflagclear_would >= 1, EA's behaviour kept; ON arm: staleflagclear_sprinklerhh >= 1; staleflagclear_errors 0. Built from code (repro-1221), not yet run in game.",
-    "fixesRequire": "staleflagclear_would>=1,staleflagclear_sprinklerhh>=1,staleflagclear_errors<1",
-    "regexCases": {
-      "\"staleflagclear\":false": {
-        "match": [
-          "{\"applied\":\"x\",\"staleflagclear\":false,\"staleflagclear_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"staleflagclear\":true,\"staleflagclear_errors\":0}"
-        ]
-      },
-      "\"queued\":true": {
-        "match": [
-          "{\"sprinkler\":\"Sprinkler\",\"flag_before\":false,\"queued\":true}"
-        ],
-        "noMatch": [
-          "{\"sprinkler\":\"Sprinkler\",\"flag_before\":false,\"queued\":false}"
-        ]
-      },
-      "\"fired\":true": {
-        "match": [
-          "{\"fired\":true,\"flag_now\":true,\"ticks\":4,\"removed\":true}"
-        ],
-        "noMatch": [
-          "{\"fired\":false,\"flag_now\":false,\"ticks\":1800,\"removed\":true}"
-        ]
-      },
-      "\"staleflagclear_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"staleflagclear_would\":1,\"staleflagclear_errors\":0}",
-          "{\"staleflagclear_would\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"staleflagclear_would\":0,\"staleflagclear_errors\":0}"
-        ]
-      },
-      "\"staleflagclear\":true": {
-        "match": [
-          "{\"applied\":\"x\",\"staleflagclear\":true,\"staleflagclear_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"staleflagclear\":false,\"staleflagclear_errors\":0}"
-        ]
-      },
-      "\"staleflagclear_sprinklerhh\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"staleflagclear_sprinklerhh\":1,\"staleflagclear_errors\":0}",
-          "{\"staleflagclear_sprinklerhh\":12}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"staleflagclear_sprinklerhh\":0,\"staleflagclear_errors\":0}"
-        ]
-      },
-      "\"staleflagclear_errors\":0[,}]": {
-        "match": [
-          "{\"staleflagclear_sprinklerhh\":1,\"staleflagclear_errors\":0,\"x\":1}",
-          "{\"staleflagclear_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"staleflagclear_sprinklerhh\":1,\"staleflagclear_errors\":3}",
-          "{\"staleflagclear_errors\":10}"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "staleflagclear": false,
-          "staleflagclearhh": false
-        },
-        "note": "OFF arm: switch read-back (hh switch off too)",
-        "mustMatch": "\"staleflagclear\":false",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "Sprinkler",
-          "free": true,
-          "must_place": true,
-          "label": "sfcspr"
-        },
-        "waitS": 2,
-        "note": "OFF arm: a fresh sprinkler on the home lot (Seasons)",
-        "max": 300
-      },
-      {
-        "cmd": "repro_staleflag",
-        "args": {
-          "target": "@label:sfcspr",
-          "maxS": 60
-        },
-        "waitS": 12,
-        "note": "OFF arm: EA's UpgradeMakeAutoWater queued for the selected Sim; the Sim is reset during the walk, after Run set IsBeingUpgraded",
-        "mustMatch": "\"queued\":true",
-        "max": 300
-      },
-      {
-        "cmd": "repro_staleflag",
-        "args": {
-          "status": true,
-          "remove": true
-        },
-        "note": "OFF arm: the reset fired during the walk (status), then the sprinkler is removed",
-        "mustMatch": "\"fired\":true",
-        "hollow": "the Sim reached the sprinkler before the reset (no stale flag)",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "OFF: would-fix counted, EA's behaviour kept",
-        "mustMatch": "\"staleflagclear_would\":[1-9]",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "staleflagclear": true,
-          "staleflagclearhh": true
-        },
-        "note": "ON arm: switch read-back",
-        "mustMatch": "\"staleflagclear\":true",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "Sprinkler",
-          "free": true,
-          "must_place": true,
-          "label": "sfcspr"
-        },
-        "waitS": 2,
-        "note": "ON arm: a fresh sprinkler on the home lot (Seasons) (fresh state)",
-        "max": 300
-      },
-      {
-        "cmd": "repro_staleflag",
-        "args": {
-          "target": "@label:sfcspr",
-          "maxS": 60
-        },
-        "waitS": 12,
-        "note": "ON arm: EA's UpgradeMakeAutoWater queued for the selected Sim; the Sim is reset during the walk, after Run set IsBeingUpgraded (fresh state)",
-        "mustMatch": "\"queued\":true",
-        "max": 300
-      },
-      {
-        "cmd": "repro_staleflag",
-        "args": {
-          "status": true,
-          "remove": true
-        },
-        "note": "ON arm: the reset fired during the walk (status), then the sprinkler is removed (fresh state)",
-        "mustMatch": "\"fired\":true",
-        "hollow": "the Sim reached the sprinkler before the reset (no stale flag)",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: fixed counted",
-        "mustMatch": "\"staleflagclear_sprinklerhh\":[1-9]",
-        "waitS": 1,
-        "max": 300
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "note": "ON: errors 0",
-        "mustMatch": "\"staleflagclear_errors\":0[,}]",
-        "waitS": 1,
-        "max": 300
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "staleflagclear": true,
-          "staleflagclearhh": true
-        },
-        "note": "back to the branch defaults (Instantiator.cs)",
-        "waitS": 1,
-        "max": 300
-      }
-    ]
-  },
-  {
-    "id": "playpenpickup-force",
-    "bug": "PlaypenClassic+TakeOut.Run sets the saved mToddlerBeingPickedUp1/2 after StandardEntry and clears it only at its normal end (no Cleanup); a reset of the adult keeps it, and the toddler's non-cancellable BeingPickedUp loops on IsBeingPickedUp forever (docs/4102)",
-    "fix": "ts3fixes PlaypenPickup.cs: playpenpickup / playpenpickuphh (default on, staleflagclear's SfcDecide): when the TakeOut Run that set the slot ends by any path with the slot still holding the toddler's id, EA's release runs (slot = 0), docs/4102",
-    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
-    "note": "Case trace: TakeOut.Run -> StandardEntry -> mToddlerBeingPickedUpN = toddler id -> (adult reset: Standing, no container, so the playpen is not reset) -> the toddler's BeingPickedUp.Run 'while (Target.IsBeingPickedUp(Actor)) Sleep(1)'. State replay (a live TakeOut needs a toddler in the pen and a reset at the right instant): the force step writes slot 1 exactly as TakeOut does, runs the hook's end-of-Run path (Fixes.PlaypenPickupAfter, what its finally runs on the reset) and reads EA's private IsBeingPickedUp. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (stuck True, would 38223 up). on: 'verdict: FIXED' (stuck False, cleared 38220 up). errors 38224 = 0.",
-    "switches": [
-      "playpenpickup",
-      "playpenpickuphh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "PlaypenClassic",
-          "free": true
-        },
-        "waitS": 5,
-        "setup": true,
-        "note": "a store playpen next to the active Sim (class match, docs/267)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "playpenpickup": false,
-          "playpenpickuphh": false
-        },
-        "mustMatch": "\"playpenpickup\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "playpenpickup_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: setup"
-      },
-      {
-        "cmd": "playpenpickup_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: trigger"
-      },
-      {
-        "cmd": "playpenpickup_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(npc off, hh off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlaypenPickupCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(npc off, hh off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "playpenpickup": true,
-          "playpenpickuphh": true
-        },
-        "mustMatch": "\"playpenpickup\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "playpenpickup_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: setup"
-      },
-      {
-        "cmd": "playpenpickup_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: trigger"
-      },
-      {
-        "cmd": "playpenpickup_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(npc on, hh on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PlaypenPickupCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(npc on, hh on\\): .*cleared \\d+=[1-9], .*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "playpenpickup": true,
-          "playpenpickuphh": true
-        },
-        "note": "switches back to the default (on)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "playpenpickup": true,
-          "playpenpickuphh": true
-        },
-        "note": "switches back to the default (on)"
-      }
-    ],
-    "regexCases": {
-      "\\(npc off, hh off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"playpenpickup force (npc off, hh off): Al Day taking out Bo Lee; stuck after Run end: True; would 1, cleared 0, cleared hh 0, hh left 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"playpenpickup force (npc on, hh on): Al Day taking out Bo Lee; stuck after Run end: False; would 0, cleared 1, cleared hh 0, hh left 0, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"playpenpickup force (npc off, hh off): Al Day taking out Bo Lee; stuck after Run end: False; would 0, cleared 0, cleared hh 0, hh left 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(npc on, hh on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"playpenpickup force (npc on, hh on): Al Day taking out Bo Lee; stuck after Run end: False; would 0, cleared 1, cleared hh 0, hh left 0, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"playpenpickup force (npc off, hh off): Al Day taking out Bo Lee; stuck after Run end: True; would 1, cleared 0, cleared hh 0, hh left 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"playpenpickup force (npc on, hh on): Al Day taking out Bo Lee; stuck after Run end: True; would 0, cleared 0, cleared hh 0, hh left 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"playpenpickup\":false": {
-        "match": [
-          "{\"playpenpickup\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"playpenpickup\":true}"
-        ]
-      },
-      "\"playpenpickup\":true": {
-        "match": [
-          "{\"playpenpickup\":true}"
-        ],
-        "noMatch": [
-          "{\"playpenpickup\":false}"
-        ]
-      },
-      "\\(npc off, hh off\\): would \\d+=[1-9]": {
-        "match": [
-          "playpenpickup result (npc off, hh off): would 38223=1, cleared 38220=0, cleared hh 38221=0, hh left 38222=0, errors 38224=0"
-        ],
-        "noMatch": [
-          "playpenpickup result (npc off, hh off): would 38223=0, cleared 38220=0, cleared hh 38221=0, hh left 38222=0, errors 38224=0",
-          "playpenpickup result (npc on, hh on): would 38223=1, cleared 38220=1, cleared hh 38221=0, hh left 38222=0, errors 38224=0"
-        ]
-      },
-      "\\(npc on, hh on\\): .*cleared \\d+=[1-9], .*errors \\d+=0\\b": {
-        "match": [
-          "playpenpickup result (npc on, hh on): would 38223=1, cleared 38220=1, cleared hh 38221=0, hh left 38222=0, errors 38224=0"
-        ],
-        "noMatch": [
-          "playpenpickup result (npc off, hh off): would 38223=1, cleared 38220=1, cleared hh 38221=0, hh left 38222=0, errors 38224=0",
-          "playpenpickup result (npc on, hh on): would 38223=1, cleared 38220=0, cleared hh 38221=0, hh left 38222=0, errors 38224=0"
-        ]
-      }
-    }
   }
 ]
