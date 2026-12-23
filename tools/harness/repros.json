@@ -280828,5 +280828,228 @@
         ]
       }
     }
+  },
+  {
+    "id": "antitvorder-force",
+    "bug": "TraitListener.OnObjectDeletedForAntiTV (Technophobe, a global kEventObjectDisposed listener) reads the disposed object's LotCurrent and the Sim's LotCurrent before it tests `is ITelevision`, for every object disposed in the world (docs/3112)",
+    "fix": "ts3fixes AntiTvOrder.cs: antitvorder (default on, same answer with less work), docs/3112",
+    "save": "Baseline-BP-Spring (any save with an active Sim)",
+    "note": "Case trace: EA's test is `e.TargetObject.LotCurrent == mSim.LotCurrent && e.TargetObject is ITelevision && mSim.IsAtHome`; for a target that is not an ITelevision the chain is false whatever the lots are, so answering Keep before the two LotCurrent reads is the same answer. The step calls the callback by reflection on a bare TraitListener(sim) (EA's public constructor; never registered, so no other listener sees the event and nothing is disposed). Non-TV target: the active Sim itself (a GameObject on the Sim's own lot, so EA's first test is true and only the type test stops it). TV target: the first ITelevision that is not on the Sim's lot (EA's first test is false there, so no topic is added); when the world has none the TV row is skipped and says so.",
+    "expect": "off: 'verdict: BROKEN' (the non-TV call reached EA's body, would 32296 +1). on: 'verdict: FIXED' (answered Keep before EA's body, skipped 32297 +1). The TV call moves neither counter in both arms. errors 32298 = 0.",
+    "switches": [
+      "antitvorder"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "antitvorder": false
+        },
+        "mustMatch": "\"antitvorder\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "antitvorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a bare TraitListener for the active Sim (EA's constructor, not registered with EventTracker)"
+      },
+      {
+        "cmd": "antitvorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: OnObjectDeletedForAntiTV called by reflection with a kEventObjectDisposed event for a non-TV object (the active Sim; nothing is disposed), then for a TV off the Sim's lot when the world has one"
+      },
+      {
+        "cmd": "antitvorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AntiTvOrderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "antitvorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: the bare listener dropped"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "antitvorder": true
+        },
+        "mustMatch": "\"antitvorder\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "antitvorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a bare TraitListener for the active Sim (EA's constructor, not registered with EventTracker)"
+      },
+      {
+        "cmd": "antitvorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: OnObjectDeletedForAntiTV called by reflection with a kEventObjectDisposed event for a non-TV object (the active Sim; nothing is disposed), then for a TV off the Sim's lot when the world has one"
+      },
+      {
+        "cmd": "antitvorder_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AntiTvOrderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*skipped \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "antitvorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: the bare listener dropped"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AntiTvOrderCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "type-test rows and EA's callback signature"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "antitvorder": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "antitvorder": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "antitvorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "the bare listener dropped"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"antitvorder force (switch off): Sim Ann Lee, non-TV answer Keep, TV answer Keep; would 1, skipped 0, errors 0; verdict: BROKEN\",\"would_32296\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"antitvorder force (switch on): Sim Ann Lee, non-TV answer Keep, TV answer Keep; would 0, skipped 1, errors 0; verdict: FIXED\",\"would_32296\":0}",
+          "{\"line\":\"antitvorder force (switch off): Sim Ann Lee, non-TV answer Keep, TV answer Keep; would 1, skipped 0, errors 0; verdict: NOBUG\",\"would_32296\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"antitvorder force (switch on): Sim Ann Lee, non-TV answer Keep, TV answer Keep; would 0, skipped 1, errors 0; verdict: FIXED\",\"would_32296\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"antitvorder force (switch off): Sim Ann Lee, non-TV answer Keep, TV answer Keep; would 1, skipped 0, errors 0; verdict: BROKEN\",\"would_32296\":1}",
+          "{\"line\":\"antitvorder force (switch on): Sim Ann Lee, non-TV answer Keep, TV answer Keep; would 0, skipped 1, errors 0; verdict: NOBUG\",\"would_32296\":0}"
+        ]
+      },
+      "\"antitvorder\":false": {
+        "match": [
+          "{\"antitvorder\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"antitvorder\":true}"
+        ]
+      },
+      "\"antitvorder\":true": {
+        "match": [
+          "{\"antitvorder\":true}"
+        ],
+        "noMatch": [
+          "{\"antitvorder\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "antitvorder result (switch off): would 32296=1, skipped 32297=0, errors 32298=0"
+        ],
+        "noMatch": [
+          "antitvorder result (switch on): would 32296=1, skipped 32297=1, errors 32298=0",
+          "antitvorder result (switch off): would 32296=0, skipped 32297=0, errors 32298=0"
+        ]
+      },
+      "\\(switch on\\): .*skipped \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "antitvorder result (switch on): would 32296=1, skipped 32297=1, errors 32298=0"
+        ],
+        "noMatch": [
+          "antitvorder result (switch off): would 32296=1, skipped 32297=0, errors 32298=0",
+          "antitvorder result (switch on): would 32296=1, skipped 32297=1, errors 32298=2",
+          "antitvorder result (switch on): would 32296=1, skipped 32297=0, errors 32298=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "antitvorder check (switch on): rows=True; verdict: FIXED; would 32296=1, skipped 32297=1, errors 32298=0"
+        ],
+        "noMatch": [
+          "antitvorder check (switch on): rows=False; verdict: UNEXPECTED; would 32296=1, skipped 32297=1, errors 32298=0"
+        ]
+      }
+    }
   }
 ]

@@ -1,0 +1,78 @@
+{
+  "note": "Forced repro antitvorder-force (2026-12-22): antitvorder off then on (runtime switch, default on): off = a non-TV disposal event reaches EA's body (would 32296), on = it is answered Keep before the two LotCurrent reads (skipped 32297); a TV still runs EA's body. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-antitvorder",
+      "note": "[est 8 min] antitvorder off then on (runtime switch, default on): off = a non-TV disposal event reaches EA's body (would 32296), on = it is answered Keep before the two LotCurrent reads (skipped 32297); a TV still runs EA's body.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "antitvorder-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kAntiTvOrder(, |$)": 1,
+        "^ts3fixes: antitvorder result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: antitvorder result \\(switch on\\): .*skipped \\d+=[1-9].*errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^ts3fixes: antitvorder result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kAntiTvOrder(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kAntiTvOrder, kZzz",
+            "ts3fixes: settings on: kAntiTvOrder"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kAntiTvOrderX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: antitvorder result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: antitvorder result (switch off): would 32296=1, skipped 32297=0, errors 32298=0"
+          ],
+          "noMatch": [
+            "ts3fixes: antitvorder result (switch off): would 32296=0, skipped 32297=0, errors 32298=0",
+            "ts3fixes: antitvorder result (switch on): would 32296=1, skipped 32297=1, errors 32298=0"
+          ]
+        },
+        "^ts3fixes: antitvorder result \\(switch on\\): .*skipped \\d+=[1-9].*errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: antitvorder result (switch on): would 32296=1, skipped 32297=1, errors 32298=0"
+          ],
+          "noMatch": [
+            "ts3fixes: antitvorder result (switch on): would 32296=1, skipped 32297=0, errors 32298=0",
+            "ts3fixes: antitvorder result (switch off): would 32296=1, skipped 32297=0, errors 32298=0"
+          ]
+        },
+        "^ts3fixes: antitvorder result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: antitvorder result (switch on): would 32296=1, skipped 32297=1, errors 32298=2"
+          ],
+          "noMatch": [
+            "ts3fixes: antitvorder result (switch on): would 32296=1, skipped 32297=1, errors 32298=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
