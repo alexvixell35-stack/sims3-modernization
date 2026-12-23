@@ -12,6 +12,7 @@ using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Entertainment;
 using Sims3.Gameplay.Objects.Plumbing;
 using Sims3.Gameplay.Objects.RabbitHoles;
+using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 using Sims3.SimIFace.BuildBuy;
@@ -60,6 +61,51 @@ namespace Ts3Agent
             throw new McpException("no idle adult NPC on a lot");
         }
 
+        // Two Sims who may take a photo and WooHoo, both at the home of the first. EA lets nobody use things on a lot where he is not greeted,
+        // and the photo booth wants friends or lovers on its lot.
+        static void FshcPair()
+        {
+            foreach (Sim a in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (!FshcGood(a) || a.LotHome == null || !a.LotHome.IsResidentialLot) continue;
+                foreach (Sim b in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                {
+                    if (b == a || !FshcGood(b) || b.IsFemale == a.IsFemale || b.SimDescription.IsVampire != a.SimDescription.IsVampire
+                        || a.Genealogy.IsSufficientlyRelatedToRuleOutRomance(b.Genealogy)) continue;
+                    sFshcSims[0] = a; sFshcSims[1] = b;
+                    Lot home = a.LotHome;
+                    b.GreetSimOnLot(home);
+                    foreach (Sim s in sFshcSims)
+                    {
+                        s.InteractionQueue.CancelAllInteractions();
+                        if (!GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(home.EntryPoint()), false)) throw new McpException("no room for a test Sim at the house");
+                    }
+                    Relationship rel = Relationship.Get(a, b, true);
+                    rel.LTR.AddInteractionBit(LongTermRelationship.InteractionBits.Kissed);
+                    rel.LTR.SetLiking(100f);
+                    if (!a.CanGetRomantic(b, true)) throw new McpException("the two test Sims cannot be lovers");
+                    return;
+                }
+            }
+            throw new McpException("no two idle adult NPCs who could be lovers");
+        }
+
+        static bool FshcGood(Sim s)
+        {
+            return s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
+                && !s.SimDescription.IsRobot && !s.SimDescription.IsEP11Bot && !s.SimDescription.IsZombie && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null
+                && s.LotCurrent != null && !s.IsSleeping && s.Household != null && !s.Household.IsSpecialHousehold && s.Parent == null;
+        }
+
+        // Says which of EA's tests refuses an order.
+        static void FshcAdd(Sim who, InteractionInstance i)
+        {
+            if (who.InteractionQueue.Add(i)) return;
+            InteractionInstanceParameters ps = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            throw new McpException("the order was not taken: " + i.GetType().Name + " " + i.InteractionDefinition.Test(ref ps, ref tip) + ", he is on lot " + (who.LotCurrent == null ? "none" : who.LotCurrent == who.LotHome ? "home" : "other"));
+        }
+
         // A real one from the catalogue (it needs its routing slots), placed near the first Sim.
         static GameObject FshcReal(Type t, string hint)
         {
@@ -105,7 +151,7 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFshcSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FshcUndo(); sFshcSet = true; if (part != 3) { sFshcSims[0] = FshcPick(); sFshcSims[1] = FshcPick(sFshcSims); } return r; }
+            if (op == "setup") { FshcUndo(); sFshcSet = true; if (part < 2) FshcPair(); else if (part != 3) { sFshcSims[0] = FshcPick(); sFshcSims[1] = FshcPick(sFshcSims); } return r; }
             if (op == "undo") { r["undone"] = sFshcSet; FshcUndo(); return r; }
             if (!sFshcSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
@@ -144,7 +190,7 @@ namespace Ts3Agent
                     FshcHear(EventTypeId.kWooHooInAllInOneBathroom, 0);
                     AllInOneBathroom.WoohooInAllInOneBathroom i = (AllInOneBathroom.WoohooInAllInOneBathroom)FshcOrder(AllInOneBathroom.WoohooInAllInOneBathroom.Singleton, two, one);
                     i.WoohooObject = o;
-                    if (!one.InteractionQueue.Add(i)) throw new McpException("the order was not taken");
+                    FshcAdd(one, i);
                     break;
                 }
                 case 1:
@@ -159,7 +205,7 @@ namespace Ts3Agent
                     foreach (InteractionInstance i in new InteractionInstance[] { FshcOrder(PhotoBooth.TakePhotoWith.Singleton, o, one), FshcOrder(d, o, one) })
                     {
                         i.SelectedObjects = new List<object>(new object[] { two });
-                        if (!one.InteractionQueue.Add(i)) throw new McpException("the order was not taken");
+                        FshcAdd(one, i);
                     }
                     break;
                 }
@@ -265,6 +311,7 @@ namespace Ts3Agent
             for (int k = sFshcOld.Count - 1; k >= 0; k--) sFshcOld[k].Key.SetValue(null, sFshcOld[k].Value);
             sFshcOld.Clear();
             foreach (Sim s in sFshcSims) if (s != null && !s.HasBeenDestroyed && sFshcMade.Count > 0) s.InteractionQueue.CancelAllInteractions();
+            if (sFshcSims[0] != null && sFshcSims[1] != null && sFshcSims[0].LotHome != null) sFshcSims[1].RemoveSimGreetedOnLot(sFshcSims[0].LotHome);
             foreach (GameObject o in sFshcMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
             sFshcMade.Clear();
             Array.Clear(sFshcHeard, 0, sFshcHeard.Length);

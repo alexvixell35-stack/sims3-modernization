@@ -67,8 +67,8 @@ repros `ForceSharedCreditHandlers.cs`. No tuning value changes, no numbers of ou
 
 `<switch>-force`, queues `force-<switch>-1223`.
 
-- `woohoobathboth-force` and `photoboothboth-force` play EA's own orders with two NPCs at a real object placed near one of them and count
-  the events per Sim. The chance of a child is 0 for the booth test.
+- `woohoobathboth-force` and `photoboothboth-force` play EA's own orders with two NPCs, made lovers for the test and put at the home of the
+  first, at a real object placed near him, and count the events per Sim. The chance of a child is 0 for the booth test.
 - `fireworkcancel-force` runs EA's method at the town's city hall for an NPC whose order is cancelled, and takes booking and money back.
 - `routinegnome-force` makes sixty rare finds that are always a gnome. With seven or eight gnomes in the list the wrong one is all but
   sure to come up in the off arm (it would be missed about once in 3,000 runs).
