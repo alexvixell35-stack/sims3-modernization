@@ -273863,5 +273863,1025 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "partybuffstay-force",
+    "bug": "a cheer gives Awesome Party (+20 mood), and after three different Sims Life of the Party (+15), with a stopped timer. Only the normal end of a party of the played family starts it. NPC parties have no such line at all, and a party that is cut off skips it, so the moodlet stays for good and that Sim can not be cheered again (docs/12230)",
+    "fix": "ts3fixes DateParty.cs: partybuffstay (default on, EA bug fix), docs/12230",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Party Animal cheers the host of an NPC party or is cheered there; or the family is switched, moves out, or the host is gone during a party of its own. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114550 up). on: 'verdict: FIXED' (fixed 114551 up). errors 114552 = 0.",
+    "switches": [
+      "partybuffstay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partybuffstay": false
+        },
+        "mustMatch": "\"partybuffstay\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "partybuffstay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim and two NPCs"
+      },
+      {
+        "cmd": "partybuffstay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim cheers a guest at a party of his own, the party is cut off, then the pass that follows a load is run for a leftover"
+      },
+      {
+        "cmd": "partybuffstay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartybuffstayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "partybuffstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partybuffstay": true
+        },
+        "mustMatch": "\"partybuffstay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "partybuffstay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim and two NPCs"
+      },
+      {
+        "cmd": "partybuffstay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim cheers a guest at a party of his own, the party is cut off, then the pass that follows a load is run for a leftover"
+      },
+      {
+        "cmd": "partybuffstay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartybuffstayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "partybuffstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partybuffstay": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "partybuffstay": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "partybuffstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"partybuffstay force (switch off): a guest was cheered and the party was cut off: moodlet with a stopped timer True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"partybuffstay force (switch on): a guest was cheered and the party was cut off: moodlet with a stopped timer True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"partybuffstay force (switch off): a guest was cheered and the party was cut off: moodlet with a stopped timer True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"partybuffstay force (switch on): a guest was cheered and the party was cut off: moodlet with a stopped timer True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"partybuffstay force (switch off): a guest was cheered and the party was cut off: moodlet with a stopped timer True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"partybuffstay force (switch on): a guest was cheered and the party was cut off: moodlet with a stopped timer True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"partybuffstay\":false": {
+        "match": [
+          "{\"partybuffstay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"partybuffstay\":true}"
+        ]
+      },
+      "\"partybuffstay\":true": {
+        "match": [
+          "{\"partybuffstay\":true}"
+        ],
+        "noMatch": [
+          "{\"partybuffstay\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "partybuffstay result (switch off): would 114550=1, fixed 114551=0, errors 114552=0"
+        ],
+        "noMatch": [
+          "partybuffstay result (switch on): would 114550=1, fixed 114551=1, errors 114552=0",
+          "partybuffstay result (switch off): would 114550=0, fixed 114551=0, errors 114552=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "partybuffstay result (switch on): would 114550=1, fixed 114551=1, errors 114552=0"
+        ],
+        "noMatch": [
+          "partybuffstay result (switch off): would 114550=1, fixed 114551=0, errors 114552=0",
+          "partybuffstay result (switch on): would 114550=1, fixed 114551=1, errors 114552=2",
+          "partybuffstay result (switch on): would 114550=1, fixed 114551=0, errors 114552=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dateownleave-force",
+    "bug": "the own Sim leaves the group with the reason \"wanted by the player\", which EA does not score, and the partner who is left over is removed with the reason \"clean-up\", which is not scored either. The date just disappears (docs/12230)",
+    "fix": "ts3fixes DateParty.cs: dateownleave (default on, decided by the user), docs/12230",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Your Sim falls asleep before the date does, or you agree to leave the date for a building, a restaurant review or a lot that he visits alone. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114553 up). on: 'verdict: FIXED' (fixed 114554 up). errors 114555 = 0.",
+    "switches": [
+      "dateownleave"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dateownleave": false
+        },
+        "mustMatch": "\"dateownleave\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dateownleave_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a date of the active Sim with an NPC"
+      },
+      {
+        "cmd": "dateownleave_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a bad date and then a good one of four hours end because the own Sim falls asleep"
+      },
+      {
+        "cmd": "dateownleave_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DateownleaveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dateownleave_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dateownleave": true
+        },
+        "mustMatch": "\"dateownleave\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dateownleave_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a date of the active Sim with an NPC"
+      },
+      {
+        "cmd": "dateownleave_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a bad date and then a good one of four hours end because the own Sim falls asleep"
+      },
+      {
+        "cmd": "dateownleave_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DateownleaveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dateownleave_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dateownleave": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dateownleave": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dateownleave_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dateownleave force (switch off): a good date of four hours ends because the own Sim falls asleep: Great Date moodlet False, liking changed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dateownleave force (switch on): a good date of four hours ends because the own Sim falls asleep: Great Date moodlet False, liking changed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dateownleave force (switch off): a good date of four hours ends because the own Sim falls asleep: Great Date moodlet False, liking changed False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dateownleave force (switch on): a good date of four hours ends because the own Sim falls asleep: Great Date moodlet False, liking changed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dateownleave force (switch off): a good date of four hours ends because the own Sim falls asleep: Great Date moodlet False, liking changed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dateownleave force (switch on): a good date of four hours ends because the own Sim falls asleep: Great Date moodlet False, liking changed False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dateownleave\":false": {
+        "match": [
+          "{\"dateownleave\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dateownleave\":true}"
+        ]
+      },
+      "\"dateownleave\":true": {
+        "match": [
+          "{\"dateownleave\":true}"
+        ],
+        "noMatch": [
+          "{\"dateownleave\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dateownleave result (switch off): would 114553=1, fixed 114554=0, errors 114555=0"
+        ],
+        "noMatch": [
+          "dateownleave result (switch on): would 114553=1, fixed 114554=1, errors 114555=0",
+          "dateownleave result (switch off): would 114553=0, fixed 114554=0, errors 114555=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dateownleave result (switch on): would 114553=1, fixed 114554=1, errors 114555=0"
+        ],
+        "noMatch": [
+          "dateownleave result (switch off): would 114553=1, fixed 114554=0, errors 114555=0",
+          "dateownleave result (switch on): would 114553=1, fixed 114554=1, errors 114555=2",
+          "dateownleave result (switch on): would 114553=1, fixed 114554=0, errors 114555=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "datehalfresult-force",
+    "bug": "the scoring returns for a played Sim right after the liking is changed, before the notice and the moodlet. That return is meant for the part that sends an NPC home (docs/12230)",
+    "fix": "ts3fixes DateParty.cs: datehalfresult (default on, EA bug fix), docs/12230",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The date insults your Sim, or kisses somebody else before his eyes, so that your Sim is the one who is taken out. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114556 up). on: 'verdict: FIXED' (fixed 114557 up). errors 114558 = 0.",
+    "switches": [
+      "datehalfresult"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datehalfresult": false
+        },
+        "mustMatch": "\"datehalfresult\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "datehalfresult_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a date of the active Sim with an NPC"
+      },
+      {
+        "cmd": "datehalfresult_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the own Sim is taken out of the date with the reason EA uses when he sees the partner kiss somebody else"
+      },
+      {
+        "cmd": "datehalfresult_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatehalfresultCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "datehalfresult_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datehalfresult": true
+        },
+        "mustMatch": "\"datehalfresult\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "datehalfresult_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a date of the active Sim with an NPC"
+      },
+      {
+        "cmd": "datehalfresult_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the own Sim is taken out of the date with the reason EA uses when he sees the partner kiss somebody else"
+      },
+      {
+        "cmd": "datehalfresult_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DatehalfresultCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "datehalfresult_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "datehalfresult": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "datehalfresult": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "datehalfresult_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"datehalfresult force (switch off): the own Sim sees the partner kiss somebody else: liking lost True, Bad Date moodlet False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"datehalfresult force (switch on): the own Sim sees the partner kiss somebody else: liking lost True, Bad Date moodlet False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"datehalfresult force (switch off): the own Sim sees the partner kiss somebody else: liking lost True, Bad Date moodlet False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"datehalfresult force (switch on): the own Sim sees the partner kiss somebody else: liking lost True, Bad Date moodlet False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"datehalfresult force (switch off): the own Sim sees the partner kiss somebody else: liking lost True, Bad Date moodlet False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"datehalfresult force (switch on): the own Sim sees the partner kiss somebody else: liking lost True, Bad Date moodlet False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"datehalfresult\":false": {
+        "match": [
+          "{\"datehalfresult\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"datehalfresult\":true}"
+        ]
+      },
+      "\"datehalfresult\":true": {
+        "match": [
+          "{\"datehalfresult\":true}"
+        ],
+        "noMatch": [
+          "{\"datehalfresult\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "datehalfresult result (switch off): would 114556=1, fixed 114557=0, errors 114558=0"
+        ],
+        "noMatch": [
+          "datehalfresult result (switch on): would 114556=1, fixed 114557=1, errors 114558=0",
+          "datehalfresult result (switch off): would 114556=0, fixed 114557=0, errors 114558=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "datehalfresult result (switch on): would 114556=1, fixed 114557=1, errors 114558=0"
+        ],
+        "noMatch": [
+          "datehalfresult result (switch off): would 114556=1, fixed 114557=0, errors 114558=0",
+          "datehalfresult result (switch on): would 114556=1, fixed 114557=1, errors 114558=2",
+          "datehalfresult result (switch on): would 114556=1, fixed 114557=0, errors 114558=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dateageup-force",
+    "bug": "the rule that both must be teens, or both young adults or older, is asked only when the date begins (docs/12230)",
+    "fix": "ts3fixes DateParty.cs: dateageup (default on, EA bug fix), docs/12230",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two teens are on a date and one of them has the birthday. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114559 up). on: 'verdict: FIXED' (fixed 114560 up). errors 114561 = 0.",
+    "switches": [
+      "dateageup"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dateageup": false
+        },
+        "mustMatch": "\"dateageup\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dateageup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a date of the active Sim with an NPC"
+      },
+      {
+        "cmd": "dateageup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the age-up of one of the two into another age group is reported"
+      },
+      {
+        "cmd": "dateageup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DateageupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dateageup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dateageup": true
+        },
+        "mustMatch": "\"dateageup\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dateageup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a date of the active Sim with an NPC"
+      },
+      {
+        "cmd": "dateageup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the age-up of one of the two into another age group is reported"
+      },
+      {
+        "cmd": "dateageup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DateageupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dateageup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dateageup": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dateageup": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dateageup_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dateageup force (switch off): EA reports the age-up of one of the two, who is now of another age group: date goes on True, result given False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dateageup force (switch on): EA reports the age-up of one of the two, who is now of another age group: date goes on True, result given False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dateageup force (switch off): EA reports the age-up of one of the two, who is now of another age group: date goes on True, result given False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dateageup force (switch on): EA reports the age-up of one of the two, who is now of another age group: date goes on True, result given False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dateageup force (switch off): EA reports the age-up of one of the two, who is now of another age group: date goes on True, result given False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dateageup force (switch on): EA reports the age-up of one of the two, who is now of another age group: date goes on True, result given False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dateageup\":false": {
+        "match": [
+          "{\"dateageup\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dateageup\":true}"
+        ]
+      },
+      "\"dateageup\":true": {
+        "match": [
+          "{\"dateageup\":true}"
+        ],
+        "noMatch": [
+          "{\"dateageup\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dateageup result (switch off): would 114559=1, fixed 114560=0, errors 114561=0"
+        ],
+        "noMatch": [
+          "dateageup result (switch on): would 114559=1, fixed 114560=1, errors 114561=0",
+          "dateageup result (switch off): would 114559=0, fixed 114560=0, errors 114561=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dateageup result (switch on): would 114559=1, fixed 114560=1, errors 114561=0"
+        ],
+        "noMatch": [
+          "dateageup result (switch off): would 114559=1, fixed 114560=0, errors 114561=0",
+          "dateageup result (switch on): would 114559=1, fixed 114560=1, errors 114561=2",
+          "dateageup result (switch on): would 114559=1, fixed 114560=0, errors 114561=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "partyswitchlot-force",
+    "bug": "the notices for the preparation, the beginning and the end of a party are shown without asking whether its family is still played. At home the party is cancelled at a switch, on a rented or public lot it is not (docs/12230)",
+    "fix": "ts3fixes DateParty.cs: partyswitchlot (default on, decided by the user), docs/12230",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: You plan or give a party at a venue and switch to another family before it is over. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114562 up). on: 'verdict: FIXED' (fixed 114563 up). errors 114564 = 0.",
+    "switches": [
+      "partyswitchlot"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyswitchlot": false
+        },
+        "mustMatch": "\"partyswitchlot\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "partyswitchlot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a host and a guest who are not played"
+      },
+      {
+        "cmd": "partyswitchlot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: his party begins and ends with EA's own methods"
+      },
+      {
+        "cmd": "partyswitchlot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyswitchlotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "partyswitchlot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyswitchlot": true
+        },
+        "mustMatch": "\"partyswitchlot\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "partyswitchlot_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a host and a guest who are not played"
+      },
+      {
+        "cmd": "partyswitchlot_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: his party begins and ends with EA's own methods"
+      },
+      {
+        "cmd": "partyswitchlot_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PartyswitchlotCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "partyswitchlot_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "partyswitchlot": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "partyswitchlot": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "partyswitchlot_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"partyswitchlot force (switch off): party of a family that is not played: notices at the beginning 1, at the end 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"partyswitchlot force (switch on): party of a family that is not played: notices at the beginning 1, at the end 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"partyswitchlot force (switch off): party of a family that is not played: notices at the beginning 1, at the end 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"partyswitchlot force (switch on): party of a family that is not played: notices at the beginning 1, at the end 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"partyswitchlot force (switch off): party of a family that is not played: notices at the beginning 1, at the end 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"partyswitchlot force (switch on): party of a family that is not played: notices at the beginning 1, at the end 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"partyswitchlot\":false": {
+        "match": [
+          "{\"partyswitchlot\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"partyswitchlot\":true}"
+        ]
+      },
+      "\"partyswitchlot\":true": {
+        "match": [
+          "{\"partyswitchlot\":true}"
+        ],
+        "noMatch": [
+          "{\"partyswitchlot\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "partyswitchlot result (switch off): would 114562=1, fixed 114563=0, errors 114564=0"
+        ],
+        "noMatch": [
+          "partyswitchlot result (switch on): would 114562=1, fixed 114563=1, errors 114564=0",
+          "partyswitchlot result (switch off): would 114562=0, fixed 114563=0, errors 114564=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "partyswitchlot result (switch on): would 114562=1, fixed 114563=1, errors 114564=0"
+        ],
+        "noMatch": [
+          "partyswitchlot result (switch off): would 114562=1, fixed 114563=0, errors 114564=0",
+          "partyswitchlot result (switch on): would 114562=1, fixed 114563=1, errors 114564=2",
+          "partyswitchlot result (switch on): would 114562=1, fixed 114563=0, errors 114564=0"
+        ]
+      }
+    }
   }
 ]
