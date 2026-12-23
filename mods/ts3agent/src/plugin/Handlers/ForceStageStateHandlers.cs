@@ -41,7 +41,7 @@ namespace Ts3Agent
         static readonly string[] kFstSwitch = { "stageabort", "djshowmusic", "stagelightrandom", "stagelayoutedit", "stageindoorroute", "stagepropsback", "houselights" };
         static readonly int[] kFstWould = { 73120, 73123, 73126, 73129, 73132, 73135, 73138 };
         const BindingFlags kFstAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sFstBase;
+        static int[] sFstBase1750;
         static bool sFstSet;
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
         static Sim FstPick(params Sim[] not)
@@ -165,11 +165,11 @@ namespace Ts3Agent
             if (!sFstSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 73140) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFstBase = (int[])c.Clone(); FstTrigger(part, r); return r; }
+            if (op == "trigger") { sFstBase1750 = (int[])c.Clone(); FstTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sFstBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            if (sFstBase1750 == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFstWould[part];
-            int would = c[ws] - sFstBase[ws], fixd = c[ws + 1] - sFstBase[ws + 1], err = c[ws + 2] - sFstBase[ws + 2];
+            int would = c[ws] - sFstBase1750[ws], fixd = c[ws + 1] - sFstBase1750[ws + 1], err = c[ws + 2] - sFstBase1750[ws + 2];
             bool bug;
             string detail = FstRead(part, out bug);
             bool? on = ModOn(sw);
@@ -338,7 +338,7 @@ namespace Ts3Agent
             foreach (GameObject g in sFstMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFstMade.Clear();
             sFstSims[0] = null; sFstStage = null; sFstKit = null; sFstBox = null; sFstDj = null; sFstLight = null; sFstLamp = null; sFstWhat = null; sFstBug = false; sFstHeld = false;
-            sFstSet = false; sFstBase = null;
+            sFstSet = false; sFstBase1750 = null;
         }
     }
 }
