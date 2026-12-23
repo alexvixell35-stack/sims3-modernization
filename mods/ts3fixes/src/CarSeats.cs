@@ -66,7 +66,10 @@ namespace Ts3Fixes
                 Patch(typeof(GoHereWithSituation), "TimeoutTimerCallback", Type.EmptyTypes, typeof(CstClockHook), "ClockHook", "ClockOrig");
             }
             if (ShortcutOn("groupfollowback") && CstHave("groupfollowback", sCstDest, "GoHereWithSituation.GetRouteDestination"))
+            {
+                ApplyPlayerClick();
                 Patch(typeof(GoHereWithSituation), "RemoveFollower", new Type[] { typeof(Sim), typeof(bool) }, typeof(CstLostHook), "LostHook", "LostOrig");
+            }
         }
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
@@ -583,7 +586,7 @@ namespace Ts3Fixes
                     bool alive = l.Who != null && !l.Who.HasBeenDestroyed && l.Who.InWorld && !l.Who.IsDying() && l.Leader != null && !l.Leader.HasBeenDestroyed && l.To != null;
                     bool open = false;
                     if (alive && l.Order != null) foreach (InteractionInstance i in l.Who.InteractionQueue.InteractionList) open |= i == l.Order;
-                    int step = CstLostStep(alive, alive && l.Who.LotCurrent == l.To, l.Sit.IsRunning, alive && l.Leader.LotCurrent == l.To, false, open, alive && CstBusy(l.Who), l.Tries, GoHereWithSituation.NumberOfTimesToRoute);
+                    int step = CstLostStep(alive, alive && l.Who.LotCurrent == l.To, l.Sit.IsRunning, alive && l.Leader.LotCurrent == l.To, PlcByPlayer(l.Order), open, alive && CstBusy(l.Who), l.Tries, GoHereWithSituation.NumberOfTimesToRoute);
                     if (step == 0) continue;
                     if (step == 2) { CstSay(CstName(l.Who) + ": not looked after any more" + (alive && l.Who.LotCurrent == l.To ? ", he is there" : "")); sCstLost.Remove(l); continue; }
                     l.Tries++;
@@ -613,8 +616,11 @@ namespace Ts3Fixes
                         ((CstDestFn)Bind(typeof(CstDestFn), sit, sCstDest))(sit.RouteToFollow, out point, out dir);
                         Lot to = LotManager.GetLotAtPoint(point);
                         InteractionInstance now = s.CurrentInteraction;
-                        CstSay(CstName(s) + ": out of the group, exit reason " + s.ExitReason + ", doing " + (now != null ? now.GetType().Name : "nothing") + ", queue " + s.InteractionQueue.Count);
-                        if (to != null && !to.IsWorldLot && !s.HasExitReason(ExitReason.UserCanceled) && s.LotCurrent != to)
+                        // his order to go along is still known here. Not by the exit reason: EA's own CancelAllInteractions leaves UserCanceled too (PlayerClick.cs)
+                        FollowerMeetUpAtPoint along;
+                        bool player = sit.FollowerInteractions.TryGetValue(s, out along) && PlcByPlayer(along) || PlcByPlayer(now);
+                        CstSay(CstName(s) + ": out of the group, exit reason " + s.ExitReason + ", by the player " + player + ", doing " + (now != null ? now.GetType().Name : "nothing") + ", queue " + s.InteractionQueue.Count);
+                        if (to != null && !to.IsWorldLot && !player && s.LotCurrent != to)
                         {
                             sCstLost.RemoveAll(delegate(CstLost o) { return o.Who == s; });
                             CstLost l = new CstLost();

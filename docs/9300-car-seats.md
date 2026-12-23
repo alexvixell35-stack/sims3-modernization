@@ -51,6 +51,9 @@ One seat: sports car, Expensive 1, Used 1, two-door pickup, the High Society and
 - Cause: a follower whose order ends (fright, a need, a failed way) is taken out of `GoHereWithSituation` for good.
 - When: a coward is frightened on the way to the car (r22-tr1): he runs, and then reads a book at home while the others are out.
 - Fix: every 5 sim-minutes he is looked after as long as the group is on its way or the leader is at the goal. When he has nothing ordered, does not sleep and is not in a building, he gets EA's own order to visit the lot (or to go home, when that is the goal), at most three times. Not after a cancel by the player, not for pets, toddlers or residents.
+- Whose cancel it was (corrected 2026-12-23): the first version took the exit reason `UserCanceled` for the player's cancel, but EA's own `CancelAllInteractions` (lightning, a meteor, an answered phone) leaves the same reason, so a rider EA had interrupted that way stayed behind. Now `PlayerClick.cs` (a file shared with other fixes) notes which orders were clicked away in the queue on screen, and the fix asks for the rider's order to go along and for what he does now. The order to go along is not an autonomous one, so switching free will off does not end it.
+- The order to come after the group can be clicked away too: he is then left alone. Before, he got it again up to two more times.
+- No repro lets EA or the player cancel a rider; the `lost` trips frighten him, which leaves another reason. Built from code, not run in game.
 
 ## Overlap
 

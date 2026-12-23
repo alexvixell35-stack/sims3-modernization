@@ -28,8 +28,8 @@ namespace Ts3Fixes
                 && CstIs(CstSplit(1, new int[] { -1, -1 }, 3), -1, 1) && CstIs(CstSplit(0, new int[] { 1, 0, -1 }, 3), 0, 0, 2)
                 && CstLostStep(true, false, true, false, false, false, false, 0, 3) == 1 && CstLostStep(true, false, false, true, false, false, false, 2, 3) == 1 && CstLostStep(true, false, false, false, false, false, false, 0, 3) == 2
                 && CstLostStep(true, true, true, true, false, false, false, 0, 3) == 2 && CstLostStep(true, false, true, false, false, true, false, 1, 3) == 0 && CstLostStep(true, false, true, false, false, false, true, 0, 3) == 0
-                && CstLostStep(true, false, true, false, false, false, false, 3, 3) == 2 && CstLostStep(true, false, true, false, true, false, false, 0, 3) == 2;
-            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
+                && CstLostStep(true, false, true, false, false, false, false, 3, 3) == 2 && CstLostStep(true, false, true, false, true, false, false, 0, 3) == 2 && PlcRows();
+            return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + " " + PlcState() + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }
 }
