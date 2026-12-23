@@ -58,5 +58,13 @@ namespace Ts3Fixes
 
         // lunacychance. EA's literal is 0.33f: a tuned value equal to it needs no own roll.
         public static bool LunacyOwnRoll(float tuned) { return tuned != 0.33f && tuned >= 0f && tuned <= 1f; }
+
+        // While EA's AddRandomSocial runs armed, the first RandomChance01 call with EA's literal 0.33f, made on the sim
+        // thread (not the autonomy worker), is EA's freak-out roll: it takes the tunable. Any other call is EA's.
+        public static bool LunacyTakeRoll(bool armed, float chance, bool worker) { return armed && !worker && chance == 0.33f; }
     }
 }
+// mutant: ["a roll with another chance takes the tunable", "return armed && !worker && chance == 0.33f;", "return armed && !worker;"]
+// mutant: ["the autonomy worker takes the tunable", "return armed && !worker && chance == 0.33f;", "return armed && chance == 0.33f;"]
+// mutant: ["rolls outside AddRandomSocial take the tunable", "return armed && !worker && chance == 0.33f;", "return !worker && chance == 0.33f;"]
+// mutant: ["a tuned 0.33 arms the hook", "return tuned != 0.33f && tuned >= 0f && tuned <= 1f;", "return tuned >= 0f && tuned <= 1f;"]

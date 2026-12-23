@@ -9,7 +9,7 @@ Marks: **[verified]** = the code path was read end to end in the decompiled game
 EA paths are in the decompiled `Sims3GameplaySystems` (`sys/`, simler90's core) and `Sims3GameplayObjects` (`obj/`).
 simler90's objects DLL was checked per method with ILSpy where marked.
 
-Source: `mods/ts3fixes/src/DeadTuning.cs`, rules in `DeadTuningCore.cs`, self-check `tools/selftest/deadtuning` (27 rows).
+Source: `mods/ts3fixes/src/DeadTuning.cs`, rules in `DeadTuningCore.cs`, self-check `tools/selftest/deadtuning` (31 rows).
 
 **The shipped tuning XML was not read.** Every number below uses the defaults in the code. The fixes read the tunables
 when they are used, so XML tuning and tuning mods apply, and `DeadTuningCheck status` prints the values the game loaded.
@@ -123,8 +123,17 @@ in the interaction tuning, not read. Intent unclear, so no hook.
 solo freak out; `kChanceFreakOutSocial` (code default 0.5, "Chance of doing a Lunatic social or freak out social") has
 no reader. Same in simler90's core [verified, ILSpy].
 
-**Fix.** A hook runs EA's body with the tunable in place of the literal. A tuned value of exactly 0.33, or outside
-0-1, runs EA's method. That the tunable is the freak-out chance and not the social chance is [inferred] from its name
+**Fix (reworked 2026-12-16; his PR's hook ran a retyped copy of the method).** EA's `AddRandomSocial` always runs. With
+the fix on (a tuned value other than 0.33, inside 0-1) it runs armed: the first `RandomUtil.RandomChance01` call with EA's
+literal 0.33 made on the sim thread while it runs rolls `kChanceFreakOutSocial` instead, through EA's own
+`RandomChance01` (a second hook, on `RandomChance01(float)`, that does nothing unless armed). EA's code then does the
+freak out or the social, the alarm reset and everything else. When the actor is alone on the lot EA makes no roll and
+nothing changes. Rule: `DeadTuningCore.LunacyTakeRoll`. Cost outside the scope: one static bool read per
+`RandomChance01` call. `RandomChance01` is in `AutShadowChaLists.cs` (the autonomy worker runs it); a worker call is
+never taken, and AutShadow accepts our own swaps (`OwnSwap`).
+
+[inferred, from his PR's reading of the method] EA's roll is the first `RandomChance01(0.33f)` call in
+`AddRandomSocial` and nothing before it (`Lot.GetSims`) makes one. Fact request R7-LUN below. That the tunable is the freak-out chance and not the social chance is [inferred] from its name
 and the literal's place.
 
 **Player effect.** Only if the loaded value is not 0.33 (not checked: `lunacy-chance=` in the status line). With the
@@ -139,12 +148,12 @@ freak out goes from 33% to 50% and the Lunatic Embrace / Slap on another Sim fro
   `level 0/level 5/rising|falling|flat`.
 - `status`: `consign-skill-days` / `consign-ea-days` (daily alarms that ran with the skill curve / EA's curve),
   `consign-term`, `study-sets` and `genius-sets` (AcademicPerformance multipliers the fix changed), `lunacy-rolls`,
-  then the loaded values `lunacy-chance`, `study-bonus` (three), `genius`, `class-list`, and `errors`, `hooks=n/5`,
+  then the loaded values `lunacy-chance`, `study-bonus` (three), `genius`, `class-list`, and `errors`, `hooks=n/6`,
   `switches`.
 
 Repro `deadtuning-check` (Baseline-BP): `consign` must print three `rising` with the switches on; with
 `consignskillcurvehh` off the hook now leaves the curve as it is (before, it wrote EA's frequency curve back every day,
-which undid `consignmentskillcurve`, docs/587 EP3 8.2). Then `status` with `errors=0 hooks=5/5`.
+which undid `consignmentskillcurve`, docs/587 EP3 8.2). Then `status` with `errors=0 hooks=6/6`.
 
 Forced repros, queue `tools/harness/queues/force-pr1088-1221.json`: `consignskillcurve-force` (EA's InitializeData, then
 EA's OnDailyAlarm; `consignmentskillcurve` off in both arms), `studybuffbonus-force` and `geniusiqboost-force` (an NPC
@@ -154,7 +163,19 @@ Counters 21920-21934 (the old statics moved there): `would` / `fixed` (NPC, hous
 
 ## Not checked
 
-- Nothing ran in game: that the five hooks swap (the applied log names a refused swap), and every effect above.
+- Nothing ran in game: that the six hooks swap (`RandomChance01` included: a method mint transformed before ts3fixes loads refuses the swap, docs/122 §14.12) (the applied log names a refused swap), and every effect above.
 - The shipped tuning XML: the sale arrays, the study bonuses, `kBuffsThatModifyAcademic`, `kChanceFreakOutSocial`.
 - `BuffLunacy` keeps its Sim in a field of the buff object (`mActorSim`); if one buff object serves every Sim with
   the buff, the roll acts on the last Sim that got it [inferred, not read]. The hook uses the field as EA does.
+
+## Fact request R7-LUN (2026-12-16, for the rework of section 4)
+
+- Methods: `Sims3.Gameplay.ActorSystems.BuffLunacy.AddRandomSocial()` and `Sims3.Gameplay.Core.RandomUtil.RandomChance01(float)`.
+- Questions: (1) in `AddRandomSocial`, is `RandomChance01(0.33f)` the first call to `RandomChance01`, and does nothing
+  before it (`Lot.GetSims`, the list copy) call it? (2) does `AddRandomSocial` yield? (3) is `RandomChance01` transformed
+  (called) before ts3fixes' `Patch` runs at startup, so that its header swap is refused (docs/122 §14.12)? (4) its IL
+  shape: not one of the inlined shapes of docs/293 §2?
+- Why: the reworked fix changes that one roll through EA's own `RandomChance01` instead of a copy of `AddRandomSocial`.
+  A refused swap (3) leaves EA's roll (the fix does nothing, `hooks=5/6`); a yield (2) would leave the hook armed for
+  another task's 0.33 roll until `AddRandomSocial` returns.
+

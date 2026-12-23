@@ -134,7 +134,7 @@ namespace Ts3Fixes
                     bool claimed = (bool)sHjClaimed.GetValue(this), route = sHjRoute.GetValue(this) != null;
                     if (Stab1205Core.HjSkip(true, claimed, route, !claimed && !route && HjWouldPush(this)))
                     {
-                        bool on = ShortcutOn("horsejumploop") && (ShortcutOn("horsejumploophh") || !IsPlayerSim(InstanceActor));
+                        bool on = ShortcutOn("horsejumploop");  // docs/1024: crash guard for every Sim
                         if (on) { skip = true; PatchCounters()[7330]++; }
                         else PatchCounters()[7331]++;
                     }

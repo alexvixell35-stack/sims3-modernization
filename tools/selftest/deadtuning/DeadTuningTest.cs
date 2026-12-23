@@ -63,6 +63,10 @@ static class DeadTuningTest
         // Lunacy
         Check(DeadTuningCore.LunacyOwnRoll(0.5f) && !DeadTuningCore.LunacyOwnRoll(0.33f), "Lunacy: the code default 0.5 gets its own roll, a tuned 0.33 is EA's roll");
         Check(!DeadTuningCore.LunacyOwnRoll(-0.1f) && !DeadTuningCore.LunacyOwnRoll(1.5f) && DeadTuningCore.LunacyOwnRoll(0f) && DeadTuningCore.LunacyOwnRoll(1f), "Lunacy: a value outside 0-1 keeps EA's roll");
+        Check(DeadTuningCore.LunacyTakeRoll(true, 0.33f, false), "Lunacy: EA's 0.33 roll inside AddRandomSocial takes the tunable");
+        Check(!DeadTuningCore.LunacyTakeRoll(true, 0.5f, false) && !DeadTuningCore.LunacyTakeRoll(true, 0.25f, false), "Lunacy: a roll with another chance stays EA's");
+        Check(!DeadTuningCore.LunacyTakeRoll(true, 0.33f, true), "Lunacy: a 0.33 roll on the autonomy worker stays EA's");
+        Check(!DeadTuningCore.LunacyTakeRoll(false, 0.33f, false), "Lunacy: a 0.33 roll outside AddRandomSocial (not armed) stays EA's");
 
         Console.WriteLine((sFail == 0 ? "ok " : "FAILED ") + (sRun - sFail) + "/" + sRun);
         return sFail == 0 ? 0 : 1;
