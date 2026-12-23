@@ -295,7 +295,7 @@ namespace Ts3Fixes
                 if (sim == null || path == null || sSwfMissing.Length > 0) return true;
                 SwfState st = SwfStateOf(sim, action);
                 bool dest;
-                if (ClwCycle(kClwSiteObstacle, sim, path, SimClock.ElapsedTime(TimeUnit.Minutes, st.Start), ObjectGuid.InvalidObjectGuid, ref st.ClwCounted, ref st.PrxCounted, out dest)) return true;
+                if (ClwCycle(kClwSiteObstacle, sim, path, SimClock.ElapsedTime(TimeUnit.Minutes, st.Start), ObjectGuid.InvalidObjectGuid, ref st.ClwCounted, ref st.PrxCounted, out dest)) return SwmCycle(action, sim, path, st);  // standwaitmutual (StandWaitMutual.cs, docs/12239)
                 sSwfReturn.SetValue(action, RouteAction.ActionResult.ContinueAndFollowPath);
                 sSwfElected.SetValue(action, true);
                 return false;

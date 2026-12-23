@@ -1450,6 +1450,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kReachCacheLog value="False" />
     <kStandWaitPassCycle value="2" />
     <kStandWaitPassEvery value="3" />
+    <kStandwaitmutual value="True" />
     <kStandWaitSocial value="True" />
     <kStandWaitSocialHh value="True" />
     <kStandWaitSocialPasses value="2" />

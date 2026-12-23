@@ -767,6 +767,7 @@ namespace Ts3Fixes
         [Tunable] public static int kReactOverlayStaleMs = 2000;  // reactoverlay: ms of real time after which a queued reaction with no safe overlay moment is dropped (500-10000)
         [Tunable] public static int kStandWaitPassCycle = 2;  // blocked cycle from which the route is planned once without people (0 = never)
         [Tunable] public static int kStandWaitPassEvery = 3;  // blocked cycles between two such plans
+        [Tunable] public static bool kStandwaitmutual = true;  // ON by default; standwaitmutual (docs/12239): a Sim whose plan succeeds walks on past a Sim who stands in a walk of its own (waits for the lift he holds): at once near a portal, elsewhere after the grace
         [Tunable] public static bool kStandWaitSocial = true;  // standwaitsocial (docs/686 §30): an NPC social half (SocialInteractionA/B) whose stand-and-wait failed kStandWaitSocialPasses people-free passes ends the wait as the timeout does (needs standwaitfix)
         [Tunable] public static bool kStandWaitSocialHh = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); standwaitsocialhh: household and selected Sims too
         [Tunable] public static int kStandWaitSocialPasses = 2;  // standwaitsocial: failed people-free passes before the wait ends (1-10)

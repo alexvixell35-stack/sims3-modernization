@@ -209,6 +209,7 @@ tools/selftest/socialunlinkend/run.ts
 tools/selftest/spawncap/run.ts
 tools/selftest/stairflow/run.ts
 tools/selftest/standwaitlocked/run.ts
+tools/selftest/standwaitmutual/run.ts
 tools/selftest/standwaitsocial/run.ts
 tools/selftest/strandlog/run.ts
 tools/selftest/strayleave/run.ts
