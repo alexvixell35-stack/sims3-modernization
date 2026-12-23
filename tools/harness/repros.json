@@ -270679,6 +270679,1060 @@
     ]
   },
   {
+    "id": "casdeletefirst-force",
+    "bug": "to delete the shown outfit the game first selects the one before it. For the first outfit that is number -1: there is no such outfit, the next line reads it and fails with a script error before anything is deleted (docs/11800)",
+    "fix": "ts3fixes CasOutfits.cs: casdeletefirst (default off), docs/11800",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim with two or three outfits of a kind, the first one shown (the dresser always opens on it), its delete button: nothing is deleted (read in the code, not yet seen in play). A second press does delete it, but the number stays -1, so the next change or \"accept\" finds no old outfit and puts the deleted one back in front. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 105000 up). on: 'verdict: FIXED' (fixed 105001 up). errors 105002 = 0.",
+    "switches": [
+      "casdeletefirst"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "optional": true,
+        "setup": true,
+        "note": "nobody else answers dialogs"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "casdeletefirst": false
+        },
+        "mustMatch": "\"casdeletefirst\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "casdeletefirst_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a played Sim with at least two everyday outfits"
+      },
+      {
+        "cmd": "casdeletefirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 100,
+        "note": "off arm: Create a Sim opens on a copy of the Sim, the first outfit is deleted and put back with undo, and it closes without saving"
+      },
+      {
+        "cmd": "casdeletefirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasdeletefirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "casdeletefirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "casdeletefirst": true
+        },
+        "mustMatch": "\"casdeletefirst\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "casdeletefirst_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a played Sim with at least two everyday outfits"
+      },
+      {
+        "cmd": "casdeletefirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 100,
+        "note": "on arm: Create a Sim opens on a copy of the Sim, the first outfit is deleted and put back with undo, and it closes without saving"
+      },
+      {
+        "cmd": "casdeletefirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CasdeletefirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "casdeletefirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "casdeletefirst": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "casdeletefirst": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "casdeletefirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"casdeletefirst force (switch off): outfits 2 then 2, shown number -1, undo brings it back not tried; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"casdeletefirst force (switch on): outfits 2 then 2, shown number -1, undo brings it back not tried; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"casdeletefirst force (switch off): outfits 2 then 2, shown number -1, undo brings it back not tried; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"casdeletefirst force (switch on): outfits 2 then 2, shown number -1, undo brings it back not tried; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"casdeletefirst force (switch off): outfits 2 then 2, shown number -1, undo brings it back not tried; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"casdeletefirst force (switch on): outfits 2 then 2, shown number -1, undo brings it back not tried; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"casdeletefirst\":false": {
+        "match": [
+          "{\"casdeletefirst\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"casdeletefirst\":true}"
+        ]
+      },
+      "\"casdeletefirst\":true": {
+        "match": [
+          "{\"casdeletefirst\":true}"
+        ],
+        "noMatch": [
+          "{\"casdeletefirst\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "casdeletefirst result (switch off): would 105000=1, fixed 105001=0, errors 105002=0"
+        ],
+        "noMatch": [
+          "casdeletefirst result (switch on): would 105000=1, fixed 105001=1, errors 105002=0",
+          "casdeletefirst result (switch off): would 105000=0, fixed 105001=0, errors 105002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "casdeletefirst result (switch on): would 105000=1, fixed 105001=1, errors 105002=0"
+        ],
+        "noMatch": [
+          "casdeletefirst result (switch off): would 105000=1, fixed 105001=0, errors 105002=0",
+          "casdeletefirst result (switch on): would 105000=1, fixed 105001=1, errors 105002=2",
+          "casdeletefirst result (switch on): would 105000=1, fixed 105001=0, errors 105002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pedestaloutfits-force",
+    "bug": "the pedestal hands its own outfit objects to the Sim in Create a Sim. Afterwards it releases every outfit it holds and then takes the outfits of that Sim. After a cancel they are the same ones, just released. A copy made with the clone tool shares them too (docs/11800)",
+    "fix": "ts3fixes CasOutfits.cs: pedestaloutfits (default off), docs/11800",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Plan an outfit, open the planner again and cancel; or copy the pedestal and plan on one of the two. What the release does to an outfit still in use is native code and not known: EA itself checks for other users before it releases (SafeUncacheOutfit). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 105003 up). on: 'verdict: FIXED' (fixed 105004 up). errors 105005 = 0.",
+    "switches": [
+      "pedestaloutfits"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pedestaloutfits": false
+        },
+        "mustMatch": "\"pedestaloutfits\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pedestaloutfits_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a clothing pedestal (its lists only) with an outfit planned for it"
+      },
+      {
+        "cmd": "pedestaloutfits_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the plan is opened and left without a change, with the two calls \"Plan Outfit\" makes"
+      },
+      {
+        "cmd": "pedestaloutfits_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PedestaloutfitsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pedestaloutfits_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pedestaloutfits": true
+        },
+        "mustMatch": "\"pedestaloutfits\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pedestaloutfits_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a clothing pedestal (its lists only) with an outfit planned for it"
+      },
+      {
+        "cmd": "pedestaloutfits_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the plan is opened and left without a change, with the two calls \"Plan Outfit\" makes"
+      },
+      {
+        "cmd": "pedestaloutfits_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PedestaloutfitsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pedestaloutfits_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pedestaloutfits": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pedestaloutfits": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pedestaloutfits_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"pedestaloutfits force (switch off): after a cancelled plan the pedestal lists the outfit True, the game still has it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pedestaloutfits force (switch on): after a cancelled plan the pedestal lists the outfit True, the game still has it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"pedestaloutfits force (switch off): after a cancelled plan the pedestal lists the outfit True, the game still has it False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"pedestaloutfits force (switch on): after a cancelled plan the pedestal lists the outfit True, the game still has it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pedestaloutfits force (switch off): after a cancelled plan the pedestal lists the outfit True, the game still has it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"pedestaloutfits force (switch on): after a cancelled plan the pedestal lists the outfit True, the game still has it False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"pedestaloutfits\":false": {
+        "match": [
+          "{\"pedestaloutfits\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pedestaloutfits\":true}"
+        ]
+      },
+      "\"pedestaloutfits\":true": {
+        "match": [
+          "{\"pedestaloutfits\":true}"
+        ],
+        "noMatch": [
+          "{\"pedestaloutfits\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pedestaloutfits result (switch off): would 105003=1, fixed 105004=0, errors 105005=0"
+        ],
+        "noMatch": [
+          "pedestaloutfits result (switch on): would 105003=1, fixed 105004=1, errors 105005=0",
+          "pedestaloutfits result (switch off): would 105003=0, fixed 105004=0, errors 105005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pedestaloutfits result (switch on): would 105003=1, fixed 105004=1, errors 105005=0"
+        ],
+        "noMatch": [
+          "pedestaloutfits result (switch off): would 105003=1, fixed 105004=0, errors 105005=0",
+          "pedestaloutfits result (switch on): would 105003=1, fixed 105004=1, errors 105005=2",
+          "pedestaloutfits result (switch on): would 105003=1, fixed 105004=0, errors 105005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "timeoutfitcap-force",
+    "bug": "the costume is put in front of the everyday outfits, with no limit. The dresser shows three and refuses to add a fourth (docs/11800)",
+    "fix": "ts3fixes CasOutfits.cs: timeoutfitcap (default on, EA bug fix), docs/11800",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every trip can bring one (shipped chance 0.1). From the fourth on the player's own outfits slip off the dresser and can be neither worn on order nor deleted. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 105006 up). on: 'verdict: FIXED' (fixed 105007 up). errors 105008 = 0.",
+    "switches": [
+      "timeoutfitcap"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "timeoutfitcap": false
+        },
+        "mustMatch": "\"timeoutfitcap\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "timeoutfitcap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with three everyday outfits"
+      },
+      {
+        "cmd": "timeoutfitcap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "off arm: he brings a costume from the past, with the time machine's own method"
+      },
+      {
+        "cmd": "timeoutfitcap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TimeoutfitcapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "timeoutfitcap_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "timeoutfitcap": true
+        },
+        "mustMatch": "\"timeoutfitcap\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "timeoutfitcap_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with three everyday outfits"
+      },
+      {
+        "cmd": "timeoutfitcap_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "on arm: he brings a costume from the past, with the time machine's own method"
+      },
+      {
+        "cmd": "timeoutfitcap_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TimeoutfitcapCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "timeoutfitcap_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "timeoutfitcap": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "timeoutfitcap": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "timeoutfitcap_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"timeoutfitcap force (switch off): costume found True, everyday outfits 3 then 4 (the dresser shows three); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"timeoutfitcap force (switch on): costume found True, everyday outfits 3 then 4 (the dresser shows three); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"timeoutfitcap force (switch off): costume found True, everyday outfits 3 then 4 (the dresser shows three); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"timeoutfitcap force (switch on): costume found True, everyday outfits 3 then 4 (the dresser shows three); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"timeoutfitcap force (switch off): costume found True, everyday outfits 3 then 4 (the dresser shows three); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"timeoutfitcap force (switch on): costume found True, everyday outfits 3 then 4 (the dresser shows three); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"timeoutfitcap\":false": {
+        "match": [
+          "{\"timeoutfitcap\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"timeoutfitcap\":true}"
+        ]
+      },
+      "\"timeoutfitcap\":true": {
+        "match": [
+          "{\"timeoutfitcap\":true}"
+        ],
+        "noMatch": [
+          "{\"timeoutfitcap\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "timeoutfitcap result (switch off): would 105006=1, fixed 105007=0, errors 105008=0"
+        ],
+        "noMatch": [
+          "timeoutfitcap result (switch on): would 105006=1, fixed 105007=1, errors 105008=0",
+          "timeoutfitcap result (switch off): would 105006=0, fixed 105007=0, errors 105008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "timeoutfitcap result (switch on): would 105006=1, fixed 105007=1, errors 105008=0"
+        ],
+        "noMatch": [
+          "timeoutfitcap result (switch off): would 105006=1, fixed 105007=0, errors 105008=0",
+          "timeoutfitcap result (switch on): would 105006=1, fixed 105007=1, errors 105008=2",
+          "timeoutfitcap result (switch on): would 105006=1, fixed 105007=0, errors 105008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "randomundo-force",
+    "bug": "the undo gives the Sim his old name back and then tells the panels the new one. The undo of a random horse takes back the colours of mane, hooves and tail, and leaves out the beard of a unicorn (docs/11800)",
+    "fix": "ts3fixes CasOutfits.cs: randomundo (default on, EA bug fix), docs/11800",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Press the random name button, then undo. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 105009 up). on: 'verdict: FIXED' (fixed 105010 up). errors 105011 = 0.",
+    "switches": [
+      "randomundo"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "optional": true,
+        "setup": true,
+        "note": "nobody else answers dialogs"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "randomundo": false
+        },
+        "mustMatch": "\"randomundo\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "randomundo_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a played Sim"
+      },
+      {
+        "cmd": "randomundo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 100,
+        "note": "off arm: Create a Sim opens on a copy, a random name is drawn and undone, and it closes without saving"
+      },
+      {
+        "cmd": "randomundo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RandomundoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "randomundo_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "randomundo": true
+        },
+        "mustMatch": "\"randomundo\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "randomundo_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a played Sim"
+      },
+      {
+        "cmd": "randomundo_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 100,
+        "note": "on arm: Create a Sim opens on a copy, a random name is drawn and undone, and it closes without saving"
+      },
+      {
+        "cmd": "randomundo_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RandomundoCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "randomundo_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "randomundo": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "randomundo": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "randomundo_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"randomundo force (switch off): a random name was drawn True, after undo the panel shows the Sim's name False, the old name is back True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"randomundo force (switch on): a random name was drawn True, after undo the panel shows the Sim's name False, the old name is back True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"randomundo force (switch off): a random name was drawn True, after undo the panel shows the Sim's name False, the old name is back True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"randomundo force (switch on): a random name was drawn True, after undo the panel shows the Sim's name False, the old name is back True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"randomundo force (switch off): a random name was drawn True, after undo the panel shows the Sim's name False, the old name is back True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"randomundo force (switch on): a random name was drawn True, after undo the panel shows the Sim's name False, the old name is back True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"randomundo\":false": {
+        "match": [
+          "{\"randomundo\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"randomundo\":true}"
+        ]
+      },
+      "\"randomundo\":true": {
+        "match": [
+          "{\"randomundo\":true}"
+        ],
+        "noMatch": [
+          "{\"randomundo\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "randomundo result (switch off): would 105009=1, fixed 105010=0, errors 105011=0"
+        ],
+        "noMatch": [
+          "randomundo result (switch on): would 105009=1, fixed 105010=1, errors 105011=0",
+          "randomundo result (switch off): would 105009=0, fixed 105010=0, errors 105011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "randomundo result (switch on): would 105009=1, fixed 105010=1, errors 105011=0"
+        ],
+        "noMatch": [
+          "randomundo result (switch off): would 105009=1, fixed 105010=0, errors 105011=0",
+          "randomundo result (switch on): would 105009=1, fixed 105010=1, errors 105011=2",
+          "randomundo result (switch on): would 105009=1, fixed 105010=0, errors 105011=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "breedlistkeep-force",
+    "bug": "when a random pure-breed pet draws the entry for the player's own mix, the game takes that entry out of the shared list and draws again. It never puts it back (docs/11800)",
+    "fix": "ts3fixes CasOutfits.cs: breedlistkeep (default on, EA bug fix), docs/11800",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A stray, a pet for adoption or the random button draws it: the choice is missing from the breed list of Create a Pet for the rest of the session (until the list is read from the file again). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 105012 up). on: 'verdict: FIXED' (fixed 105013 up). errors 105014 = 0.",
+    "switches": [
+      "breedlistkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "breedlistkeep": false
+        },
+        "mustMatch": "\"breedlistkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "breedlistkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the breed list as it is after loading"
+      },
+      {
+        "cmd": "breedlistkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: random pure-breed dogs are made until one drew the entry \"own mix\""
+      },
+      {
+        "cmd": "breedlistkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BreedlistkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "breedlistkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "breedlistkeep": true
+        },
+        "mustMatch": "\"breedlistkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "breedlistkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the breed list as it is after loading"
+      },
+      {
+        "cmd": "breedlistkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: random pure-breed dogs are made until one drew the entry \"own mix\""
+      },
+      {
+        "cmd": "breedlistkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BreedlistkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "breedlistkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "breedlistkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "breedlistkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "breedlistkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"breedlistkeep force (switch off): dog breeds 60 then 59 after 45 random dogs; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"breedlistkeep force (switch on): dog breeds 60 then 59 after 45 random dogs; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"breedlistkeep force (switch off): dog breeds 60 then 59 after 45 random dogs; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"breedlistkeep force (switch on): dog breeds 60 then 59 after 45 random dogs; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"breedlistkeep force (switch off): dog breeds 60 then 59 after 45 random dogs; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"breedlistkeep force (switch on): dog breeds 60 then 59 after 45 random dogs; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"breedlistkeep\":false": {
+        "match": [
+          "{\"breedlistkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"breedlistkeep\":true}"
+        ]
+      },
+      "\"breedlistkeep\":true": {
+        "match": [
+          "{\"breedlistkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"breedlistkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "breedlistkeep result (switch off): would 105012=1, fixed 105013=0, errors 105014=0"
+        ],
+        "noMatch": [
+          "breedlistkeep result (switch on): would 105012=1, fixed 105013=1, errors 105014=0",
+          "breedlistkeep result (switch off): would 105012=0, fixed 105013=0, errors 105014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "breedlistkeep result (switch on): would 105012=1, fixed 105013=1, errors 105014=0"
+        ],
+        "noMatch": [
+          "breedlistkeep result (switch off): would 105012=1, fixed 105013=0, errors 105014=0",
+          "breedlistkeep result (switch on): would 105012=1, fixed 105013=1, errors 105014=2",
+          "breedlistkeep result (switch on): would 105012=1, fixed 105013=0, errors 105014=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1059 +274917,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "casdeletefirst-force",
-    "bug": "to delete the shown outfit the game first selects the one before it. For the first outfit that is number -1: there is no such outfit, the next line reads it and fails with a script error before anything is deleted (docs/11800)",
-    "fix": "ts3fixes CasOutfits.cs: casdeletefirst (default off), docs/11800",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim with two or three outfits of a kind, the first one shown (the dresser always opens on it), its delete button: nothing is deleted (read in the code, not yet seen in play). A second press does delete it, but the number stays -1, so the next change or \"accept\" finds no old outfit and puts the deleted one back in front. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 105000 up). on: 'verdict: FIXED' (fixed 105001 up). errors 105002 = 0.",
-    "switches": [
-      "casdeletefirst"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": false
-        },
-        "optional": true,
-        "setup": true,
-        "note": "nobody else answers dialogs"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "casdeletefirst": false
-        },
-        "mustMatch": "\"casdeletefirst\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "casdeletefirst_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a played Sim with at least two everyday outfits"
-      },
-      {
-        "cmd": "casdeletefirst_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 100,
-        "note": "off arm: Create a Sim opens on a copy of the Sim, the first outfit is deleted and put back with undo, and it closes without saving"
-      },
-      {
-        "cmd": "casdeletefirst_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CasdeletefirstCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "casdeletefirst_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "casdeletefirst": true
-        },
-        "mustMatch": "\"casdeletefirst\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "casdeletefirst_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a played Sim with at least two everyday outfits"
-      },
-      {
-        "cmd": "casdeletefirst_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 100,
-        "note": "on arm: Create a Sim opens on a copy of the Sim, the first outfit is deleted and put back with undo, and it closes without saving"
-      },
-      {
-        "cmd": "casdeletefirst_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CasdeletefirstCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "casdeletefirst_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "casdeletefirst": false
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "casdeletefirst": false
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "casdeletefirst_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"casdeletefirst force (switch off): outfits 2 then 2, shown number -1, undo brings it back not tried; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"casdeletefirst force (switch on): outfits 2 then 2, shown number -1, undo brings it back not tried; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"casdeletefirst force (switch off): outfits 2 then 2, shown number -1, undo brings it back not tried; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"casdeletefirst force (switch on): outfits 2 then 2, shown number -1, undo brings it back not tried; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"casdeletefirst force (switch off): outfits 2 then 2, shown number -1, undo brings it back not tried; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"casdeletefirst force (switch on): outfits 2 then 2, shown number -1, undo brings it back not tried; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"casdeletefirst\":false": {
-        "match": [
-          "{\"casdeletefirst\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"casdeletefirst\":true}"
-        ]
-      },
-      "\"casdeletefirst\":true": {
-        "match": [
-          "{\"casdeletefirst\":true}"
-        ],
-        "noMatch": [
-          "{\"casdeletefirst\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "casdeletefirst result (switch off): would 105000=1, fixed 105001=0, errors 105002=0"
-        ],
-        "noMatch": [
-          "casdeletefirst result (switch on): would 105000=1, fixed 105001=1, errors 105002=0",
-          "casdeletefirst result (switch off): would 105000=0, fixed 105001=0, errors 105002=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "casdeletefirst result (switch on): would 105000=1, fixed 105001=1, errors 105002=0"
-        ],
-        "noMatch": [
-          "casdeletefirst result (switch off): would 105000=1, fixed 105001=0, errors 105002=0",
-          "casdeletefirst result (switch on): would 105000=1, fixed 105001=1, errors 105002=2",
-          "casdeletefirst result (switch on): would 105000=1, fixed 105001=0, errors 105002=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "pedestaloutfits-force",
-    "bug": "the pedestal hands its own outfit objects to the Sim in Create a Sim. Afterwards it releases every outfit it holds and then takes the outfits of that Sim. After a cancel they are the same ones, just released. A copy made with the clone tool shares them too (docs/11800)",
-    "fix": "ts3fixes CasOutfits.cs: pedestaloutfits (default off), docs/11800",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Plan an outfit, open the planner again and cancel; or copy the pedestal and plan on one of the two. What the release does to an outfit still in use is native code and not known: EA itself checks for other users before it releases (SafeUncacheOutfit). Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 105003 up). on: 'verdict: FIXED' (fixed 105004 up). errors 105005 = 0.",
-    "switches": [
-      "pedestaloutfits"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pedestaloutfits": false
-        },
-        "mustMatch": "\"pedestaloutfits\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "pedestaloutfits_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a clothing pedestal (its lists only) with an outfit planned for it"
-      },
-      {
-        "cmd": "pedestaloutfits_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the plan is opened and left without a change, with the two calls \"Plan Outfit\" makes"
-      },
-      {
-        "cmd": "pedestaloutfits_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PedestaloutfitsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "pedestaloutfits_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pedestaloutfits": true
-        },
-        "mustMatch": "\"pedestaloutfits\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "pedestaloutfits_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a clothing pedestal (its lists only) with an outfit planned for it"
-      },
-      {
-        "cmd": "pedestaloutfits_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the plan is opened and left without a change, with the two calls \"Plan Outfit\" makes"
-      },
-      {
-        "cmd": "pedestaloutfits_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PedestaloutfitsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "pedestaloutfits_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pedestaloutfits": false
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "pedestaloutfits": false
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "pedestaloutfits_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"pedestaloutfits force (switch off): after a cancelled plan the pedestal lists the outfit True, the game still has it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"pedestaloutfits force (switch on): after a cancelled plan the pedestal lists the outfit True, the game still has it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"pedestaloutfits force (switch off): after a cancelled plan the pedestal lists the outfit True, the game still has it False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"pedestaloutfits force (switch on): after a cancelled plan the pedestal lists the outfit True, the game still has it False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"pedestaloutfits force (switch off): after a cancelled plan the pedestal lists the outfit True, the game still has it False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"pedestaloutfits force (switch on): after a cancelled plan the pedestal lists the outfit True, the game still has it False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"pedestaloutfits\":false": {
-        "match": [
-          "{\"pedestaloutfits\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"pedestaloutfits\":true}"
-        ]
-      },
-      "\"pedestaloutfits\":true": {
-        "match": [
-          "{\"pedestaloutfits\":true}"
-        ],
-        "noMatch": [
-          "{\"pedestaloutfits\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "pedestaloutfits result (switch off): would 105003=1, fixed 105004=0, errors 105005=0"
-        ],
-        "noMatch": [
-          "pedestaloutfits result (switch on): would 105003=1, fixed 105004=1, errors 105005=0",
-          "pedestaloutfits result (switch off): would 105003=0, fixed 105004=0, errors 105005=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "pedestaloutfits result (switch on): would 105003=1, fixed 105004=1, errors 105005=0"
-        ],
-        "noMatch": [
-          "pedestaloutfits result (switch off): would 105003=1, fixed 105004=0, errors 105005=0",
-          "pedestaloutfits result (switch on): would 105003=1, fixed 105004=1, errors 105005=2",
-          "pedestaloutfits result (switch on): would 105003=1, fixed 105004=0, errors 105005=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "timeoutfitcap-force",
-    "bug": "the costume is put in front of the everyday outfits, with no limit. The dresser shows three and refuses to add a fourth (docs/11800)",
-    "fix": "ts3fixes CasOutfits.cs: timeoutfitcap (default on, EA bug fix), docs/11800",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every trip can bring one (shipped chance 0.1). From the fourth on the player's own outfits slip off the dresser and can be neither worn on order nor deleted. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 105006 up). on: 'verdict: FIXED' (fixed 105007 up). errors 105008 = 0.",
-    "switches": [
-      "timeoutfitcap"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "timeoutfitcap": false
-        },
-        "mustMatch": "\"timeoutfitcap\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "timeoutfitcap_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with three everyday outfits"
-      },
-      {
-        "cmd": "timeoutfitcap_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 15,
-        "note": "off arm: he brings a costume from the past, with the time machine's own method"
-      },
-      {
-        "cmd": "timeoutfitcap_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TimeoutfitcapCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "timeoutfitcap_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "timeoutfitcap": true
-        },
-        "mustMatch": "\"timeoutfitcap\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "timeoutfitcap_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with three everyday outfits"
-      },
-      {
-        "cmd": "timeoutfitcap_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 15,
-        "note": "on arm: he brings a costume from the past, with the time machine's own method"
-      },
-      {
-        "cmd": "timeoutfitcap_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TimeoutfitcapCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "timeoutfitcap_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "timeoutfitcap": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "timeoutfitcap": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "timeoutfitcap_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"timeoutfitcap force (switch off): costume found True, everyday outfits 3 then 4 (the dresser shows three); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"timeoutfitcap force (switch on): costume found True, everyday outfits 3 then 4 (the dresser shows three); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"timeoutfitcap force (switch off): costume found True, everyday outfits 3 then 4 (the dresser shows three); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"timeoutfitcap force (switch on): costume found True, everyday outfits 3 then 4 (the dresser shows three); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"timeoutfitcap force (switch off): costume found True, everyday outfits 3 then 4 (the dresser shows three); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"timeoutfitcap force (switch on): costume found True, everyday outfits 3 then 4 (the dresser shows three); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"timeoutfitcap\":false": {
-        "match": [
-          "{\"timeoutfitcap\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"timeoutfitcap\":true}"
-        ]
-      },
-      "\"timeoutfitcap\":true": {
-        "match": [
-          "{\"timeoutfitcap\":true}"
-        ],
-        "noMatch": [
-          "{\"timeoutfitcap\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "timeoutfitcap result (switch off): would 105006=1, fixed 105007=0, errors 105008=0"
-        ],
-        "noMatch": [
-          "timeoutfitcap result (switch on): would 105006=1, fixed 105007=1, errors 105008=0",
-          "timeoutfitcap result (switch off): would 105006=0, fixed 105007=0, errors 105008=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "timeoutfitcap result (switch on): would 105006=1, fixed 105007=1, errors 105008=0"
-        ],
-        "noMatch": [
-          "timeoutfitcap result (switch off): would 105006=1, fixed 105007=0, errors 105008=0",
-          "timeoutfitcap result (switch on): would 105006=1, fixed 105007=1, errors 105008=2",
-          "timeoutfitcap result (switch on): would 105006=1, fixed 105007=0, errors 105008=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "randomundo-force",
-    "bug": "the undo gives the Sim his old name back and then tells the panels the new one. The undo of a random horse takes back the colours of mane, hooves and tail, and leaves out the beard of a unicorn (docs/11800)",
-    "fix": "ts3fixes CasOutfits.cs: randomundo (default on, EA bug fix), docs/11800",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Press the random name button, then undo. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 105009 up). on: 'verdict: FIXED' (fixed 105010 up). errors 105011 = 0.",
-    "switches": [
-      "randomundo"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": false
-        },
-        "optional": true,
-        "setup": true,
-        "note": "nobody else answers dialogs"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "randomundo": false
-        },
-        "mustMatch": "\"randomundo\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "randomundo_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a played Sim"
-      },
-      {
-        "cmd": "randomundo_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 100,
-        "note": "off arm: Create a Sim opens on a copy, a random name is drawn and undone, and it closes without saving"
-      },
-      {
-        "cmd": "randomundo_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RandomundoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "randomundo_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "randomundo": true
-        },
-        "mustMatch": "\"randomundo\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "randomundo_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a played Sim"
-      },
-      {
-        "cmd": "randomundo_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 100,
-        "note": "on arm: Create a Sim opens on a copy, a random name is drawn and undone, and it closes without saving"
-      },
-      {
-        "cmd": "randomundo_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RandomundoCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "randomundo_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "randomundo": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "randomundo": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "randomundo_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"randomundo force (switch off): a random name was drawn True, after undo the panel shows the Sim's name False, the old name is back True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"randomundo force (switch on): a random name was drawn True, after undo the panel shows the Sim's name False, the old name is back True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"randomundo force (switch off): a random name was drawn True, after undo the panel shows the Sim's name False, the old name is back True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"randomundo force (switch on): a random name was drawn True, after undo the panel shows the Sim's name False, the old name is back True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"randomundo force (switch off): a random name was drawn True, after undo the panel shows the Sim's name False, the old name is back True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"randomundo force (switch on): a random name was drawn True, after undo the panel shows the Sim's name False, the old name is back True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"randomundo\":false": {
-        "match": [
-          "{\"randomundo\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"randomundo\":true}"
-        ]
-      },
-      "\"randomundo\":true": {
-        "match": [
-          "{\"randomundo\":true}"
-        ],
-        "noMatch": [
-          "{\"randomundo\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "randomundo result (switch off): would 105009=1, fixed 105010=0, errors 105011=0"
-        ],
-        "noMatch": [
-          "randomundo result (switch on): would 105009=1, fixed 105010=1, errors 105011=0",
-          "randomundo result (switch off): would 105009=0, fixed 105010=0, errors 105011=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "randomundo result (switch on): would 105009=1, fixed 105010=1, errors 105011=0"
-        ],
-        "noMatch": [
-          "randomundo result (switch off): would 105009=1, fixed 105010=0, errors 105011=0",
-          "randomundo result (switch on): would 105009=1, fixed 105010=1, errors 105011=2",
-          "randomundo result (switch on): would 105009=1, fixed 105010=0, errors 105011=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "breedlistkeep-force",
-    "bug": "when a random pure-breed pet draws the entry for the player's own mix, the game takes that entry out of the shared list and draws again. It never puts it back (docs/11800)",
-    "fix": "ts3fixes CasOutfits.cs: breedlistkeep (default on, EA bug fix), docs/11800",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A stray, a pet for adoption or the random button draws it: the choice is missing from the breed list of Create a Pet for the rest of the session (until the list is read from the file again). Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 105012 up). on: 'verdict: FIXED' (fixed 105013 up). errors 105014 = 0.",
-    "switches": [
-      "breedlistkeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "breedlistkeep": false
-        },
-        "mustMatch": "\"breedlistkeep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "breedlistkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the breed list as it is after loading"
-      },
-      {
-        "cmd": "breedlistkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 5,
-        "note": "off arm: random pure-breed dogs are made until one drew the entry \"own mix\""
-      },
-      {
-        "cmd": "breedlistkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BreedlistkeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "breedlistkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "breedlistkeep": true
-        },
-        "mustMatch": "\"breedlistkeep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "breedlistkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the breed list as it is after loading"
-      },
-      {
-        "cmd": "breedlistkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 5,
-        "note": "on arm: random pure-breed dogs are made until one drew the entry \"own mix\""
-      },
-      {
-        "cmd": "breedlistkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BreedlistkeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "breedlistkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "breedlistkeep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "breedlistkeep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "breedlistkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"breedlistkeep force (switch off): dog breeds 60 then 59 after 45 random dogs; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"breedlistkeep force (switch on): dog breeds 60 then 59 after 45 random dogs; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"breedlistkeep force (switch off): dog breeds 60 then 59 after 45 random dogs; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"breedlistkeep force (switch on): dog breeds 60 then 59 after 45 random dogs; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"breedlistkeep force (switch off): dog breeds 60 then 59 after 45 random dogs; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"breedlistkeep force (switch on): dog breeds 60 then 59 after 45 random dogs; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"breedlistkeep\":false": {
-        "match": [
-          "{\"breedlistkeep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"breedlistkeep\":true}"
-        ]
-      },
-      "\"breedlistkeep\":true": {
-        "match": [
-          "{\"breedlistkeep\":true}"
-        ],
-        "noMatch": [
-          "{\"breedlistkeep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "breedlistkeep result (switch off): would 105012=1, fixed 105013=0, errors 105014=0"
-        ],
-        "noMatch": [
-          "breedlistkeep result (switch on): would 105012=1, fixed 105013=1, errors 105014=0",
-          "breedlistkeep result (switch off): would 105012=0, fixed 105013=0, errors 105014=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "breedlistkeep result (switch on): would 105012=1, fixed 105013=1, errors 105014=0"
-        ],
-        "noMatch": [
-          "breedlistkeep result (switch off): would 105012=1, fixed 105013=0, errors 105014=0",
-          "breedlistkeep result (switch on): would 105012=1, fixed 105013=1, errors 105014=2",
-          "breedlistkeep result (switch on): would 105012=1, fixed 105013=0, errors 105014=0"
-        ]
-      }
-    }
   }
 ]
