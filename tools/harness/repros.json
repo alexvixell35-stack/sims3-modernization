@@ -270964,7 +270964,7 @@
         "args": {
           "op": "break"
         },
-        "waitS": 4,
+        "waitS": 1,
         "note": "off arm: second wash"
       },
       {
@@ -271042,7 +271042,7 @@
         "args": {
           "op": "break"
         },
-        "waitS": 4,
+        "waitS": 1,
         "note": "on arm: second wash"
       },
       {

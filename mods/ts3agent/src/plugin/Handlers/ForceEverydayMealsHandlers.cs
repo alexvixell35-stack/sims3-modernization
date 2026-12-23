@@ -33,6 +33,9 @@ namespace Ts3Agent
         static float sFevWas, sFevRow, sFevMark, sFevFull, sFevBroken;
         static string sFevWhat;
         static SimDescription sFevChild;  // made here when the household has nobody who can be in trouble
+        static InteractionInstance sFevOrder;  // the wash that was ordered last
+        static Vector3 sFevAt;
+        static bool sFevHeld;
         static bool sFevBug, sFevCtl, sFevGone1, sFevStopped;
 
         static void RegisterForceEverydayMeals()
@@ -157,11 +160,23 @@ namespace Ts3Agent
             sFevSim.InteractionQueue.CancelAllInteractions();
             sFevWas = Punishment.GetTroublePointsForSim(sFevSim);
             Punishment.ApplyTroublePointsToSim(sFevSim, kFevTrouble - sFevWas);
+            // beside the dishwasher and without own ideas until undo: only our orders run, and the way is short
+            sFevAt = sFevSim.Position;
+            sFevSim.Autonomy.IncrementAutonomyDisabled();
+            sFevHeld = true;
+            World.FindGoodLocationParams f = new World.FindGoodLocationParams(sFevWasher.Position);
+            f.RequiredRoomID = sFevWasher.RoomId;
+            Vector3 pos, fwd;
+            if (!GlobalFunctions.FindGoodLocation(sFevSim, f, out pos, out fwd)) throw new McpException("setup: no room for the Sim beside the dishwasher");
+            sFevSim.SetPosition(pos);
         }
+
+        static bool FevWaiting() { return sFevOrder != null && new List<InteractionInstance>(sFevSim.InteractionQueue.InteractionList).Contains(sFevOrder); }
 
         static void FevWash()
         {
             Sim s = sFevSim;
+            if (sFevWasher.Repairable.Broken) sFevWasher.Repairable.ForceRepaired(s);  // a wash can break it, and a broken one takes no order
             if (s.CarryStateMachine != null) CarrySystem.ExitCarry(s);
             GameObject plate = GlobalFunctions.CreateObjectOutOfWorld("Plate") as GameObject;
             if (!(plate is ICarryable)) throw new McpException("setup: no plate to carry");
@@ -169,15 +184,19 @@ namespace Ts3Agent
             plate.SetPosition(s.Position);
             plate.AddToWorld();
             CarrySystem.EnterWhileHolding(s, (ICarryable)plate);
-            if (!s.InteractionQueue.Add(Dishwasher.UseDishwasher.Singleton.CreateInstance(sFevWasher, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true)))
+            sFevOrder = Dishwasher.UseDishwasher.Singleton.CreateInstance(sFevWasher, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            if (!s.InteractionQueue.Add(sFevOrder))
                 throw new McpException("setup: the wash did not go into the queue");
         }
 
         static void FevWashStep(string op)
         {
+            // "yet": repro.ts asks again
+            if (op == "stop" ? sFevSim.CurrentInteraction != sFevOrder : FevWaiting())
+                throw new McpException("setup: the wash " + (op == "stop" ? "has not begun yet" : "is not over yet") + " (current order " + (sFevSim.CurrentInteraction == null ? "none" : sFevSim.CurrentInteraction.GetType().Name) + ")");
             float now = Punishment.GetTroublePointsForSim(sFevSim);
             if (op == "break") { sFevFull = sFevMark - now; sFevGone1 = sFevPlates[0].HasBeenDestroyed; sFevMark = now; FevWash(); }
-            else if (op == "stop") { sFevStopped = sFevSim.CurrentInteraction is Dishwasher.UseDishwasher; sFevSim.AddExitReason(ExitReason.UserCanceled); }
+            else if (op == "stop") { sFevStopped = true; sFevSim.AddExitReason(ExitReason.UserCanceled); }
             else if (op == "calm")
             {
                 sFevBroken = sFevMark - now;
@@ -206,6 +225,7 @@ namespace Ts3Agent
                 if (s.CarryStateMachine != null) CarrySystem.ExitCarry(s);
                 if (sFevWas <= 0f && s.Punishment != null) typeof(Punishment).GetMethod("ClearPunishment", kFevAll).Invoke(s.Punishment, null);
                 Punishment.ApplyTroublePointsToSim(s, sFevWas - Punishment.GetTroublePointsForSim(s));
+                if (sFevHeld) { s.Autonomy.DecrementAutonomyDisabled(); s.SetPosition(sFevAt); }
             }
             foreach (GameObject g in sFevPlates) if (g != null && !g.HasBeenDestroyed) g.Destroy();
             sFevPlates.Clear();
@@ -217,6 +237,7 @@ namespace Ts3Agent
                 sFevChild.Dispose();
                 sFevChild = null;
             }
+            sFevHeld = false; sFevOrder = null;
             sFevSim = null; sFevFood = null; sFevWasher = null; sFevBase = null; sFevWhat = null;
             sFevWas = sFevRow = sFevMark = sFevFull = sFevBroken = 0f; sFevBug = sFevCtl = sFevGone1 = sFevStopped = false;
         }
