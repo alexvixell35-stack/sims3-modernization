@@ -162,7 +162,8 @@ namespace Ts3Agent
             GameObject o = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(instance, 0x319E4F1D, 0x18000000)) as GameObject;
             if (!(o is T)) throw new McpException("setup: the game made no " + typeof(T).Name);
             sFccwMade.Add(o);
-            if (!sFccwHired.Inventory.TryToAdd(o) || !sFccwHired.Inventory.ContainsType(typeof(T), 1)) throw new McpException("setup: the " + typeof(T).Name + " is not in the pocket");
+            // TryToAdd destroys what is put in the pocket of a Sim nobody plays, and still answers true
+            if (!sFccwHired.Inventory.TryToAddTemporary(o) || !sFccwHired.Inventory.ContainsType(typeof(T), 1)) throw new McpException("setup: the " + typeof(T).Name + " is not in the pocket");
         }
 
         // What keeps the second gnome or ghost from being taken: printed when the case does not show.
@@ -396,6 +397,8 @@ namespace Ts3Agent
         {
             Sim s = sFccwHired;
             if (!s.InteractionQueue.IsInteractionQueueEmpty()) throw new McpException(kFccwSwitch[part] + "_force: the Sim is still busy (longer waitS after setup)");
+            // he may have walked off to another lot since the setup; EA takes the order, and the fix goes on, only on the lot of the target
+            if ((part == 1 || part == 6) && s.LotCurrent != sFccwAll[0].LotCurrent) FrspStand(s, sFccwAll[0].Position);
             // an angry ghost insults or slaps the hunter first and the fix waits for that; here none may be at it
             if (part == 2) foreach (IGameObject o in sFccwAll) ((Sim)o).InteractionQueue.CancelAllInteractions();
             string left = part == 1 || part == 2 ? FccwLeft(part) : "";
