@@ -73,7 +73,7 @@ namespace Ts3Agent
         {
             RequireLive();
             string op = a.Str("op", "read");
-            return op == "keep" || op == "loaded" ? LbhfSaved(op) : LbhfOp(a, "singagramleft");
+            return op == "old" || op == "keep" || op == "loaded" ? LbhfSaved(op) : LbhfOp(a, "singagramleft");
         }
 
         static object LbhfOp(Args a, string sw)
@@ -441,23 +441,37 @@ namespace Ts3Agent
             throw new McpException("setup: the call sent no singer");
         }
 
+        static ulong sLbhfOld;  // left behind with the switch off, before the save
         static ulong[] sLbhfIds;  // the removed singer and the friend; read again after this test's own load
 
         static object LbhfSaved(string op)
         {
             if (sLbhfIds == null) throw new McpException("setup: the two singers have not come yet");
-            bool gone = SimDescription.Find(sLbhfIds[0]) == null, friend = SimDescription.Find(sLbhfIds[1]) != null;
+            if (op == "old")  // after a run with the switch off: its second singer is the one an older save holds
+            {
+                if (!sLbhfDone || !sLbhfBug) throw new McpException("setup: no hidden singer was left behind");
+                sLbhfOld = sLbhfIds[0];
+                sLbhfBack.Clear();
+                return new Dictionary<string, object> { { "line", "off: a hidden singer is left behind, as an older save has them" } };
+            }
+            bool gone = SimDescription.Find(sLbhfIds[0]) == null, friend = LbhfSimThere(sLbhfIds[1]), old = LbhfSimThere(sLbhfOld);
             Dictionary<string, object> r = Util.Obj();
             if (op == "keep")
             {
                 if (!sLbhfDone || !sLbhfGood) throw new McpException("control failed: the second singer was not removed");
                 sLbhfBack.Clear();  // nothing of this session may be undone in the loaded one
-                r["line"] = gone && friend ? "on: removed, the friend stays; ready to save" : "on: NOT removed, or the friend is gone";
+                r["line"] = gone && friend && old ? "on: removed, the friend and the older singer stay; ready to save" : "on: WRONG: removed " + gone + ", friend there " + friend + ", older singer there " + old;
                 return r;
             }
-            r["line"] = "after the load: removed singer there " + !gone + ", friend there " + friend + "; verdict: " + (gone && friend ? "HEALED" : "NOT HEALED");
-            sLbhfIds = null;
+            r["line"] = "after the load: removed singer there " + !gone + ", friend there " + friend + ", older singer there " + old + "; verdict: " + (gone && friend && old ? "HEALED" : "NOT HEALED");
+            sLbhfIds = null; sLbhfOld = 0;
             return r;
+        }
+
+        static bool LbhfSimThere(ulong id)
+        {
+            SimDescription d = SimDescription.Find(id);
+            return d != null && d.CreatedSim != null && !d.CreatedSim.HasBeenDestroyed && LbhfListed(d);
         }
 
         static bool LbhfListed(SimDescription d) { return Household.NpcHousehold.Contains(d); }

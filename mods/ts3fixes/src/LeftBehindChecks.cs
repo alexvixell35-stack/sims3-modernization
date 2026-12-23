@@ -15,7 +15,7 @@ namespace Ts3Fixes
             if (what != "run") return "leftbehind <run|result|old>";
             string gone = LbhMissing(typeof(LbhQueueHook)) + LbhMissing(typeof(LbhFishHook)) + LbhMissing(typeof(LbhBoatHook)) + LbhMissing(typeof(LbhKidHook));
             bool rules = !LbhCounted(false, false) && LbhCounted(true, false) && LbhCounted(false, true) && LbhTries(1, true) == 0 && LbhTries(2, true) == 1 && LbhTries(3, true) == 3
-                && LbhTries(1, false) == 1 && LbhTries(0, true) == 0 && !LbhKnownWell(LongTermRelationshipTypes.Stranger) && !LbhKnownWell(LongTermRelationshipTypes.Acquaintance)
+                && LbhTries(1, false) == 1 && LbhTries(0, true) == 0 && !LbhKnownWell(LongTermRelationshipTypes.Stranger) && LbhKnownWell(LongTermRelationshipTypes.Acquaintance)
                 && LbhKnownWell(LongTermRelationshipTypes.Friend) && LbhKnownWell(LongTermRelationshipTypes.Disliked);
             return "leftbehind check: hooks missing:" + (gone.Length == 0 ? " none" : gone) + "; rules " + (rules ? "right" : "WRONG") + "; verdict: " + (gone.Length == 0 && rules ? "OK" : "UNEXPECTED");
         }

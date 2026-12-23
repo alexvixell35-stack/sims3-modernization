@@ -277,7 +277,7 @@
     },
     {
       "id": "singagramleft-saveload",
-      "note": "[guess 20 min] LAST: singagramleft on, the save after two singers is written and loaded: the removed one is gone, the friend is there.",
+      "note": "[guess 35 min] LAST: a singer left behind with the switch off, then two with it on (one a friend); saved and loaded: only the removed one is gone.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -288,7 +288,7 @@
       "run": {
         "repro": "singagramleft-saveload"
       },
-      "timeoutMin": 70,
+      "timeoutMin": 90,
       "logRequire": {},
       "logForbid": {
         "^FAIL\\b": 0

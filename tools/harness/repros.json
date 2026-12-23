@@ -271647,7 +271647,7 @@
     "bug": "every singer ordered by phone stays in the save as a hidden Sim (docs/12355)",
     "fix": "ts3fixes LeftBehind.cs: singagramleft (default on, EA bug fix), docs/12355",
     "save": "Baseline-BP-Spring",
-    "note": "One real save and one load. With the switch on one singer comes, sings and is removed; the save is written and loaded. After the load neither his record nor his Sim is there, and the singer who became a friend is. Built 2026-12-23 from code, not yet run in game.",
+    "note": "One real save and one load. First, with the switch off, a singer comes, sings and stays hidden: the control for a singer of an older save. Then the switch goes on: one singer is removed after the song, one who became a friend stays. The save is written and loaded: the removed one is gone, the friend and the older one are there. Built 2026-12-23 from code, not yet run in game.",
     "expect": "after the load: verdict HEALED.",
     "switches": [
       "singagramleft"
@@ -271661,6 +271661,47 @@
         "setup": true,
         "waitS": 1,
         "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singagramleft": false
+        },
+        "mustMatch": "\"singagramleft\":false",
+        "waitS": 1,
+        "note": "switch off"
+      },
+      {
+        "cmd": "singagramleft_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "waitS": 2,
+        "note": "switch off: two singers come and go, both stay",
+        "until": {
+          "cmd": "singagramleft_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        }
+      },
+      {
+        "cmd": "singagramleft_force",
+        "args": {
+          "op": "old"
+        },
+        "mustMatch": "off: a hidden singer is left behind, as an older save has them",
+        "note": "the hidden singer stays in the save, as in a save from before this fix"
       },
       {
         "cmd": "patches",
@@ -271700,7 +271741,7 @@
         "args": {
           "op": "keep"
         },
-        "mustMatch": "on: removed, the friend stays; ready to save",
+        "mustMatch": "on: removed, the friend and the older singer stay; ready to save",
         "note": "the ids are kept for after the load, the undo list is dropped"
       },
       {
@@ -271771,7 +271812,7 @@
         },
         "timeoutS": 60,
         "mustMatch": "after the load: .*verdict: HEALED",
-        "note": "the removed singer is not in the loaded save, the friend is"
+        "note": "the removed singer is not in the loaded save; the friend and the older singer are"
       },
       {
         "cmd": "delete_scratch",
@@ -271802,20 +271843,38 @@
           "{\"singagramleft\":false}"
         ]
       },
-      "on: removed, the friend stays; ready to save": {
-        "match": [
-          "on: removed, the friend stays; ready to save"
-        ],
-        "noMatch": [
-          "on: NOT removed"
-        ]
-      },
       "after the load: .*verdict: HEALED": {
         "match": [
-          "after the load: removed singer there False, friend there True; verdict: HEALED"
+          "after the load: removed singer there False, friend there True, older singer there True; verdict: HEALED"
         ],
         "noMatch": [
-          "after the load: removed singer there True, friend there True; verdict: NOT HEALED"
+          "after the load: removed singer there True, friend there True, older singer there True; verdict: NOT HEALED",
+          "after the load: removed singer there False, friend there False, older singer there True; verdict: NOT HEALED",
+          "after the load: removed singer there False, friend there True, older singer there False; verdict: NOT HEALED"
+        ]
+      },
+      "on: removed, the friend and the older singer stay; ready to save": {
+        "match": [
+          "on: removed, the friend and the older singer stay; ready to save"
+        ],
+        "noMatch": [
+          "on: WRONG: removed False, friend there True, older singer there True"
+        ]
+      },
+      "off: a hidden singer is left behind, as an older save has them": {
+        "match": [
+          "off: a hidden singer is left behind, as an older save has them"
+        ],
+        "noMatch": [
+          "setup: no hidden singer was left behind"
+        ]
+      },
+      "\"singagramleft\":false": {
+        "match": [
+          "{\"singagramleft\":false}"
+        ],
+        "noMatch": [
+          "{\"singagramleft\":true}"
         ]
       }
     }

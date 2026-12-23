@@ -8,9 +8,11 @@ using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
+using Sims3.Gameplay.DreamsAndPromises;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Fishing;
 using Sims3.Gameplay.Objects.Vehicles;
+using Sims3.Gameplay.Opportunities;
 using Sims3.Gameplay.Roles;
 using Sims3.Gameplay.Situations;
 using Sims3.Gameplay.Socializing;
@@ -109,10 +111,13 @@ namespace Ts3Fixes
                 if (left != null && ShortcutOn("duelcar")) LbhCarLater(left);
                 return;
             }
-            CarService car = ((DriveToLotInServiceCar.Definition)i.InteractionDefinition).Car;
-            if (car == null || car.HasBeenDestroyed) return;
+            // EA's phone call orders the drive without a callback and not to the front door; a service (police, pizza) always asks to be told
+            DriveToLotInServiceCar.Definition drive = (DriveToLotInServiceCar.Definition)i.InteractionDefinition;
+            CarService car = drive.Car;
+            if (car == null || car.HasBeenDestroyed || drive.RouteToFrontDoor || i.InteractionObjectPair is IopWithCallbacks) return;
             foreach (InteractionInstance o in q.InteractionList)
             {
+                if (o != i && o is DriveToLotInServiceCar) return;  // the sign-up behind that one waits for its car
                 up = o as SignUpForSimFest;
                 if (up == null || up.mServiceCar != null) continue;
                 if (!LbhCase("duelcar", kLbhCar)) return;
@@ -167,15 +172,40 @@ namespace Ts3Fixes
                 if (!LbhCase("singagramleft", kLbhSinger)) return;
                 int old = LbhOldSingers(s);
                 if (old > 0) { PatchCounters()[kLbhOld] = old; DiagLine("singagramleft: " + old + " singers of earlier orders are in this save, left alone"); }
-                if (s.InWorld) s.FadeOut(true);  // his order was thrown away, he still stands there
-                if (s.HasBeenDestroyed || LbhPart(d, s) != null) return;
-                // as EA removes the babysitter it made for one daycare trip
-                s.Destroy();
-                d.Dispose(true, false, false, false, true);
+                if (s.InWorld)  // his order was thrown away, he still stands there
+                {
+                    s.FadeOut(true);
+                    if (s.HasBeenDestroyed || LbhLeaving()) return;
+                    if (LbhPart(d, s) != null) { s.FadeIn(); return; }
+                }
+                LbhRemove(s, d);
                 if (car != null && !car.HasBeenDestroyed) LbhCarAway(car);
             }
             catch (ResetException) { throw; }
             catch (Exception e) { LbhError("singagramleft", kLbhSinger, e); }
+        }
+
+        // As EA removes the babysitter it made for one daycare trip. Nothing in here waits, so no save falls in between; and when
+        // one step throws, the next ones still run: no record without a Sim and no Sim without a record stays in the save.
+        static void LbhRemove(Sim s, SimDescription d)
+        {
+            try
+            {
+                if (Household.ActiveHousehold != null)  // EA takes its map tag away after the song, not when the order was thrown away
+                    foreach (Sim a in Household.ActiveHousehold.Sims) if (a.MapTagManager != null && a.MapTagManager.HasTag(s)) a.MapTagManager.RemoveTag(s);
+            }
+            catch (ResetException) { throw; }
+            catch (Exception e) { LbhError("singagramleft", kLbhSinger, e); }
+            try { s.Destroy(); }
+            catch (ResetException) { throw; }
+            catch (Exception e) { LbhError("singagramleft", kLbhSinger, e); }
+            try { d.Dispose(true, false, false, false, true); }
+            catch (ResetException) { throw; }
+            catch (Exception e)
+            {
+                LbhError("singagramleft", kLbhSinger, e);
+                if (Household.NpcHousehold != null && Household.NpcHousehold.Contains(d)) Household.NpcHousehold.Remove(d);
+            }
         }
 
         // What makes the singer more than a visitor for one song; null: nothing.
@@ -183,8 +213,9 @@ namespace Ts3Fixes
         {
             if (d == null || d.CreatedSim != s) return "his record names another Sim";
             if (d.Household == null || d.Household != Household.NpcHousehold) return "another household";
-            if (s.IsSelectable || d.LotHome != null || d.VirtualLotHome != null) return "he is played or has a home";
+            if (s.IsSelectable || s == PlumbBob.SelectedActor || d.LotHome != null || d.VirtualLotHome != null) return "he is played or has a home";
             if (d.Service != null || d.AssignedRole != null || d.Occupation != null) return "he has work";
+            if (d.CelebrityManager != null && d.CelebrityManager.Level > 0) return "he is a celebrity";
             if (d.Partner != null || d.IsPregnant || d.IsDead) return "partner, child on the way or death";
             Genealogy g = d.Genealogy;
             if (g != null && (g.Spouse != null || g.Parents.Count > 0 || g.Children.Count > 0 || g.ISiblings.Count > 0)) return "family";
@@ -195,6 +226,20 @@ namespace Ts3Fixes
                 List<SimDescription> guests = x is HostedSituation && sLbhGuests != null ? (List<SimDescription>)sLbhGuests.GetValue(x) : null;
                 if (guests != null && guests.Contains(d)) return "invited";
             }
+            if (s.InteractionQueue == null || s.InteractionQueue.Count > 0) return "he has something else to do";
+            if (s.SocialComponent != null && s.SocialComponent.Conversation != null) return "he is talking";
+            foreach (Sim a in LotManager.Actors)
+            {
+                if (a == null || a == s || a.HasBeenDestroyed) continue;
+                if (a.InteractionQueue != null)
+                    foreach (InteractionInstance o in a.InteractionQueue.InteractionList) if (o != null && o.Target == s) return "somebody has an order with him";
+                if (a.OpportunityManager != null)
+                    foreach (Opportunity o in a.OpportunityManager.List)
+                        if (o != null && (o.TargetObject == s || o.SourceObject == s || o.TargetSimDescription == d)) return "an opportunity names him";
+                if (a.DreamsAndPromisesManager != null)
+                    foreach (ActiveNodeBase n in a.DreamsAndPromisesManager.ActiveNodes)
+                        if (n != null && !object.ReferenceEquals(n.Subject, null) && (n.Subject.mSimDescriptionId == d.SimDescriptionId || n.Subject.mObjectId == s.ObjectId)) return "a wish names him";
+            }
             return null;
         }
 
@@ -202,7 +247,7 @@ namespace Ts3Fixes
 
         internal static bool LbhKnownWell(LongTermRelationshipTypes t)
         {
-            return t != LongTermRelationshipTypes.Undefined && t != LongTermRelationshipTypes.Stranger && t != LongTermRelationshipTypes.Acquaintance;
+            return t != LongTermRelationshipTypes.Undefined && t != LongTermRelationshipTypes.Stranger;  // the song itself makes nobody an acquaintance
         }
 
         // Singers of earlier orders: in EA's service household, out of the world. Only counted.
