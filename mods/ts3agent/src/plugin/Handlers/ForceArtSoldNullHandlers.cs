@@ -21,38 +21,38 @@ namespace Ts3Agent
     {
         static void RegisterForceArtSoldNull()
         {
-            Dispatcher.Register("artsoldnull_force", delegate (Args a) { return AsfRun(a, 0); });
+            Dispatcher.Register("artsoldnull_force", delegate (Args a) { return AsfqRun(a, 0); });
         }
 
-        static readonly string[] kAsfSwitch = { "artsoldnull" };
-        static readonly int[] kAsfWould = { 49620 };
-        const BindingFlags kAsfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sAsfBase;
-        static bool sAsfSet;
-        static readonly FieldInfo sAsfPainter = typeof(ImageObject).GetField("mPainterSimDescription", kAsfAll);
-        static EaselCanvas sAsfCanvas;
-        static SimDescription sAsfOld;
-        static ulong sAsfOldId;
-        static bool sAsfMade;
-        static string sAsfThrew;
+        static readonly string[] kAsfqSwitch = { "artsoldnull" };
+        static readonly int[] kAsfqWould = { 49620 };
+        const BindingFlags kAsfqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sAsfqBase;
+        static bool sAsfqSet;
+        static readonly FieldInfo sAsfqPainter = typeof(ImageObject).GetField("mPainterSimDescription", kAsfqAll);
+        static EaselCanvas sAsfqCanvas;
+        static SimDescription sAsfqOld;
+        static ulong sAsfqOldId;
+        static bool sAsfqMade;
+        static string sAsfqThrew;
 
-        static object AsfRun(Args a, int part)
+        static object AsfqRun(Args a, int part)
         {
             RequireLive();
-            string sw = kAsfSwitch[part], op = a.Str("op", "read");
+            string sw = kAsfqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { AsfUndo(); sAsfSet = true; AsfSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sAsfSet; AsfUndo(); return r; }
-            if (!sAsfSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { AsfqUndo(); sAsfqSet = true; AsfqSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sAsfqSet; AsfqUndo(); return r; }
+            if (!sAsfqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 49622) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sAsfBase = (int[])c.Clone(); AsfTrigger(part, r); return r; }
+            if (op == "trigger") { sAsfqBase = (int[])c.Clone(); AsfqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sAsfBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kAsfWould[part];
-            int would = c[ws] - sAsfBase[ws], fixd = c[ws + 1] - sAsfBase[ws + 1], err = c[ws + 2] - sAsfBase[ws + 2];
+            if (sAsfqBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kAsfqWould[part];
+            int would = c[ws] - sAsfqBase[ws], fixd = c[ws + 1] - sAsfqBase[ws + 1], err = c[ws + 2] - sAsfqBase[ws + 2];
             bool bug;
-            string detail = AsfRead(part, out bug);
+            string detail = AsfqRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -60,45 +60,45 @@ namespace Ts3Agent
             return r;
         }
 
-        static void AsfSetup(int part, Dictionary<string, object> r)
+        static void AsfqSetup(int part, Dictionary<string, object> r)
         {
-            if (sAsfPainter == null) throw new McpException("artsoldnull_force: ImageObject.mPainterSimDescription not found");
-            foreach (EaselCanvas e in Sims3.Gameplay.Queries.GetObjects<EaselCanvas>()) if (e != null && !e.HasBeenDestroyed && e.UseCount == 0) { sAsfCanvas = e; break; }
-            if (sAsfCanvas == null)
+            if (sAsfqPainter == null) throw new McpException("artsoldnull_force: ImageObject.mPainterSimDescription not found");
+            foreach (EaselCanvas e in Sims3.Gameplay.Queries.GetObjects<EaselCanvas>()) if (e != null && !e.HasBeenDestroyed && e.UseCount == 0) { sAsfqCanvas = e; break; }
+            if (sAsfqCanvas == null)
             {
-                sAsfCanvas = GlobalFunctions.CreateObjectOutOfWorld("EaselCanvasSmall") as EaselCanvas;
-                sAsfMade = sAsfCanvas != null;
+                sAsfqCanvas = GlobalFunctions.CreateObjectOutOfWorld("EaselCanvasSmall") as EaselCanvas;
+                sAsfqMade = sAsfqCanvas != null;
             }
-            if (sAsfCanvas == null) throw new McpException("artsoldnull_force: no canvas in the world and EaselCanvasSmall could not be created");
-            sAsfOld = sAsfPainter.GetValue(sAsfCanvas) as SimDescription; sAsfOldId = sAsfCanvas.PainterSimId;
-            sAsfPainter.SetValue(sAsfCanvas, null); sAsfCanvas.PainterSimId = 0x7fffffff00000001uL;  // no Sim has it
-            if (sAsfCanvas.Artist != null) throw new McpException("artsoldnull_force: the painter id is known");
-            r["canvas"] = sAsfCanvas.GetType().Name; r["made"] = sAsfMade;
+            if (sAsfqCanvas == null) throw new McpException("artsoldnull_force: no canvas in the world and EaselCanvasSmall could not be created");
+            sAsfqOld = sAsfqPainter.GetValue(sAsfqCanvas) as SimDescription; sAsfqOldId = sAsfqCanvas.PainterSimId;
+            sAsfqPainter.SetValue(sAsfqCanvas, null); sAsfqCanvas.PainterSimId = 0x7fffffff00000001uL;  // no Sim has it
+            if (sAsfqCanvas.Artist != null) throw new McpException("artsoldnull_force: the painter id is known");
+            r["canvas"] = sAsfqCanvas.GetType().Name; r["made"] = sAsfqMade;
         }
 
-        static void AsfTrigger(int part, Dictionary<string, object> r)
+        static void AsfqTrigger(int part, Dictionary<string, object> r)
         {
-            sAsfThrew = "";
-            try { sAsfCanvas.NotifySellBase(null, 100); }  // no seller: SoldFor runs, the seller's skills and events do not
-            catch (Exception e) { sAsfThrew = e.GetType().Name; }
-            r["threw"] = sAsfThrew;
+            sAsfqThrew = "";
+            try { sAsfqCanvas.NotifySellBase(null, 100); }  // no seller: SoldFor runs, the seller's skills and events do not
+            catch (Exception e) { sAsfqThrew = e.GetType().Name; }
+            r["threw"] = sAsfqThrew;
         }
 
-        static string AsfRead(int part, out bool bug)
+        static string AsfqRead(int part, out bool bug)
         {
-            bug = sAsfThrew.Length > 0;
-            return sAsfCanvas.GetType().Name + " with an unknown painter, sale notice " + (bug ? "threw " + sAsfThrew : "completed");
+            bug = sAsfqThrew.Length > 0;
+            return sAsfqCanvas.GetType().Name + " with an unknown painter, sale notice " + (bug ? "threw " + sAsfqThrew : "completed");
         }
 
-        static void AsfUndo()
+        static void AsfqUndo()
         {
-            if (sAsfCanvas != null && !sAsfCanvas.HasBeenDestroyed)
+            if (sAsfqCanvas != null && !sAsfqCanvas.HasBeenDestroyed)
             {
-                if (sAsfMade) sAsfCanvas.Destroy();
-                else { sAsfPainter.SetValue(sAsfCanvas, sAsfOld); sAsfCanvas.PainterSimId = sAsfOldId; }
+                if (sAsfqMade) sAsfqCanvas.Destroy();
+                else { sAsfqPainter.SetValue(sAsfqCanvas, sAsfqOld); sAsfqCanvas.PainterSimId = sAsfqOldId; }
             }
-            sAsfCanvas = null; sAsfOld = null; sAsfOldId = 0; sAsfMade = false; sAsfThrew = "";
-            sAsfSet = false; sAsfBase = null;
+            sAsfqCanvas = null; sAsfqOld = null; sAsfqOldId = 0; sAsfqMade = false; sAsfqThrew = "";
+            sAsfqSet = false; sAsfqBase = null;
         }
     }
 }
