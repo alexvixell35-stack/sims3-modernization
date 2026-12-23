@@ -1287,6 +1287,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kPlantRoofShelter = true;     // plantroofshelter (2026-11-25): a plant with a roof or floor above (porch, carport, patio) is sheltered from frost like one indoors
         [Tunable] public static bool kRinkExit = true;    // rinkexit (2026-11-27, ON since the 2026-11-28 import): a skater leaving a rink exit line removes its own place, not the head's; ghost heads that block an exit are dropped
         [Tunable] public static bool kSurfLine = true;    // surfline (2026-11-27, ON since the 2026-11-28 import): a surfer leaving the surf area's line removes its own id; ids of Sims not surfing there are dropped
+        [Tunable] public static bool kConjureAppleCrit = true;  // conjureapplecrit (docs/12352), ON: Conjure Apple: the critical failure chance from Spellcasting level 2 on is a tenth of the shipped number (a zero was lost)
+        [Tunable] public static bool kBotShopPrice = true;  // botshopprice (docs/12352), ON: bot shop consignment: the price part of the sale chance uses the sibling registers' points (4000, not 400)
+        [Tunable] public static bool kSurfTopSkill = true;  // surftopskill (docs/12352), ON: surfing at level 10 falls no more often than at level 9
+        [Tunable] public static bool kGradGnomeStudy = true;  // gradgnomestudy (docs/12352), ON: the graduation gnome adds to computer and phone studying what it adds in class (0.25 / 0.5, not 3)
+        [Tunable] public static bool kFeelingBlueMusic = true;  // feelingbluemusic (docs/12352), ON: Feeling Blue makes musical skills 1.25x, not 2.25x
         [Tunable] public static bool kSkateOccult = true;    // skateoccult (2026-11-27, ON since the 2026-11-28 import): an autonomous occult skater (vampire, ghost, zombie, SimBot, ...) leaves the ice at EA's 60-120 min skate time-out like everyone else
         [Tunable] public static bool kHarvestExtras = true;    // harvestextras (B13 §5, docs/593 H2, H5): Gatherer and Science extra harvestables reach the harvester's inventory, and mushroom collecting credits the harvester
         [Tunable] public static bool kShroomSlots = true;    // shroomslots (B13 §6, docs/593 H3): mushrooms fill their slots in order and get their harvest timeout instead of skipping slots and throwing

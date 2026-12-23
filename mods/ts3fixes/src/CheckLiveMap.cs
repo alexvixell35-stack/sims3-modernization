@@ -899,6 +899,11 @@ namespace Ts3Fixes
                 case "supervampelder": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "supervampelderhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "surfline": return EpLive(typeof(SurfLineHook), 1, "sSuQueue", sSuQueue, null);
+                case "conjureapplecrit": return EpLive(typeof(TslAppleHook), 1);
+                case "botshopprice": return EpLive(typeof(TslBotHook), 1);
+                case "surftopskill": return EpLive(typeof(TslSurfHook), 1);
+                case "gradgnomestudy": return EpLive(typeof(TslGnomeHook), 1);
+                case "feelingbluemusic": return EpLive(typeof(TslBlueHook), 1);
                 case "swapdelegates": return EpJoin(EpLive(typeof(SnManyHook), 2), EpLive(typeof(SnOneHook), 2));
                 case "swapinvokediag": return EpLive(typeof(SidHook), 1);
                 case "swiperestore": return EpLive(typeof(SwrRunHook), 1, "sSwrObj", sSwrObj, null, "sSwrFinal", sSwrFinal, null, "sSwrParent", sSwrParent, null, "sSwrSlot", sSwrSlot, null);

@@ -1078,6 +1078,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSkateLoop value="True" />
     <kRinkExit value="True" />
     <kSurfLine value="True" />
+    <kConjureAppleCrit value="True" />
+    <kBotShopPrice value="True" />
+    <kSurfTopSkill value="True" />
+    <kGradGnomeStudy value="True" />
+    <kFeelingBlueMusic value="True" />
     <kSkateOccult value="True" />
     <kPlantRoofShelter value="True" />
     <kHarvestExtras value="True" />

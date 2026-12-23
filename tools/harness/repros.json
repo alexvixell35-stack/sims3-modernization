@@ -270679,6 +270679,1081 @@
     ]
   },
   {
+    "id": "conjureapplecrit-force",
+    "bug": "EA rolls the critical failure of Conjure Apple with 0.9 at Spellcasting level 2, after 0.1 at level 1 (docs/12352)",
+    "fix": "ts3fixes TuneSlips.cs: conjureapplecrit (default on), docs/12352: Conjure Apple: the critical failure chance from Spellcasting level 2 on is a tenth of the shipped number (a zero was lost)",
+    "save": "Baseline-BP-Spring (any world with grown-up Sims)",
+    "note": "EA's ConjureApple.Run runs 100 times at level 1 (control) and 100 at level 2 with 'does it fail' set to always; it stops right after its rolls because the quality table is taken away for that moment. No apple is made and no animation plays. The chance in the list EA read and the critical failures it rolled are reported.",
+    "expect": "off: 'verdict: BROKEN', would 118051 up. on: 'verdict: FIXED', fixed 118052 up. errors 118053 = 0. A 'setup:' text is no verdict.",
+    "switches": [
+      "conjureapplecrit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims in the world"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TuneSlipsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "tuneslips check: hooks missing: none; rules right; verdict: OK",
+        "note": "hooks in, rules right"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "conjureapplecrit": false
+        },
+        "mustMatch": "\"conjureapplecrit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "conjureapplecrit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim for the test"
+      },
+      {
+        "cmd": "conjureapplecrit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own method"
+      },
+      {
+        "cmd": "conjureapplecrit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "conjureapplecrit force \\(switch off\\).*would [1-9]\\d*, fixed 0, errors 0; verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "conjureapplecrit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: test state removed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TuneSlipsCheck",
+          "args": [
+            "result conjureapplecrit"
+          ]
+        },
+        "mustMatch": "conjureapplecrit result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "conjureapplecrit": true
+        },
+        "mustMatch": "\"conjureapplecrit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "conjureapplecrit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim for the test"
+      },
+      {
+        "cmd": "conjureapplecrit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own method"
+      },
+      {
+        "cmd": "conjureapplecrit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "conjureapplecrit force \\(switch on\\).*would 0, fixed [1-9]\\d*, errors 0; verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "conjureapplecrit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: test state removed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TuneSlipsCheck",
+          "args": [
+            "result conjureapplecrit"
+          ]
+        },
+        "mustMatch": "conjureapplecrit result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "conjureapplecrit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove what the test brought"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "conjureapplecrit": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "tuneslips check: hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "tuneslips check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "tuneslips check: hooks missing: conjureapplecrit; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "conjureapplecrit force \\(switch off\\).*would [1-9]\\d*, fixed 0, errors 0; verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"conjureapplecrit force (switch off): level 1: chance 0.1, 9 of 100 failures critical; level 2: chance 0.9, 91 of 100; control ok; would 200, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"conjureapplecrit force (switch on): level 1: chance 0.1, 9 of 100 failures critical; level 2: chance 0.09, 8 of 100; control ok; would 0, fixed 200, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"conjureapplecrit force (switch off): level 1: chance 0.1, 9 of 100 failures critical; level 2: chance 0.9, 91 of 100; control ok; would 200, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "conjureapplecrit force \\(switch on\\).*would 0, fixed [1-9]\\d*, errors 0; verdict: FIXED": {
+        "match": [
+          "{\"line\":\"conjureapplecrit force (switch on): level 1: chance 0.1, 9 of 100 failures critical; level 2: chance 0.09, 8 of 100; control ok; would 0, fixed 200, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"conjureapplecrit force (switch off): level 1: chance 0.1, 9 of 100 failures critical; level 2: chance 0.9, 91 of 100; control ok; would 200, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"conjureapplecrit force (switch on): level 1: chance 0.1, 9 of 100 failures critical; level 2: chance 0.09, 8 of 100; control ok; would 0, fixed 200, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"conjureapplecrit\":false": {
+        "match": [
+          "{\"conjureapplecrit\":false}"
+        ],
+        "noMatch": [
+          "{\"conjureapplecrit\":true}"
+        ]
+      },
+      "\"conjureapplecrit\":true": {
+        "match": [
+          "{\"conjureapplecrit\":true}"
+        ],
+        "noMatch": [
+          "{\"conjureapplecrit\":false}"
+        ]
+      },
+      "conjureapplecrit result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b": {
+        "match": [
+          "conjureapplecrit result (switch off): would 118051=200, fixed 118052=0, errors 118053=0"
+        ],
+        "noMatch": [
+          "conjureapplecrit result (switch on): would 118051=200, fixed 118052=200, errors 118053=0",
+          "conjureapplecrit result (switch off): would 118051=0, fixed 118052=0, errors 118053=0"
+        ]
+      },
+      "conjureapplecrit result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "conjureapplecrit result (switch on): would 118051=200, fixed 118052=200, errors 118053=0"
+        ],
+        "noMatch": [
+          "conjureapplecrit result (switch off): would 118051=200, fixed 118052=0, errors 118053=0",
+          "conjureapplecrit result (switch on): would 118051=200, fixed 118052=200, errors 118053=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "botshopprice-force",
+    "bug": "The last price point of the bot shop is 400 after 2500, so dearer goods sell worse (docs/12352)",
+    "fix": "ts3fixes TuneSlips.cs: botshopprice (default on), docs/12352: bot shop consignment: the price part of the sale chance uses the sibling registers' points (4000, not 400)",
+    "save": "Baseline-BP-Spring (any world with grown-up Sims)",
+    "note": "EA's daily sale routine runs with nothing on consignment, then EA's own GetChanceOfSale is asked for one object priced 2,000 (control, before the wrong point), 4,000 and 10,000. The chance is read, nothing is rolled or sold.",
+    "expect": "off: 'verdict: BROKEN', would 118054 up. on: 'verdict: FIXED', fixed 118055 up. errors 118056 = 0. A 'setup:' text is no verdict.",
+    "switches": [
+      "botshopprice"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims in the world"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TuneSlipsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "tuneslips check: hooks missing: none; rules right; verdict: OK",
+        "note": "hooks in, rules right"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botshopprice": false
+        },
+        "mustMatch": "\"botshopprice\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "botshopprice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim for the test"
+      },
+      {
+        "cmd": "botshopprice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own method"
+      },
+      {
+        "cmd": "botshopprice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "botshopprice force \\(switch off\\).*would [1-9]\\d*, fixed 0, errors 0; verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "botshopprice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: test state removed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TuneSlipsCheck",
+          "args": [
+            "result botshopprice"
+          ]
+        },
+        "mustMatch": "botshopprice result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botshopprice": true
+        },
+        "mustMatch": "\"botshopprice\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "botshopprice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim for the test"
+      },
+      {
+        "cmd": "botshopprice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own method"
+      },
+      {
+        "cmd": "botshopprice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "botshopprice force \\(switch on\\).*would 0, fixed [1-9]\\d*, errors 0; verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "botshopprice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: test state removed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TuneSlipsCheck",
+          "args": [
+            "result botshopprice"
+          ]
+        },
+        "mustMatch": "botshopprice result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "botshopprice_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove what the test brought"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "botshopprice": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "tuneslips check: hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "tuneslips check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "tuneslips check: hooks missing: botshopprice; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "botshopprice force \\(switch off\\).*would [1-9]\\d*, fixed 0, errors 0; verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"botshopprice force (switch off): chance of sale per day at 2,000: 0.6, 4,000: 0.5906, 10,000: 0.5049; dearer changes it by -0.0094 and -0.0951; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"botshopprice force (switch on): chance of sale per day at 2,000: 0.6, 4,000: 0.642, 10,000: 0.762; dearer changes it by 0.042 and 0.162; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"botshopprice force (switch off): chance of sale per day at 2,000: 0.6, 4,000: 0.5906, 10,000: 0.5049; dearer changes it by -0.0094 and -0.0951; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "botshopprice force \\(switch on\\).*would 0, fixed [1-9]\\d*, errors 0; verdict: FIXED": {
+        "match": [
+          "{\"line\":\"botshopprice force (switch on): chance of sale per day at 2,000: 0.6, 4,000: 0.642, 10,000: 0.762; dearer changes it by 0.042 and 0.162; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"botshopprice force (switch off): chance of sale per day at 2,000: 0.6, 4,000: 0.5906, 10,000: 0.5049; dearer changes it by -0.0094 and -0.0951; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"botshopprice force (switch on): chance of sale per day at 2,000: 0.6, 4,000: 0.642, 10,000: 0.762; dearer changes it by 0.042 and 0.162; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"botshopprice\":false": {
+        "match": [
+          "{\"botshopprice\":false}"
+        ],
+        "noMatch": [
+          "{\"botshopprice\":true}"
+        ]
+      },
+      "\"botshopprice\":true": {
+        "match": [
+          "{\"botshopprice\":true}"
+        ],
+        "noMatch": [
+          "{\"botshopprice\":false}"
+        ]
+      },
+      "botshopprice result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b": {
+        "match": [
+          "botshopprice result (switch off): would 118054=1, fixed 118055=0, errors 118056=0"
+        ],
+        "noMatch": [
+          "botshopprice result (switch on): would 118054=1, fixed 118055=1, errors 118056=0",
+          "botshopprice result (switch off): would 118054=0, fixed 118055=0, errors 118056=0"
+        ]
+      },
+      "botshopprice result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "botshopprice result (switch on): would 118054=1, fixed 118055=1, errors 118056=0"
+        ],
+        "noMatch": [
+          "botshopprice result (switch off): would 118054=1, fixed 118055=0, errors 118056=0",
+          "botshopprice result (switch on): would 118054=1, fixed 118055=1, errors 118056=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "surftopskill-force",
+    "bug": "A surfer at level 10 falls five times as often as at level 9 (docs/12352)",
+    "fix": "ts3fixes TuneSlips.cs: surftopskill (default on), docs/12352: surfing at level 10 falls no more often than at level 9",
+    "save": "Baseline-BP-Spring (any world with grown-up Sims)",
+    "note": "EA's Surf.Run runs on an order without a surf area and stops at its first use of one; then the list its loop reads is reported for level 8 and 9 (control) and 10. It needs no Store object and shows the number only, not a Sim surfing.",
+    "expect": "off: 'verdict: BROKEN', would 118057 up. on: 'verdict: FIXED', fixed 118058 up. errors 118059 = 0. A 'setup:' text is no verdict.",
+    "switches": [
+      "surftopskill"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims in the world"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TuneSlipsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "tuneslips check: hooks missing: none; rules right; verdict: OK",
+        "note": "hooks in, rules right"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "surftopskill": false
+        },
+        "mustMatch": "\"surftopskill\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "surftopskill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim for the test"
+      },
+      {
+        "cmd": "surftopskill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own method"
+      },
+      {
+        "cmd": "surftopskill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "surftopskill force \\(switch off\\).*would [1-9]\\d*, fixed 0, errors 0; verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "surftopskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: test state removed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TuneSlipsCheck",
+          "args": [
+            "result surftopskill"
+          ]
+        },
+        "mustMatch": "surftopskill result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "surftopskill": true
+        },
+        "mustMatch": "\"surftopskill\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "surftopskill_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim for the test"
+      },
+      {
+        "cmd": "surftopskill_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own method"
+      },
+      {
+        "cmd": "surftopskill_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "surftopskill force \\(switch on\\).*would 0, fixed [1-9]\\d*, errors 0; verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "surftopskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: test state removed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TuneSlipsCheck",
+          "args": [
+            "result surftopskill"
+          ]
+        },
+        "mustMatch": "surftopskill result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "surftopskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove what the test brought"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "surftopskill": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "tuneslips check: hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "tuneslips check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "tuneslips check: hooks missing: surftopskill; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "surftopskill force \\(switch off\\).*would [1-9]\\d*, fixed 0, errors 0; verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"surftopskill force (switch off): fall chance per loop in percent, level 8: 0.15, 9: 0.1, 10: 0.5; control ok (numbers only, nobody surfed); would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"surftopskill force (switch on): fall chance per loop in percent, level 8: 0.15, 9: 0.1, 10: 0.1; control ok (numbers only, nobody surfed); would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"surftopskill force (switch off): fall chance per loop in percent, level 8: 0.15, 9: 0.1, 10: 0.5; control ok (numbers only, nobody surfed); would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "surftopskill force \\(switch on\\).*would 0, fixed [1-9]\\d*, errors 0; verdict: FIXED": {
+        "match": [
+          "{\"line\":\"surftopskill force (switch on): fall chance per loop in percent, level 8: 0.15, 9: 0.1, 10: 0.1; control ok (numbers only, nobody surfed); would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"surftopskill force (switch off): fall chance per loop in percent, level 8: 0.15, 9: 0.1, 10: 0.5; control ok (numbers only, nobody surfed); would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"surftopskill force (switch on): fall chance per loop in percent, level 8: 0.15, 9: 0.1, 10: 0.1; control ok (numbers only, nobody surfed); would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"surftopskill\":false": {
+        "match": [
+          "{\"surftopskill\":false}"
+        ],
+        "noMatch": [
+          "{\"surftopskill\":true}"
+        ]
+      },
+      "\"surftopskill\":true": {
+        "match": [
+          "{\"surftopskill\":true}"
+        ],
+        "noMatch": [
+          "{\"surftopskill\":false}"
+        ]
+      },
+      "surftopskill result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b": {
+        "match": [
+          "surftopskill result (switch off): would 118057=1, fixed 118058=0, errors 118059=0"
+        ],
+        "noMatch": [
+          "surftopskill result (switch on): would 118057=1, fixed 118058=1, errors 118059=0",
+          "surftopskill result (switch off): would 118057=0, fixed 118058=0, errors 118059=0"
+        ]
+      },
+      "surftopskill result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "surftopskill result (switch on): would 118057=1, fixed 118058=1, errors 118059=0"
+        ],
+        "noMatch": [
+          "surftopskill result (switch off): would 118057=1, fixed 118058=0, errors 118059=0",
+          "surftopskill result (switch on): would 118057=1, fixed 118058=1, errors 118059=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gradgnomestudy-force",
+    "bug": "A graduation gnome adds 3 to studying at a computer or phone and 0.25 in class (docs/12352)",
+    "fix": "ts3fixes TuneSlips.cs: gradgnomestudy (default on), docs/12352: the graduation gnome adds to computer and phone studying what it adds in class (0.25 / 0.5, not 3)",
+    "save": "Baseline-BP-Spring (any world with grown-up Sims)",
+    "note": "A gnome goes into the pocket of a Sim; EA's own function is asked without (control) and with it, and the three study tones of an order to study at a smart phone are read. The order is not run.",
+    "expect": "off: 'verdict: BROKEN', would 118060 up. on: 'verdict: FIXED', fixed 118061 up. errors 118062 = 0. A 'setup:' text is no verdict.",
+    "switches": [
+      "gradgnomestudy"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims in the world"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TuneSlipsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "tuneslips check: hooks missing: none; rules right; verdict: OK",
+        "note": "hooks in, rules right"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradgnomestudy": false
+        },
+        "mustMatch": "\"gradgnomestudy\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gradgnomestudy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim for the test"
+      },
+      {
+        "cmd": "gradgnomestudy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's own method"
+      },
+      {
+        "cmd": "gradgnomestudy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "gradgnomestudy force \\(switch off\\).*would [1-9]\\d*, fixed 0, errors 0; verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "gradgnomestudy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: test state removed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TuneSlipsCheck",
+          "args": [
+            "result gradgnomestudy"
+          ]
+        },
+        "mustMatch": "gradgnomestudy result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradgnomestudy": true
+        },
+        "mustMatch": "\"gradgnomestudy\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gradgnomestudy_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim for the test"
+      },
+      {
+        "cmd": "gradgnomestudy_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's own method"
+      },
+      {
+        "cmd": "gradgnomestudy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "gradgnomestudy force \\(switch on\\).*would 0, fixed [1-9]\\d*, errors 0; verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "gradgnomestudy_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: test state removed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TuneSlipsCheck",
+          "args": [
+            "result gradgnomestudy"
+          ]
+        },
+        "mustMatch": "gradgnomestudy result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "gradgnomestudy_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove what the test brought"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gradgnomestudy": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "tuneslips check: hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "tuneslips check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "tuneslips check: hooks missing: gradgnomestudy; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "gradgnomestudy force \\(switch off\\).*would [1-9]\\d*, fixed 0, errors 0; verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"gradgnomestudy force (switch off): gnome in the pocket adds 3.0 to studying, 0.25 in class; without a gnome 0.0; phone study light / normal / hard 0.5 / 1.0 / 2.0 -> 1 / 2 / 3; control ok; would 4, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"gradgnomestudy force (switch on): gnome in the pocket adds 0.25 to studying, 0.25 in class; without a gnome 0.0; phone study light / normal / hard 0.5 / 1.0 / 2.0 -> 1 / 2 / 3; control ok; would 0, fixed 4, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"gradgnomestudy force (switch off): gnome in the pocket adds 3.0 to studying, 0.25 in class; without a gnome 0.0; phone study light / normal / hard 0.5 / 1.0 / 2.0 -> 1 / 2 / 3; control ok; would 4, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "gradgnomestudy force \\(switch on\\).*would 0, fixed [1-9]\\d*, errors 0; verdict: FIXED": {
+        "match": [
+          "{\"line\":\"gradgnomestudy force (switch on): gnome in the pocket adds 0.25 to studying, 0.25 in class; without a gnome 0.0; phone study light / normal / hard 0.5 / 1.0 / 2.0 -> 1 / 2 / 3; control ok; would 0, fixed 4, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"gradgnomestudy force (switch off): gnome in the pocket adds 3.0 to studying, 0.25 in class; without a gnome 0.0; phone study light / normal / hard 0.5 / 1.0 / 2.0 -> 1 / 2 / 3; control ok; would 4, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"gradgnomestudy force (switch on): gnome in the pocket adds 0.25 to studying, 0.25 in class; without a gnome 0.0; phone study light / normal / hard 0.5 / 1.0 / 2.0 -> 1 / 2 / 3; control ok; would 0, fixed 4, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"gradgnomestudy\":false": {
+        "match": [
+          "{\"gradgnomestudy\":false}"
+        ],
+        "noMatch": [
+          "{\"gradgnomestudy\":true}"
+        ]
+      },
+      "\"gradgnomestudy\":true": {
+        "match": [
+          "{\"gradgnomestudy\":true}"
+        ],
+        "noMatch": [
+          "{\"gradgnomestudy\":false}"
+        ]
+      },
+      "gradgnomestudy result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b": {
+        "match": [
+          "gradgnomestudy result (switch off): would 118060=4, fixed 118061=0, errors 118062=0"
+        ],
+        "noMatch": [
+          "gradgnomestudy result (switch on): would 118060=4, fixed 118061=4, errors 118062=0",
+          "gradgnomestudy result (switch off): would 118060=0, fixed 118061=0, errors 118062=0"
+        ]
+      },
+      "gradgnomestudy result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "gradgnomestudy result (switch on): would 118060=4, fixed 118061=4, errors 118062=0"
+        ],
+        "noMatch": [
+          "gradgnomestudy result (switch off): would 118060=4, fixed 118061=0, errors 118062=0",
+          "gradgnomestudy result (switch on): would 118060=4, fixed 118061=4, errors 118062=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "feelingbluemusic-force",
+    "bug": "Feeling Blue adds its multiplier 1.25 to a learning speed that starts at 1 (docs/12352)",
+    "fix": "ts3fixes TuneSlips.cs: feelingbluemusic (default on), docs/12352: Feeling Blue makes musical skills 1.25x, not 2.25x",
+    "save": "Baseline-BP-Spring (any world with grown-up Sims)",
+    "note": "A Sim gets EA's moodlet; after the change of clothes EA's learning speed is read for Guitar and Painting (control), then the moodlet goes and both are read again.",
+    "expect": "off: 'verdict: BROKEN', would 118063 up. on: 'verdict: FIXED', fixed 118064 up. errors 118065 = 0. A 'setup:' text is no verdict.",
+    "switches": [
+      "feelingbluemusic"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims in the world"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TuneSlipsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "tuneslips check: hooks missing: none; rules right; verdict: OK",
+        "note": "hooks in, rules right"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "feelingbluemusic": false
+        },
+        "mustMatch": "\"feelingbluemusic\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "feelingbluemusic_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim for the test"
+      },
+      {
+        "cmd": "feelingbluemusic_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "off arm: EA's moodlet; 25 s for the change of clothes"
+      },
+      {
+        "cmd": "feelingbluemusic_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "feelingbluemusic force \\(switch off\\).*would [1-9]\\d*, fixed 0, errors 0; verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "feelingbluemusic_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: test state removed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TuneSlipsCheck",
+          "args": [
+            "result feelingbluemusic"
+          ]
+        },
+        "mustMatch": "feelingbluemusic result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "feelingbluemusic": true
+        },
+        "mustMatch": "\"feelingbluemusic\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "feelingbluemusic_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim for the test"
+      },
+      {
+        "cmd": "feelingbluemusic_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "on arm: EA's moodlet; 25 s for the change of clothes"
+      },
+      {
+        "cmd": "feelingbluemusic_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "feelingbluemusic force \\(switch on\\).*would 0, fixed [1-9]\\d*, errors 0; verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "feelingbluemusic_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: test state removed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TuneSlipsCheck",
+          "args": [
+            "result feelingbluemusic"
+          ]
+        },
+        "mustMatch": "feelingbluemusic result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "feelingbluemusic_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove what the test brought"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "feelingbluemusic": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "tuneslips check: hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "tuneslips check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "tuneslips check: hooks missing: feelingbluemusic; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "feelingbluemusic force \\(switch off\\).*would [1-9]\\d*, fixed 0, errors 0; verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"feelingbluemusic force (switch off): Guitar learning speed 1.0, with Feeling Blue 2.25, afterwards 1.0; EA stored 1.25, afterwards 0.0; Painting 1.0 -> 1.0; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"feelingbluemusic force (switch on): Guitar learning speed 1.0, with Feeling Blue 1.25, afterwards 1.0; EA stored 1.25, afterwards 0.0; Painting 1.0 -> 1.0; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"feelingbluemusic force (switch off): Guitar learning speed 1.0, with Feeling Blue 2.25, afterwards 1.0; EA stored 1.25, afterwards 0.0; Painting 1.0 -> 1.0; control ok; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "feelingbluemusic force \\(switch on\\).*would 0, fixed [1-9]\\d*, errors 0; verdict: FIXED": {
+        "match": [
+          "{\"line\":\"feelingbluemusic force (switch on): Guitar learning speed 1.0, with Feeling Blue 1.25, afterwards 1.0; EA stored 1.25, afterwards 0.0; Painting 1.0 -> 1.0; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"feelingbluemusic force (switch off): Guitar learning speed 1.0, with Feeling Blue 2.25, afterwards 1.0; EA stored 1.25, afterwards 0.0; Painting 1.0 -> 1.0; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"feelingbluemusic force (switch on): Guitar learning speed 1.0, with Feeling Blue 1.25, afterwards 1.0; EA stored 1.25, afterwards 0.0; Painting 1.0 -> 1.0; control ok; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"feelingbluemusic\":false": {
+        "match": [
+          "{\"feelingbluemusic\":false}"
+        ],
+        "noMatch": [
+          "{\"feelingbluemusic\":true}"
+        ]
+      },
+      "\"feelingbluemusic\":true": {
+        "match": [
+          "{\"feelingbluemusic\":true}"
+        ],
+        "noMatch": [
+          "{\"feelingbluemusic\":false}"
+        ]
+      },
+      "feelingbluemusic result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b": {
+        "match": [
+          "feelingbluemusic result (switch off): would 118063=1, fixed 118064=0, errors 118065=0"
+        ],
+        "noMatch": [
+          "feelingbluemusic result (switch on): would 118063=1, fixed 118064=1, errors 118065=0",
+          "feelingbluemusic result (switch off): would 118063=0, fixed 118064=0, errors 118065=0"
+        ]
+      },
+      "feelingbluemusic result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "feelingbluemusic result (switch on): would 118063=1, fixed 118064=1, errors 118065=0"
+        ],
+        "noMatch": [
+          "feelingbluemusic result (switch off): would 118063=1, fixed 118064=0, errors 118065=0",
+          "feelingbluemusic result (switch on): would 118063=1, fixed 118064=1, errors 118065=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

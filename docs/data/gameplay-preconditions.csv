@@ -343,3 +343,8 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+conjureapplecrit_force,ForceTuneSlipsHandlers,Live,"none (forced repro, test set-up): a grown-up without Spellcasting; EA's ConjureApple.Run up to its rolls",stress,,handler,none
+botshopprice_force,ForceTuneSlipsHandlers,Live,"none (forced repro, test set-up): any grown-up; EA's daily sale routine with nothing on consignment, then EA's sale chance for one object",stress,,handler,none
+surftopskill_force,ForceTuneSlipsHandlers,Live,"none (forced repro, test set-up): any grown-up; EA's Surf.Run without a surf area, then the list it reads",stress,,handler,none
+gradgnomestudy_force,ForceTuneSlipsHandlers,Live,"none (forced repro, test set-up): a grown-up without a graduation gnome near; University Life",stress,,handler,none
+feelingbluemusic_force,ForceTuneSlipsHandlers,Live,"none (forced repro, test set-up): a grown-up who can change clothes; EA's Feeling Blue moodlet",stress,,handler,none

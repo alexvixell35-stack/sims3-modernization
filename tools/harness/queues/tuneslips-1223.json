@@ -1,0 +1,297 @@
+{
+  "note": "The five forced repros of docs/12352 in one game session (2026-12-23), each off then on. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-conjureapplecrit",
+      "note": "[est 5 min] conjureapplecrit off then on (runtime switch, default on)",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "conjureapplecrit-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kConjureAppleCrit(, |$)": 1,
+        "^ts3fixes: conjureapplecrit result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b": 1,
+        "^ts3fixes: conjureapplecrit result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kConjureAppleCrit(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kConjureAppleCrit, kZzz",
+            "ts3fixes: settings on: kConjureAppleCrit"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kConjureAppleCritX, kZzz"
+          ]
+        },
+        "^ts3fixes: conjureapplecrit result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: conjureapplecrit result (switch off): would 118051=200, fixed 118052=0, errors 118053=0"
+          ],
+          "noMatch": [
+            "ts3fixes: conjureapplecrit result (switch on): would 118051=200, fixed 118052=200, errors 118053=0"
+          ]
+        },
+        "^ts3fixes: conjureapplecrit result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: conjureapplecrit result (switch on): would 118051=200, fixed 118052=200, errors 118053=0"
+          ],
+          "noMatch": [
+            "ts3fixes: conjureapplecrit result (switch off): would 118051=200, fixed 118052=0, errors 118053=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "ts3fixes: ok"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-botshopprice",
+      "note": "[est 5 min] botshopprice off then on (runtime switch, default on)",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "botshopprice-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBotShopPrice(, |$)": 1,
+        "^ts3fixes: botshopprice result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b": 1,
+        "^ts3fixes: botshopprice result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBotShopPrice(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBotShopPrice, kZzz",
+            "ts3fixes: settings on: kBotShopPrice"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBotShopPriceX, kZzz"
+          ]
+        },
+        "^ts3fixes: botshopprice result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: botshopprice result (switch off): would 118054=1, fixed 118055=0, errors 118056=0"
+          ],
+          "noMatch": [
+            "ts3fixes: botshopprice result (switch on): would 118054=1, fixed 118055=1, errors 118056=0"
+          ]
+        },
+        "^ts3fixes: botshopprice result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: botshopprice result (switch on): would 118054=1, fixed 118055=1, errors 118056=0"
+          ],
+          "noMatch": [
+            "ts3fixes: botshopprice result (switch off): would 118054=1, fixed 118055=0, errors 118056=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "ts3fixes: ok"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-surftopskill",
+      "note": "[est 5 min] surftopskill off then on (runtime switch, default on)",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "surftopskill-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSurfTopSkill(, |$)": 1,
+        "^ts3fixes: surftopskill result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b": 1,
+        "^ts3fixes: surftopskill result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSurfTopSkill(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSurfTopSkill, kZzz",
+            "ts3fixes: settings on: kSurfTopSkill"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSurfTopSkillX, kZzz"
+          ]
+        },
+        "^ts3fixes: surftopskill result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: surftopskill result (switch off): would 118057=1, fixed 118058=0, errors 118059=0"
+          ],
+          "noMatch": [
+            "ts3fixes: surftopskill result (switch on): would 118057=1, fixed 118058=1, errors 118059=0"
+          ]
+        },
+        "^ts3fixes: surftopskill result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: surftopskill result (switch on): would 118057=1, fixed 118058=1, errors 118059=0"
+          ],
+          "noMatch": [
+            "ts3fixes: surftopskill result (switch off): would 118057=1, fixed 118058=0, errors 118059=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "ts3fixes: ok"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-gradgnomestudy",
+      "note": "[est 5 min] gradgnomestudy off then on (runtime switch, default on)",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "gradgnomestudy-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGradGnomeStudy(, |$)": 1,
+        "^ts3fixes: gradgnomestudy result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b": 1,
+        "^ts3fixes: gradgnomestudy result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGradGnomeStudy(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGradGnomeStudy, kZzz",
+            "ts3fixes: settings on: kGradGnomeStudy"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGradGnomeStudyX, kZzz"
+          ]
+        },
+        "^ts3fixes: gradgnomestudy result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: gradgnomestudy result (switch off): would 118060=4, fixed 118061=0, errors 118062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gradgnomestudy result (switch on): would 118060=4, fixed 118061=4, errors 118062=0"
+          ]
+        },
+        "^ts3fixes: gradgnomestudy result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: gradgnomestudy result (switch on): would 118060=4, fixed 118061=4, errors 118062=0"
+          ],
+          "noMatch": [
+            "ts3fixes: gradgnomestudy result (switch off): would 118060=4, fixed 118061=0, errors 118062=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "ts3fixes: ok"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-feelingbluemusic",
+      "note": "[est 5 min] feelingbluemusic off then on (runtime switch, default on)",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "feelingbluemusic-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFeelingBlueMusic(, |$)": 1,
+        "^ts3fixes: feelingbluemusic result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b": 1,
+        "^ts3fixes: feelingbluemusic result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFeelingBlueMusic(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFeelingBlueMusic, kZzz",
+            "ts3fixes: settings on: kFeelingBlueMusic"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFeelingBlueMusicX, kZzz"
+          ]
+        },
+        "^ts3fixes: feelingbluemusic result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: feelingbluemusic result (switch off): would 118063=1, fixed 118064=0, errors 118065=0"
+          ],
+          "noMatch": [
+            "ts3fixes: feelingbluemusic result (switch on): would 118063=1, fixed 118064=1, errors 118065=0"
+          ]
+        },
+        "^ts3fixes: feelingbluemusic result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+          "match": [
+            "ts3fixes: feelingbluemusic result (switch on): would 118063=1, fixed 118064=1, errors 118065=0"
+          ],
+          "noMatch": [
+            "ts3fixes: feelingbluemusic result (switch off): would 118063=1, fixed 118064=0, errors 118065=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "ts3fixes: ok"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -52,6 +52,7 @@ reachmemofirehh
 # measurement / diagnostics (docs/891 section 7, log only, off):
 #   petidletrace
 # rinkexit (EA skater exit-queue ghost) is ON by default since the 2026-11-28 Dalexlol #765 import, so no longer listed
+# conjureapplecrit, botshopprice, surftopskill, gradgnomestudy, feelingbluemusic (docs/12352), built 2026-12-23: default ON, so not listed.
 # surfline (EA surf-line ghost id) is ON by default since the 2026-11-28 Dalexlol #766 import, so no longer listed
 # skateoccult (EA autonomous occult skater time-out) is ON by default since the 2026-11-28 Dalexlol #769 import (natural off/on runs, two seeds), so no longer listed
 #   fglinbound fglinboundhh
