@@ -270679,6 +270679,2072 @@
     ]
   },
   {
+    "id": "boardgems-force",
+    "bug": "MartialArts.UpdateBoardBreakerStatisticsAndProvideRewards rolls 1 to 3 gems in a loop and returns only the last result (docs/7500)",
+    "fix": "ts3fixes MartialFixes.cs: boardgems (default on, EA bug fix), docs/7500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: GetGemInPriceRange creates each gem out of the world; result is overwritten, so earlier gems have no owner and no place. SpawnGemAroundMe gets only the last one, or null. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64000 up). on: 'verdict: FIXED' (fixed 64001 up). errors 64002 = 0.",
+    "switches": [
+      "boardgems"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardgems": false
+        },
+        "mustMatch": "\"boardgems\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "boardgems_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a board breaker next to an NPC"
+      },
+      {
+        "cmd": "boardgems_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: breaks twelve space rocks as an advanced board breaker"
+      },
+      {
+        "cmd": "boardgems_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoardGemsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boardgems_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardgems": true
+        },
+        "mustMatch": "\"boardgems\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "boardgems_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a board breaker next to an NPC"
+      },
+      {
+        "cmd": "boardgems_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: breaks twelve space rocks as an advanced board breaker"
+      },
+      {
+        "cmd": "boardgems_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoardGemsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boardgems_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardgems": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boardgems": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "boardgems_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"boardgems force (switch off): 12 space rocks: 7 gems on the ground, 9 lost; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boardgems force (switch on): 12 space rocks: 7 gems on the ground, 9 lost; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"boardgems force (switch off): 12 space rocks: 7 gems on the ground, 9 lost; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"boardgems force (switch on): 12 space rocks: 7 gems on the ground, 9 lost; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boardgems force (switch off): 12 space rocks: 7 gems on the ground, 9 lost; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"boardgems force (switch on): 12 space rocks: 7 gems on the ground, 9 lost; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"boardgems\":false": {
+        "match": [
+          "{\"boardgems\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"boardgems\":true}"
+        ]
+      },
+      "\"boardgems\":true": {
+        "match": [
+          "{\"boardgems\":true}"
+        ],
+        "noMatch": [
+          "{\"boardgems\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "boardgems result (switch off): would 64000=1, fixed 64001=0, errors 64002=0"
+        ],
+        "noMatch": [
+          "boardgems result (switch on): would 64000=1, fixed 64001=1, errors 64002=0",
+          "boardgems result (switch off): would 64000=0, fixed 64001=0, errors 64002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "boardgems result (switch on): would 64000=1, fixed 64001=1, errors 64002=0"
+        ],
+        "noMatch": [
+          "boardgems result (switch off): would 64000=1, fixed 64001=0, errors 64002=0",
+          "boardgems result (switch on): would 64000=1, fixed 64001=1, errors 64002=2",
+          "boardgems result (switch on): would 64000=1, fixed 64001=0, errors 64002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sparwinkeep-force",
+    "bug": "MartialArts.Spar.CheckIfSomeoneBailedOutOfTheMatch overwrites a decided result when a Sim has UserCanceled (docs/7500)",
+    "fix": "ts3fixes MartialFixes.cs: sparwinkeep (default on, EA bug fix), docs/7500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Run calls AnimateSim(Exit), then PostMatchCeremony, whose first step is this check; the winner is taken from the state after it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64003 up). on: 'verdict: FIXED' (fixed 64004 up). errors 64005 = 0.",
+    "switches": [
+      "sparwinkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sparwinkeep": false
+        },
+        "mustMatch": "\"sparwinkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sparwinkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs"
+      },
+      {
+        "cmd": "sparwinkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's check for a cancel on a match that is already won"
+      },
+      {
+        "cmd": "sparwinkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SparWinKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sparwinkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sparwinkeep": true
+        },
+        "mustMatch": "\"sparwinkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sparwinkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs"
+      },
+      {
+        "cmd": "sparwinkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's check for a cancel on a match that is already won"
+      },
+      {
+        "cmd": "sparwinkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SparWinKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sparwinkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sparwinkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sparwinkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sparwinkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sparwinkeep force (switch off): a won match, cancelled in the last animation, ends as ActorCancelledMatch; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sparwinkeep force (switch on): a won match, cancelled in the last animation, ends as ActorCancelledMatch; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sparwinkeep force (switch off): a won match, cancelled in the last animation, ends as ActorCancelledMatch; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sparwinkeep force (switch on): a won match, cancelled in the last animation, ends as ActorCancelledMatch; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sparwinkeep force (switch off): a won match, cancelled in the last animation, ends as ActorCancelledMatch; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sparwinkeep force (switch on): a won match, cancelled in the last animation, ends as ActorCancelledMatch; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"sparwinkeep\":false": {
+        "match": [
+          "{\"sparwinkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sparwinkeep\":true}"
+        ]
+      },
+      "\"sparwinkeep\":true": {
+        "match": [
+          "{\"sparwinkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"sparwinkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sparwinkeep result (switch off): would 64003=1, fixed 64004=0, errors 64005=0"
+        ],
+        "noMatch": [
+          "sparwinkeep result (switch on): would 64003=1, fixed 64004=1, errors 64005=0",
+          "sparwinkeep result (switch off): would 64003=0, fixed 64004=0, errors 64005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sparwinkeep result (switch on): would 64003=1, fixed 64004=1, errors 64005=0"
+        ],
+        "noMatch": [
+          "sparwinkeep result (switch off): would 64003=1, fixed 64004=0, errors 64005=0",
+          "sparwinkeep result (switch on): would 64003=1, fixed 64004=1, errors 64005=2",
+          "sparwinkeep result (switch on): would 64003=1, fixed 64004=0, errors 64005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sparwatchend-force",
+    "bug": "MartialArts.WatchSparMatch.WatchDelegate ends only with a winner or after kWatchSparTimeOut (docs/7500)",
+    "fix": "ts3fixes MartialFixes.cs: sparwatchend (default on, EA bug fix), docs/7500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: LetAudienceReact runs only when the match has a winner and loser; Cleanup of Spar tells nobody. The other ends are the timeout of 180 minutes and the watcher's own motives. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64006 up). on: 'verdict: FIXED' (fixed 64007 up). errors 64008 = 0.",
+    "switches": [
+      "sparwatchend"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sparwatchend": false
+        },
+        "mustMatch": "\"sparwatchend\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sparwatchend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: three idle NPCs"
+      },
+      {
+        "cmd": "sparwatchend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's watch loop for a match that is over"
+      },
+      {
+        "cmd": "sparwatchend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SparWatchEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sparwatchend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sparwatchend": true
+        },
+        "mustMatch": "\"sparwatchend\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sparwatchend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: three idle NPCs"
+      },
+      {
+        "cmd": "sparwatchend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's watch loop for a match that is over"
+      },
+      {
+        "cmd": "sparwatchend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SparWatchEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sparwatchend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sparwatchend": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sparwatchend": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sparwatchend_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sparwatchend force (switch off): spectator of a match that is over goes on watching True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sparwatchend force (switch on): spectator of a match that is over goes on watching True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"sparwatchend force (switch off): spectator of a match that is over goes on watching True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sparwatchend force (switch on): spectator of a match that is over goes on watching True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sparwatchend force (switch off): spectator of a match that is over goes on watching True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"sparwatchend force (switch on): spectator of a match that is over goes on watching True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"sparwatchend\":false": {
+        "match": [
+          "{\"sparwatchend\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sparwatchend\":true}"
+        ]
+      },
+      "\"sparwatchend\":true": {
+        "match": [
+          "{\"sparwatchend\":true}"
+        ],
+        "noMatch": [
+          "{\"sparwatchend\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "sparwatchend result (switch off): would 64006=1, fixed 64007=0, errors 64008=0"
+        ],
+        "noMatch": [
+          "sparwatchend result (switch on): would 64006=1, fixed 64007=1, errors 64008=0",
+          "sparwatchend result (switch off): would 64006=0, fixed 64007=0, errors 64008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "sparwatchend result (switch on): would 64006=1, fixed 64007=1, errors 64008=0"
+        ],
+        "noMatch": [
+          "sparwatchend result (switch off): would 64006=1, fixed 64007=0, errors 64008=0",
+          "sparwatchend result (switch on): would 64006=1, fixed 64007=1, errors 64008=2",
+          "sparwatchend result (switch on): would 64006=1, fixed 64007=0, errors 64008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "boardwatch-force",
+    "bug": "BoardBreaker.Watch.Run reads Target.ActorsUsingMe[0] after the route without a count test (docs/7500)",
+    "fix": "ts3fixes MartialFixes.cs: boardwatch (default on, EA bug fix), docs/7500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The test asks for a user before the walk only. The next line handles a Sim who no longer practises, but the index throws first. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64012 up). on: 'verdict: FIXED' (fixed 64013 up). errors 64014 = 0.",
+    "switches": [
+      "boardwatch"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardwatch": false
+        },
+        "mustMatch": "\"boardwatch\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "boardwatch_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a board breaker and two idle NPCs"
+      },
+      {
+        "cmd": "boardwatch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "off arm: sends an NPC to watch and takes the board breaker away while he walks",
+        "until": {
+          "cmd": "boardwatch_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "boardwatch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoardWatchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boardwatch_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardwatch": true
+        },
+        "mustMatch": "\"boardwatch\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "boardwatch_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a board breaker and two idle NPCs"
+      },
+      {
+        "cmd": "boardwatch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "on arm: sends an NPC to watch and takes the board breaker away while he walks",
+        "until": {
+          "cmd": "boardwatch_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "boardwatch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoardWatchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boardwatch_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardwatch": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boardwatch": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "boardwatch_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"boardwatch force (switch off): watching a board breaker who has left ends with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boardwatch force (switch on): watching a board breaker who has left ends with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"boardwatch force (switch off): watching a board breaker who has left ends with a script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"boardwatch force (switch on): watching a board breaker who has left ends with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boardwatch force (switch off): watching a board breaker who has left ends with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"boardwatch force (switch on): watching a board breaker who has left ends with a script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"boardwatch\":false": {
+        "match": [
+          "{\"boardwatch\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"boardwatch\":true}"
+        ]
+      },
+      "\"boardwatch\":true": {
+        "match": [
+          "{\"boardwatch\":true}"
+        ],
+        "noMatch": [
+          "{\"boardwatch\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "boardwatch result (switch off): would 64012=1, fixed 64013=0, errors 64014=0"
+        ],
+        "noMatch": [
+          "boardwatch result (switch on): would 64012=1, fixed 64013=1, errors 64014=0",
+          "boardwatch result (switch off): would 64012=0, fixed 64013=0, errors 64014=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "boardwatch result (switch on): would 64012=1, fixed 64013=1, errors 64014=0"
+        ],
+        "noMatch": [
+          "boardwatch result (switch off): would 64012=1, fixed 64013=0, errors 64014=0",
+          "boardwatch result (switch on): would 64012=1, fixed 64013=1, errors 64014=2",
+          "boardwatch result (switch on): would 64012=1, fixed 64013=0, errors 64014=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dummytrainers-force",
+    "bug": "TrainingDummy.Train.TrainLoopDelegate never looks at the trainee; a second trainer replaces the first one's link, so nobody tells the first one (docs/7500)",
+    "fix": "ts3fixes MartialFixes.cs: dummytrainers (default on, EA bug fix), docs/7500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: CopyExitReasonToLinkedInteraction and CleanupInteraction reach only the linked trainer. AthleticGameObject.TrainSim ends its loop when the trainee stops. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64015 up). on: 'verdict: FIXED' (fixed 64016 up). errors 64017 = 0.",
+    "switches": [
+      "dummytrainers"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dummytrainers": false
+        },
+        "mustMatch": "\"dummytrainers\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dummytrainers_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a training dummy, a trainer and a Sim who does not practise"
+      },
+      {
+        "cmd": "dummytrainers_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's coaching loop for a trainee who is gone"
+      },
+      {
+        "cmd": "dummytrainers_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DummyTrainersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dummytrainers_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dummytrainers": true
+        },
+        "mustMatch": "\"dummytrainers\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dummytrainers_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a training dummy, a trainer and a Sim who does not practise"
+      },
+      {
+        "cmd": "dummytrainers_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's coaching loop for a trainee who is gone"
+      },
+      {
+        "cmd": "dummytrainers_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DummyTrainersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dummytrainers_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dummytrainers": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dummytrainers": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dummytrainers_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dummytrainers force (switch off): trainer without a trainee goes on coaching True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dummytrainers force (switch on): trainer without a trainee goes on coaching True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dummytrainers force (switch off): trainer without a trainee goes on coaching True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dummytrainers force (switch on): trainer without a trainee goes on coaching True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dummytrainers force (switch off): trainer without a trainee goes on coaching True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dummytrainers force (switch on): trainer without a trainee goes on coaching True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dummytrainers\":false": {
+        "match": [
+          "{\"dummytrainers\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dummytrainers\":true}"
+        ]
+      },
+      "\"dummytrainers\":true": {
+        "match": [
+          "{\"dummytrainers\":true}"
+        ],
+        "noMatch": [
+          "{\"dummytrainers\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dummytrainers result (switch off): would 64015=1, fixed 64016=0, errors 64017=0"
+        ],
+        "noMatch": [
+          "dummytrainers result (switch on): would 64015=1, fixed 64016=1, errors 64017=0",
+          "dummytrainers result (switch off): would 64015=0, fixed 64016=0, errors 64017=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dummytrainers result (switch on): would 64015=1, fixed 64016=1, errors 64017=0"
+        ],
+        "noMatch": [
+          "dummytrainers result (switch off): would 64015=1, fixed 64016=0, errors 64017=0",
+          "dummytrainers result (switch on): would 64015=1, fixed 64016=1, errors 64017=2",
+          "dummytrainers result (switch on): would 64015=1, fixed 64016=0, errors 64017=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dummycancel-force",
+    "bug": "TrainingDummy.Practice.Run pushes itself again after a fall without a test for a cancel (docs/7500)",
+    "fix": "ts3fixes MartialFixes.cs: dummycancel (default on, EA bug fix), docs/7500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The continuation is a new instance with mustRun, and exit reasons are cleared before it runs, so the cancel is lost. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64018 up). on: 'verdict: FIXED' (fixed 64019 up). errors 64020 = 0.",
+    "switches": [
+      "dummycancel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dummycancel": false
+        },
+        "mustMatch": "\"dummycancel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "dummycancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a training dummy and an idle NPC"
+      },
+      {
+        "cmd": "dummycancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends a practice that failed and was cancelled, with EA's follow-up queued"
+      },
+      {
+        "cmd": "dummycancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DummyCancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dummycancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dummycancel": true
+        },
+        "mustMatch": "\"dummycancel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "dummycancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a training dummy and an idle NPC"
+      },
+      {
+        "cmd": "dummycancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends a practice that failed and was cancelled, with EA's follow-up queued"
+      },
+      {
+        "cmd": "dummycancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DummyCancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dummycancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dummycancel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dummycancel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dummycancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dummycancel force (switch off): cancelled during the fall, the next practice stays queued True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dummycancel force (switch on): cancelled during the fall, the next practice stays queued True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dummycancel force (switch off): cancelled during the fall, the next practice stays queued True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dummycancel force (switch on): cancelled during the fall, the next practice stays queued True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dummycancel force (switch off): cancelled during the fall, the next practice stays queued True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dummycancel force (switch on): cancelled during the fall, the next practice stays queued True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"dummycancel\":false": {
+        "match": [
+          "{\"dummycancel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"dummycancel\":true}"
+        ]
+      },
+      "\"dummycancel\":true": {
+        "match": [
+          "{\"dummycancel\":true}"
+        ],
+        "noMatch": [
+          "{\"dummycancel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dummycancel result (switch off): would 64018=1, fixed 64019=0, errors 64020=0"
+        ],
+        "noMatch": [
+          "dummycancel result (switch on): would 64018=1, fixed 64019=1, errors 64020=0",
+          "dummycancel result (switch off): would 64018=0, fixed 64019=0, errors 64020=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dummycancel result (switch on): would 64018=1, fixed 64019=1, errors 64020=0"
+        ],
+        "noMatch": [
+          "dummycancel result (switch off): would 64018=1, fixed 64019=0, errors 64020=0",
+          "dummycancel result (switch on): would 64018=1, fixed 64019=1, errors 64020=2",
+          "dummycancel result (switch on): would 64018=1, fixed 64019=0, errors 64020=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "zenfocuskeep-force",
+    "bug": "MartialArts.Meditate.PostTeleportCallback removes the moodlet even when TestObjectPlacement refuses the spot (docs/7500)",
+    "fix": "ts3fixes MartialFixes.cs: zenfocuskeep (default on, EA bug fix), docs/7500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The spot was free when the player chose it; the animation and fade come in between. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64021 up). on: 'verdict: FIXED' (fixed 64022 up). errors 64023 = 0.",
+    "switches": [
+      "zenfocuskeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zenfocuskeep": false
+        },
+        "mustMatch": "\"zenfocuskeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "zenfocuskeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC"
+      },
+      {
+        "cmd": "zenfocuskeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's landing step for a spot outside the world"
+      },
+      {
+        "cmd": "zenfocuskeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ZenFocusKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "zenfocuskeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zenfocuskeep": true
+        },
+        "mustMatch": "\"zenfocuskeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "zenfocuskeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC"
+      },
+      {
+        "cmd": "zenfocuskeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's landing step for a spot outside the world"
+      },
+      {
+        "cmd": "zenfocuskeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ZenFocusKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "zenfocuskeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zenfocuskeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "zenfocuskeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "zenfocuskeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"zenfocuskeep force (switch off): Meditative Focus lost after a refused landing True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"zenfocuskeep force (switch on): Meditative Focus lost after a refused landing True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"zenfocuskeep force (switch off): Meditative Focus lost after a refused landing True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"zenfocuskeep force (switch on): Meditative Focus lost after a refused landing True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"zenfocuskeep force (switch off): Meditative Focus lost after a refused landing True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"zenfocuskeep force (switch on): Meditative Focus lost after a refused landing True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"zenfocuskeep\":false": {
+        "match": [
+          "{\"zenfocuskeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"zenfocuskeep\":true}"
+        ]
+      },
+      "\"zenfocuskeep\":true": {
+        "match": [
+          "{\"zenfocuskeep\":true}"
+        ],
+        "noMatch": [
+          "{\"zenfocuskeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "zenfocuskeep result (switch off): would 64021=1, fixed 64022=0, errors 64023=0"
+        ],
+        "noMatch": [
+          "zenfocuskeep result (switch on): would 64021=1, fixed 64022=1, errors 64023=0",
+          "zenfocuskeep result (switch off): would 64021=0, fixed 64022=0, errors 64023=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "zenfocuskeep result (switch on): would 64021=1, fixed 64022=1, errors 64023=0"
+        ],
+        "noMatch": [
+          "zenfocuskeep result (switch off): would 64021=1, fixed 64022=0, errors 64023=0",
+          "zenfocuskeep result (switch on): would 64021=1, fixed 64022=1, errors 64023=2",
+          "zenfocuskeep result (switch on): would 64021=1, fixed 64022=0, errors 64023=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "giage-force",
+    "bug": "MartialArts.GetSimUniforms ignores its age argument (docs/7500)",
+    "fix": "ts3fixes MartialFixes.cs: giage (default on, EA bug fix), docs/7500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: SimBuilderTask.ReconstructMartialArtsOutfits passes the next age while SkillOwner.Age is still the old one; GetUniform reads SkillOwner.Age. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64024 up). on: 'verdict: FIXED' (fixed 64025 up). errors 64026 = 0.",
+    "switches": [
+      "giage"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giage": false
+        },
+        "mustMatch": "\"giage\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "giage_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC with the martial arts skill"
+      },
+      {
+        "cmd": "giage_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the uniforms of an elder"
+      },
+      {
+        "cmd": "giage_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiAgeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "giage_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giage": true
+        },
+        "mustMatch": "\"giage\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "giage_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC with the martial arts skill"
+      },
+      {
+        "cmd": "giage_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the uniforms of an elder"
+      },
+      {
+        "cmd": "giage_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GiAgeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "giage_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "giage": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "giage": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "giage_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"giage force (switch off): the uniform for an elder is the adult's True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"giage force (switch on): the uniform for an elder is the adult's True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"giage force (switch off): the uniform for an elder is the adult's True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"giage force (switch on): the uniform for an elder is the adult's True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"giage force (switch off): the uniform for an elder is the adult's True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"giage force (switch on): the uniform for an elder is the adult's True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"giage\":false": {
+        "match": [
+          "{\"giage\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"giage\":true}"
+        ]
+      },
+      "\"giage\":true": {
+        "match": [
+          "{\"giage\":true}"
+        ],
+        "noMatch": [
+          "{\"giage\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "giage result (switch off): would 64024=1, fixed 64025=0, errors 64026=0"
+        ],
+        "noMatch": [
+          "giage result (switch on): would 64024=1, fixed 64025=1, errors 64026=0",
+          "giage result (switch off): would 64024=0, fixed 64025=0, errors 64026=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "giage result (switch on): would 64024=1, fixed 64025=1, errors 64026=0"
+        ],
+        "noMatch": [
+          "giage result (switch off): would 64024=1, fixed 64025=0, errors 64026=0",
+          "giage result (switch on): would 64024=1, fixed 64025=1, errors 64026=2",
+          "giage result (switch on): would 64024=1, fixed 64025=0, errors 64026=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "catacombsafe-force",
+    "bug": "MartialArts.ImmuneToBadCatacombEvents is set at level 6 and read by nothing (docs/7500)",
+    "fix": "ts3fixes MartialFixes.cs: catacombsafe (default on, EA intent), docs/7500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Mausoleum.Explore.TriggerExplorationEvent has one bad event (Horrified) and only mummies get another outcome. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64027 up). on: 'verdict: FIXED' (fixed 64028 up). errors 64029 = 0.",
+    "switches": [
+      "catacombsafe"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "catacombsafe": false
+        },
+        "mustMatch": "\"catacombsafe\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "catacombsafe_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the mausoleum and an NPC with martial arts level 6"
+      },
+      {
+        "cmd": "catacombsafe_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the bear event happen in the catacombs"
+      },
+      {
+        "cmd": "catacombsafe_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CatacombSafeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "catacombsafe_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "catacombsafe": true
+        },
+        "mustMatch": "\"catacombsafe\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "catacombsafe_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the mausoleum and an NPC with martial arts level 6"
+      },
+      {
+        "cmd": "catacombsafe_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the bear event happen in the catacombs"
+      },
+      {
+        "cmd": "catacombsafe_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CatacombSafeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "catacombsafe_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "catacombsafe": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "catacombsafe": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "catacombsafe_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"catacombsafe force (switch off): level 6 martial artist horrified by the bear True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"catacombsafe force (switch on): level 6 martial artist horrified by the bear True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"catacombsafe force (switch off): level 6 martial artist horrified by the bear True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"catacombsafe force (switch on): level 6 martial artist horrified by the bear True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"catacombsafe force (switch off): level 6 martial artist horrified by the bear True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"catacombsafe force (switch on): level 6 martial artist horrified by the bear True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"catacombsafe\":false": {
+        "match": [
+          "{\"catacombsafe\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"catacombsafe\":true}"
+        ]
+      },
+      "\"catacombsafe\":true": {
+        "match": [
+          "{\"catacombsafe\":true}"
+        ],
+        "noMatch": [
+          "{\"catacombsafe\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "catacombsafe result (switch off): would 64027=1, fixed 64028=0, errors 64029=0"
+        ],
+        "noMatch": [
+          "catacombsafe result (switch on): would 64027=1, fixed 64028=1, errors 64029=0",
+          "catacombsafe result (switch off): would 64027=0, fixed 64028=0, errors 64029=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "catacombsafe result (switch on): would 64027=1, fixed 64028=1, errors 64029=0"
+        ],
+        "noMatch": [
+          "catacombsafe result (switch off): would 64027=1, fixed 64028=0, errors 64029=0",
+          "catacombsafe result (switch on): would 64027=1, fixed 64028=1, errors 64029=2",
+          "catacombsafe result (switch on): would 64027=1, fixed 64028=0, errors 64029=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "toyplayrate-force",
+    "bug": "Xylophone.PlayWith and ToyPegBox.PlayWith take back a boost in Cleanup that was never given (docs/7500)",
+    "fix": "ts3fixes MartialFixes.cs: toyplayrate (default on, EA bug fix), docs/7500",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: mbHasRun is set before the last test and before StandardEntry; the boost comes after it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 64030 up). on: 'verdict: FIXED' (fixed 64031 up). errors 64032 = 0.",
+    "switches": [
+      "toyplayrate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toyplayrate": false
+        },
+        "mustMatch": "\"toyplayrate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "toyplayrate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a xylophone and two idle NPCs"
+      },
+      {
+        "cmd": "toyplayrate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cleans up an interaction that ended before the boost was given"
+      },
+      {
+        "cmd": "toyplayrate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToyPlayRateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "toyplayrate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toyplayrate": true
+        },
+        "mustMatch": "\"toyplayrate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "toyplayrate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a xylophone and two idle NPCs"
+      },
+      {
+        "cmd": "toyplayrate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cleans up an interaction that ended before the boost was given"
+      },
+      {
+        "cmd": "toyplayrate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ToyPlayRateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "toyplayrate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "toyplayrate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "toyplayrate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "toyplayrate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"toyplayrate force (switch off): learning rate before 1.00, after 0.50; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"toyplayrate force (switch on): learning rate before 1.00, after 0.50; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"toyplayrate force (switch off): learning rate before 1.00, after 0.50; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"toyplayrate force (switch on): learning rate before 1.00, after 0.50; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"toyplayrate force (switch off): learning rate before 1.00, after 0.50; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"toyplayrate force (switch on): learning rate before 1.00, after 0.50; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"toyplayrate\":false": {
+        "match": [
+          "{\"toyplayrate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"toyplayrate\":true}"
+        ]
+      },
+      "\"toyplayrate\":true": {
+        "match": [
+          "{\"toyplayrate\":true}"
+        ],
+        "noMatch": [
+          "{\"toyplayrate\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "toyplayrate result (switch off): would 64030=1, fixed 64031=0, errors 64032=0"
+        ],
+        "noMatch": [
+          "toyplayrate result (switch on): would 64030=1, fixed 64031=1, errors 64032=0",
+          "toyplayrate result (switch off): would 64030=0, fixed 64031=0, errors 64032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "toyplayrate result (switch on): would 64030=1, fixed 64031=1, errors 64032=0"
+        ],
+        "noMatch": [
+          "toyplayrate result (switch off): would 64030=1, fixed 64031=0, errors 64032=0",
+          "toyplayrate result (switch on): would 64030=1, fixed 64031=1, errors 64032=2",
+          "toyplayrate result (switch on): would 64030=1, fixed 64031=0, errors 64032=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,2071 +275929,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "boardgems-force",
-    "bug": "MartialArts.UpdateBoardBreakerStatisticsAndProvideRewards rolls 1 to 3 gems in a loop and returns only the last result (docs/7500)",
-    "fix": "ts3fixes MartialFixes.cs: boardgems (default on, EA bug fix), docs/7500",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: GetGemInPriceRange creates each gem out of the world; result is overwritten, so earlier gems have no owner and no place. SpawnGemAroundMe gets only the last one, or null. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64000 up). on: 'verdict: FIXED' (fixed 64001 up). errors 64002 = 0.",
-    "switches": [
-      "boardgems"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "boardgems": false
-        },
-        "mustMatch": "\"boardgems\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "boardgems_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a board breaker next to an NPC"
-      },
-      {
-        "cmd": "boardgems_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: breaks twelve space rocks as an advanced board breaker"
-      },
-      {
-        "cmd": "boardgems_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BoardGemsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "boardgems_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "boardgems": true
-        },
-        "mustMatch": "\"boardgems\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "boardgems_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a board breaker next to an NPC"
-      },
-      {
-        "cmd": "boardgems_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: breaks twelve space rocks as an advanced board breaker"
-      },
-      {
-        "cmd": "boardgems_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BoardGemsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "boardgems_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "boardgems": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "boardgems": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "boardgems_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"boardgems force (switch off): 12 space rocks: 7 gems on the ground, 9 lost; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"boardgems force (switch on): 12 space rocks: 7 gems on the ground, 9 lost; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"boardgems force (switch off): 12 space rocks: 7 gems on the ground, 9 lost; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"boardgems force (switch on): 12 space rocks: 7 gems on the ground, 9 lost; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"boardgems force (switch off): 12 space rocks: 7 gems on the ground, 9 lost; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"boardgems force (switch on): 12 space rocks: 7 gems on the ground, 9 lost; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"boardgems\":false": {
-        "match": [
-          "{\"boardgems\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"boardgems\":true}"
-        ]
-      },
-      "\"boardgems\":true": {
-        "match": [
-          "{\"boardgems\":true}"
-        ],
-        "noMatch": [
-          "{\"boardgems\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "boardgems result (switch off): would 64000=1, fixed 64001=0, errors 64002=0"
-        ],
-        "noMatch": [
-          "boardgems result (switch on): would 64000=1, fixed 64001=1, errors 64002=0",
-          "boardgems result (switch off): would 64000=0, fixed 64001=0, errors 64002=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "boardgems result (switch on): would 64000=1, fixed 64001=1, errors 64002=0"
-        ],
-        "noMatch": [
-          "boardgems result (switch off): would 64000=1, fixed 64001=0, errors 64002=0",
-          "boardgems result (switch on): would 64000=1, fixed 64001=1, errors 64002=2",
-          "boardgems result (switch on): would 64000=1, fixed 64001=0, errors 64002=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "sparwinkeep-force",
-    "bug": "MartialArts.Spar.CheckIfSomeoneBailedOutOfTheMatch overwrites a decided result when a Sim has UserCanceled (docs/7500)",
-    "fix": "ts3fixes MartialFixes.cs: sparwinkeep (default on, EA bug fix), docs/7500",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Run calls AnimateSim(Exit), then PostMatchCeremony, whose first step is this check; the winner is taken from the state after it. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64003 up). on: 'verdict: FIXED' (fixed 64004 up). errors 64005 = 0.",
-    "switches": [
-      "sparwinkeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sparwinkeep": false
-        },
-        "mustMatch": "\"sparwinkeep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "sparwinkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two idle NPCs"
-      },
-      {
-        "cmd": "sparwinkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs EA's check for a cancel on a match that is already won"
-      },
-      {
-        "cmd": "sparwinkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SparWinKeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "sparwinkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sparwinkeep": true
-        },
-        "mustMatch": "\"sparwinkeep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "sparwinkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two idle NPCs"
-      },
-      {
-        "cmd": "sparwinkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs EA's check for a cancel on a match that is already won"
-      },
-      {
-        "cmd": "sparwinkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SparWinKeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "sparwinkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sparwinkeep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "sparwinkeep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "sparwinkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"sparwinkeep force (switch off): a won match, cancelled in the last animation, ends as ActorCancelledMatch; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"sparwinkeep force (switch on): a won match, cancelled in the last animation, ends as ActorCancelledMatch; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"sparwinkeep force (switch off): a won match, cancelled in the last animation, ends as ActorCancelledMatch; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"sparwinkeep force (switch on): a won match, cancelled in the last animation, ends as ActorCancelledMatch; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"sparwinkeep force (switch off): a won match, cancelled in the last animation, ends as ActorCancelledMatch; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"sparwinkeep force (switch on): a won match, cancelled in the last animation, ends as ActorCancelledMatch; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"sparwinkeep\":false": {
-        "match": [
-          "{\"sparwinkeep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"sparwinkeep\":true}"
-        ]
-      },
-      "\"sparwinkeep\":true": {
-        "match": [
-          "{\"sparwinkeep\":true}"
-        ],
-        "noMatch": [
-          "{\"sparwinkeep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "sparwinkeep result (switch off): would 64003=1, fixed 64004=0, errors 64005=0"
-        ],
-        "noMatch": [
-          "sparwinkeep result (switch on): would 64003=1, fixed 64004=1, errors 64005=0",
-          "sparwinkeep result (switch off): would 64003=0, fixed 64004=0, errors 64005=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "sparwinkeep result (switch on): would 64003=1, fixed 64004=1, errors 64005=0"
-        ],
-        "noMatch": [
-          "sparwinkeep result (switch off): would 64003=1, fixed 64004=0, errors 64005=0",
-          "sparwinkeep result (switch on): would 64003=1, fixed 64004=1, errors 64005=2",
-          "sparwinkeep result (switch on): would 64003=1, fixed 64004=0, errors 64005=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "sparwatchend-force",
-    "bug": "MartialArts.WatchSparMatch.WatchDelegate ends only with a winner or after kWatchSparTimeOut (docs/7500)",
-    "fix": "ts3fixes MartialFixes.cs: sparwatchend (default on, EA bug fix), docs/7500",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: LetAudienceReact runs only when the match has a winner and loser; Cleanup of Spar tells nobody. The other ends are the timeout of 180 minutes and the watcher's own motives. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64006 up). on: 'verdict: FIXED' (fixed 64007 up). errors 64008 = 0.",
-    "switches": [
-      "sparwatchend"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sparwatchend": false
-        },
-        "mustMatch": "\"sparwatchend\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "sparwatchend_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: three idle NPCs"
-      },
-      {
-        "cmd": "sparwatchend_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs EA's watch loop for a match that is over"
-      },
-      {
-        "cmd": "sparwatchend_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SparWatchEndCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "sparwatchend_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sparwatchend": true
-        },
-        "mustMatch": "\"sparwatchend\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "sparwatchend_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: three idle NPCs"
-      },
-      {
-        "cmd": "sparwatchend_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs EA's watch loop for a match that is over"
-      },
-      {
-        "cmd": "sparwatchend_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SparWatchEndCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "sparwatchend_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "sparwatchend": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "sparwatchend": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "sparwatchend_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"sparwatchend force (switch off): spectator of a match that is over goes on watching True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"sparwatchend force (switch on): spectator of a match that is over goes on watching True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"sparwatchend force (switch off): spectator of a match that is over goes on watching True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"sparwatchend force (switch on): spectator of a match that is over goes on watching True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"sparwatchend force (switch off): spectator of a match that is over goes on watching True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"sparwatchend force (switch on): spectator of a match that is over goes on watching True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"sparwatchend\":false": {
-        "match": [
-          "{\"sparwatchend\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"sparwatchend\":true}"
-        ]
-      },
-      "\"sparwatchend\":true": {
-        "match": [
-          "{\"sparwatchend\":true}"
-        ],
-        "noMatch": [
-          "{\"sparwatchend\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "sparwatchend result (switch off): would 64006=1, fixed 64007=0, errors 64008=0"
-        ],
-        "noMatch": [
-          "sparwatchend result (switch on): would 64006=1, fixed 64007=1, errors 64008=0",
-          "sparwatchend result (switch off): would 64006=0, fixed 64007=0, errors 64008=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "sparwatchend result (switch on): would 64006=1, fixed 64007=1, errors 64008=0"
-        ],
-        "noMatch": [
-          "sparwatchend result (switch off): would 64006=1, fixed 64007=0, errors 64008=0",
-          "sparwatchend result (switch on): would 64006=1, fixed 64007=1, errors 64008=2",
-          "sparwatchend result (switch on): would 64006=1, fixed 64007=0, errors 64008=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "boardwatch-force",
-    "bug": "BoardBreaker.Watch.Run reads Target.ActorsUsingMe[0] after the route without a count test (docs/7500)",
-    "fix": "ts3fixes MartialFixes.cs: boardwatch (default on, EA bug fix), docs/7500",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The test asks for a user before the walk only. The next line handles a Sim who no longer practises, but the index throws first. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64012 up). on: 'verdict: FIXED' (fixed 64013 up). errors 64014 = 0.",
-    "switches": [
-      "boardwatch"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "boardwatch": false
-        },
-        "mustMatch": "\"boardwatch\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "boardwatch_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a board breaker and two idle NPCs"
-      },
-      {
-        "cmd": "boardwatch_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "off arm: sends an NPC to watch and takes the board breaker away while he walks",
-        "until": {
-          "cmd": "boardwatch_force",
-          "args": {
-            "op": "over"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 120
-        }
-      },
-      {
-        "cmd": "boardwatch_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BoardWatchCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "boardwatch_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "boardwatch": true
-        },
-        "mustMatch": "\"boardwatch\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "boardwatch_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a board breaker and two idle NPCs"
-      },
-      {
-        "cmd": "boardwatch_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "on arm: sends an NPC to watch and takes the board breaker away while he walks",
-        "until": {
-          "cmd": "boardwatch_force",
-          "args": {
-            "op": "over"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 120
-        }
-      },
-      {
-        "cmd": "boardwatch_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BoardWatchCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "boardwatch_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "boardwatch": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "boardwatch": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "boardwatch_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"boardwatch force (switch off): watching a board breaker who has left ends with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"boardwatch force (switch on): watching a board breaker who has left ends with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"boardwatch force (switch off): watching a board breaker who has left ends with a script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"boardwatch force (switch on): watching a board breaker who has left ends with a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"boardwatch force (switch off): watching a board breaker who has left ends with a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"boardwatch force (switch on): watching a board breaker who has left ends with a script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"boardwatch\":false": {
-        "match": [
-          "{\"boardwatch\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"boardwatch\":true}"
-        ]
-      },
-      "\"boardwatch\":true": {
-        "match": [
-          "{\"boardwatch\":true}"
-        ],
-        "noMatch": [
-          "{\"boardwatch\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "boardwatch result (switch off): would 64012=1, fixed 64013=0, errors 64014=0"
-        ],
-        "noMatch": [
-          "boardwatch result (switch on): would 64012=1, fixed 64013=1, errors 64014=0",
-          "boardwatch result (switch off): would 64012=0, fixed 64013=0, errors 64014=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "boardwatch result (switch on): would 64012=1, fixed 64013=1, errors 64014=0"
-        ],
-        "noMatch": [
-          "boardwatch result (switch off): would 64012=1, fixed 64013=0, errors 64014=0",
-          "boardwatch result (switch on): would 64012=1, fixed 64013=1, errors 64014=2",
-          "boardwatch result (switch on): would 64012=1, fixed 64013=0, errors 64014=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "dummytrainers-force",
-    "bug": "TrainingDummy.Train.TrainLoopDelegate never looks at the trainee; a second trainer replaces the first one's link, so nobody tells the first one (docs/7500)",
-    "fix": "ts3fixes MartialFixes.cs: dummytrainers (default on, EA bug fix), docs/7500",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: CopyExitReasonToLinkedInteraction and CleanupInteraction reach only the linked trainer. AthleticGameObject.TrainSim ends its loop when the trainee stops. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64015 up). on: 'verdict: FIXED' (fixed 64016 up). errors 64017 = 0.",
-    "switches": [
-      "dummytrainers"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "dummytrainers": false
-        },
-        "mustMatch": "\"dummytrainers\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "dummytrainers_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a training dummy, a trainer and a Sim who does not practise"
-      },
-      {
-        "cmd": "dummytrainers_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs EA's coaching loop for a trainee who is gone"
-      },
-      {
-        "cmd": "dummytrainers_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DummyTrainersCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "dummytrainers_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "dummytrainers": true
-        },
-        "mustMatch": "\"dummytrainers\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "dummytrainers_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a training dummy, a trainer and a Sim who does not practise"
-      },
-      {
-        "cmd": "dummytrainers_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs EA's coaching loop for a trainee who is gone"
-      },
-      {
-        "cmd": "dummytrainers_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DummyTrainersCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "dummytrainers_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "dummytrainers": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "dummytrainers": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "dummytrainers_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"dummytrainers force (switch off): trainer without a trainee goes on coaching True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"dummytrainers force (switch on): trainer without a trainee goes on coaching True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"dummytrainers force (switch off): trainer without a trainee goes on coaching True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"dummytrainers force (switch on): trainer without a trainee goes on coaching True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"dummytrainers force (switch off): trainer without a trainee goes on coaching True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"dummytrainers force (switch on): trainer without a trainee goes on coaching True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"dummytrainers\":false": {
-        "match": [
-          "{\"dummytrainers\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"dummytrainers\":true}"
-        ]
-      },
-      "\"dummytrainers\":true": {
-        "match": [
-          "{\"dummytrainers\":true}"
-        ],
-        "noMatch": [
-          "{\"dummytrainers\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "dummytrainers result (switch off): would 64015=1, fixed 64016=0, errors 64017=0"
-        ],
-        "noMatch": [
-          "dummytrainers result (switch on): would 64015=1, fixed 64016=1, errors 64017=0",
-          "dummytrainers result (switch off): would 64015=0, fixed 64016=0, errors 64017=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "dummytrainers result (switch on): would 64015=1, fixed 64016=1, errors 64017=0"
-        ],
-        "noMatch": [
-          "dummytrainers result (switch off): would 64015=1, fixed 64016=0, errors 64017=0",
-          "dummytrainers result (switch on): would 64015=1, fixed 64016=1, errors 64017=2",
-          "dummytrainers result (switch on): would 64015=1, fixed 64016=0, errors 64017=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "dummycancel-force",
-    "bug": "TrainingDummy.Practice.Run pushes itself again after a fall without a test for a cancel (docs/7500)",
-    "fix": "ts3fixes MartialFixes.cs: dummycancel (default on, EA bug fix), docs/7500",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The continuation is a new instance with mustRun, and exit reasons are cleared before it runs, so the cancel is lost. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64018 up). on: 'verdict: FIXED' (fixed 64019 up). errors 64020 = 0.",
-    "switches": [
-      "dummycancel"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "dummycancel": false
-        },
-        "mustMatch": "\"dummycancel\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "dummycancel_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a training dummy and an idle NPC"
-      },
-      {
-        "cmd": "dummycancel_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: ends a practice that failed and was cancelled, with EA's follow-up queued"
-      },
-      {
-        "cmd": "dummycancel_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DummyCancelCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "dummycancel_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "dummycancel": true
-        },
-        "mustMatch": "\"dummycancel\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "dummycancel_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a training dummy and an idle NPC"
-      },
-      {
-        "cmd": "dummycancel_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: ends a practice that failed and was cancelled, with EA's follow-up queued"
-      },
-      {
-        "cmd": "dummycancel_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DummyCancelCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "dummycancel_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "dummycancel": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "dummycancel": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "dummycancel_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"dummycancel force (switch off): cancelled during the fall, the next practice stays queued True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"dummycancel force (switch on): cancelled during the fall, the next practice stays queued True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"dummycancel force (switch off): cancelled during the fall, the next practice stays queued True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"dummycancel force (switch on): cancelled during the fall, the next practice stays queued True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"dummycancel force (switch off): cancelled during the fall, the next practice stays queued True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"dummycancel force (switch on): cancelled during the fall, the next practice stays queued True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"dummycancel\":false": {
-        "match": [
-          "{\"dummycancel\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"dummycancel\":true}"
-        ]
-      },
-      "\"dummycancel\":true": {
-        "match": [
-          "{\"dummycancel\":true}"
-        ],
-        "noMatch": [
-          "{\"dummycancel\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "dummycancel result (switch off): would 64018=1, fixed 64019=0, errors 64020=0"
-        ],
-        "noMatch": [
-          "dummycancel result (switch on): would 64018=1, fixed 64019=1, errors 64020=0",
-          "dummycancel result (switch off): would 64018=0, fixed 64019=0, errors 64020=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "dummycancel result (switch on): would 64018=1, fixed 64019=1, errors 64020=0"
-        ],
-        "noMatch": [
-          "dummycancel result (switch off): would 64018=1, fixed 64019=0, errors 64020=0",
-          "dummycancel result (switch on): would 64018=1, fixed 64019=1, errors 64020=2",
-          "dummycancel result (switch on): would 64018=1, fixed 64019=0, errors 64020=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "zenfocuskeep-force",
-    "bug": "MartialArts.Meditate.PostTeleportCallback removes the moodlet even when TestObjectPlacement refuses the spot (docs/7500)",
-    "fix": "ts3fixes MartialFixes.cs: zenfocuskeep (default on, EA bug fix), docs/7500",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The spot was free when the player chose it; the animation and fade come in between. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64021 up). on: 'verdict: FIXED' (fixed 64022 up). errors 64023 = 0.",
-    "switches": [
-      "zenfocuskeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "zenfocuskeep": false
-        },
-        "mustMatch": "\"zenfocuskeep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "zenfocuskeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an idle NPC"
-      },
-      {
-        "cmd": "zenfocuskeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs EA's landing step for a spot outside the world"
-      },
-      {
-        "cmd": "zenfocuskeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ZenFocusKeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "zenfocuskeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "zenfocuskeep": true
-        },
-        "mustMatch": "\"zenfocuskeep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "zenfocuskeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an idle NPC"
-      },
-      {
-        "cmd": "zenfocuskeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs EA's landing step for a spot outside the world"
-      },
-      {
-        "cmd": "zenfocuskeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ZenFocusKeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "zenfocuskeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "zenfocuskeep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "zenfocuskeep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "zenfocuskeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"zenfocuskeep force (switch off): Meditative Focus lost after a refused landing True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"zenfocuskeep force (switch on): Meditative Focus lost after a refused landing True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"zenfocuskeep force (switch off): Meditative Focus lost after a refused landing True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"zenfocuskeep force (switch on): Meditative Focus lost after a refused landing True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"zenfocuskeep force (switch off): Meditative Focus lost after a refused landing True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"zenfocuskeep force (switch on): Meditative Focus lost after a refused landing True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"zenfocuskeep\":false": {
-        "match": [
-          "{\"zenfocuskeep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"zenfocuskeep\":true}"
-        ]
-      },
-      "\"zenfocuskeep\":true": {
-        "match": [
-          "{\"zenfocuskeep\":true}"
-        ],
-        "noMatch": [
-          "{\"zenfocuskeep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "zenfocuskeep result (switch off): would 64021=1, fixed 64022=0, errors 64023=0"
-        ],
-        "noMatch": [
-          "zenfocuskeep result (switch on): would 64021=1, fixed 64022=1, errors 64023=0",
-          "zenfocuskeep result (switch off): would 64021=0, fixed 64022=0, errors 64023=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "zenfocuskeep result (switch on): would 64021=1, fixed 64022=1, errors 64023=0"
-        ],
-        "noMatch": [
-          "zenfocuskeep result (switch off): would 64021=1, fixed 64022=0, errors 64023=0",
-          "zenfocuskeep result (switch on): would 64021=1, fixed 64022=1, errors 64023=2",
-          "zenfocuskeep result (switch on): would 64021=1, fixed 64022=0, errors 64023=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "giage-force",
-    "bug": "MartialArts.GetSimUniforms ignores its age argument (docs/7500)",
-    "fix": "ts3fixes MartialFixes.cs: giage (default on, EA bug fix), docs/7500",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: SimBuilderTask.ReconstructMartialArtsOutfits passes the next age while SkillOwner.Age is still the old one; GetUniform reads SkillOwner.Age. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64024 up). on: 'verdict: FIXED' (fixed 64025 up). errors 64026 = 0.",
-    "switches": [
-      "giage"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "giage": false
-        },
-        "mustMatch": "\"giage\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "giage_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC with the martial arts skill"
-      },
-      {
-        "cmd": "giage_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks for the uniforms of an elder"
-      },
-      {
-        "cmd": "giage_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GiAgeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "giage_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "giage": true
-        },
-        "mustMatch": "\"giage\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "giage_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC with the martial arts skill"
-      },
-      {
-        "cmd": "giage_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks for the uniforms of an elder"
-      },
-      {
-        "cmd": "giage_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GiAgeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "giage_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "giage": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "giage": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "giage_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"giage force (switch off): the uniform for an elder is the adult's True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"giage force (switch on): the uniform for an elder is the adult's True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"giage force (switch off): the uniform for an elder is the adult's True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"giage force (switch on): the uniform for an elder is the adult's True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"giage force (switch off): the uniform for an elder is the adult's True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"giage force (switch on): the uniform for an elder is the adult's True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"giage\":false": {
-        "match": [
-          "{\"giage\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"giage\":true}"
-        ]
-      },
-      "\"giage\":true": {
-        "match": [
-          "{\"giage\":true}"
-        ],
-        "noMatch": [
-          "{\"giage\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "giage result (switch off): would 64024=1, fixed 64025=0, errors 64026=0"
-        ],
-        "noMatch": [
-          "giage result (switch on): would 64024=1, fixed 64025=1, errors 64026=0",
-          "giage result (switch off): would 64024=0, fixed 64025=0, errors 64026=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "giage result (switch on): would 64024=1, fixed 64025=1, errors 64026=0"
-        ],
-        "noMatch": [
-          "giage result (switch off): would 64024=1, fixed 64025=0, errors 64026=0",
-          "giage result (switch on): would 64024=1, fixed 64025=1, errors 64026=2",
-          "giage result (switch on): would 64024=1, fixed 64025=0, errors 64026=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "catacombsafe-force",
-    "bug": "MartialArts.ImmuneToBadCatacombEvents is set at level 6 and read by nothing (docs/7500)",
-    "fix": "ts3fixes MartialFixes.cs: catacombsafe (default on, EA intent), docs/7500",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Mausoleum.Explore.TriggerExplorationEvent has one bad event (Horrified) and only mummies get another outcome. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64027 up). on: 'verdict: FIXED' (fixed 64028 up). errors 64029 = 0.",
-    "switches": [
-      "catacombsafe"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "catacombsafe": false
-        },
-        "mustMatch": "\"catacombsafe\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "catacombsafe_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the mausoleum and an NPC with martial arts level 6"
-      },
-      {
-        "cmd": "catacombsafe_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the bear event happen in the catacombs"
-      },
-      {
-        "cmd": "catacombsafe_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CatacombSafeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "catacombsafe_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "catacombsafe": true
-        },
-        "mustMatch": "\"catacombsafe\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "catacombsafe_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the mausoleum and an NPC with martial arts level 6"
-      },
-      {
-        "cmd": "catacombsafe_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the bear event happen in the catacombs"
-      },
-      {
-        "cmd": "catacombsafe_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CatacombSafeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "catacombsafe_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "catacombsafe": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "catacombsafe": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "catacombsafe_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"catacombsafe force (switch off): level 6 martial artist horrified by the bear True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"catacombsafe force (switch on): level 6 martial artist horrified by the bear True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"catacombsafe force (switch off): level 6 martial artist horrified by the bear True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"catacombsafe force (switch on): level 6 martial artist horrified by the bear True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"catacombsafe force (switch off): level 6 martial artist horrified by the bear True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"catacombsafe force (switch on): level 6 martial artist horrified by the bear True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"catacombsafe\":false": {
-        "match": [
-          "{\"catacombsafe\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"catacombsafe\":true}"
-        ]
-      },
-      "\"catacombsafe\":true": {
-        "match": [
-          "{\"catacombsafe\":true}"
-        ],
-        "noMatch": [
-          "{\"catacombsafe\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "catacombsafe result (switch off): would 64027=1, fixed 64028=0, errors 64029=0"
-        ],
-        "noMatch": [
-          "catacombsafe result (switch on): would 64027=1, fixed 64028=1, errors 64029=0",
-          "catacombsafe result (switch off): would 64027=0, fixed 64028=0, errors 64029=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "catacombsafe result (switch on): would 64027=1, fixed 64028=1, errors 64029=0"
-        ],
-        "noMatch": [
-          "catacombsafe result (switch off): would 64027=1, fixed 64028=0, errors 64029=0",
-          "catacombsafe result (switch on): would 64027=1, fixed 64028=1, errors 64029=2",
-          "catacombsafe result (switch on): would 64027=1, fixed 64028=0, errors 64029=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "toyplayrate-force",
-    "bug": "Xylophone.PlayWith and ToyPegBox.PlayWith take back a boost in Cleanup that was never given (docs/7500)",
-    "fix": "ts3fixes MartialFixes.cs: toyplayrate (default on, EA bug fix), docs/7500",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: mbHasRun is set before the last test and before StandardEntry; the boost comes after it. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 64030 up). on: 'verdict: FIXED' (fixed 64031 up). errors 64032 = 0.",
-    "switches": [
-      "toyplayrate"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "toyplayrate": false
-        },
-        "mustMatch": "\"toyplayrate\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "toyplayrate_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a xylophone and two idle NPCs"
-      },
-      {
-        "cmd": "toyplayrate_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: cleans up an interaction that ended before the boost was given"
-      },
-      {
-        "cmd": "toyplayrate_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ToyPlayRateCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "toyplayrate_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "toyplayrate": true
-        },
-        "mustMatch": "\"toyplayrate\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "toyplayrate_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a xylophone and two idle NPCs"
-      },
-      {
-        "cmd": "toyplayrate_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: cleans up an interaction that ended before the boost was given"
-      },
-      {
-        "cmd": "toyplayrate_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ToyPlayRateCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "toyplayrate_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "toyplayrate": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "toyplayrate": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "toyplayrate_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"toyplayrate force (switch off): learning rate before 1.00, after 0.50; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"toyplayrate force (switch on): learning rate before 1.00, after 0.50; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"toyplayrate force (switch off): learning rate before 1.00, after 0.50; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"toyplayrate force (switch on): learning rate before 1.00, after 0.50; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"toyplayrate force (switch off): learning rate before 1.00, after 0.50; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"toyplayrate force (switch on): learning rate before 1.00, after 0.50; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"toyplayrate\":false": {
-        "match": [
-          "{\"toyplayrate\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"toyplayrate\":true}"
-        ]
-      },
-      "\"toyplayrate\":true": {
-        "match": [
-          "{\"toyplayrate\":true}"
-        ],
-        "noMatch": [
-          "{\"toyplayrate\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "toyplayrate result (switch off): would 64030=1, fixed 64031=0, errors 64032=0"
-        ],
-        "noMatch": [
-          "toyplayrate result (switch on): would 64030=1, fixed 64031=1, errors 64032=0",
-          "toyplayrate result (switch off): would 64030=0, fixed 64031=0, errors 64032=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "toyplayrate result (switch on): would 64030=1, fixed 64031=1, errors 64032=0"
-        ],
-        "noMatch": [
-          "toyplayrate result (switch off): would 64030=1, fixed 64031=0, errors 64032=0",
-          "toyplayrate result (switch on): would 64030=1, fixed 64031=1, errors 64032=2",
-          "toyplayrate result (switch on): would 64030=1, fixed 64031=0, errors 64032=0"
-        ]
-      }
-    }
   }
 ]

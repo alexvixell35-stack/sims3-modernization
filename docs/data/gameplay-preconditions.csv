@@ -251,6 +251,16 @@ footprint_ghost_op,FootprintGhostHandlers,Any,none (a [Discourage] GhostTest op)
 footprint_ghost_verdict,FootprintGhostHandlers,Any,none (reads the tally),harness,after footprint_ghost_run,handler,none
 footprint_window_run,FootprintWindowHandlers,Live,none (the Sim is put on the slot; EA region sequence with a route job held by a test op; RemovalFirst off and on),cheat,after stove_wall_setup,handler,live
 footprint_window_verdict,FootprintWindowHandlers,Any,none (reads the tally),harness,after footprint_window_run,handler,none
+boardgems_force,ForceMartialHandlers,Live,"none (forced repro, test set-up): a board breaker next to an NPC; breaks twelve space rocks as an advanced board breaker",stress,,handler,none
+sparwinkeep_force,ForceMartialHandlers,Live,"none (forced repro, test set-up): two idle NPCs; runs EA's check for a cancel on a match that is already won",stress,,handler,none
+sparwatchend_force,ForceMartialHandlers,Live,"none (forced repro, test set-up): three idle NPCs; runs EA's watch loop for a match that is over",stress,,handler,none
+boardwatch_force,ForceMartialHandlers,Live,"none (forced repro, test set-up): a board breaker and two idle NPCs; sends an NPC to watch and takes the board breaker away while he walks",stress,,handler,none
+dummytrainers_force,ForceMartialHandlers,Live,"none (forced repro, test set-up): a training dummy, a trainer and a Sim who does not practise; runs EA's coaching loop for a trainee who is gone",stress,,handler,none
+dummycancel_force,ForceMartialHandlers,Live,"none (forced repro, test set-up): a training dummy and an idle NPC; ends a practice that failed and was cancelled, with EA's follow-up queued",stress,,handler,none
+zenfocuskeep_force,ForceMartialHandlers,Live,"none (forced repro, test set-up): an idle NPC; runs EA's landing step for a spot outside the world",stress,,handler,none
+giage_force,ForceMartialHandlers,Live,"none (forced repro, test set-up): an adult NPC with the martial arts skill; asks for the uniforms of an elder",stress,,handler,none
+catacombsafe_force,ForceMartialHandlers,Live,"none (forced repro, test set-up): the mausoleum and an NPC with martial arts level 6; lets the bear event happen in the catacombs",stress,,handler,none
+toyplayrate_force,ForceMartialHandlers,Live,"none (forced repro, test set-up): a xylophone and two idle NPCs; cleans up an interaction that ended before the boost was given",stress,,handler,none
 pkg_abba_repro,PkgAbbaHandlers,MainMenu,Load Game screen save-list reads (30 in a row; forced: ts3native [PkgLock] ReproWiden widens the EA lock window),stress,at the main menu (arm:true before the load),handler,none
 dance_together_floor,DanceFloorHandlers,Live,"none: NPC pairs of a pool of up to 6 put on a club dance floor by setup_sims, then Dance Together pushed on them (one pair or every pair at once) (an NPC chooses it by autonomy in play); short-term context set Friendly when EA would refuse",cheat,"a lot with a dance floor and a dance object (Waylon's Haunt, BP); NPCs only: never the active household, a selectable Sim or a Sim with no household",handler,live
 career_ladder,CareerLadderHandlers,Live,none for townies (promote / demote cheat; joins a job first when the townie has none),cheat,townies only: active household skipped (issue #40 leak stress),handler,live
