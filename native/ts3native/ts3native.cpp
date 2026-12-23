@@ -6237,12 +6237,11 @@ static bool FbRetry(AsyncJob* j) {
 // docs/670 §20 [RouteAsync] SkipRetry, READY of a J_SKIPPED job (sim thread, the job's owner): true = parked again as J_PEND
 // (FbRetry then runs this tick); false = today's path (the slot freed, the plan synchronous). The worker is done with a
 // J_SKIPPED slot, so the state change is the sim thread's alone.
-static bool HhExempt(bool hh);
 static bool SkPark(AsyncJob* j) {
     SkipRetryCounters& sr = ts3native_skipretry;
     if (sr.mode != 1 || ts3native_counters.fbMode != 1) return false;
     const bool unseen = j->uf || j->kdScope == 2;
-    if (j->pf || (!unseen && HhExempt(true))) { InterlockedIncrement(&sr.notScope); return false; }
+    if (j->pf || !unseen) { InterlockedIncrement(&sr.notScope); return false; }
     if (j->sk >= kSkMax || (j->sk && j->pend >= kFbRetryTicks)) { InterlockedIncrement(&sr.capped); return false; }
     if (!j->sk++) j->pend = 0;  // the first park starts the tick count; later parks go on with it (one cap for the START)
     j->rf = 0;
