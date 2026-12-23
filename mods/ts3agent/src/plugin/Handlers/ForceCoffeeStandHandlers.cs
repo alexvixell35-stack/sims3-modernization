@@ -176,8 +176,8 @@ namespace Ts3Agent
             sFcofServed = false; sFcofStop = false; sFcofPrice = 0; sFcofCup = null;
             if (part == 1)
             {
-                // bind-ok: EA's own draw, private, called through a delegate so that the hook in it runs
-                FcofKind draw = (FcofKind)Delegate.CreateDelegate(typeof(FcofKind), sFcofStand, typeof(BaseFoodStand).GetMethod("GetAutonomousFoodType", kFcofAll, null, new Type[] { typeof(Sim) }, null));
+                // EA's own draw, private, called through a delegate so that the hook in it runs
+                FcofKind draw = (FcofKind)Delegate.CreateDelegate(typeof(FcofKind), sFcofStand, typeof(BaseFoodStand).GetMethod("GetAutonomousFoodType", kFcofAll, null, new Type[] { typeof(Sim) }, null));  // bind-ok
                 int none = 0;
                 for (int i = 0; i < 100; i++) if (sFcofStand.GetAvailibleFoodGuids(draw(sFcofSim), sFcofSim).Count == 0) none++;
                 sFcofBug = none > 0;
