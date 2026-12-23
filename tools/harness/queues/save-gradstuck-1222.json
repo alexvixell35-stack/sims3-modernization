@@ -1,7 +1,7 @@
 {
   "note": "save-gradstuck (2026-12-22): A blocked save is made, saved and loaded, off then on; on: saved and loaded once more. Households, Sims, relationships and urns must stay equal. Built 2026-12-23 from code, not yet run in game.",
   "stopQueueOnFail": false,
-  "rewind": false,
+  "rewind": "off",
   "jobs": [
     {
       "id": "save-gradstuck",
