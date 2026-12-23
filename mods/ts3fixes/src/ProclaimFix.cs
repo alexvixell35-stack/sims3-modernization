@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
@@ -27,16 +28,14 @@ namespace Ts3Fixes
         const int kSpkgWait = 116756, kSpkgAway = 116759, kSpkgListen = 116762, kSpkgNoAnswer = 116765;
         const BindingFlags kSpkgAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
-        static Type SpkgNested(Type outer, string name) { return outer.GetNestedType(name, BindingFlags.Public | BindingFlags.NonPublic); }
-
         static FieldInfo SpkgField(Type t, string name) { return t == null ? null : t.GetField(name, kSpkgAll); }
 
-        static readonly Type sSpkgProclaim = SpkgNested(typeof(Megaphone), "ProclaimLove");
-        static readonly Type sSpkgLecture = SpkgNested(typeof(Podium), "GiveLecture");
-        static readonly Type sSpkgWatchLecture = SpkgNested(typeof(Podium), "WatchLecture");
+        static readonly Type sSpkgProclaim = typeof(Megaphone).GetNestedType("ProclaimLove", kSpkgAll);
+        static readonly Type sSpkgLecture = typeof(Podium).GetNestedType("GiveLecture", kSpkgAll);
+        static readonly Type sSpkgWatchLecture = typeof(Podium).GetNestedType("WatchLecture", kSpkgAll);
         static readonly FieldInfo sSpkgLinked = SpkgField(sSpkgProclaim, "mLinkedInteraction");
         static readonly FieldInfo sSpkgLoved = SpkgField(sSpkgProclaim, "mProclaimationTarget");
-        static readonly FieldInfo sSpkgAnswer = SpkgField(SpkgNested(typeof(Megaphone), "ListenToLoveProclaimation"), "mAcceptedProclaimation");
+        static readonly FieldInfo sSpkgAnswer = SpkgField(typeof(Megaphone).GetNestedType("ListenToLoveProclaimation", kSpkgAll), "mAcceptedProclaimation");
         static readonly FieldInfo sSpkgLimit = SpkgField(sSpkgProclaim, "kMaxSyncTime");
         static readonly FieldInfo sSpkgCheer = typeof(TrainingPosts).GetField("mWatchers", kSpkgAll);
 
@@ -44,7 +43,7 @@ namespace Ts3Fixes
         // going in. Patch catches its own errors.
         static void ApplyProclaim()
         {
-            Type def = sSpkgProclaim == null ? null : SpkgNested(sSpkgProclaim, "Definition");
+            Type def = sSpkgProclaim == null ? null : sSpkgProclaim.GetNestedType("Definition", kSpkgAll);
             if (sSpkgProclaim != null) Patch(sSpkgProclaim, "HandleJealousSimReactions", new Type[] { typeof(bool) }, typeof(SpkgWaitHook), "WaitHook", "WaitOrig");
             if (def != null)
             {
@@ -92,6 +91,7 @@ namespace Ts3Fixes
                         // EA's own longest wait between the two (shipped 30 sim-minutes). EA uses it only on the listener's side.
                         float limit = (int)sSpkgLimit.GetValue(null);
                         bool waited = false;
+                        int minutes = 0;
                         DateAndTime from = SimClock.CurrentTime();
                         while (SpkgWaits(!loved.HasBeenDestroyed && loved.InteractionQueue != null && loved.InteractionQueue.HasInteraction(listen), SpkgAnswered(actor, loved),
                             actor.HasExitReason(ExitReason.Default), SimClock.ElapsedTime(TimeUnit.Minutes, from), limit))
@@ -101,6 +101,8 @@ namespace Ts3Fixes
                                 waited = true;
                                 if (!ShortcutOn("proclaimwait")) { PatchCounters()[kSpkgWait]++; break; }
                             }
+                            // as EA's own loop does once a minute: the order's own reasons to end (stress, for example) still count
+                            if (SimClock.ElapsedTime(TimeUnit.Minutes, from) >= minutes + 1) { minutes++; ((InteractionInstance)(object)this).UpdateLoop(); }
                             Simulator.Sleep(0u);
                         }
                         if (waited && ShortcutOn("proclaimwait"))
@@ -193,6 +195,8 @@ namespace Ts3Fixes
 
         // A Sim is taken off EA's watcher list only at the normal end of the watching, not by a reset. The next lecture (or the next jump at
         // the training posts) then gives an exit reason to a Sim who does something else. Such a Sim is dropped before the list is used.
+        static bool SpkgWatching(InteractionInstance i, Type watching, object at) { return i != null && watching.IsInstanceOfType(i) && object.ReferenceEquals(i.Target, at); }
+
         static void SpkgListen(List<Sim> watchers, Type watching, object at)
         {
             try
@@ -203,8 +207,9 @@ namespace Ts3Fixes
                 for (int i = watchers.Count - 1; i >= 0; i--)
                 {
                     Sim s = watchers[i];
-                    InteractionInstance now = s == null || s.HasBeenDestroyed ? null : s.CurrentInteraction;
-                    if (now != null && watching.IsInstanceOfType(now) && object.ReferenceEquals(now.Target, at) && watchers.IndexOf(s) == i) continue;
+                    // the order at the head of the queue, or the one that runs inside it
+                    InteractionQueue q = s == null || s.HasBeenDestroyed ? null : s.InteractionQueue;
+                    if (q != null && (SpkgWatching(q.GetCurrentInteraction(), watching, at) || SpkgWatching(q.RunningInteraction, watching, at)) && watchers.IndexOf(s) == i) continue;
                     stale++;
                     if (on) watchers.RemoveAt(i);
                 }
