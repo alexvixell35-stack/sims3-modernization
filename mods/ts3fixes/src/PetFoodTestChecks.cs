@@ -43,7 +43,7 @@ namespace Ts3Fixes
                 n++;
                 bool ea = PftEaRule(PetBowl.FeedPet.GetCatDogToFeed(s).Count, PftAnyEmptyBowl(s));
                 GreyedOutTooltipCallback tip = null;
-                bool got = ((PftTestFn)Delegate.CreateDelegate(typeof(PftTestFn), def, test))(s, null, true, ref tip);  // bind-ok: EA's concrete Definition.Test (hooked: Invoke throws TargetException)
+                bool got = ((PftTestFn)Fixes.Bind(typeof(PftTestFn), def, test))(s, null, true, ref tip);  // bind-ok: EA's concrete Definition.Test (hooked: Invoke throws TargetException)
                 if (got) yes++;
                 if (got != ea) mismatch++;
             }
