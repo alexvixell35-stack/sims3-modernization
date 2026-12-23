@@ -43,6 +43,7 @@ NPC side to split off.
 No new hook. `VlGetVehicleHook` (VehicleLeaks.cs) is always installed. The celeblimoworld branch edits the same lines
 of that hook; the two merge by keeping both blocks (carrydrive first, then the limo guard around EA's body):
 
+<!-- docs-code: ok -->
 ```csharp
 Vehicle v;
 int cyd = CydBefore((Sim)(object)this, lot, allowUFO, out v);
