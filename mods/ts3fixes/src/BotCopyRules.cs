@@ -36,7 +36,7 @@ namespace Ts3Fixes
     public static partial class Fixes
     {
         const int kBcrSaunaWould = 29664, kBcrSaunaFixed = 29665, kBcrSaunaYes = 29666, kBcrPickWould = 29667, kBcrPickFixed = 29668,
-            kBcrPickAdded = 29669, kBcrErrors = 29670;
+            kBcrPickAdded = 29669, kBcrErrors1352 = 29670;
 
         static void ApplyBotCopyRules()
         {
@@ -110,7 +110,7 @@ namespace Ts3Fixes
                     if (BcrSauna(target, r)) { greyedOutTooltipCallback = before; return false; }
                 }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kBcrErrors]++; }
+                catch (Exception) { PatchCounters()[kBcrErrors1352]++; }
                 return r;
             }
             // receives SaunaClassic+StartSaunaSeatedCuddleA+Definition.CanCuddle's original body
@@ -124,7 +124,7 @@ namespace Ts3Fixes
                 PopulateOrig(ref parameters, out listObjs, out headers, out NumSelectableRows);
                 try { BcrPicker((object)this as InteractionDefinition, ref parameters, ref listObjs, ref headers); }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kBcrErrors]++; }
+                catch (Exception) { PatchCounters()[kBcrErrors1352]++; }
             }
             // receives Computer+LeaveUniversity+Definition.PopulatePieMenuPicker's original body
             public void PopulateOrig(ref InteractionInstanceParameters parameters, out List<ObjectPicker.TabInfo> listObjs, out List<ObjectPicker.HeaderInfo> headers, out int NumSelectableRows)

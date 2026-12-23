@@ -13,7 +13,7 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             bool on = ShortcutOn("botcopyrules");
             string counters = "sauna would 29664=" + c[kBcrSaunaWould] + ", refused 29665=" + c[kBcrSaunaFixed] + ", ea yes 29666=" + c[kBcrSaunaYes]
-                + ", picker would 29667=" + c[kBcrPickWould] + ", rebuilt 29668=" + c[kBcrPickFixed] + ", added 29669=" + c[kBcrPickAdded] + ", errors 29670=" + c[kBcrErrors];
+                + ", picker would 29667=" + c[kBcrPickWould] + ", rebuilt 29668=" + c[kBcrPickFixed] + ", added 29669=" + c[kBcrPickAdded] + ", errors 29670=" + c[kBcrErrors1352];
             if (what == "result")
             {
                 string line = "botcopyrules result (switch " + (on ? "on" : "off") + "): " + counters;
