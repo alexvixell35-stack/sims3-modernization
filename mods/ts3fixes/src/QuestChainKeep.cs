@@ -109,14 +109,20 @@ namespace Ts3Fixes
                     catch (ResetException) { throw; }
                     catch (Exception e) { QckError(e); }
                 }
-                if (held == null) return AddOrig(self, guid, prevSource, prevTarget, opportunityChain, allowReject, out opAdded);
+                bool added;
                 try
                 {
-                    bool added = AddOrig(self, guid, prevSource, prevTarget, opportunityChain, allowReject, out opAdded);
-                    PatchCounters()[kQck + (added ? 1 : 4)]++;
-                    return added;
+                    added = AddOrig(self, guid, prevSource, prevTarget, opportunityChain, allowReject, out opAdded);
+                    if (held != null) PatchCounters()[kQck + (added ? 1 : 4)]++;
                 }
                 finally { QckPutBack(held); }
+                if (!added && opportunityChain != null)
+                {
+                    try { QssMissed(self, guid, prevSource, prevTarget, opportunityChain, allowReject); }  // questsimspawn: the step's own Sim is not here
+                    catch (ResetException) { throw; }
+                    catch (Exception e) { QssError(e); }
+                }
+                return added;
             }
             public static bool AddOrig(OpportunityManager self, OpportunityNames guid, OpportunityManager.OpportunityPropagateInfo prevSource, OpportunityManager.OpportunityPropagateInfo prevTarget, List<OpportunityNames> opportunityChain, bool allowReject, out Opportunity opAdded) { opAdded = null; return false; } // receives EA's body
         }

@@ -423,6 +423,12 @@ namespace Ts3Fixes
         static bool sVacFinal;  // set around the final try's import call
         static long sVacHeldAt = -1;  // set around a held import's call: when it was held first
 
+        static bool VacIsHeld(OpportunityManager m, OpportunityNames guid)
+        {
+            foreach (VacDeferred v in sVacDefer) if (v.Mgr == m && v.Guid == guid) return true;
+            return false;
+        }
+
         static int VacDeferOf(Opportunity.SourceOrTargetInfo info, ulong descId)
         {
             if (info == null || descId == 0) return EaVacationCore.kImportNow;
@@ -458,6 +464,8 @@ namespace Ts3Fixes
                 sVacDefer.Add(v);
                 if (sVacDeferListener == null) sVacDeferListener = EventTracker.AddListener(EventTypeId.kSimInstantiated, VacDeferInstantiated);
                 PatchCounters()[9905]++;
+                QssWant(v.TargetDesc);  // questsimspawn: bring him in now
+                QssWant(v.SourceDesc);
                 ShortcutLog("vacimportfix defer: " + guid + " for " + mgr.Actor.FullName + ": a Sim target of this world is not instantiated yet, import deferred");
                 return true;
             }
@@ -539,6 +547,23 @@ namespace Ts3Fixes
                 try
                 {
                     if (exportInfo == null) return AddOrig(exportInfo, guid, source, target, opportunityChain, allowReject);
+                    // questsimspawn (docs/12395): the target is gone for good, but any Sim of his role or any local will do
+                    if (QssImportGone((OpportunityManager)(object)this, exportInfo, guid))
+                    {
+                        Opportunity.SourceOrTargetInfo old = exportInfo.OriginalTarget;
+                        exportInfo.OriginalTarget = new Opportunity.SourceOrTargetInfo();
+                        bool ok = false;
+                        DateAndTime ends = exportInfo.ExpirationTime;
+                        try
+                        {
+                            VacRefresh(exportInfo.OriginalSource, exportInfo.SourceSimDescriptionId);
+                            if (QssNotExpired(ends)) exportInfo.ExpirationTime = new DateAndTime(long.MaxValue);
+                            ok = AddOrig(exportInfo, guid, source, null, opportunityChain, allowReject);  // no target: EA's SetupTargets picks one
+                        }
+                        finally { exportInfo.ExpirationTime = ends; if (!ok) exportInfo.OriginalTarget = old; }
+                        QssImportDone((OpportunityManager)(object)this, exportInfo, guid, ok);
+                        return true;
+                    }
                     // defer (docs/2078): a Sim target or source of this world that is not instantiated yet. The test is read-only
                     // and runs on and off (one per imported opportunity at travel): off, a case is counted (would) and EA's import runs.
                     int dv = EaVacationCore.Combine(VacDeferOf(exportInfo.OriginalTarget, exportInfo.TargetSimDescriptionId),
