@@ -270679,6 +270679,1026 @@
     ]
   },
   {
+    "id": "keystonelock-force",
+    "bug": "TreasureChest.InsertKeystone queues the open step at once with IsFromInsertKeystone, which skips the lock test (docs/7603)",
+    "fix": "ts3fixes TreasureFixes.cs: keystonelock (default on, EA bug fix), docs/7603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: PushAsContinuation twice, mustRun false, no link: when KeystonePanel.InsertKeystone is cancelled or its route fails, Cleanup puts the keystone back and the open step still runs. OpenWithAnimation.Test returns true for the flag, Run never looks at the lock. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65070 up). on: 'verdict: FIXED' (fixed 65071 up). errors 65072 = 0.",
+    "switches": [
+      "keystonelock"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "keystonelock": false
+        },
+        "mustMatch": "\"keystonelock\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "keystonelock_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a locked chest next to an NPC"
+      },
+      {
+        "cmd": "keystonelock_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "off arm: gives him the open step that follows an insert, while the chest is still locked"
+      },
+      {
+        "cmd": "keystonelock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeystoneLockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "keystonelock_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "keystonelock": true
+        },
+        "mustMatch": "\"keystonelock\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "keystonelock_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a locked chest next to an NPC"
+      },
+      {
+        "cmd": "keystonelock_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "on arm: gives him the open step that follows an insert, while the chest is still locked"
+      },
+      {
+        "cmd": "keystonelock_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KeystoneLockCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "keystonelock_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "keystonelock": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "keystonelock": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "keystonelock_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"keystonelock force (switch off): a locked chest is opened after a failed insert True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"keystonelock force (switch on): a locked chest is opened after a failed insert True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"keystonelock force (switch off): a locked chest is opened after a failed insert True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"keystonelock force (switch on): a locked chest is opened after a failed insert True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"keystonelock force (switch off): a locked chest is opened after a failed insert True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"keystonelock force (switch on): a locked chest is opened after a failed insert True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"keystonelock\":false": {
+        "match": [
+          "{\"keystonelock\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"keystonelock\":true}"
+        ]
+      },
+      "\"keystonelock\":true": {
+        "match": [
+          "{\"keystonelock\":true}"
+        ],
+        "noMatch": [
+          "{\"keystonelock\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "keystonelock result (switch off): would 65070=1, fixed 65071=0, errors 65072=0"
+        ],
+        "noMatch": [
+          "keystonelock result (switch on): would 65070=1, fixed 65071=1, errors 65072=0",
+          "keystonelock result (switch off): would 65070=0, fixed 65071=0, errors 65072=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "keystonelock result (switch on): would 65070=1, fixed 65071=1, errors 65072=0"
+        ],
+        "noMatch": [
+          "keystonelock result (switch off): would 65070=1, fixed 65071=0, errors 65072=0",
+          "keystonelock result (switch on): would 65070=1, fixed 65071=1, errors 65072=2",
+          "keystonelock result (switch on): would 65070=1, fixed 65071=0, errors 65072=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "coinpilecredit-force",
+    "bug": "AncientCoinPile.GetAcquiredBySim only destroys the pile; the credit is in PlayAcquisitionBehavior, played for the first treasure alone (docs/7603)",
+    "fix": "ts3fixes TreasureFixes.cs: coinpilecredit (default on, EA bug fix), docs/7603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: PlayTreasureCollectionBehavior plays treasures[0]. Sarcophagus, DiveWell and SmallHole put the adventure item first and the standard treasure behind it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65073 up). on: 'verdict: FIXED' (fixed 65074 up). errors 65075 = 0.",
+    "switches": [
+      "coinpilecredit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coinpilecredit": false
+        },
+        "mustMatch": "\"coinpilecredit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "coinpilecredit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a household"
+      },
+      {
+        "cmd": "coinpilecredit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: hands over a coin pile that was not the first treasure of the find"
+      },
+      {
+        "cmd": "coinpilecredit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoinPileCreditCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "coinpilecredit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coinpilecredit": true
+        },
+        "mustMatch": "\"coinpilecredit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "coinpilecredit_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a household"
+      },
+      {
+        "cmd": "coinpilecredit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: hands over a coin pile that was not the first treasure of the find"
+      },
+      {
+        "cmd": "coinpilecredit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoinPileCreditCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "coinpilecredit_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coinpilecredit": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "coinpilecredit": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "coinpilecredit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"coinpilecredit force (switch off): a pile of 57 coins gave the household 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"coinpilecredit force (switch on): a pile of 57 coins gave the household 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"coinpilecredit force (switch off): a pile of 57 coins gave the household 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"coinpilecredit force (switch on): a pile of 57 coins gave the household 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"coinpilecredit force (switch off): a pile of 57 coins gave the household 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"coinpilecredit force (switch on): a pile of 57 coins gave the household 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"coinpilecredit\":false": {
+        "match": [
+          "{\"coinpilecredit\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"coinpilecredit\":true}"
+        ]
+      },
+      "\"coinpilecredit\":true": {
+        "match": [
+          "{\"coinpilecredit\":true}"
+        ],
+        "noMatch": [
+          "{\"coinpilecredit\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "coinpilecredit result (switch off): would 65073=1, fixed 65074=0, errors 65075=0"
+        ],
+        "noMatch": [
+          "coinpilecredit result (switch on): would 65073=1, fixed 65074=1, errors 65075=0",
+          "coinpilecredit result (switch off): would 65073=0, fixed 65074=0, errors 65075=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "coinpilecredit result (switch on): would 65073=1, fixed 65074=1, errors 65075=0"
+        ],
+        "noMatch": [
+          "coinpilecredit result (switch off): would 65073=1, fixed 65074=0, errors 65075=0",
+          "coinpilecredit result (switch on): would 65073=1, fixed 65074=1, errors 65075=2",
+          "coinpilecredit result (switch on): would 65073=1, fixed 65074=0, errors 65075=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "pedestalextras-force",
+    "bug": "TreasureSpawnPoint.SpawnTreasure places standardTreasure[0] and drops the rest of the list (docs/7603)",
+    "fix": "ts3fixes TreasureFixes.cs: pedestalextras (default on, EA bug fix), docs/7603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: PickDriedFood, PickNectar and the metal pick create every object out of the world; only the first gets a place or an owner. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65076 up). on: 'verdict: FIXED' (fixed 65077 up). errors 65078 = 0.",
+    "switches": [
+      "pedestalextras"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pedestalextras": false
+        },
+        "mustMatch": "\"pedestalextras\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "pedestalextras_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a pedestal with the row DriedFoodLots next to an NPC"
+      },
+      {
+        "cmd": "pedestalextras_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: fills the pedestal and puts the food into his inventory"
+      },
+      {
+        "cmd": "pedestalextras_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PedestalExtrasCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pedestalextras_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pedestalextras": true
+        },
+        "mustMatch": "\"pedestalextras\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "pedestalextras_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a pedestal with the row DriedFoodLots next to an NPC"
+      },
+      {
+        "cmd": "pedestalextras_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: fills the pedestal and puts the food into his inventory"
+      },
+      {
+        "cmd": "pedestalextras_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PedestalExtrasCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "pedestalextras_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "pedestalextras": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "pedestalextras": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "pedestalextras_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"pedestalextras force (switch off): dried food taken from a pedestal with four: 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pedestalextras force (switch on): dried food taken from a pedestal with four: 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"pedestalextras force (switch off): dried food taken from a pedestal with four: 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"pedestalextras force (switch on): dried food taken from a pedestal with four: 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"pedestalextras force (switch off): dried food taken from a pedestal with four: 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"pedestalextras force (switch on): dried food taken from a pedestal with four: 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"pedestalextras\":false": {
+        "match": [
+          "{\"pedestalextras\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"pedestalextras\":true}"
+        ]
+      },
+      "\"pedestalextras\":true": {
+        "match": [
+          "{\"pedestalextras\":true}"
+        ],
+        "noMatch": [
+          "{\"pedestalextras\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "pedestalextras result (switch off): would 65076=1, fixed 65077=0, errors 65078=0"
+        ],
+        "noMatch": [
+          "pedestalextras result (switch on): would 65076=1, fixed 65077=1, errors 65078=0",
+          "pedestalextras result (switch off): would 65076=0, fixed 65077=0, errors 65078=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "pedestalextras result (switch on): would 65076=1, fixed 65077=1, errors 65078=0"
+        ],
+        "noMatch": [
+          "pedestalextras result (switch off): would 65076=1, fixed 65077=0, errors 65078=0",
+          "pedestalextras result (switch on): would 65076=1, fixed 65077=1, errors 65078=2",
+          "pedestalextras result (switch on): would 65076=1, fixed 65077=0, errors 65078=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "driedfoodtrait-force",
+    "bug": "TreasureInfo.PickDriedFood raises the weight of the best grade without the trait test its siblings have (docs/7603)",
+    "fix": "ts3fixes TreasureFixes.cs: driedfoodtrait (default on, EA bug fix), docs/7603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Shipped weights 1, 2, 1 and multiplier 1.3, rounded up: 1 becomes 2, so 25% becomes 40%. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65079 up). on: 'verdict: FIXED' (fixed 65080 up). errors 65081 = 0.",
+    "switches": [
+      "driedfoodtrait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "driedfoodtrait": false
+        },
+        "mustMatch": "\"driedfoodtrait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "driedfoodtrait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without Learned Relic Hunter"
+      },
+      {
+        "cmd": "driedfoodtrait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: picks dried food 500 times"
+      },
+      {
+        "cmd": "driedfoodtrait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DriedFoodTraitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "driedfoodtrait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "driedfoodtrait": true
+        },
+        "mustMatch": "\"driedfoodtrait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "driedfoodtrait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without Learned Relic Hunter"
+      },
+      {
+        "cmd": "driedfoodtrait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: picks dried food 500 times"
+      },
+      {
+        "cmd": "driedfoodtrait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DriedFoodTraitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "driedfoodtrait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "driedfoodtrait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "driedfoodtrait": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "driedfoodtrait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"driedfoodtrait force (switch off): best dried food without Learned Relic Hunter 203 of 500; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"driedfoodtrait force (switch on): best dried food without Learned Relic Hunter 203 of 500; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"driedfoodtrait force (switch off): best dried food without Learned Relic Hunter 203 of 500; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"driedfoodtrait force (switch on): best dried food without Learned Relic Hunter 203 of 500; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"driedfoodtrait force (switch off): best dried food without Learned Relic Hunter 203 of 500; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"driedfoodtrait force (switch on): best dried food without Learned Relic Hunter 203 of 500; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"driedfoodtrait\":false": {
+        "match": [
+          "{\"driedfoodtrait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"driedfoodtrait\":true}"
+        ]
+      },
+      "\"driedfoodtrait\":true": {
+        "match": [
+          "{\"driedfoodtrait\":true}"
+        ],
+        "noMatch": [
+          "{\"driedfoodtrait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "driedfoodtrait result (switch off): would 65079=1, fixed 65080=0, errors 65081=0"
+        ],
+        "noMatch": [
+          "driedfoodtrait result (switch on): would 65079=1, fixed 65080=1, errors 65081=0",
+          "driedfoodtrait result (switch off): would 65079=0, fixed 65080=0, errors 65081=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "driedfoodtrait result (switch on): would 65079=1, fixed 65080=1, errors 65081=0"
+        ],
+        "noMatch": [
+          "driedfoodtrait result (switch off): would 65079=1, fixed 65080=0, errors 65081=0",
+          "driedfoodtrait result (switch on): would 65079=1, fixed 65080=1, errors 65081=2",
+          "driedfoodtrait result (switch on): would 65079=1, fixed 65080=0, errors 65081=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hoardernorelic-force",
+    "bug": "The relic picks of TreasureInfo call ApplyHistoricalHoarderBonus before their null test (docs/7603)",
+    "fix": "ts3fixes TreasureFixes.cs: hoardernorelic (default on, EA bug fix), docs/7603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: RelicFactory answers null for the culture of a home town. Rows without a culture (RelicTombLoot, GenericDigSite) reach it from custom tombs. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65082 up). on: 'verdict: FIXED' (fixed 65083 up). errors 65084 = 0.",
+    "switches": [
+      "hoardernorelic"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hoardernorelic": false
+        },
+        "mustMatch": "\"hoardernorelic\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hoardernorelic_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC in a home town"
+      },
+      {
+        "cmd": "hoardernorelic_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes him a Historical Hoarder and looks for a relic of this world"
+      },
+      {
+        "cmd": "hoardernorelic_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HoarderNoRelicCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hoardernorelic_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hoardernorelic": true
+        },
+        "mustMatch": "\"hoardernorelic\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hoardernorelic_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC in a home town"
+      },
+      {
+        "cmd": "hoardernorelic_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes him a Historical Hoarder and looks for a relic of this world"
+      },
+      {
+        "cmd": "hoardernorelic_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HoarderNoRelicCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hoardernorelic_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hoardernorelic": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hoardernorelic": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hoardernorelic_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hoardernorelic force (switch off): a hoarder's find without a relic ends in a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hoardernorelic force (switch on): a hoarder's find without a relic ends in a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hoardernorelic force (switch off): a hoarder's find without a relic ends in a script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hoardernorelic force (switch on): a hoarder's find without a relic ends in a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hoardernorelic force (switch off): a hoarder's find without a relic ends in a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hoardernorelic force (switch on): a hoarder's find without a relic ends in a script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"hoardernorelic\":false": {
+        "match": [
+          "{\"hoardernorelic\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hoardernorelic\":true}"
+        ]
+      },
+      "\"hoardernorelic\":true": {
+        "match": [
+          "{\"hoardernorelic\":true}"
+        ],
+        "noMatch": [
+          "{\"hoardernorelic\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hoardernorelic result (switch off): would 65082=1, fixed 65083=0, errors 65084=0"
+        ],
+        "noMatch": [
+          "hoardernorelic result (switch on): would 65082=1, fixed 65083=1, errors 65084=0",
+          "hoardernorelic result (switch off): would 65082=0, fixed 65083=0, errors 65084=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hoardernorelic result (switch on): would 65082=1, fixed 65083=1, errors 65084=0"
+        ],
+        "noMatch": [
+          "hoardernorelic result (switch off): would 65082=1, fixed 65083=0, errors 65084=0",
+          "hoardernorelic result (switch on): would 65082=1, fixed 65083=1, errors 65084=2",
+          "hoardernorelic result (switch on): would 65082=1, fixed 65083=0, errors 65084=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1025 +274883,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "keystonelock-force",
-    "bug": "TreasureChest.InsertKeystone queues the open step at once with IsFromInsertKeystone, which skips the lock test (docs/7603)",
-    "fix": "ts3fixes TreasureFixes.cs: keystonelock (default on, EA bug fix), docs/7603",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: PushAsContinuation twice, mustRun false, no link: when KeystonePanel.InsertKeystone is cancelled or its route fails, Cleanup puts the keystone back and the open step still runs. OpenWithAnimation.Test returns true for the flag, Run never looks at the lock. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 65070 up). on: 'verdict: FIXED' (fixed 65071 up). errors 65072 = 0.",
-    "switches": [
-      "keystonelock"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "keystonelock": false
-        },
-        "mustMatch": "\"keystonelock\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "keystonelock_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a locked chest next to an NPC"
-      },
-      {
-        "cmd": "keystonelock_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 15,
-        "note": "off arm: gives him the open step that follows an insert, while the chest is still locked"
-      },
-      {
-        "cmd": "keystonelock_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.KeystoneLockCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "keystonelock_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "keystonelock": true
-        },
-        "mustMatch": "\"keystonelock\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "keystonelock_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a locked chest next to an NPC"
-      },
-      {
-        "cmd": "keystonelock_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 15,
-        "note": "on arm: gives him the open step that follows an insert, while the chest is still locked"
-      },
-      {
-        "cmd": "keystonelock_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.KeystoneLockCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "keystonelock_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "keystonelock": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "keystonelock": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "keystonelock_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"keystonelock force (switch off): a locked chest is opened after a failed insert True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"keystonelock force (switch on): a locked chest is opened after a failed insert True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"keystonelock force (switch off): a locked chest is opened after a failed insert True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"keystonelock force (switch on): a locked chest is opened after a failed insert True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"keystonelock force (switch off): a locked chest is opened after a failed insert True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"keystonelock force (switch on): a locked chest is opened after a failed insert True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"keystonelock\":false": {
-        "match": [
-          "{\"keystonelock\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"keystonelock\":true}"
-        ]
-      },
-      "\"keystonelock\":true": {
-        "match": [
-          "{\"keystonelock\":true}"
-        ],
-        "noMatch": [
-          "{\"keystonelock\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "keystonelock result (switch off): would 65070=1, fixed 65071=0, errors 65072=0"
-        ],
-        "noMatch": [
-          "keystonelock result (switch on): would 65070=1, fixed 65071=1, errors 65072=0",
-          "keystonelock result (switch off): would 65070=0, fixed 65071=0, errors 65072=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "keystonelock result (switch on): would 65070=1, fixed 65071=1, errors 65072=0"
-        ],
-        "noMatch": [
-          "keystonelock result (switch off): would 65070=1, fixed 65071=0, errors 65072=0",
-          "keystonelock result (switch on): would 65070=1, fixed 65071=1, errors 65072=2",
-          "keystonelock result (switch on): would 65070=1, fixed 65071=0, errors 65072=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "coinpilecredit-force",
-    "bug": "AncientCoinPile.GetAcquiredBySim only destroys the pile; the credit is in PlayAcquisitionBehavior, played for the first treasure alone (docs/7603)",
-    "fix": "ts3fixes TreasureFixes.cs: coinpilecredit (default on, EA bug fix), docs/7603",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: PlayTreasureCollectionBehavior plays treasures[0]. Sarcophagus, DiveWell and SmallHole put the adventure item first and the standard treasure behind it. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 65073 up). on: 'verdict: FIXED' (fixed 65074 up). errors 65075 = 0.",
-    "switches": [
-      "coinpilecredit"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "coinpilecredit": false
-        },
-        "mustMatch": "\"coinpilecredit\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "coinpilecredit_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with a household"
-      },
-      {
-        "cmd": "coinpilecredit_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: hands over a coin pile that was not the first treasure of the find"
-      },
-      {
-        "cmd": "coinpilecredit_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CoinPileCreditCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "coinpilecredit_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "coinpilecredit": true
-        },
-        "mustMatch": "\"coinpilecredit\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "coinpilecredit_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with a household"
-      },
-      {
-        "cmd": "coinpilecredit_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: hands over a coin pile that was not the first treasure of the find"
-      },
-      {
-        "cmd": "coinpilecredit_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CoinPileCreditCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "coinpilecredit_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "coinpilecredit": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "coinpilecredit": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "coinpilecredit_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"coinpilecredit force (switch off): a pile of 57 coins gave the household 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"coinpilecredit force (switch on): a pile of 57 coins gave the household 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"coinpilecredit force (switch off): a pile of 57 coins gave the household 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"coinpilecredit force (switch on): a pile of 57 coins gave the household 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"coinpilecredit force (switch off): a pile of 57 coins gave the household 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"coinpilecredit force (switch on): a pile of 57 coins gave the household 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"coinpilecredit\":false": {
-        "match": [
-          "{\"coinpilecredit\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"coinpilecredit\":true}"
-        ]
-      },
-      "\"coinpilecredit\":true": {
-        "match": [
-          "{\"coinpilecredit\":true}"
-        ],
-        "noMatch": [
-          "{\"coinpilecredit\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "coinpilecredit result (switch off): would 65073=1, fixed 65074=0, errors 65075=0"
-        ],
-        "noMatch": [
-          "coinpilecredit result (switch on): would 65073=1, fixed 65074=1, errors 65075=0",
-          "coinpilecredit result (switch off): would 65073=0, fixed 65074=0, errors 65075=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "coinpilecredit result (switch on): would 65073=1, fixed 65074=1, errors 65075=0"
-        ],
-        "noMatch": [
-          "coinpilecredit result (switch off): would 65073=1, fixed 65074=0, errors 65075=0",
-          "coinpilecredit result (switch on): would 65073=1, fixed 65074=1, errors 65075=2",
-          "coinpilecredit result (switch on): would 65073=1, fixed 65074=0, errors 65075=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "pedestalextras-force",
-    "bug": "TreasureSpawnPoint.SpawnTreasure places standardTreasure[0] and drops the rest of the list (docs/7603)",
-    "fix": "ts3fixes TreasureFixes.cs: pedestalextras (default on, EA bug fix), docs/7603",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: PickDriedFood, PickNectar and the metal pick create every object out of the world; only the first gets a place or an owner. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 65076 up). on: 'verdict: FIXED' (fixed 65077 up). errors 65078 = 0.",
-    "switches": [
-      "pedestalextras"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pedestalextras": false
-        },
-        "mustMatch": "\"pedestalextras\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "pedestalextras_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a pedestal with the row DriedFoodLots next to an NPC"
-      },
-      {
-        "cmd": "pedestalextras_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 5,
-        "note": "off arm: fills the pedestal and puts the food into his inventory"
-      },
-      {
-        "cmd": "pedestalextras_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PedestalExtrasCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "pedestalextras_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pedestalextras": true
-        },
-        "mustMatch": "\"pedestalextras\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "pedestalextras_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a pedestal with the row DriedFoodLots next to an NPC"
-      },
-      {
-        "cmd": "pedestalextras_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 5,
-        "note": "on arm: fills the pedestal and puts the food into his inventory"
-      },
-      {
-        "cmd": "pedestalextras_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PedestalExtrasCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "pedestalextras_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "pedestalextras": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "pedestalextras": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "pedestalextras_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"pedestalextras force (switch off): dried food taken from a pedestal with four: 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"pedestalextras force (switch on): dried food taken from a pedestal with four: 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"pedestalextras force (switch off): dried food taken from a pedestal with four: 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"pedestalextras force (switch on): dried food taken from a pedestal with four: 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"pedestalextras force (switch off): dried food taken from a pedestal with four: 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"pedestalextras force (switch on): dried food taken from a pedestal with four: 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"pedestalextras\":false": {
-        "match": [
-          "{\"pedestalextras\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"pedestalextras\":true}"
-        ]
-      },
-      "\"pedestalextras\":true": {
-        "match": [
-          "{\"pedestalextras\":true}"
-        ],
-        "noMatch": [
-          "{\"pedestalextras\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "pedestalextras result (switch off): would 65076=1, fixed 65077=0, errors 65078=0"
-        ],
-        "noMatch": [
-          "pedestalextras result (switch on): would 65076=1, fixed 65077=1, errors 65078=0",
-          "pedestalextras result (switch off): would 65076=0, fixed 65077=0, errors 65078=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "pedestalextras result (switch on): would 65076=1, fixed 65077=1, errors 65078=0"
-        ],
-        "noMatch": [
-          "pedestalextras result (switch off): would 65076=1, fixed 65077=0, errors 65078=0",
-          "pedestalextras result (switch on): would 65076=1, fixed 65077=1, errors 65078=2",
-          "pedestalextras result (switch on): would 65076=1, fixed 65077=0, errors 65078=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "driedfoodtrait-force",
-    "bug": "TreasureInfo.PickDriedFood raises the weight of the best grade without the trait test its siblings have (docs/7603)",
-    "fix": "ts3fixes TreasureFixes.cs: driedfoodtrait (default on, EA bug fix), docs/7603",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Shipped weights 1, 2, 1 and multiplier 1.3, rounded up: 1 becomes 2, so 25% becomes 40%. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 65079 up). on: 'verdict: FIXED' (fixed 65080 up). errors 65081 = 0.",
-    "switches": [
-      "driedfoodtrait"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "driedfoodtrait": false
-        },
-        "mustMatch": "\"driedfoodtrait\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "driedfoodtrait_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC without Learned Relic Hunter"
-      },
-      {
-        "cmd": "driedfoodtrait_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: picks dried food 500 times"
-      },
-      {
-        "cmd": "driedfoodtrait_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DriedFoodTraitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "driedfoodtrait_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "driedfoodtrait": true
-        },
-        "mustMatch": "\"driedfoodtrait\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "driedfoodtrait_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC without Learned Relic Hunter"
-      },
-      {
-        "cmd": "driedfoodtrait_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: picks dried food 500 times"
-      },
-      {
-        "cmd": "driedfoodtrait_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.DriedFoodTraitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "driedfoodtrait_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "driedfoodtrait": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "driedfoodtrait": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "driedfoodtrait_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"driedfoodtrait force (switch off): best dried food without Learned Relic Hunter 203 of 500; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"driedfoodtrait force (switch on): best dried food without Learned Relic Hunter 203 of 500; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"driedfoodtrait force (switch off): best dried food without Learned Relic Hunter 203 of 500; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"driedfoodtrait force (switch on): best dried food without Learned Relic Hunter 203 of 500; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"driedfoodtrait force (switch off): best dried food without Learned Relic Hunter 203 of 500; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"driedfoodtrait force (switch on): best dried food without Learned Relic Hunter 203 of 500; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"driedfoodtrait\":false": {
-        "match": [
-          "{\"driedfoodtrait\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"driedfoodtrait\":true}"
-        ]
-      },
-      "\"driedfoodtrait\":true": {
-        "match": [
-          "{\"driedfoodtrait\":true}"
-        ],
-        "noMatch": [
-          "{\"driedfoodtrait\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "driedfoodtrait result (switch off): would 65079=1, fixed 65080=0, errors 65081=0"
-        ],
-        "noMatch": [
-          "driedfoodtrait result (switch on): would 65079=1, fixed 65080=1, errors 65081=0",
-          "driedfoodtrait result (switch off): would 65079=0, fixed 65080=0, errors 65081=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "driedfoodtrait result (switch on): would 65079=1, fixed 65080=1, errors 65081=0"
-        ],
-        "noMatch": [
-          "driedfoodtrait result (switch off): would 65079=1, fixed 65080=0, errors 65081=0",
-          "driedfoodtrait result (switch on): would 65079=1, fixed 65080=1, errors 65081=2",
-          "driedfoodtrait result (switch on): would 65079=1, fixed 65080=0, errors 65081=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "hoardernorelic-force",
-    "bug": "The relic picks of TreasureInfo call ApplyHistoricalHoarderBonus before their null test (docs/7603)",
-    "fix": "ts3fixes TreasureFixes.cs: hoardernorelic (default on, EA bug fix), docs/7603",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: RelicFactory answers null for the culture of a home town. Rows without a culture (RelicTombLoot, GenericDigSite) reach it from custom tombs. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 65082 up). on: 'verdict: FIXED' (fixed 65083 up). errors 65084 = 0.",
-    "switches": [
-      "hoardernorelic"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hoardernorelic": false
-        },
-        "mustMatch": "\"hoardernorelic\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "hoardernorelic_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC in a home town"
-      },
-      {
-        "cmd": "hoardernorelic_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: makes him a Historical Hoarder and looks for a relic of this world"
-      },
-      {
-        "cmd": "hoardernorelic_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HoarderNoRelicCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "hoardernorelic_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hoardernorelic": true
-        },
-        "mustMatch": "\"hoardernorelic\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "hoardernorelic_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC in a home town"
-      },
-      {
-        "cmd": "hoardernorelic_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: makes him a Historical Hoarder and looks for a relic of this world"
-      },
-      {
-        "cmd": "hoardernorelic_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HoarderNoRelicCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "hoardernorelic_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hoardernorelic": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "hoardernorelic": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "hoardernorelic_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"hoardernorelic force (switch off): a hoarder's find without a relic ends in a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"hoardernorelic force (switch on): a hoarder's find without a relic ends in a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"hoardernorelic force (switch off): a hoarder's find without a relic ends in a script error True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"hoardernorelic force (switch on): a hoarder's find without a relic ends in a script error True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"hoardernorelic force (switch off): a hoarder's find without a relic ends in a script error True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"hoardernorelic force (switch on): a hoarder's find without a relic ends in a script error True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"hoardernorelic\":false": {
-        "match": [
-          "{\"hoardernorelic\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"hoardernorelic\":true}"
-        ]
-      },
-      "\"hoardernorelic\":true": {
-        "match": [
-          "{\"hoardernorelic\":true}"
-        ],
-        "noMatch": [
-          "{\"hoardernorelic\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "hoardernorelic result (switch off): would 65082=1, fixed 65083=0, errors 65084=0"
-        ],
-        "noMatch": [
-          "hoardernorelic result (switch on): would 65082=1, fixed 65083=1, errors 65084=0",
-          "hoardernorelic result (switch off): would 65082=0, fixed 65083=0, errors 65084=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "hoardernorelic result (switch on): would 65082=1, fixed 65083=1, errors 65084=0"
-        ],
-        "noMatch": [
-          "hoardernorelic result (switch off): would 65082=1, fixed 65083=0, errors 65084=0",
-          "hoardernorelic result (switch on): would 65082=1, fixed 65083=1, errors 65084=2",
-          "hoardernorelic result (switch on): would 65082=1, fixed 65083=0, errors 65084=0"
-        ]
-      }
-    }
   }
 ]
