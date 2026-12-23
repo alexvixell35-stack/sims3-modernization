@@ -71,12 +71,14 @@ namespace Ts3Fixes
             public bool HasOrig() { return false; } // receives Opportunity.HasRequiredTurnInItemsInInventory
         }
 
+        internal static bool OpiShort(int stored, int need) { return stored < need; }
+
         // The check said yes, and the stored number would make the next one say no.
         static bool OpiStale(Opportunity o)
         {
             List<Opportunity.OpportunitySharedData.RequiredItem> need = o.SharedData == null ? null : o.SharedData.mRequiredItems;
             if (need == null) return false;
-            foreach (Opportunity.OpportunitySharedData.RequiredItem q in need) if (q.mNumItemsCollected < q.mTargetInteractionNumberItemsRequired) return true;
+            foreach (Opportunity.OpportunitySharedData.RequiredItem q in need) if (OpiShort(q.mNumItemsCollected, q.mTargetInteractionNumberItemsRequired)) return true;
             return false;
         }
 
