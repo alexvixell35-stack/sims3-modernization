@@ -26,7 +26,7 @@ namespace Ts3Fixes
     // returned), [37602] errors. Check: SpProtectFlagsChecks.cs.
     public static partial class Fixes
     {
-        const int kSpfWould = 37600, kSpfFixed = 37601, kSpfErrors = 37602;
+        const int kSpfqWould = 37600, kSpfqFixed = 37601, kSpfErrors = 37602;
         static readonly FieldInfo sSpfList = typeof(MiniSimDescription).GetField("mProtectionFlags", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
 
         static void ApplySpProtectFlags()
@@ -63,8 +63,8 @@ namespace Ts3Fixes
                 {
                     List<MiniSimDescription.ProtectionFlag> l = sSpfList.GetValue(this) as List<MiniSimDescription.ProtectionFlag>;
                     if (l == null || l.Contains(MiniSimDescription.ProtectionFlag.PartialFromPlayer)) return r;
-                    if (!ShortcutOn("spprotectflags")) { c[kSpfWould]++; return r; } // switch flipped off after load: EA's value kept
-                    c[kSpfFixed]++;
+                    if (!ShortcutOn("spprotectflags")) { c[kSpfqWould]++; return r; } // switch flipped off after load: EA's value kept
+                    c[kSpfqFixed]++;
                     return (MiniSimDescription.ProtectionFlag)SpfFixed(false, true, true);
                 }
                 catch (ResetException) { throw; }

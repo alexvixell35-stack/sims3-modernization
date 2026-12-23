@@ -14,8 +14,8 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             if (what == "result")
             {
-                string line = "spprotectflags result (switch " + (ShortcutOn("spprotectflags") ? "on" : "off") + "): would 37600=" + c[kSpfWould]
-                    + ", fixed 37601=" + c[kSpfFixed] + ", errors 37602=" + c[kSpfErrors];
+                string line = "spprotectflags result (switch " + (ShortcutOn("spprotectflags") ? "on" : "off") + "): would 37600=" + c[kSpfqWould]
+                    + ", fixed 37601=" + c[kSpfqFixed] + ", errors 37602=" + c[kSpfErrors];
                 DiagLine(line);
                 return line;
             }
@@ -42,7 +42,7 @@ namespace Ts3Fixes
                 }
             string verdict = !rows || sSpfList == null ? "UNEXPECTED" : on ? "FIXED" : "BROKEN";
             return "spprotectflags check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; live: " + minis + " minis of resident Sims, " + jobOnly
-                + " protected by a role or job only; verdict: " + verdict + "; would 37600=" + c[kSpfWould] + ", fixed 37601=" + c[kSpfFixed] + ", errors 37602=" + c[kSpfErrors];
+                + " protected by a role or job only; verdict: " + verdict + "; would 37600=" + c[kSpfqWould] + ", fixed 37601=" + c[kSpfqFixed] + ", errors 37602=" + c[kSpfErrors];
         }
     }
 }

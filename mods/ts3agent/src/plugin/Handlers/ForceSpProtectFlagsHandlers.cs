@@ -19,20 +19,20 @@ namespace Ts3Agent
     {
         static void RegisterForceSpProtectFlags() { Dispatcher.Register("spprotectflags_force", ForceSpProtectFlags); }
 
-        static SimDescription sSpfSd;
-        static bool sSpfAdded;
-        static int[] sSpfBase, sSpfAfter;
-        static int sSpfValue = -1;
-        const int kSpfWould = 37600, kSpfFixed = 37601, kSpfErr = 37602;
+        static SimDescription sSpfqSd;
+        static bool sSpfqAdded;
+        static int[] sSpfqBase, sSpfqAfter;
+        static int sSpfqValue = -1;
+        const int kSpfqWould = 37600, kSpfqFixed = 37601, kSpfqErr = 37602;
 
-        static int[] SpfCounters()
+        static int[] SpfqCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kSpfErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kSpfqErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
-        static List<MiniSimDescription.ProtectionFlag> SpfList(MiniSimDescription m)
+        static List<MiniSimDescription.ProtectionFlag> SpfqList(MiniSimDescription m)
         {
             FieldInfo f = typeof(MiniSimDescription).GetField("mProtectionFlags", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             return f == null ? null : f.GetValue(m) as List<MiniSimDescription.ProtectionFlag>;
@@ -44,7 +44,7 @@ namespace Ts3Agent
             string op = a.Str("op", "read");
             if (op == "setup")
             {
-                SpfUndo();
+                SpfqUndo();
                 SimDescription pick = null;
                 foreach (Household h in Household.sHouseholdList)
                 {
@@ -52,7 +52,7 @@ namespace Ts3Agent
                     foreach (SimDescription sd in h.SimDescriptions)
                     {
                         if (sd == null || !sd.IsHuman) continue;
-                        List<MiniSimDescription.ProtectionFlag> l = SpfList(sd.GetMiniSimForProtection());
+                        List<MiniSimDescription.ProtectionFlag> l = SpfqList(sd.GetMiniSimForProtection());
                         if (l == null || l.Contains(MiniSimDescription.ProtectionFlag.PartialFromPlayer) || l.Contains(MiniSimDescription.ProtectionFlag.FullFromOccupationJob)) continue;
                         pick = sd; break;
                     }
@@ -60,45 +60,45 @@ namespace Ts3Agent
                 }
                 if (pick == null) throw new McpException("spprotectflags_force: no NPC Sim without a player or role/job protection");
                 pick.GetMiniSimForProtection().AddProtection(MiniSimDescription.ProtectionFlag.FullFromOccupationJob);
-                sSpfSd = pick; sSpfAdded = true;
-                sSpfBase = (int[])SpfCounters().Clone(); sSpfAfter = null; sSpfValue = -1;
+                sSpfqSd = pick; sSpfqAdded = true;
+                sSpfqBase = (int[])SpfqCounters().Clone(); sSpfqAfter = null; sSpfqValue = -1;
                 Dictionary<string, object> r = Util.Obj();
                 r["sim"] = pick.FullName; r["added"] = "FullFromOccupationJob";
                 return r;
             }
-            if (op == "undo") { bool had = sSpfAdded; SpfUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
-            if (sSpfSd == null || sSpfBase == null) throw new McpException("spprotectflags_force: run op setup first");
+            if (op == "undo") { bool had = sSpfqAdded; SpfqUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
+            if (sSpfqSd == null || sSpfqBase == null) throw new McpException("spprotectflags_force: run op setup first");
             if (op == "trigger")
             {
-                MiniSimDescription m = sSpfSd.GetMiniSimForProtection();
-                sSpfBase = (int[])SpfCounters().Clone(); // deltas of this one synchronous read only
-                sSpfValue = (int)m.ProtectionFlags;
-                sSpfAfter = (int[])SpfCounters().Clone();
+                MiniSimDescription m = sSpfqSd.GetMiniSimForProtection();
+                sSpfqBase = (int[])SpfqCounters().Clone(); // deltas of this one synchronous read only
+                sSpfqValue = (int)m.ProtectionFlags;
+                sSpfqAfter = (int[])SpfqCounters().Clone();
                 Dictionary<string, object> t = Util.Obj();
-                t["value"] = sSpfValue;
+                t["value"] = sSpfqValue;
                 return t;
             }
             if (op != "read") throw new McpException("spprotectflags_force: op setup|trigger|read|undo");
-            if (sSpfAfter == null) throw new McpException("spprotectflags_force: run op trigger before read");
-            int would = sSpfAfter[kSpfWould] - sSpfBase[kSpfWould], fixd = sSpfAfter[kSpfFixed] - sSpfBase[kSpfFixed], err = sSpfAfter[kSpfErr] - sSpfBase[kSpfErr];
-            bool partial = (sSpfValue & 1) == 1, full = (sSpfValue & 3) != 0;
+            if (sSpfqAfter == null) throw new McpException("spprotectflags_force: run op trigger before read");
+            int would = sSpfqAfter[kSpfqWould] - sSpfqBase[kSpfqWould], fixd = sSpfqAfter[kSpfqFixed] - sSpfqBase[kSpfqFixed], err = sSpfqAfter[kSpfqErr] - sSpfqBase[kSpfqErr];
+            bool partial = (sSpfqValue & 1) == 1, full = (sSpfqValue & 3) != 0;
             bool? on = ModOn("spprotectflags");
             string verdict = err > 0 || !full ? "NOBUG" : partial && would > 0 && fixd == 0 ? "BROKEN" : !partial && fixd > 0 && would == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "spprotectflags force (switch " + (on == true ? "on" : "off") + "): " + sSpfSd.FullName + " protected by a role/job only, ProtectionFlags = "
-                + sSpfValue + ", partial-from-player test " + partial + ", full test " + full + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            res["line"] = "spprotectflags force (switch " + (on == true ? "on" : "off") + "): " + sSpfqSd.FullName + " protected by a role/job only, ProtectionFlags = "
+                + sSpfqValue + ", partial-from-player test " + partial + ", full test " + full + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             res["would_37600"] = would; res["fixed_37601"] = fixd; res["errors_37602"] = err;
             return res;
         }
 
-        static void SpfUndo()
+        static void SpfqUndo()
         {
-            if (sSpfAdded && sSpfSd != null)
+            if (sSpfqAdded && sSpfqSd != null)
             {
-                MiniSimDescription m = MiniSimDescription.Find(sSpfSd.SimDescriptionId);
+                MiniSimDescription m = MiniSimDescription.Find(sSpfqSd.SimDescriptionId);
                 if (m != null) m.RemoveProtection(MiniSimDescription.ProtectionFlag.FullFromOccupationJob);
             }
-            sSpfAdded = false;
+            sSpfqAdded = false;
         }
     }
 }
