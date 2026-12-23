@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro playlistcancel-force (2026-12-23): playlistcancel off then on (runtime switch, default on): opens \"Set Playlist\"; the next step presses Cancel; off = BROKEN (would 115556), on = FIXED (fixed 115557). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-playlistcancel",
+      "note": "[est 8 min] playlistcancel off then on (runtime switch, default on): opens \"Set Playlist\"; the next step presses Cancel; off = BROKEN (would 115556), on = FIXED (fixed 115557).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "playlistcancel-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPlaylistcancel(, |$)": 1,
+        "^ts3fixes: playlistcancel result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: playlistcancel result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: playlistcancel result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPlaylistcancel(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPlaylistcancel, kZzz",
+            "ts3fixes: settings on: kPlaylistcancel"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPlaylistcancelX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: playlistcancel result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: playlistcancel result (switch off): would 115556=1, fixed 115557=0, errors 115558=0"
+          ],
+          "noMatch": [
+            "ts3fixes: playlistcancel result (switch off): would 115556=0, fixed 115557=0, errors 115558=0",
+            "ts3fixes: playlistcancel result (switch on): would 115556=1, fixed 115557=1, errors 115558=0",
+            "playlistcancel result (switch off): would 115556=1, fixed 115557=0, errors 115558=0"
+          ]
+        },
+        "^ts3fixes: playlistcancel result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: playlistcancel result (switch on): would 115556=1, fixed 115557=1, errors 115558=0"
+          ],
+          "noMatch": [
+            "ts3fixes: playlistcancel result (switch on): would 115556=1, fixed 115557=0, errors 115558=0",
+            "ts3fixes: playlistcancel result (switch off): would 115556=1, fixed 115557=0, errors 115558=0",
+            "playlistcancel result (switch on): would 115556=1, fixed 115557=1, errors 115558=0"
+          ]
+        },
+        "^ts3fixes: playlistcancel result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: playlistcancel result (switch on): would 115556=1, fixed 115557=1, errors 115558=2"
+          ],
+          "noMatch": [
+            "ts3fixes: playlistcancel result (switch on): would 115556=1, fixed 115557=1, errors 115558=0",
+            "ts3fixes: playlistcancel result (switch off): would 115556=1, fixed 115557=0, errors 115558=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

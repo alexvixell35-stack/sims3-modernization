@@ -275,6 +275,12 @@ namespace Ts3Fixes
         [Tunable] public static bool kSchoolclubdone = true;  // ON by default (EA bug fix); schoolclubdone (docs/9702): an after-school activity that ended with its recital is no longer called missing
         [Tunable] public static bool kSchoolresetday = true;  // ON by default (EA bug fix); schoolresetday (docs/9702): a reset on the way to school does not count as a school day
         [Tunable] public static bool kDetentionhome = true;  // ON by default (EA bug fix); detentionhome (docs/9702): a pupil goes home after detention
+        [Tunable] public static bool kJukestay = true;  // ON by default (EA bug fix); jukestay (docs/12264): on a community lot the jukebox plays on while a Sim of the player's household is still there
+        [Tunable] public static bool kPlaylistcancel = true;  // ON by default (EA bug fix); playlistcancel (docs/12264): Cancel in Set Playlist keeps the list; the Enter key takes the list as shown
+        [Tunable] public static bool kPlaylistfirst = true;  // ON by default (EA bug fix); playlistfirst (docs/12264): a playlist starts with its first song
+        [Tunable] public static bool kJukecouples = true;  // ON by default (EA bug fix); jukecouples (docs/12264): couples stop dancing when the jukebox goes off
+        [Tunable] public static bool kJukesilent = true;  // ON by default (EA bug fix); jukesilent (docs/12264): a jukebox or stereo that plays nothing does not count as music
+        [Tunable] public static bool kDjsilent = true;  // ON by default (EA bug fix); djsilent (docs/12264): a DJ booth that was reset does not count as music
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

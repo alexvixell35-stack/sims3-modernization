@@ -292,6 +292,12 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTubaskfull value="True" />
     <kMindcontrolfx value="True" />
     <kTheoryballoon value="True" />
+    <kJukestay value="True" />
+    <kPlaylistcancel value="True" />
+    <kPlaylistfirst value="True" />
+    <kJukecouples value="True" />
+    <kJukesilent value="True" />
+    <kDjsilent value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

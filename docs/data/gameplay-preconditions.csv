@@ -612,3 +612,9 @@ theoryballoon_force,ForceLostSocialsHandlers,Live,none: an NPC tells a second NP
 upgradecancel_force,ForceUpgradeCancelHandlers,Live,none: an NPC is given EA's upgrade order at a stereo placed for the test and it is cancelled (docs/12265 repro),stress,,handler,none
 rilecrowd_force,ForceUpgradeCancelHandlers,Live,none: a podium is placed and its callback called for two NPCs (docs/12265 repro),stress,,handler,none
 urinalprefer_force,ForceUpgradeCancelHandlers,Live,none: reads the urinal's tuning for a male NPC (docs/12265 repro),stress,,handler,none
+jukestay_force,ForceJukeboxHandlers,Live,none (test setup: moves a jukebox and a Sim to a community lot and sends EA's lot event; undo puts them back),harness,,handler,none
+playlistcancel_force,ForceJukeboxHandlers,Live,none (test setup: opens Set Playlist),harness,,handler,none
+playlistfirst_force,ForceJukeboxHandlers,Live,none (test setup: starts a playlist),harness,,handler,none
+jukecouples_force,ForceJukeboxHandlers,Live,none (test setup: two Sims dance together to a jukebox),harness,,handler,none
+jukesilent_force,ForceJukeboxHandlers,Live,none (test setup: resets a jukebox and sends EA's upgrade event to a stereo),harness,,handler,none
+djsilent_force,ForceJukeboxHandlers,Live,none (test setup: resets a DJ booth that is off),harness,,handler,none
