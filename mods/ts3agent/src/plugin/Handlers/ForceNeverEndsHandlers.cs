@@ -354,8 +354,8 @@ namespace Ts3Agent
             b.StartProtestSpecificInteraction(dropped);  // EA's picket or megaphone order, with EA's callbacks
             foreach (string w in NvrfUntil("the protester begins", 30f, delegate { return dropped.CurrentInteraction is ImprovedProtestSituation.CarryPicketSign || dropped.CurrentInteraction is ImprovedProtestSituation.UseMegaphone; })) yield return w;
             foreach (string w in NvrfRest("the protester protests", 4)) yield return w;
-            dropped.InteractionQueue.CancelAllInteractions();
-            foreach (string w in NvrfUntil("the picketing is broken off", 60f, delegate { return !p.IsProtesting(dropped); })) yield return w;
+            // EA starts the next order when one counts as done, so the cancel is repeated until EA takes him off its list
+            foreach (string w in NvrfUntil("the picketing is broken off", 60f, delegate { if (p.IsProtesting(dropped)) dropped.InteractionQueue.CancelAllInteractions(); return !p.IsProtesting(dropped); })) yield return w;
             if (dropped.LotCurrent != lot) throw new McpException("setup: the protester left the lot");
             NvrfControl("needs stay stopped while the protest runs", !NvrfDecays(dropped, CommodityKind.Hunger));
             NvrfMark();

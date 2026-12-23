@@ -87,10 +87,12 @@ namespace Ts3Fixes
                     left = h != null && h.Parent != null && s != null && s.SimDescription != null && s.SimDescription.SimDescriptionId != h.Parent.ProtestOrganizer
                         && oldLot == h.Parent.Lot && newLot != h.Parent.Lot;
                 }
+                catch (ResetException) { throw; }
                 catch (Exception e) { NvreError("hungerstrikeleft", kNvreStrike, e); }
                 Orig(s, oldLot, newLot);
                 if (!left) return;
                 try { NvreEndStrike(s); }
+                catch (ResetException) { throw; }
                 catch (Exception e) { NvreError("hungerstrikeleft", kNvreStrike, e); }
             }
             private void Orig(Sim s, Lot oldLot, Lot newLot) { }  // receives BaseProtest.OnSimLotChanged's original body
@@ -107,6 +109,7 @@ namespace Ts3Fixes
                     ImprovedProtestSituation.HungerStrike h = (object)this as ImprovedProtestSituation.HungerStrike;
                     if (h != null && h.Parent != null && actor != null && !actor.HasBeenDestroyed && !NvreListed(h.Parent, actor)) NvreEndStrike(actor);
                 }
+                catch (ResetException) { throw; }
                 catch (Exception e) { NvreError("hungerstrikeleft", kNvreStrike, e); }
             }
             private void Orig(Sim actor, float x) { }  // receives BaseProtest.OnFailedProtestInteraction's original body
