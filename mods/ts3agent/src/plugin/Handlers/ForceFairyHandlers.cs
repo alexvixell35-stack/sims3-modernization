@@ -10,14 +10,15 @@ using Sims3.Gameplay.Objects.Miscellaneous;
 using Sims3.Gameplay.Skills;
 using Sims3.Gameplay.Socializing;
 using Sims3.SimIFace.BuildBuy;
+using Sims3.UI.Hud;
 
 namespace Ts3Agent
 {
     // Forced repros of docs/2059 (repros fairygiftweights-force, fairypartymood-force).
     // fairygiftweights_force: SocialCallback.OnAskForFairyGiftSuccess writes 0 into the static tunable OccultFairy.kRequestGiftWeights
     //   (not a copy) when the fairy's FairyMagic level is below the gift gates, so one ask zeroes the gifts for every fairy.
-    //   {op: "setup"}   picks an NPC asker and a fairy Sim whose FairyMagic level is below kRequiredleLevelForGoldenToad (throws if
-    //                   none); puts the fix's load-time copy back into the static array when an earlier arm zeroed it. Remembers
+    //   {op: "setup"}   picks an NPC asker and a fairy Sim whose FairyMagic level is below kRequiredleLevelForGoldenToad (an NPC
+    //                   is made a fairy if there is none; undo cures it); puts the fix's load-time copy back into the static array when an earlier arm zeroed it. Remembers
     //                   the array and the counters.
     //   {op: "trigger"} calls EA's SocialCallback.OnAskForFairyGiftSuccess(asker, fairy, ...), the call the social makes on success.
     //   {op: "read"}    line "fairygiftweights force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" + counter deltas.
@@ -60,7 +61,7 @@ namespace Ts3Agent
         }
 
         // ---- fairygiftweights
-        static Sim sFyAsker, sFyFairy;
+        static Sim sFyAsker, sFyFairy, sFyMade;
         static float[] sFyFirst, sFyBefore;
         static int[] sFyGBase;
 
@@ -73,6 +74,8 @@ namespace Ts3Agent
                 bool had = sFyFirst != null && OccultFairy.kRequestGiftWeights != null && OccultFairy.kRequestGiftWeights.Length == sFyFirst.Length;
                 if (had) Array.Copy(sFyFirst, OccultFairy.kRequestGiftWeights, sFyFirst.Length);
                 sFyFirst = null;
+                if (sFyMade != null && !sFyMade.HasBeenDestroyed && sFyMade.OccultManager.HasOccultType(OccultTypes.Fairy)) sFyMade.OccultManager.RemoveOccultType(OccultTypes.Fairy);
+                sFyMade = null;
                 Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u;
             }
             if (op == "setup")
@@ -105,6 +108,13 @@ namespace Ts3Agent
                     }
                     else if (sFyAsker == null && s.SimDescription.IsHuman && s.BuffManager != null) sFyAsker = s;
                 }
+                if (sFyFairy == null)
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())  // no low-level fairy in town: an NPC is made one, until undo
+                    {
+                        if (!FyNpc(s) || s == sFyAsker || s.SkillManager == null || !s.SimDescription.IsHuman || !s.SimDescription.YoungAdultOrAbove || s.SimDescription.IsPregnant || s.OccultManager == null
+                            || s.OccultManager.HasAnyOccultType() || s.Service != null || s.SimInRabbitHolePosture || s.SkillManager.GetSkillLevel(SkillNames.FairyMagic) >= OccultFairy.FairySocialPlayTrick.kRequiredleLevelForGoldenToad) continue;
+                        if (s.OccultManager.AddOccultType(OccultTypes.Fairy, false, false, false)) { sFyFairy = sFyMade = s; break; }
+                    }
                 if (sFyFairy == null) throw new McpException("fairygiftweights_force: no NPC fairy with FairyMagic below " + OccultFairy.FairySocialPlayTrick.kRequiredleLevelForGoldenToad + " in the world");
                 if (sFyAsker == null) throw new McpException("fairygiftweights_force: no human NPC to ask");
                 sFyBefore = (float[])w.Clone();
