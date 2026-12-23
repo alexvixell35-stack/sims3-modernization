@@ -10,6 +10,12 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kTagFriendsLeft = true;  // ON by default; tagfriendsleft (docs/12334): a game of tag that is over makes no more friends
+        [Tunable] public static bool kDesignerFriends = true;  // ON by default; designerfriends (docs/12334): accepting an interior designer job pays its friendship once, not every hour for good
+        [Tunable] public static bool kTagWaitAll = true;  // ON by default; tagwaitall (docs/12334): tag goes on when the last player still running drops out
+        [Tunable] public static bool kFirePitExit = true;  // ON by default; firepitexit (docs/12334): getting up at a fire pit does what getting up from any other seat does
+        [Tunable] public static bool kFightLockLeft = true;  // ON by default; fightlockleft (docs/12334): a snowball or water balloon fighter whose thrower has left can throw and be thrown at again
+        [Tunable] public static bool kGigLeaderReset = true;  // ON by default; gigleaderreset (docs/12334): a gig whose first player is reset before the first note ends for the others too
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
