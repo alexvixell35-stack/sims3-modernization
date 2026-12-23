@@ -270679,6 +270679,229 @@
     ]
   },
   {
+    "id": "fulfilledstack-force",
+    "bug": "A promised wish completed while the Fulfilled moodlet is at its highest value (shipped: +5 five times) does not renew its timer, although EA's comment says \"only timer refresh\"; for Over-Emotional Sims (shipped 1.25) EA also compares the multiplied value with the unmultiplied cap, so theirs stops growing early (docs/2901)",
+    "fix": "ts3fixes FulfilledStack.cs: fulfilledstack (default on, restores EA intent), docs/2901",
+    "save": "Baseline-BP-Spring (any world with an instantiated household)",
+    "note": "Case trace: OnCompletion (promised, not the LTW branch) -> GetElement(Fulfilled) -> value < EffectValue + kFulfilledBuffStackTimes (shipped 5) * kFulfilledBuffStackMoodValue (5) is false at the cap, and nothing else touches the moodlet. Setup gives the moodlet through EA's AddElement, at the cap and with half of its time gone; the trigger is EA's OnCompletion on a promised one-off wish of fulfilment 0 (no lifetime happiness added; preferably not the active Sim, so no wish UI event). kPromisedDreamCompleted is still sent once per arm. The first version relied on the lifetime wish multiplier 2.5 of the code; the shipped value is 1, so its off arm stacked as EA means it (12-22 load).",
+    "expect": "off: 'verdict: BROKEN' (would 30412 up, value unchanged). on: 'verdict: FIXED' (refreshed 30411 up, timer full again). errors 30413 = 0. Pure check rows=True.",
+    "switches": [
+      "fulfilledstack"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fulfilledstack": false
+        },
+        "mustMatch": "\"fulfilledstack\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fulfilledstack_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a selectable Sim with the lifetime wish marked done gets a fresh Fulfilled moodlet through EA's AddElement (2.5x by EA's OnAddition)"
+      },
+      {
+        "cmd": "fulfilledstack_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's CreateOneOffDream (fulfilment 0) marked promised, then EA's ActiveDreamNode.OnCompletion"
+      },
+      {
+        "cmd": "fulfilledstack_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FulfilledStackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): .*would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fulfilledstack_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: lifetime-wish flag restored, test Fulfilled moodlet removed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fulfilledstack": true
+        },
+        "mustMatch": "\"fulfilledstack\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fulfilledstack_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a selectable Sim with the lifetime wish marked done gets a fresh Fulfilled moodlet through EA's AddElement (2.5x by EA's OnAddition)"
+      },
+      {
+        "cmd": "fulfilledstack_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's CreateOneOffDream (fulfilment 0) marked promised, then EA's ActiveDreamNode.OnCompletion"
+      },
+      {
+        "cmd": "fulfilledstack_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FulfilledStackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*refreshed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fulfilledstack_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: lifetime-wish flag restored, test Fulfilled moodlet removed"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FulfilledStackCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "rows=True",
+        "note": "pure decision rows: LTW stack steps, refresh at the cap, stack times 0 = refresh only, Over-Emotional base units"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fulfilledstack": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fulfilledstack": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fulfilledstack_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "lifetime-wish flag restored, test Fulfilled moodlet removed"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"fulfilledstack force (switch off): Ann Lee, lifetime wish done; Fulfilled 50 -> 50, minutes left 720 -> 720; left (would) 1, stacked 0, refreshed 0, errors 0; verdict: BROKEN\",\"would_30412\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"fulfilledstack force (switch on): Ann Lee, lifetime wish done; Fulfilled 50 -> 50, minutes left 720 -> 1440; left (would) 0, stacked 0, refreshed 1, errors 0; verdict: FIXED\",\"would_30412\":0}",
+          "{\"line\":\"fulfilledstack force (switch off): Ann Lee, lifetime wish done; Fulfilled 50 -> 50, minutes left 720 -> 720; left (would) 1, stacked 0, refreshed 0, errors 0; verdict: NOBUG\",\"would_30412\":1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"fulfilledstack force (switch on): Ann Lee, lifetime wish done; Fulfilled 50 -> 50, minutes left 720 -> 1440; left (would) 0, stacked 0, refreshed 1, errors 0; verdict: FIXED\",\"would_30412\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"fulfilledstack force (switch off): Ann Lee, lifetime wish done; Fulfilled 50 -> 50, minutes left 720 -> 720; left (would) 1, stacked 0, refreshed 0, errors 0; verdict: BROKEN\",\"would_30412\":1}",
+          "{\"line\":\"fulfilledstack force (switch on): Ann Lee, lifetime wish done; Fulfilled 50 -> 50, minutes left 720 -> 1440; left (would) 0, stacked 0, refreshed 1, errors 0; verdict: NOBUG\",\"would_30412\":0}"
+        ]
+      },
+      "\"fulfilledstack\":false": {
+        "match": [
+          "{\"fulfilledstack\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fulfilledstack\":true}"
+        ]
+      },
+      "\"fulfilledstack\":true": {
+        "match": [
+          "{\"fulfilledstack\":true}"
+        ],
+        "noMatch": [
+          "{\"fulfilledstack\":false}"
+        ]
+      },
+      "\\(switch off\\): .*would \\d+=[1-9]": {
+        "match": [
+          "fulfilledstack result (switch off): stacked 30410=0, refreshed 30411=0, would 30412=1, errors 30413=0"
+        ],
+        "noMatch": [
+          "fulfilledstack result (switch on): stacked 30410=0, refreshed 30411=1, would 30412=1, errors 30413=0",
+          "fulfilledstack result (switch off): stacked 30410=0, refreshed 30411=0, would 30412=0, errors 30413=0"
+        ]
+      },
+      "\\(switch on\\): .*refreshed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fulfilledstack result (switch on): stacked 30410=0, refreshed 30411=1, would 30412=1, errors 30413=0"
+        ],
+        "noMatch": [
+          "fulfilledstack result (switch off): stacked 30410=0, refreshed 30411=0, would 30412=1, errors 30413=0",
+          "fulfilledstack result (switch on): stacked 30410=0, refreshed 30411=1, would 30412=1, errors 30413=2",
+          "fulfilledstack result (switch on): stacked 30410=0, refreshed 30411=0, would 30412=1, errors 30413=0"
+        ]
+      },
+      "rows=True": {
+        "match": [
+          "fulfilledstack check (switch on): rows=True; verdict: FIXED; stacked 30410=0, refreshed 30411=1, would 30412=1, errors 30413=0"
+        ],
+        "noMatch": [
+          "fulfilledstack check (switch on): rows=False; verdict: FIXED; stacked 30410=0, refreshed 30411=1, would 30412=1, errors 30413=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,228 +274086,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "fulfilledstack-force",
-    "bug": "A promised wish completed while the Fulfilled moodlet is at its highest value (shipped: +5 five times) does not renew its timer, although EA's comment says \"only timer refresh\"; for Over-Emotional Sims (shipped 1.25) EA also compares the multiplied value with the unmultiplied cap, so theirs stops growing early (docs/2901)",
-    "fix": "ts3fixes FulfilledStack.cs: fulfilledstack (default on, restores EA intent), docs/2901",
-    "save": "Baseline-BP-Spring (any world with an instantiated household)",
-    "note": "Case trace: OnCompletion (promised, not the LTW branch) -> GetElement(Fulfilled) -> value < EffectValue + kFulfilledBuffStackTimes (shipped 5) * kFulfilledBuffStackMoodValue (5) is false at the cap, and nothing else touches the moodlet. Setup gives the moodlet through EA's AddElement, at the cap and with half of its time gone; the trigger is EA's OnCompletion on a promised one-off wish of fulfilment 0 (no lifetime happiness added; preferably not the active Sim, so no wish UI event). kPromisedDreamCompleted is still sent once per arm. The first version relied on the lifetime wish multiplier 2.5 of the code; the shipped value is 1, so its off arm stacked as EA means it (12-22 load).",
-    "expect": "off: 'verdict: BROKEN' (would 30412 up, value unchanged). on: 'verdict: FIXED' (refreshed 30411 up, timer full again). errors 30413 = 0. Pure check rows=True.",
-    "switches": [
-      "fulfilledstack"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fulfilledstack": false
-        },
-        "mustMatch": "\"fulfilledstack\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "fulfilledstack_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a selectable Sim with the lifetime wish marked done gets a fresh Fulfilled moodlet through EA's AddElement (2.5x by EA's OnAddition)"
-      },
-      {
-        "cmd": "fulfilledstack_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's CreateOneOffDream (fulfilment 0) marked promised, then EA's ActiveDreamNode.OnCompletion"
-      },
-      {
-        "cmd": "fulfilledstack_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FulfilledStackCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): .*would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "fulfilledstack_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: lifetime-wish flag restored, test Fulfilled moodlet removed"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fulfilledstack": true
-        },
-        "mustMatch": "\"fulfilledstack\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "fulfilledstack_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a selectable Sim with the lifetime wish marked done gets a fresh Fulfilled moodlet through EA's AddElement (2.5x by EA's OnAddition)"
-      },
-      {
-        "cmd": "fulfilledstack_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's CreateOneOffDream (fulfilment 0) marked promised, then EA's ActiveDreamNode.OnCompletion"
-      },
-      {
-        "cmd": "fulfilledstack_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FulfilledStackCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*refreshed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "fulfilledstack_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: lifetime-wish flag restored, test Fulfilled moodlet removed"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FulfilledStackCheck",
-          "args": [
-            "run"
-          ]
-        },
-        "mustMatch": "rows=True",
-        "note": "pure decision rows: LTW stack steps, refresh at the cap, stack times 0 = refresh only, Over-Emotional base units"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fulfilledstack": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "fulfilledstack": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "fulfilledstack_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "lifetime-wish flag restored, test Fulfilled moodlet removed"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"fulfilledstack force (switch off): Ann Lee, lifetime wish done; Fulfilled 50 -> 50, minutes left 720 -> 720; left (would) 1, stacked 0, refreshed 0, errors 0; verdict: BROKEN\",\"would_30412\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"fulfilledstack force (switch on): Ann Lee, lifetime wish done; Fulfilled 50 -> 50, minutes left 720 -> 1440; left (would) 0, stacked 0, refreshed 1, errors 0; verdict: FIXED\",\"would_30412\":0}",
-          "{\"line\":\"fulfilledstack force (switch off): Ann Lee, lifetime wish done; Fulfilled 50 -> 50, minutes left 720 -> 720; left (would) 1, stacked 0, refreshed 0, errors 0; verdict: NOBUG\",\"would_30412\":1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"fulfilledstack force (switch on): Ann Lee, lifetime wish done; Fulfilled 50 -> 50, minutes left 720 -> 1440; left (would) 0, stacked 0, refreshed 1, errors 0; verdict: FIXED\",\"would_30412\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"fulfilledstack force (switch off): Ann Lee, lifetime wish done; Fulfilled 50 -> 50, minutes left 720 -> 720; left (would) 1, stacked 0, refreshed 0, errors 0; verdict: BROKEN\",\"would_30412\":1}",
-          "{\"line\":\"fulfilledstack force (switch on): Ann Lee, lifetime wish done; Fulfilled 50 -> 50, minutes left 720 -> 1440; left (would) 0, stacked 0, refreshed 1, errors 0; verdict: NOBUG\",\"would_30412\":0}"
-        ]
-      },
-      "\"fulfilledstack\":false": {
-        "match": [
-          "{\"fulfilledstack\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"fulfilledstack\":true}"
-        ]
-      },
-      "\"fulfilledstack\":true": {
-        "match": [
-          "{\"fulfilledstack\":true}"
-        ],
-        "noMatch": [
-          "{\"fulfilledstack\":false}"
-        ]
-      },
-      "\\(switch off\\): .*would \\d+=[1-9]": {
-        "match": [
-          "fulfilledstack result (switch off): stacked 30410=0, refreshed 30411=0, would 30412=1, errors 30413=0"
-        ],
-        "noMatch": [
-          "fulfilledstack result (switch on): stacked 30410=0, refreshed 30411=1, would 30412=1, errors 30413=0",
-          "fulfilledstack result (switch off): stacked 30410=0, refreshed 30411=0, would 30412=0, errors 30413=0"
-        ]
-      },
-      "\\(switch on\\): .*refreshed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "fulfilledstack result (switch on): stacked 30410=0, refreshed 30411=1, would 30412=1, errors 30413=0"
-        ],
-        "noMatch": [
-          "fulfilledstack result (switch off): stacked 30410=0, refreshed 30411=0, would 30412=1, errors 30413=0",
-          "fulfilledstack result (switch on): stacked 30410=0, refreshed 30411=1, would 30412=1, errors 30413=2",
-          "fulfilledstack result (switch on): stacked 30410=0, refreshed 30411=0, would 30412=1, errors 30413=0"
-        ]
-      },
-      "rows=True": {
-        "match": [
-          "fulfilledstack check (switch on): rows=True; verdict: FIXED; stacked 30410=0, refreshed 30411=1, would 30412=1, errors 30413=0"
-        ],
-        "noMatch": [
-          "fulfilledstack check (switch on): rows=False; verdict: FIXED; stacked 30410=0, refreshed 30411=1, would 30412=1, errors 30413=0"
-        ]
-      }
-    }
   }
 ]
