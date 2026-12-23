@@ -855,6 +855,7 @@ namespace Ts3Fixes
             ApplyQueuedCleanup();      // QueuedCleanup.cs (docs/8303): cprqueued, competitionqueued, hottubqueued, turnqueued; hooks only when on at load
             ApplyChoreFixes();         // ChoreFixes.cs (docs/9603): freshforall, binwait, secondtrip, laundryskip, toyskip, billaway; hooks only when on at load
             ApplyPetWeek();            // PetWeek.cs (docs/11000): petwayout, petpeeoutside, sniffclock, tricktraits, ledhorsestays, puppybowlsound, grazefull, dogfindpickup, feedpetaway; hooks only when on at load
+            ApplyTalkOrders();         // TalkOrders.cs (docs/10000): socialorders, petjoinstalk, hugkeepsgroup; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyNightSpeed();         // NightSpeed.cs (docs/12305): autospeedswitch, alarmpartner (counts either way)
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
@@ -2286,6 +2287,7 @@ namespace Ts3Fixes
         // [70090-70101] cprqueued / competitionqueued / hottubqueued / turnqueued (QueuedCleanup.cs, docs/8303; block 70090-70119): would / fixed / errors each, in that order.
         // [83150-83167] freshforall / binwait / secondtrip / laundryskip / toyskip / billaway (ChoreFixes.cs, docs/9603; block 83150-83199): would / fixed / errors each, in that order.
         // [97000-97026] petwayout / petpeeoutside / sniffclock / tricktraits / ledhorsestays / puppybowlsound / grazefull / dogfindpickup / feedpetaway (PetWeek.cs, docs/11000; block 97000-97029): would / fixed / errors each, in that order.
+        // [87000-87008] socialorders / petjoinstalk / hugkeepsgroup (TalkOrders.cs, docs/10000; block 87000-87059): would / fixed / errors each, in that order.
         const int kCounterSlots = 116573;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3503,6 +3505,9 @@ namespace Ts3Fixes
                 case "grazefull": return Instantiator.kGrazefull;  // PetWeek.cs (docs/11000): "Graze Here" goes on until the horse is full or something else waits, ON (fewer clicks, EA's own rounds)
                 case "dogfindpickup": return Instantiator.kDogfindpickup;  // PetWeek.cs (docs/11000): the Sim picks up what the dog brings after a hunt the player ordered, ON (fewer clicks, EA's own pick-up)
                 case "feedpetaway": return Instantiator.kFeedpetaway;  // PetWeek.cs (docs/11000): "Feed Rex" is offered only while Rex is on the lot of the bowl, as "Feed..." is, ON (EA bug fix)
+                case "socialorders": return Instantiator.kSocialorders;  // TalkOrders.cs (docs/10000): a social from another Sim goes in front of the socials the player queued, it does not delete them, ON (EA bug fix)
+                case "petjoinstalk": return Instantiator.kPetjoinstalk;  // TalkOrders.cs (docs/10000): an animal waits with its own socials until the person has finished talking, ON (improvement: a talk between people is not broken off by an animal)
+                case "hugkeepsgroup": return Instantiator.kHugkeepsgroup;  // TalkOrders.cs (docs/10000): a hug or handshake in a group no longer sends everybody else away, off
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

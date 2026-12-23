@@ -855,3 +855,6 @@ puppybowlsound_force,ForcePetWeekHandlers,Live,none: a test puppy eats at a bowl
 grazefull_force,ForcePetWeekHandlers,Live,none: a hungry test horse grazes by order (docs/11000 repro),stress,,handler,none
 dogfindpickup_force,ForcePetWeekHandlers,Live,none: an NPC reacts to a find a test dog brings (docs/11000 repro),stress,,handler,none
 feedpetaway_force,ForcePetWeekHandlers,Live,none: the menu of a pet bowl is asked while the pet is away (docs/11000 repro),stress,,handler,none
+socialorders_force,ForceTalkOrdersHandlers,Live,"none (forced repro or check, test set-up)",stress,,handler,none
+petjoinstalk_force,ForceTalkOrdersHandlers,Live,"none (forced repro or check, test set-up)",stress,,handler,none
+hugkeepsgroup_force,ForceTalkOrdersHandlers,Live,"none (forced repro or check, test set-up)",stress,,handler,none

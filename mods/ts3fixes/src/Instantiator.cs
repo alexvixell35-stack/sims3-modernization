@@ -489,6 +489,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kGrazefull = true;  // ON by default (fewer clicks, EA's own rounds); grazefull (docs/11000): "Graze Here" goes on until the horse is full or something else waits
         [Tunable] public static bool kDogfindpickup = true;  // ON by default (fewer clicks, EA's own pick-up); dogfindpickup (docs/11000): the Sim picks up what the dog brings after a hunt the player ordered
         [Tunable] public static bool kFeedpetaway = true;  // ON by default (EA bug fix); feedpetaway (docs/11000): "Feed Rex" is offered only while Rex is on the lot of the bowl, as "Feed..." is
+        [Tunable] public static bool kSocialorders = true;  // ON by default (EA bug fix); socialorders (docs/10000): a social from another Sim goes in front of the socials the player queued, it does not delete them
+        [Tunable] public static bool kPetjoinstalk = true;  // ON by default (improvement: a talk between people is not broken off by an animal); petjoinstalk (docs/10000): an animal waits with its own socials until the person has finished talking
+        [Tunable] public static bool kHugkeepsgroup = false;  // off by default; hugkeepsgroup (docs/10000): a hug or handshake in a group no longer sends everybody else away
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

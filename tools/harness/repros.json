@@ -401253,5 +401253,617 @@
         ]
       }
     }
+  },
+  {
+    "id": "socialorders-force",
+    "bug": "when a Sim sets off to talk to somebody, EA cancels every social that person was going to start himself, whoever it was for and whoever ordered it (`SocialInteraction.CancelNonBSocialInteractionsFromQueue`) (docs/10000)",
+    "fix": "ts3fixes TalkOrders.cs: socialorders (default on, EA bug fix), docs/10000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Queue three talks for the second Sim of the family, then let the first one say something to him: the three orders are gone without a message. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 87000 up). on: 'verdict: FIXED' (fixed 87001 up). errors 87002 = 0.",
+    "switches": [
+      "socialorders"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialorders": false
+        },
+        "mustMatch": "\"socialorders\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "socialorders_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: three NPCs; one of them counts as a Sim of the player"
+      },
+      {
+        "cmd": "socialorders_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives that Sim three talks to do and lets another Sim set off to talk to him"
+      },
+      {
+        "cmd": "socialorders_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialordersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "socialorders_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialorders": true
+        },
+        "mustMatch": "\"socialorders\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "socialorders_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: three NPCs; one of them counts as a Sim of the player"
+      },
+      {
+        "cmd": "socialorders_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives that Sim three talks to do and lets another Sim set off to talk to him"
+      },
+      {
+        "cmd": "socialorders_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SocialordersCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "socialorders_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "socialorders": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "socialorders": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "socialorders_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"socialorders force (switch off): 0 of 3 orders are left, the answer to the other Sim comes first False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"socialorders force (switch on): 0 of 3 orders are left, the answer to the other Sim comes first False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"socialorders force (switch off): 0 of 3 orders are left, the answer to the other Sim comes first False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"socialorders force (switch on): 0 of 3 orders are left, the answer to the other Sim comes first False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"socialorders force (switch off): 0 of 3 orders are left, the answer to the other Sim comes first False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"socialorders force (switch on): 0 of 3 orders are left, the answer to the other Sim comes first False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"socialorders\":false": {
+        "match": [
+          "{\"socialorders\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"socialorders\":true}"
+        ]
+      },
+      "\"socialorders\":true": {
+        "match": [
+          "{\"socialorders\":true}"
+        ],
+        "noMatch": [
+          "{\"socialorders\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "socialorders result (switch off): would 87000=1, fixed 87001=0, errors 87002=0"
+        ],
+        "noMatch": [
+          "socialorders result (switch on): would 87000=1, fixed 87001=1, errors 87002=0",
+          "socialorders result (switch off): would 87000=0, fixed 87001=0, errors 87002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "socialorders result (switch on): would 87000=1, fixed 87001=1, errors 87002=0"
+        ],
+        "noMatch": [
+          "socialorders result (switch off): would 87000=1, fixed 87001=0, errors 87002=0",
+          "socialorders result (switch on): would 87000=1, fixed 87001=1, errors 87002=2",
+          "socialorders result (switch on): would 87000=1, fixed 87001=0, errors 87002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petjoinstalk-force",
+    "bug": "an animal that joins a talk throws everybody out of it except the one it came for (`SocialComponent.JoinConversationWith`), and nothing keeps it from choosing somebody who is talking (docs/10000)",
+    "fix": "ts3fixes TalkOrders.cs: petjoinstalk (default on, improvement: a talk between people is not broken off by an animal), docs/10000",
+    "save": "Baseline-BP",
+    "note": "Case trace: Two people talk, also by order of the player. The dog comes to be petted: the other one is out of the talk, and when the dog is done, so is the first one. The player has to start again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 87003 up). on: 'verdict: FIXED' (fixed 87004 up). errors 87005 = 0.",
+    "switches": [
+      "petjoinstalk"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petjoinstalk": false
+        },
+        "mustMatch": "\"petjoinstalk\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "petjoinstalk_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two people and a dog"
+      },
+      {
+        "cmd": "petjoinstalk_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the two talk and the dog come over by its own choice"
+      },
+      {
+        "cmd": "petjoinstalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetjoinstalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petjoinstalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petjoinstalk": true
+        },
+        "mustMatch": "\"petjoinstalk\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "petjoinstalk_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two people and a dog"
+      },
+      {
+        "cmd": "petjoinstalk_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the two talk and the dog come over by its own choice"
+      },
+      {
+        "cmd": "petjoinstalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetjoinstalkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petjoinstalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petjoinstalk": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petjoinstalk": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "petjoinstalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"petjoinstalk force (switch off): the dog ends the talk of the two people True, an order to the dog is still possible True, a hungry dog may still beg True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petjoinstalk force (switch on): the dog ends the talk of the two people True, an order to the dog is still possible True, a hungry dog may still beg True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"petjoinstalk force (switch off): the dog ends the talk of the two people True, an order to the dog is still possible True, a hungry dog may still beg True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"petjoinstalk force (switch on): the dog ends the talk of the two people True, an order to the dog is still possible True, a hungry dog may still beg True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petjoinstalk force (switch off): the dog ends the talk of the two people True, an order to the dog is still possible True, a hungry dog may still beg True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"petjoinstalk force (switch on): the dog ends the talk of the two people True, an order to the dog is still possible True, a hungry dog may still beg True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"petjoinstalk\":false": {
+        "match": [
+          "{\"petjoinstalk\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petjoinstalk\":true}"
+        ]
+      },
+      "\"petjoinstalk\":true": {
+        "match": [
+          "{\"petjoinstalk\":true}"
+        ],
+        "noMatch": [
+          "{\"petjoinstalk\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petjoinstalk result (switch off): would 87003=1, fixed 87004=0, errors 87005=0"
+        ],
+        "noMatch": [
+          "petjoinstalk result (switch on): would 87003=1, fixed 87004=1, errors 87005=0",
+          "petjoinstalk result (switch off): would 87003=0, fixed 87004=0, errors 87005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petjoinstalk result (switch on): would 87003=1, fixed 87004=1, errors 87005=0"
+        ],
+        "noMatch": [
+          "petjoinstalk result (switch off): would 87003=1, fixed 87004=0, errors 87005=0",
+          "petjoinstalk result (switch on): would 87003=1, fixed 87004=1, errors 87005=2",
+          "petjoinstalk result (switch on): would 87003=1, fixed 87004=0, errors 87005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hugkeepsgroup-force",
+    "bug": "after every social that needs two Sims in one place, EA makes all others in the talk leave and walks them away (`SocialInteractionA.Run`) (docs/10000)",
+    "fix": "ts3fixes TalkOrders.cs: hugkeepsgroup (default off), docs/10000",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: At a party the player hugs one guest, and the other three turn round and leave. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 87006 up). on: 'verdict: FIXED' (fixed 87007 up). errors 87008 = 0.",
+    "switches": [
+      "hugkeepsgroup"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hugkeepsgroup": false
+        },
+        "mustMatch": "\"hugkeepsgroup\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hugkeepsgroup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: four people who like each other"
+      },
+      {
+        "cmd": "hugkeepsgroup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "off arm: starts a group talk and orders one hug, then a chat"
+      },
+      {
+        "cmd": "hugkeepsgroup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HugkeepsgroupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hugkeepsgroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hugkeepsgroup": true
+        },
+        "mustMatch": "\"hugkeepsgroup\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hugkeepsgroup_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: four people who like each other"
+      },
+      {
+        "cmd": "hugkeepsgroup_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "on arm: starts a group talk and orders one hug, then a chat"
+      },
+      {
+        "cmd": "hugkeepsgroup_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HugkeepsgroupCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hugkeepsgroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hugkeepsgroup": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hugkeepsgroup": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hugkeepsgroup_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hugkeepsgroup force (switch off): after the hug 0 of 2 others are still in the talk; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hugkeepsgroup force (switch on): after the hug 0 of 2 others are still in the talk; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hugkeepsgroup force (switch off): after the hug 0 of 2 others are still in the talk; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hugkeepsgroup force (switch on): after the hug 0 of 2 others are still in the talk; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hugkeepsgroup force (switch off): after the hug 0 of 2 others are still in the talk; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hugkeepsgroup force (switch on): after the hug 0 of 2 others are still in the talk; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"hugkeepsgroup\":false": {
+        "match": [
+          "{\"hugkeepsgroup\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hugkeepsgroup\":true}"
+        ]
+      },
+      "\"hugkeepsgroup\":true": {
+        "match": [
+          "{\"hugkeepsgroup\":true}"
+        ],
+        "noMatch": [
+          "{\"hugkeepsgroup\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hugkeepsgroup result (switch off): would 87006=1, fixed 87007=0, errors 87008=0"
+        ],
+        "noMatch": [
+          "hugkeepsgroup result (switch on): would 87006=1, fixed 87007=1, errors 87008=0",
+          "hugkeepsgroup result (switch off): would 87006=0, fixed 87007=0, errors 87008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hugkeepsgroup result (switch on): would 87006=1, fixed 87007=1, errors 87008=0"
+        ],
+        "noMatch": [
+          "hugkeepsgroup result (switch off): would 87006=1, fixed 87007=0, errors 87008=0",
+          "hugkeepsgroup result (switch on): would 87006=1, fixed 87007=1, errors 87008=2",
+          "hugkeepsgroup result (switch on): would 87006=1, fixed 87007=0, errors 87008=0"
+        ]
+      }
+    }
   }
 ]

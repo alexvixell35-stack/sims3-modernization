@@ -495,6 +495,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kGrazefull value="True" />
     <kDogfindpickup value="True" />
     <kFeedpetaway value="True" />
+    <kSocialorders value="True" />
+    <kPetjoinstalk value="True" />
+    <kHugkeepsgroup value="False" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />
