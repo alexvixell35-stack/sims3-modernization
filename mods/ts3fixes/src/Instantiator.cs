@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kMeteorindoors = true;  // ON (EA bug fix); meteorindoors (docs/12322): a Sim indoors in the crater of a meteor or meteor shower, whom the impact skips, keeps its orders
+        [Tunable] public static bool kMeteorwalkaway = false;  // OFF (gameplay change); meteorwalkaway (docs/12322): a Sim outside in the crater of a meteor or meteor shower keeps a running order of the player
+        [Tunable] public static bool kZapwalkfirst = true;  // ON (EA bug fix); zapwalkfirst (docs/12322): the Moodlet Manager zap into the nude stops its target only once the zapper is there
+        [Tunable] public static bool kCloudraystay = true;  // ON (EA bug fix); cloudraystay (docs/12322): a Cloud Ray cloud goes when the shot ends without a panic order that has it
+        [Tunable] public static bool kSurgeryexact = true;  // ON (EA bug fix); surgeryexact (docs/12322): plastic surgery with exactly the price is carried out, and a refusal for want of money says so
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
