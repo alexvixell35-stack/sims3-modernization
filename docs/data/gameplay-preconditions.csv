@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+borrowbed_force,ForceOwnBedHandlers,Live,"none (forced repro, test set-up): an NPC at home who is Tired, and an empty bed owned by another member of his household; asks whether he may sleep in it",stress,,handler,none
+lastnightbed_force,ForceOwnBedHandlers,Live,"none (forced repro, test set-up): an NPC at home without a bed of his own and a free double bed; asks how good last night's bed is for him",stress,,handler,none
+otherownerbed_force,ForceOwnBedHandlers,Live,"none (forced repro, test set-up): an NPC at home and a free double bed with one side owned by another Sim; asks how good this bed is for him",stress,,handler,none
+ownbedside_force,ForceOwnBedHandlers,Live,"none (forced repro, test set-up): an NPC at home who owns one side of a free double bed and stands at the other; plans his way into the bed",stress,,handler,none

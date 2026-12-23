@@ -270679,6 +270679,822 @@
     ]
   },
   {
+    "id": "ownbedside-force",
+    "bug": "when a Sim goes to bed by himself EA takes the side next to him; who owns which side is known and never asked (docs/9901)",
+    "fix": "ts3fixes OwnBed.cs: ownbedside (default on, better logic; EA saves who owns which side), docs/9901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every couple, every night. The first one in takes the side by the door, whoever owns it, and the other walks round the bed. The sides change from night to night. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 86020 up). on: 'verdict: FIXED' (fixed 86021 up). errors 86022 = 0.",
+    "switches": [
+      "ownbedside"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ownbedside": false
+        },
+        "mustMatch": "\"ownbedside\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ownbedside_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC at home who owns one side of a free double bed and stands at the other"
+      },
+      {
+        "cmd": "ownbedside_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: plans his way into the bed"
+      },
+      {
+        "cmd": "ownbedside_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OwnbedsideCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ownbedside_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ownbedside": true
+        },
+        "mustMatch": "\"ownbedside\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ownbedside_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC at home who owns one side of a free double bed and stands at the other"
+      },
+      {
+        "cmd": "ownbedside_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: plans his way into the bed"
+      },
+      {
+        "cmd": "ownbedside_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OwnbedsideCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ownbedside_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ownbedside": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ownbedside": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ownbedside_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ownbedside force (switch off): a Sim gets into the double bed from the other side: he takes the side he does not own True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ownbedside force (switch on): a Sim gets into the double bed from the other side: he takes the side he does not own True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ownbedside force (switch off): a Sim gets into the double bed from the other side: he takes the side he does not own True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ownbedside force (switch on): a Sim gets into the double bed from the other side: he takes the side he does not own True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ownbedside force (switch off): a Sim gets into the double bed from the other side: he takes the side he does not own True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ownbedside force (switch on): a Sim gets into the double bed from the other side: he takes the side he does not own True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ownbedside\":false": {
+        "match": [
+          "{\"ownbedside\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ownbedside\":true}"
+        ]
+      },
+      "\"ownbedside\":true": {
+        "match": [
+          "{\"ownbedside\":true}"
+        ],
+        "noMatch": [
+          "{\"ownbedside\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ownbedside result (switch off): would 86020=1, fixed 86021=0, errors 86022=0"
+        ],
+        "noMatch": [
+          "ownbedside result (switch on): would 86020=1, fixed 86021=1, errors 86022=0",
+          "ownbedside result (switch off): would 86020=0, fixed 86021=0, errors 86022=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ownbedside result (switch on): would 86020=1, fixed 86021=1, errors 86022=0"
+        ],
+        "noMatch": [
+          "ownbedside result (switch off): would 86020=1, fixed 86021=0, errors 86022=0",
+          "ownbedside result (switch on): would 86020=1, fixed 86021=1, errors 86022=2",
+          "ownbedside result (switch on): would 86020=1, fixed 86021=0, errors 86022=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "otherownerbed-force",
+    "bug": "EA has a low value for beds of other Sims (shipped 0.2), but uses it only when every side has an owner; with one free side the bed counts as free (0.9) (docs/9901)",
+    "fix": "ts3fixes OwnBed.cs: otherownerbed (default on, EA bug fix), docs/9901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Overnight guests, roommates, brothers and sisters. A single host owns one side of his double bed; a guest picks the free half when it is nearer than the guest bed, and the host then has to sleep elsewhere. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 86023 up). on: 'verdict: FIXED' (fixed 86024 up). errors 86025 = 0.",
+    "switches": [
+      "otherownerbed"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "otherownerbed": false
+        },
+        "mustMatch": "\"otherownerbed\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "otherownerbed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC at home and a free double bed with one side owned by another Sim"
+      },
+      {
+        "cmd": "otherownerbed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks how good this bed is for him"
+      },
+      {
+        "cmd": "otherownerbed_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OtherownerbedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "otherownerbed_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "otherownerbed": true
+        },
+        "mustMatch": "\"otherownerbed\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "otherownerbed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC at home and a free double bed with one side owned by another Sim"
+      },
+      {
+        "cmd": "otherownerbed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks how good this bed is for him"
+      },
+      {
+        "cmd": "otherownerbed_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OtherownerbedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "otherownerbed_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "otherownerbed": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "otherownerbed": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "otherownerbed_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"otherownerbed force (switch off): a bed for two, one side owned by somebody else: score 0.63, without an owner 0.63, as good as free True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"otherownerbed force (switch on): a bed for two, one side owned by somebody else: score 0.63, without an owner 0.63, as good as free True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"otherownerbed force (switch off): a bed for two, one side owned by somebody else: score 0.63, without an owner 0.63, as good as free True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"otherownerbed force (switch on): a bed for two, one side owned by somebody else: score 0.63, without an owner 0.63, as good as free True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"otherownerbed force (switch off): a bed for two, one side owned by somebody else: score 0.63, without an owner 0.63, as good as free True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"otherownerbed force (switch on): a bed for two, one side owned by somebody else: score 0.63, without an owner 0.63, as good as free True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"otherownerbed\":false": {
+        "match": [
+          "{\"otherownerbed\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"otherownerbed\":true}"
+        ]
+      },
+      "\"otherownerbed\":true": {
+        "match": [
+          "{\"otherownerbed\":true}"
+        ],
+        "noMatch": [
+          "{\"otherownerbed\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "otherownerbed result (switch off): would 86023=1, fixed 86024=0, errors 86025=0"
+        ],
+        "noMatch": [
+          "otherownerbed result (switch on): would 86023=1, fixed 86024=1, errors 86025=0",
+          "otherownerbed result (switch off): would 86023=0, fixed 86024=0, errors 86025=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "otherownerbed result (switch on): would 86023=1, fixed 86024=1, errors 86025=0"
+        ],
+        "noMatch": [
+          "otherownerbed result (switch off): would 86023=1, fixed 86024=0, errors 86025=0",
+          "otherownerbed result (switch on): would 86023=1, fixed 86024=1, errors 86025=2",
+          "otherownerbed result (switch on): would 86023=1, fixed 86024=0, errors 86025=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "borrowbed-force",
+    "bug": "EA's test refuses every bed whose sides all have an owner, so EA's own value for such beds (0.2) is never used outside a wild party, and a Sim falls asleep on the floor beside an empty bed (docs/9901)",
+    "fix": "ts3fixes OwnBed.cs: borrowbed (default on, better logic; EA tuned a value for this case), docs/9901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A new member of the family, or fewer beds than Sims because one works at night. Also a single bed that belongs to his own partner. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 86026 up). on: 'verdict: FIXED' (fixed 86027 up). errors 86028 = 0.",
+    "switches": [
+      "borrowbed"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "borrowbed": false
+        },
+        "mustMatch": "\"borrowbed\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "borrowbed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC at home who is Tired, and an empty bed owned by another member of his household"
+      },
+      {
+        "cmd": "borrowbed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks whether he may sleep in it"
+      },
+      {
+        "cmd": "borrowbed_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BorrowbedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "borrowbed_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "borrowbed": true
+        },
+        "mustMatch": "\"borrowbed\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "borrowbed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC at home who is Tired, and an empty bed owned by another member of his household"
+      },
+      {
+        "cmd": "borrowbed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks whether he may sleep in it"
+      },
+      {
+        "cmd": "borrowbed_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BorrowbedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "borrowbed_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "borrowbed": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "borrowbed": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "borrowbed_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"borrowbed force (switch off): a Tired Sim, and an empty bed at home that belongs to another member of the family: he does without True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"borrowbed force (switch on): a Tired Sim, and an empty bed at home that belongs to another member of the family: he does without True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"borrowbed force (switch off): a Tired Sim, and an empty bed at home that belongs to another member of the family: he does without True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"borrowbed force (switch on): a Tired Sim, and an empty bed at home that belongs to another member of the family: he does without True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"borrowbed force (switch off): a Tired Sim, and an empty bed at home that belongs to another member of the family: he does without True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"borrowbed force (switch on): a Tired Sim, and an empty bed at home that belongs to another member of the family: he does without True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"borrowbed\":false": {
+        "match": [
+          "{\"borrowbed\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"borrowbed\":true}"
+        ]
+      },
+      "\"borrowbed\":true": {
+        "match": [
+          "{\"borrowbed\":true}"
+        ],
+        "noMatch": [
+          "{\"borrowbed\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "borrowbed result (switch off): would 86026=1, fixed 86027=0, errors 86028=0"
+        ],
+        "noMatch": [
+          "borrowbed result (switch on): would 86026=1, fixed 86027=1, errors 86028=0",
+          "borrowbed result (switch off): would 86026=0, fixed 86027=0, errors 86028=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "borrowbed result (switch on): would 86026=1, fixed 86027=1, errors 86028=0"
+        ],
+        "noMatch": [
+          "borrowbed result (switch off): would 86026=1, fixed 86027=0, errors 86028=0",
+          "borrowbed result (switch on): would 86026=1, fixed 86027=1, errors 86028=2",
+          "borrowbed result (switch on): would 86026=1, fixed 86027=0, errors 86028=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lastnightbed-force",
+    "bug": "a Sim who goes to bed by himself never gets to own the bed, so every evening he picks again by distance (docs/9901)",
+    "fix": "ts3fixes OwnBed.cs: lastnightbed (default on, better logic), docs/9901",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every household whose Sims were never told to sleep in a certain bed: they change beds, and rooms, from night to night. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 86029 up). on: 'verdict: FIXED' (fixed 86030 up). errors 86031 = 0.",
+    "switches": [
+      "lastnightbed"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lastnightbed": false
+        },
+        "mustMatch": "\"lastnightbed\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lastnightbed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC at home without a bed of his own and a free double bed"
+      },
+      {
+        "cmd": "lastnightbed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks how good last night's bed is for him"
+      },
+      {
+        "cmd": "lastnightbed_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LastnightbedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lastnightbed_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lastnightbed": true
+        },
+        "mustMatch": "\"lastnightbed\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lastnightbed_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC at home without a bed of his own and a free double bed"
+      },
+      {
+        "cmd": "lastnightbed_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks how good last night's bed is for him"
+      },
+      {
+        "cmd": "lastnightbed_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LastnightbedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lastnightbed_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lastnightbed": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lastnightbed": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lastnightbed_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lastnightbed force (switch off): the bed he slept in last night: score 0.63, another one 0.63, no better True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lastnightbed force (switch on): the bed he slept in last night: score 0.63, another one 0.63, no better True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"lastnightbed force (switch off): the bed he slept in last night: score 0.63, another one 0.63, no better True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lastnightbed force (switch on): the bed he slept in last night: score 0.63, another one 0.63, no better True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lastnightbed force (switch off): the bed he slept in last night: score 0.63, another one 0.63, no better True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"lastnightbed force (switch on): the bed he slept in last night: score 0.63, another one 0.63, no better True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"lastnightbed\":false": {
+        "match": [
+          "{\"lastnightbed\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lastnightbed\":true}"
+        ]
+      },
+      "\"lastnightbed\":true": {
+        "match": [
+          "{\"lastnightbed\":true}"
+        ],
+        "noMatch": [
+          "{\"lastnightbed\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lastnightbed result (switch off): would 86029=1, fixed 86030=0, errors 86031=0"
+        ],
+        "noMatch": [
+          "lastnightbed result (switch on): would 86029=1, fixed 86030=1, errors 86031=0",
+          "lastnightbed result (switch off): would 86029=0, fixed 86030=0, errors 86031=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lastnightbed result (switch on): would 86029=1, fixed 86030=1, errors 86031=0"
+        ],
+        "noMatch": [
+          "lastnightbed result (switch off): would 86029=1, fixed 86030=0, errors 86031=0",
+          "lastnightbed result (switch on): would 86029=1, fixed 86030=1, errors 86031=2",
+          "lastnightbed result (switch on): would 86029=1, fixed 86030=0, errors 86031=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,821 +274679,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "ownbedside-force",
-    "bug": "when a Sim goes to bed by himself EA takes the side next to him; who owns which side is known and never asked (docs/9901)",
-    "fix": "ts3fixes OwnBed.cs: ownbedside (default on, better logic; EA saves who owns which side), docs/9901",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every couple, every night. The first one in takes the side by the door, whoever owns it, and the other walks round the bed. The sides change from night to night. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 86020 up). on: 'verdict: FIXED' (fixed 86021 up). errors 86022 = 0.",
-    "switches": [
-      "ownbedside"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ownbedside": false
-        },
-        "mustMatch": "\"ownbedside\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "ownbedside_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC at home who owns one side of a free double bed and stands at the other"
-      },
-      {
-        "cmd": "ownbedside_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: plans his way into the bed"
-      },
-      {
-        "cmd": "ownbedside_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OwnbedsideCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "ownbedside_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ownbedside": true
-        },
-        "mustMatch": "\"ownbedside\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "ownbedside_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC at home who owns one side of a free double bed and stands at the other"
-      },
-      {
-        "cmd": "ownbedside_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: plans his way into the bed"
-      },
-      {
-        "cmd": "ownbedside_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OwnbedsideCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "ownbedside_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ownbedside": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "ownbedside": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "ownbedside_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"ownbedside force (switch off): a Sim gets into the double bed from the other side: he takes the side he does not own True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"ownbedside force (switch on): a Sim gets into the double bed from the other side: he takes the side he does not own True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"ownbedside force (switch off): a Sim gets into the double bed from the other side: he takes the side he does not own True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"ownbedside force (switch on): a Sim gets into the double bed from the other side: he takes the side he does not own True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"ownbedside force (switch off): a Sim gets into the double bed from the other side: he takes the side he does not own True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"ownbedside force (switch on): a Sim gets into the double bed from the other side: he takes the side he does not own True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"ownbedside\":false": {
-        "match": [
-          "{\"ownbedside\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"ownbedside\":true}"
-        ]
-      },
-      "\"ownbedside\":true": {
-        "match": [
-          "{\"ownbedside\":true}"
-        ],
-        "noMatch": [
-          "{\"ownbedside\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "ownbedside result (switch off): would 86020=1, fixed 86021=0, errors 86022=0"
-        ],
-        "noMatch": [
-          "ownbedside result (switch on): would 86020=1, fixed 86021=1, errors 86022=0",
-          "ownbedside result (switch off): would 86020=0, fixed 86021=0, errors 86022=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "ownbedside result (switch on): would 86020=1, fixed 86021=1, errors 86022=0"
-        ],
-        "noMatch": [
-          "ownbedside result (switch off): would 86020=1, fixed 86021=0, errors 86022=0",
-          "ownbedside result (switch on): would 86020=1, fixed 86021=1, errors 86022=2",
-          "ownbedside result (switch on): would 86020=1, fixed 86021=0, errors 86022=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "otherownerbed-force",
-    "bug": "EA has a low value for beds of other Sims (shipped 0.2), but uses it only when every side has an owner; with one free side the bed counts as free (0.9) (docs/9901)",
-    "fix": "ts3fixes OwnBed.cs: otherownerbed (default on, EA bug fix), docs/9901",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Overnight guests, roommates, brothers and sisters. A single host owns one side of his double bed; a guest picks the free half when it is nearer than the guest bed, and the host then has to sleep elsewhere. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 86023 up). on: 'verdict: FIXED' (fixed 86024 up). errors 86025 = 0.",
-    "switches": [
-      "otherownerbed"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "otherownerbed": false
-        },
-        "mustMatch": "\"otherownerbed\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "otherownerbed_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC at home and a free double bed with one side owned by another Sim"
-      },
-      {
-        "cmd": "otherownerbed_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks how good this bed is for him"
-      },
-      {
-        "cmd": "otherownerbed_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OtherownerbedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "otherownerbed_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "otherownerbed": true
-        },
-        "mustMatch": "\"otherownerbed\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "otherownerbed_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC at home and a free double bed with one side owned by another Sim"
-      },
-      {
-        "cmd": "otherownerbed_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks how good this bed is for him"
-      },
-      {
-        "cmd": "otherownerbed_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.OtherownerbedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "otherownerbed_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "otherownerbed": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "otherownerbed": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "otherownerbed_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"otherownerbed force (switch off): a bed for two, one side owned by somebody else: score 0.63, without an owner 0.63, as good as free True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"otherownerbed force (switch on): a bed for two, one side owned by somebody else: score 0.63, without an owner 0.63, as good as free True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"otherownerbed force (switch off): a bed for two, one side owned by somebody else: score 0.63, without an owner 0.63, as good as free True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"otherownerbed force (switch on): a bed for two, one side owned by somebody else: score 0.63, without an owner 0.63, as good as free True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"otherownerbed force (switch off): a bed for two, one side owned by somebody else: score 0.63, without an owner 0.63, as good as free True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"otherownerbed force (switch on): a bed for two, one side owned by somebody else: score 0.63, without an owner 0.63, as good as free True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"otherownerbed\":false": {
-        "match": [
-          "{\"otherownerbed\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"otherownerbed\":true}"
-        ]
-      },
-      "\"otherownerbed\":true": {
-        "match": [
-          "{\"otherownerbed\":true}"
-        ],
-        "noMatch": [
-          "{\"otherownerbed\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "otherownerbed result (switch off): would 86023=1, fixed 86024=0, errors 86025=0"
-        ],
-        "noMatch": [
-          "otherownerbed result (switch on): would 86023=1, fixed 86024=1, errors 86025=0",
-          "otherownerbed result (switch off): would 86023=0, fixed 86024=0, errors 86025=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "otherownerbed result (switch on): would 86023=1, fixed 86024=1, errors 86025=0"
-        ],
-        "noMatch": [
-          "otherownerbed result (switch off): would 86023=1, fixed 86024=0, errors 86025=0",
-          "otherownerbed result (switch on): would 86023=1, fixed 86024=1, errors 86025=2",
-          "otherownerbed result (switch on): would 86023=1, fixed 86024=0, errors 86025=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "borrowbed-force",
-    "bug": "EA's test refuses every bed whose sides all have an owner, so EA's own value for such beds (0.2) is never used outside a wild party, and a Sim falls asleep on the floor beside an empty bed (docs/9901)",
-    "fix": "ts3fixes OwnBed.cs: borrowbed (default on, better logic; EA tuned a value for this case), docs/9901",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A new member of the family, or fewer beds than Sims because one works at night. Also a single bed that belongs to his own partner. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 86026 up). on: 'verdict: FIXED' (fixed 86027 up). errors 86028 = 0.",
-    "switches": [
-      "borrowbed"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "borrowbed": false
-        },
-        "mustMatch": "\"borrowbed\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "borrowbed_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC at home who is Tired, and an empty bed owned by another member of his household"
-      },
-      {
-        "cmd": "borrowbed_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks whether he may sleep in it"
-      },
-      {
-        "cmd": "borrowbed_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BorrowbedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "borrowbed_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "borrowbed": true
-        },
-        "mustMatch": "\"borrowbed\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "borrowbed_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC at home who is Tired, and an empty bed owned by another member of his household"
-      },
-      {
-        "cmd": "borrowbed_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks whether he may sleep in it"
-      },
-      {
-        "cmd": "borrowbed_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BorrowbedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "borrowbed_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "borrowbed": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "borrowbed": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "borrowbed_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"borrowbed force (switch off): a Tired Sim, and an empty bed at home that belongs to another member of the family: he does without True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"borrowbed force (switch on): a Tired Sim, and an empty bed at home that belongs to another member of the family: he does without True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"borrowbed force (switch off): a Tired Sim, and an empty bed at home that belongs to another member of the family: he does without True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"borrowbed force (switch on): a Tired Sim, and an empty bed at home that belongs to another member of the family: he does without True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"borrowbed force (switch off): a Tired Sim, and an empty bed at home that belongs to another member of the family: he does without True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"borrowbed force (switch on): a Tired Sim, and an empty bed at home that belongs to another member of the family: he does without True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"borrowbed\":false": {
-        "match": [
-          "{\"borrowbed\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"borrowbed\":true}"
-        ]
-      },
-      "\"borrowbed\":true": {
-        "match": [
-          "{\"borrowbed\":true}"
-        ],
-        "noMatch": [
-          "{\"borrowbed\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "borrowbed result (switch off): would 86026=1, fixed 86027=0, errors 86028=0"
-        ],
-        "noMatch": [
-          "borrowbed result (switch on): would 86026=1, fixed 86027=1, errors 86028=0",
-          "borrowbed result (switch off): would 86026=0, fixed 86027=0, errors 86028=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "borrowbed result (switch on): would 86026=1, fixed 86027=1, errors 86028=0"
-        ],
-        "noMatch": [
-          "borrowbed result (switch off): would 86026=1, fixed 86027=0, errors 86028=0",
-          "borrowbed result (switch on): would 86026=1, fixed 86027=1, errors 86028=2",
-          "borrowbed result (switch on): would 86026=1, fixed 86027=0, errors 86028=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "lastnightbed-force",
-    "bug": "a Sim who goes to bed by himself never gets to own the bed, so every evening he picks again by distance (docs/9901)",
-    "fix": "ts3fixes OwnBed.cs: lastnightbed (default on, better logic), docs/9901",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every household whose Sims were never told to sleep in a certain bed: they change beds, and rooms, from night to night. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 86029 up). on: 'verdict: FIXED' (fixed 86030 up). errors 86031 = 0.",
-    "switches": [
-      "lastnightbed"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lastnightbed": false
-        },
-        "mustMatch": "\"lastnightbed\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "lastnightbed_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC at home without a bed of his own and a free double bed"
-      },
-      {
-        "cmd": "lastnightbed_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks how good last night's bed is for him"
-      },
-      {
-        "cmd": "lastnightbed_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LastnightbedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lastnightbed_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lastnightbed": true
-        },
-        "mustMatch": "\"lastnightbed\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "lastnightbed_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC at home without a bed of his own and a free double bed"
-      },
-      {
-        "cmd": "lastnightbed_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks how good last night's bed is for him"
-      },
-      {
-        "cmd": "lastnightbed_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LastnightbedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lastnightbed_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lastnightbed": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "lastnightbed": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "lastnightbed_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"lastnightbed force (switch off): the bed he slept in last night: score 0.63, another one 0.63, no better True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"lastnightbed force (switch on): the bed he slept in last night: score 0.63, another one 0.63, no better True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"lastnightbed force (switch off): the bed he slept in last night: score 0.63, another one 0.63, no better True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"lastnightbed force (switch on): the bed he slept in last night: score 0.63, another one 0.63, no better True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"lastnightbed force (switch off): the bed he slept in last night: score 0.63, another one 0.63, no better True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"lastnightbed force (switch on): the bed he slept in last night: score 0.63, another one 0.63, no better True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"lastnightbed\":false": {
-        "match": [
-          "{\"lastnightbed\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"lastnightbed\":true}"
-        ]
-      },
-      "\"lastnightbed\":true": {
-        "match": [
-          "{\"lastnightbed\":true}"
-        ],
-        "noMatch": [
-          "{\"lastnightbed\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "lastnightbed result (switch off): would 86029=1, fixed 86030=0, errors 86031=0"
-        ],
-        "noMatch": [
-          "lastnightbed result (switch on): would 86029=1, fixed 86030=1, errors 86031=0",
-          "lastnightbed result (switch off): would 86029=0, fixed 86030=0, errors 86031=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "lastnightbed result (switch on): would 86029=1, fixed 86030=1, errors 86031=0"
-        ],
-        "noMatch": [
-          "lastnightbed result (switch off): would 86029=1, fixed 86030=0, errors 86031=0",
-          "lastnightbed result (switch on): would 86029=1, fixed 86030=1, errors 86031=2",
-          "lastnightbed result (switch on): would 86029=1, fixed 86030=0, errors 86031=0"
-        ]
-      }
-    }
   }
 ]
