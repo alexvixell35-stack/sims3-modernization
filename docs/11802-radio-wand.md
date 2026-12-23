@@ -55,3 +55,7 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+## Another save in the same session
+
+The list of bars whose light was on before the bartender came is emptied when the world is left. Before, a bar noted in one game could keep its light on in another save loaded afterwards. Read in the code, not tried in the game.

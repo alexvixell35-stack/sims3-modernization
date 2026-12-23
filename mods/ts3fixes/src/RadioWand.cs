@@ -56,6 +56,7 @@ namespace Ts3Fixes
 
         static void ApplyRadioWand()
         {
+            Sims3.SimIFace.World.OnWorldQuitEventHandler += delegate { sRwdBars.Clear(); };  // a bar that was lit in the game played before says nothing about this one
             if (ShortcutOn("radiointerview") && RwdHave("radiointerview", sRwdBump, "ConductInterview.kRadioPersonalityBump") && RwdHave("radiointerview", sRwdFame, "MobileRadioStation.mRadioPersonality") && RwdHave("radiointerview", sRwdMult, "MobileRadioStation.GetAlignmentMultiplier"))
             {
                 Patch(sRwdTalk, "RunCommon", new Type[] { typeof(bool) }, typeof(RwdTalkHook), "TalkHook", "TalkOrig");
