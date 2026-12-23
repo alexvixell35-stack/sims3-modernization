@@ -30,7 +30,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kInstantiator value="True" />
     <kMinifridgeline value="True" />
     <kDeskline value="True" />
-    <kTicketdouble value="False" />
     <kFacepainttrip value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

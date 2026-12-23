@@ -7,7 +7,6 @@ namespace Ts3Fixes
         // (also to ts3native.log for the queue's logRequire)
         public static object MinifridgelineCheck(string what) { return FsqCheck("minifridgeline", what, kFsqFridge, FsqLeftover(true, false) && !FsqLeftover(true, true) && !FsqLeftover(false, false)); }
         public static object DesklineCheck(string what) { return FsqCheck("deskline", what, kFsqDesk, FsqLeftover(true, false) && !FsqLeftover(false, false)); }
-        public static object TicketdoubleCheck(string what) { return FsqCheck("ticketdouble", what, kFsqTicket, FsqTooMany(false, true, 10, 2f) == 10 && FsqTooMany(true, true, 10, 2f) == 0 && FsqTooMany(false, false, 10, 2f) == 0); }
         public static object FacepainttripCheck(string what) { return FsqCheck("facepainttrip", what, kFsqPaint, sFsqPaintTimers != null); }
 
         // would / fixed / errors are three slots in a row

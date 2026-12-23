@@ -13,22 +13,20 @@ using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects.Appliances;
 using Sims3.Gameplay.Objects.Miscellaneous;
 using Sims3.Gameplay.Objects.Resort;
-using Sims3.Gameplay.TuningValues;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // Places in line that nobody gives back, and two festival leftovers (docs/12312). No tuning value changes.
+    // Places in line that nobody gives back, and face paint after a trip (docs/12312). No tuning value changes.
     // [verified, decompiled]. Counters are would / fixed / errors. All hooks go in from Apply(); the switch is read per call.
     //
     //   minifridgeline  [116683-116685] ON   a snack at the mini fridge that ends early gives the place in line back
     //   deskline        [116686-116688] ON   so does a customer of the kissing booth or the resort front desk whose attendant left
-    //   ticketdouble    [116689-116691] OFF  Festival Frequenter doubles won tickets only, not every stack that enters the pocket
     //   facepainttrip   [116692-116694] ON   face paint keeps EA's timer, with the time that was left, over a trip
     public static partial class Fixes
     {
-        const int kFsqFridge = 116683, kFsqDesk = 116686, kFsqTicket = 116689, kFsqPaint = 116692;
+        const int kFsqFridge = 116683, kFsqDesk = 116686, kFsqPaint = 116692;
         const BindingFlags kFsqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
         static readonly Type sFsqKiss = typeof(KissingBooth).GetNestedType("AskToBeKissed", kFsqAll);
@@ -36,7 +34,6 @@ namespace Ts3Fixes
         static readonly Type sFsqTalk = typeof(ResortFrontDesk.BaseFrontDeskSocialA);
         static readonly FieldInfo sFsqPaintTimers = typeof(FacePaintingBooth).GetField("sAlarmDictionary", kFsqAll);
 
-        static readonly Type sFsqTicket = typeof(KissingBooth).Assembly.GetType("Sims3.Gameplay.Objects.Miscellaneous.FestivalTicket");  // not public
 
         static void ApplyFestLines()
         {
@@ -44,11 +41,6 @@ namespace Ts3Fixes
             if (FsqHave("deskline", sFsqKiss, "KissingBooth+AskToBeKissed")) Patch(sFsqKiss, "Cleanup", Type.EmptyTypes, typeof(FsqKissHook), "CleanupHook", "CleanupOrig");
             if (FsqHave("deskline", sFsqCheckIn, "ResortFrontDesk+AskToCheckIn")) Patch(sFsqCheckIn, "Cleanup", Type.EmptyTypes, typeof(FsqCheckInHook), "CleanupHook", "CleanupOrig");
             Patch(sFsqTalk, "Cleanup", Type.EmptyTypes, typeof(FsqTalkHook), "CleanupHook", "CleanupOrig");
-            if (FsqHave("ticketdouble", sFsqTicket, "FestivalTicket"))
-            {
-                Patch(sFsqTicket, "GrantFestivalTickets", new Type[] { typeof(Sim), typeof(int) }, typeof(FsqGrantHook), "GrantHook", "GrantOrig");
-                Patch(sFsqTicket, "ItemComp_OnAddToInventoryEvent", new Type[] { typeof(IGameObject), typeof(Inventory) }, typeof(FsqTicketHook), "AddHook", "AddOrig");
-            }
             if (FsqHave("facepainttrip", sFsqPaintTimers, "FacePaintingBooth.sAlarmDictionary"))
             {
                 Patch(typeof(Bin), "ExportHouseholdForTravel", new Type[] { typeof(Household) }, typeof(FsqLeaveHook), "LeaveHook", "LeaveOrig");
@@ -67,9 +59,6 @@ namespace Ts3Fixes
 
         // Give the place back? He still has one, and no other order of his at the same place is running.
         internal static bool FsqLeftover(bool inLine, bool otherOrderThere) { return inLine && !otherOrderThere; }
-
-        // Tickets too many after EA's add: the bonus of a stack that was not won just now.
-        internal static int FsqTooMany(bool won, bool bonus, int before, float times) { return won || !bonus ? 0 : (int)((float)before * times) - before; }
 
         // ---- the lines -------------------------------------------------------------------------------------------------------
 
@@ -155,43 +144,6 @@ namespace Ts3Fixes
         {
             public void CleanupHook() { Sim s = FsqWaited(this, sFsqTalk); CleanupOrig(); FsqDesks(s, false); }
             public void CleanupOrig() { }
-        }
-
-        // ---- tickets ---------------------------------------------------------------------------------------------------------
-
-        static int sFsqGranting;  // above 0 only inside GrantFestivalTickets, which does not yield
-
-        public class FsqGrantHook
-        {
-            public static bool GrantHook(Sim sim, int numberOfTickets)
-            {
-                sFsqGranting++;
-                try { return GrantOrig(sim, numberOfTickets); }
-                finally { sFsqGranting--; }
-            }
-            public static bool GrantOrig(Sim sim, int numberOfTickets) { return false; }
-        }
-
-        public class FsqTicketHook
-        {
-            public void AddHook(IGameObject objAdded, Inventory inv)
-            {
-                int extra = 0;
-                IFestivalTicket t = objAdded as IFestivalTicket;
-                try
-                {
-                    Sim s = inv == null ? null : inv.Owner as Sim;
-                    if (t != null) extra = FsqTooMany(sFsqGranting > 0, s != null && s.HasTrait(TraitNames.FestivalFrequenter), t.NumTickets, TraitTuning.FestivalFrequenterTicketMultiplier);
-                }
-                catch (Exception) { PatchCounters()[kFsqTicket + 2]++; }
-                AddOrig(objAdded, inv);
-                if (extra <= 0) return;
-                if (!ShortcutOn("ticketdouble")) { PatchCounters()[kFsqTicket]++; return; }
-                int want = t.NumTickets - extra;
-                if (want > 0) t.NumTickets = want;
-                PatchCounters()[t.NumTickets == want ? kFsqTicket + 1 : kFsqTicket + 2]++;
-            }
-            public void AddOrig(IGameObject objAdded, Inventory inv) { }
         }
 
         // ---- face paint --------------------------------------------------------------------------------------------------------
