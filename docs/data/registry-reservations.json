@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-12309",
+      "kind": "doc",
+      "from": 12309,
+      "to": 12309,
+      "by": "departguard-build-1223",
+      "what": "departguard",
+      "at": "2026-12-23T19:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-116643",
+      "kind": "fixes",
+      "from": 116643,
+      "to": 116652,
+      "by": "departguard-build-1223",
+      "what": "departguard 116643-116651 (would, fixed, errors, mini record, baby, mother without Sim, empty parent entries, export of the family, Sims seen), 116652 spare",
+      "at": "2026-12-23T19:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
