@@ -26,9 +26,8 @@ namespace Ts3Agent
     public static partial class Handlers
     {
         const BindingFlags kFokAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static readonly List<Sim> sFokSims = new List<Sim>(), sFokStill = new List<Sim>();
+        static readonly List<Sim> sFokSims = new List<Sim>();
         static readonly List<GameObject> sFokMade = new List<GameObject>();
-        static readonly List<KeyValuePair<Sim, Vector3>> sFokFrom = new List<KeyValuePair<Sim, Vector3>>();
         static SimDescription sFokDog;
         static Sim sFokGhost;
         static List<Sim> sFokReacted;
@@ -103,13 +102,14 @@ namespace Ts3Agent
         // family. A third one may be anybody; he is brought there too. Undo brings all of them back.
         static void FokPick(int n)
         {
-            List<Sim> all = new List<Sim>();
+            List<Sim> all = new List<Sim>(), busy = new List<Sim>();
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
                 if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.IsSelectable || !s.SimDescription.YoungAdultOrAbove || s.SimDescription.IsGhost || s.Service != null || s.SimDescription.AssignedRole != null
                     || s.IsSleeping || !(s.Posture is Sim.StandingPosture) || s.LotCurrent == null || s.Household == null || s.Household.IsServiceNpcHousehold || s.HasTrait(TraitNames.Coward)) continue;
-                all.Add(s);
+                (s.InteractionQueue.Count == 0 ? all : busy).Add(s);  // the idle ones first: the test orders start at once
             }
+            all.AddRange(busy);
             foreach (Sim s in all)
             {
                 Sim mate = s.LotHome == null ? null : all.Find(delegate (Sim x) { return x != s && x.Household == s.Household; });
@@ -121,12 +121,11 @@ namespace Ts3Agent
             if (n < 2) sFokSims.RemoveAt(1);
             foreach (Sim s in all) if (sFokSims.Count < n && !sFokSims.Contains(s)) sFokSims.Add(s);
             if (sFokSims.Count < n) throw new McpException("setup: only " + sFokSims.Count + " of " + n + " townies stand about");
-            foreach (Sim s in sFokSims) { s.Autonomy.IncrementAutonomyDisabled(); sFokStill.Add(s); s.InteractionQueue.CancelAllInteractions(); }
+            foreach (Sim s in sFokSims) TstgHold(s, false);
             if (n < 2) return;
             Sim a = sFokSims[0];
-            foreach (Sim s in sFokSims) sFokFrom.Add(new KeyValuePair<Sim, Vector3>(s, s.Position));
-            if (!GlobalFunctions.PlaceAtGoodLocation(a, new World.FindGoodLocationParams(a.LotHome.EntryPoint()), false)) throw new McpException("setup: no free place at the family's home");
-            for (int i = 1; i < n; i++) FokBeside(sFokSims[i], a);
+            TstgPlace(a, a.LotHome);
+            for (int i = 1; i < n; i++) TstgBeside(sFokSims[i], a, 4f);
         }
 
         // Why EA would refuse the order, by its own test.
@@ -238,6 +237,15 @@ namespace Ts3Agent
 
         static bool FokRuns(InteractionInstance i) { return i != null && i.InstanceActor.InteractionQueue.GetHeadInteraction() == i && i.InstanceActor.InteractionQueue.IsRunning(i, false); }
 
+        // The end of an earlier order may have taken the test orders with it, and a push may have moved a Sim: the moment before the trigger counts.
+        static void FokAgain(Sim a, Sim b)
+        {
+            TstgBeside(b, a, 4f);
+            for (int n = FokWaits(a); n < 3; n++) FokOrder(a, false);
+            if (FokWaits(b) == 0) FokOrder(b, true);
+            if (FokWaits(a) != 3 || FokWaits(b) != 1) throw new McpException("setup: the test orders are not there: " + FokQueue(a) + " " + FokQueue(b));
+        }
+
         static void FokTrigger()
         {
             Sim a = sFokSims[0], b = sFokSims.Count > 1 ? sFokSims[1] : null;
@@ -246,7 +254,8 @@ namespace Ts3Agent
                 case "dog":
                 {
                     Sim dog = sFokDog.CreatedSim;
-                    if (FokWaits(a) != 3 || FokWaits(b) != 1) throw new McpException("setup: the test orders are not there");
+                    FokAgain(a, b);
+                    if (dog != null) TstgBeside(dog, a, 4f);
                     if (dog == null || dog.RoomId != a.RoomId || b.RoomId != a.RoomId || dog.Level != a.Level || b.Level != a.Level || (dog.Position - a.Position).Length() > 5f || (dog.Position - b.Position).Length() > 5f)
                         throw new McpException("setup: dog and Sims are not close together in one room");
                     Type t = typeof(BuffSoakedPet).GetNestedType("ShakeWaterOff", kFokAll);
@@ -258,7 +267,8 @@ namespace Ts3Agent
                 }
                 case "ghost":
                 {
-                    if (FokWaits(a) != 3 || FokWaits(b) != 1) throw new McpException("setup: the test orders are not there");
+                    FokAgain(a, b);
+                    TstgBeside(sFokSims[2], a, 4f);
                     // the third townie is a ghost for these seconds; EA's own callback is called, as its broadcaster does
                     sFokGhost = sFokSims[2]; sFokWasGhost = sFokGhost.SimDescription.IsGhost; sFokReacted = sFokGhost.SimsReactedToGhost;
                     sFokGhost.SimDescription.IsGhost = true; sFokGhost.SimsReactedToGhost = new List<Sim>();
@@ -273,7 +283,7 @@ namespace Ts3Agent
                     break;
                 }
                 case "petwatchyield":
-                    if (!FokRuns(sFokWatch) || !FokRuns(sFokOrdered)) throw new McpException("setup: the watches don't run");
+                    if (!FokRuns(sFokWatch) || !FokRuns(sFokOrdered)) throw new McpException("setup: the watches don't run: " + FokQueue(a) + " " + FokQueue(b));
                     // counted when the watch starts, that is before the trigger: count from there
                     sFokBase = (int[])sFokBaseAtSetup.Clone();
                     sFokClick = FokOrder(a, false); sFokClick2 = FokOrder(b, false);
@@ -355,7 +365,7 @@ namespace Ts3Agent
             if (sFokCast != null) sFokCast.Dispose();
             if (sFokGhost != null && !sFokGhost.HasBeenDestroyed) { sFokGhost.SimDescription.IsGhost = sFokWasGhost; sFokGhost.SimsReactedToGhost = sFokReacted; }
             foreach (Sim s in sFokSims) if (s != null && !s.HasBeenDestroyed) s.InteractionQueue.CancelAllInteractions();
-            foreach (Sim s in sFokStill) if (s != null && !s.HasBeenDestroyed) s.Autonomy.DecrementAutonomyDisabled();
+            TstgBack();
             if (sFokDog != null)
             {
                 Sim dog = sFokDog.CreatedSim;
@@ -363,10 +373,8 @@ namespace Ts3Agent
                 if (sFokDog.Household != null) sFokDog.Household.Remove(sFokDog);
                 sFokDog.Dispose();
             }
-            foreach (KeyValuePair<Sim, Vector3> k in sFokFrom) if (!k.Key.HasBeenDestroyed) k.Key.SetPosition(k.Value);
-            sFokFrom.Clear();
             foreach (GameObject g in sFokMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
-            sFokSims.Clear(); sFokStill.Clear(); sFokMade.Clear();
+            sFokSims.Clear(); sFokMade.Clear();
             sFokDog = null; sFokGhost = null; sFokReacted = null; sFokCast = null; sFokWatch = sFokOrdered = sFokClick = sFokClick2 = null; sFokBase = null; sFokWhat = null;
             sFokBug = sFokCtl = sFokRead = sFokWasGhost = false;
             sFokBaseAtSetup = (AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[] ?? new int[0]).Clone() as int[];
