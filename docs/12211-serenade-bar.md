@@ -4,7 +4,7 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/SerenadeBar.
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
-**Is the noise written into a save? Yes, by the code.** `GameObject` is a class EA saves, a field of such a class is saved unless it is marked otherwise, and the two noise fields of the instrument have no such mark. The noise object itself (`ReactionBroadcaster`) and its two callbacks are marked as saved, and the lot saves its list of running noises too. EA has nothing that ends one after a load. So `serenadenoise` also repairs saves. That is read from the code; the repro `serenadenoise-saveload` tests it with a real save and two loads.
+**Is the noise written into a save? Yes, by the code.** `GameObject` is a class EA saves, a field of such a class is saved unless it is marked otherwise, and the two noise fields of the instrument have no such mark. The noise object itself (`ReactionBroadcaster`) and its two callbacks are marked as saved, and the lot saves its list of running noises too. No code of EA was found that ends one after a load. So `serenadenoise` also repairs saves. That is read from the code; the repro `serenadenoise-saveload` tests it with a real save and two loads.
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
@@ -28,7 +28,7 @@ otherwise.
 ## Overlap
 
 - simler90's core mod makes the same change for `barcounters` (it passes "with the counters" itself). Our swap then changes nothing. Its repro must run without that mod.
-- simler90's core mod changes the sound event of the serenade, not its clean-up. `serenadenoise` works with both bodies.
+- simler90's core mod changes the sound event of the serenade, not its clean-up. `serenadenoise` does not touch that event; the two have not been run together.
 
 ## Looked at and left alone
 
