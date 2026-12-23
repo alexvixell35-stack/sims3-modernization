@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro penplayown-force (2026-12-23): penplayown off then on (runtime switch, default on): one of two grown-ups stops playing; off = BROKEN (would 115985), on = FIXED (fixed 115986). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-penplayown",
+      "note": "[est 9 min] penplayown off then on (runtime switch, default on): one of two grown-ups stops playing; off = BROKEN (would 115985), on = FIXED (fixed 115986).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "penplayown-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPenplayown(, |$)": 1,
+        "^ts3fixes: penplayown result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: penplayown result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: penplayown result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPenplayown(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPenplayown, kZzz",
+            "ts3fixes: settings on: kPenplayown"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPenplayownX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: penplayown result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: penplayown result (switch off): would 115985=1, fixed 115986=0, errors 115987=0"
+          ],
+          "noMatch": [
+            "ts3fixes: penplayown result (switch off): would 115985=0, fixed 115986=0, errors 115987=0",
+            "ts3fixes: penplayown result (switch on): would 115985=1, fixed 115986=1, errors 115987=0",
+            "penplayown result (switch off): would 115985=1, fixed 115986=0, errors 115987=0"
+          ]
+        },
+        "^ts3fixes: penplayown result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: penplayown result (switch on): would 115985=1, fixed 115986=1, errors 115987=0"
+          ],
+          "noMatch": [
+            "ts3fixes: penplayown result (switch on): would 115985=1, fixed 115986=0, errors 115987=0",
+            "ts3fixes: penplayown result (switch off): would 115985=1, fixed 115986=0, errors 115987=0",
+            "penplayown result (switch on): would 115985=1, fixed 115986=1, errors 115987=0"
+          ]
+        },
+        "^ts3fixes: penplayown result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: penplayown result (switch on): would 115985=1, fixed 115986=1, errors 115987=2"
+          ],
+          "noMatch": [
+            "ts3fixes: penplayown result (switch on): would 115985=1, fixed 115986=1, errors 115987=0",
+            "ts3fixes: penplayown result (switch off): would 115985=1, fixed 115986=0, errors 115987=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

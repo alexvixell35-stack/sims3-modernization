@@ -112,7 +112,7 @@ namespace Ts3Agent
             string sw = kRpwfSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
             if (op == "census") { r["line"] = RpwfCensus(); return r; }
-            if (op == "setup") { RpwfUndo(); sRpwfSet = true; RpwfSetup(part); r["sims"] = sRpwfSims.Count; return r; }
+            if (op == "setup") { if (!a.Bool("keep", false)) RpwfUndo(); sRpwfSet = true; RpwfSetup(part); r["sims"] = sRpwfSims.Count; return r; }
             if (op == "undo") { r["undone"] = sRpwfSet; RpwfUndo(); return r; }
             if (!sRpwfSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];

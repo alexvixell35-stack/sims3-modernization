@@ -270679,6 +270679,1696 @@
     ]
   },
   {
+    "id": "overclockcancel-force",
+    "bug": "\"Overclock\" throws the dice without asking whether the hour is over: a cancelled order still upgrades or breaks the computer (docs/12278)",
+    "fix": "ts3fixes ReportsPlaypen.cs: overclockcancel (default on, EA bug fix), docs/12278",
+    "save": "Baseline-BP-Spring",
+    "note": "A Computer Whiz with a laptop in the pocket is ordered to overclock and cancelled at work. For the test the work takes 300 minutes and the chance to break is 100 %, so one throw shows whether it is thrown; undo puts both back. Built 2026-12-23 from code, not yet run in game. The waits are estimates. Don't save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 115973 up). on: 'verdict: FIXED' (fixed 115974 up). errors 115975 = 0.",
+    "switches": [
+      "overclockcancel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "overclockcancel": false
+        },
+        "mustMatch": "\"overclockcancel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "overclockcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: a Computer Whiz with a laptop in the pocket",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "overclockcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "off arm: EA's Overclock, he puts the laptop down and starts"
+      },
+      {
+        "cmd": "overclockcancel_force",
+        "args": {
+          "op": "stop"
+        },
+        "waitS": 20,
+        "note": "off arm: cancelled at work"
+      },
+      {
+        "cmd": "overclockcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OverclockcancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "overclockcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "overclockcancel": true
+        },
+        "mustMatch": "\"overclockcancel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "overclockcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: a Computer Whiz with a laptop in the pocket",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "overclockcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "on arm: EA's Overclock, he puts the laptop down and starts"
+      },
+      {
+        "cmd": "overclockcancel_force",
+        "args": {
+          "op": "stop"
+        },
+        "waitS": 20,
+        "note": "on arm: cancelled at work"
+      },
+      {
+        "cmd": "overclockcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.OverclockcancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "overclockcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "overclockcancel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "overclockcancel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "overclockcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"overclockcancel force (switch off): overclock cancelled, the computer is broken True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"overclockcancel force (switch on): overclock cancelled, the computer is broken False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"overclockcancel force (switch off): overclock cancelled, the computer is broken True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"overclockcancel force (switch on): overclock cancelled, the computer is broken False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"overclockcancel force (switch off): overclock cancelled, the computer is broken True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"overclockcancel force (switch on): overclock cancelled, the computer is broken False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"overclockcancel\":false": {
+        "match": [
+          "{\"overclockcancel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"overclockcancel\":true}"
+        ]
+      },
+      "\"overclockcancel\":true": {
+        "match": [
+          "{\"overclockcancel\":true}"
+        ],
+        "noMatch": [
+          "{\"overclockcancel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "overclockcancel result (switch off): would 115973=1, fixed 115974=0, errors 115975=0"
+        ],
+        "noMatch": [
+          "overclockcancel result (switch on): would 115973=1, fixed 115974=1, errors 115975=0",
+          "overclockcancel result (switch off): would 115973=0, fixed 115974=0, errors 115975=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "overclockcancel result (switch on): would 115973=1, fixed 115974=1, errors 115975=0"
+        ],
+        "noMatch": [
+          "overclockcancel result (switch off): would 115973=1, fixed 115974=0, errors 115975=0",
+          "overclockcancel result (switch on): would 115973=1, fixed 115974=1, errors 115975=2",
+          "overclockcancel result (switch on): would 115973=1, fixed 115974=0, errors 115975=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "reportonce-force",
+    "bug": "A report that is written already is written and paid again by a second order that was given while it was still waiting (docs/12278)",
+    "fix": "ts3fixes ReportsPlaypen.cs: reportonce (default on, EA bug fix), docs/12278",
+    "save": "Baseline-BP-Spring",
+    "note": "One stakeout report waits, 90 % written, and is ordered twice. Two waiting reports ordered twice (both have to be written) are not built as a control. Built 2026-12-23 from code, not yet run in game. The waits are estimates. Don't save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 115976 up). on: 'verdict: FIXED' (fixed 115977 up). errors 115978 = 0.",
+    "switches": [
+      "reportonce"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reportonce": false
+        },
+        "mustMatch": "\"reportonce\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reportonce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: an investigator with a laptop in the pocket",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "reportonce_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 120,
+        "note": "off arm: one waiting report, ordered twice"
+      },
+      {
+        "cmd": "reportonce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReportonceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reportonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reportonce": true
+        },
+        "mustMatch": "\"reportonce\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reportonce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: an investigator with a laptop in the pocket",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "reportonce_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 120,
+        "note": "on arm: one waiting report, ordered twice"
+      },
+      {
+        "cmd": "reportonce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReportonceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reportonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reportonce": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "reportonce": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "reportonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"reportonce force (switch off): one report waiting, ordered twice: paid 500, waiting now -1, laptop back in the pocket True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"reportonce force (switch on): one report waiting, ordered twice: paid 250, waiting now 0, laptop back in the pocket True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"reportonce force (switch off): one report waiting, ordered twice: paid 500, waiting now -1, laptop back in the pocket True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"reportonce force (switch on): one report waiting, ordered twice: paid 250, waiting now 0, laptop back in the pocket True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"reportonce force (switch off): one report waiting, ordered twice: paid 500, waiting now -1, laptop back in the pocket True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"reportonce force (switch on): one report waiting, ordered twice: paid 250, waiting now 0, laptop back in the pocket True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"reportonce\":false": {
+        "match": [
+          "{\"reportonce\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"reportonce\":true}"
+        ]
+      },
+      "\"reportonce\":true": {
+        "match": [
+          "{\"reportonce\":true}"
+        ],
+        "noMatch": [
+          "{\"reportonce\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "reportonce result (switch off): would 115976=1, fixed 115977=0, errors 115978=0"
+        ],
+        "noMatch": [
+          "reportonce result (switch on): would 115976=1, fixed 115977=1, errors 115978=0",
+          "reportonce result (switch off): would 115976=0, fixed 115977=0, errors 115978=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "reportonce result (switch on): would 115976=1, fixed 115977=1, errors 115978=0"
+        ],
+        "noMatch": [
+          "reportonce result (switch off): would 115976=1, fixed 115977=0, errors 115978=0",
+          "reportonce result (switch on): would 115976=1, fixed 115977=1, errors 115978=2",
+          "reportonce result (switch on): would 115976=1, fixed 115977=0, errors 115978=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "reportcount-force",
+    "bug": "A save can hold -1 waiting stakeout reports: the next stakeout then only brings the number to 0 and its report cannot be written (docs/12278)",
+    "fix": "ts3fixes ReportsPlaypen.cs: reportcount (default on, EA bug fix), docs/12278",
+    "save": "Baseline-BP-Spring",
+    "note": "The number of a test investigator is set to -1 and the load pass is run by hand; the way through a real save is reportsplaypen-save. Built 2026-12-23 from code, not yet run in game. The waits are estimates. Don't save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 115979 up). on: 'verdict: FIXED' (fixed 115980 up). errors 115981 = 0.",
+    "switches": [
+      "reportcount"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reportcount": false
+        },
+        "mustMatch": "\"reportcount\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reportcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: an investigator",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "reportcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: -1 waiting reports, then the load pass"
+      },
+      {
+        "cmd": "reportcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReportcountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reportcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reportcount": true
+        },
+        "mustMatch": "\"reportcount\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reportcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: an investigator",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "reportcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: -1 waiting reports, then the load pass"
+      },
+      {
+        "cmd": "reportcount_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReportcountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "reportcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reportcount": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "reportcount": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "reportcount_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"reportcount force (switch off): a save with -1 waiting reports, after the load pass -1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"reportcount force (switch on): a save with -1 waiting reports, after the load pass 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"reportcount force (switch off): a save with -1 waiting reports, after the load pass -1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"reportcount force (switch on): a save with -1 waiting reports, after the load pass 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"reportcount force (switch off): a save with -1 waiting reports, after the load pass -1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"reportcount force (switch on): a save with -1 waiting reports, after the load pass 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"reportcount\":false": {
+        "match": [
+          "{\"reportcount\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"reportcount\":true}"
+        ]
+      },
+      "\"reportcount\":true": {
+        "match": [
+          "{\"reportcount\":true}"
+        ],
+        "noMatch": [
+          "{\"reportcount\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "reportcount result (switch off): would 115979=1, fixed 115980=0, errors 115981=0"
+        ],
+        "noMatch": [
+          "reportcount result (switch on): would 115979=1, fixed 115980=1, errors 115981=0",
+          "reportcount result (switch off): would 115979=0, fixed 115980=0, errors 115981=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "reportcount result (switch on): would 115979=1, fixed 115980=1, errors 115981=0"
+        ],
+        "noMatch": [
+          "reportcount result (switch off): would 115979=1, fixed 115980=0, errors 115981=0",
+          "reportcount result (switch on): would 115979=1, fixed 115980=1, errors 115981=2",
+          "reportcount result (switch on): would 115979=1, fixed 115980=0, errors 115981=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "talkcastghost-force",
+    "bug": "\"Watch him talk\" circles of a playpen whose toddler no longer babbles stay on, also through a save (docs/12278)",
+    "fix": "ts3fixes ReportsPlaypen.cs: talkcastghost (default on, EA bug fix), docs/12278",
+    "save": "Baseline-BP-Spring",
+    "note": "EA's own circle is made and the playpen forgets it, as happens with two toddlers in EA's code; then the load pass is run by hand. The way through a real save is reportsplaypen-save. Built 2026-12-23 from code, not yet run in game. The waits are estimates. Don't save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 115982 up). on: 'verdict: FIXED' (fixed 115983 up). errors 115984 = 0.",
+    "switches": [
+      "talkcastghost"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "talkcastghost": false
+        },
+        "mustMatch": "\"talkcastghost\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PlaypenClassic",
+          "name": "playpenclassic",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "note": "off arm: a playpen on the home lot (undo takes it away)"
+      },
+      {
+        "cmd": "talkcastghost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: the playpen",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "talkcastghost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: a lost circle, then the load pass"
+      },
+      {
+        "cmd": "talkcastghost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkcastghostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "talkcastghost_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "talkcastghost": true
+        },
+        "mustMatch": "\"talkcastghost\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PlaypenClassic",
+          "name": "playpenclassic",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "note": "on arm: a playpen on the home lot (undo takes it away)"
+      },
+      {
+        "cmd": "talkcastghost_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: the playpen",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "talkcastghost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: a lost circle, then the load pass"
+      },
+      {
+        "cmd": "talkcastghost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkcastghostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "talkcastghost_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "talkcastghost": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "talkcastghost": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "talkcastghost_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"talkcastghost force (switch off): nobody babbles, talk circles still on 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"talkcastghost force (switch on): nobody babbles, talk circles still on 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"talkcastghost force (switch off): nobody babbles, talk circles still on 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"talkcastghost force (switch on): nobody babbles, talk circles still on 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"talkcastghost force (switch off): nobody babbles, talk circles still on 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"talkcastghost force (switch on): nobody babbles, talk circles still on 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"talkcastghost\":false": {
+        "match": [
+          "{\"talkcastghost\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"talkcastghost\":true}"
+        ]
+      },
+      "\"talkcastghost\":true": {
+        "match": [
+          "{\"talkcastghost\":true}"
+        ],
+        "noMatch": [
+          "{\"talkcastghost\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "talkcastghost result (switch off): would 115982=1, fixed 115983=0, errors 115984=0"
+        ],
+        "noMatch": [
+          "talkcastghost result (switch on): would 115982=1, fixed 115983=1, errors 115984=0",
+          "talkcastghost result (switch off): would 115982=0, fixed 115983=0, errors 115984=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "talkcastghost result (switch on): would 115982=1, fixed 115983=1, errors 115984=0"
+        ],
+        "noMatch": [
+          "talkcastghost result (switch off): would 115982=1, fixed 115983=0, errors 115984=0",
+          "talkcastghost result (switch on): would 115982=1, fixed 115983=1, errors 115984=2",
+          "talkcastghost result (switch on): would 115982=1, fixed 115983=0, errors 115984=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "penplayown-force",
+    "bug": "The playpen has one mark for both sides: when one grown-up stops playing, the toddler of the other one stops as well (docs/12278)",
+    "fix": "ts3fixes ReportsPlaypen.cs: penplayown (default on, EA bug fix), docs/12278",
+    "save": "Baseline-BP-Spring",
+    "note": "Two grown-ups put two toddlers into the playpen, each plays with one, and the first is cancelled. For the test the play takes 300 minutes; undo puts that back. Built 2026-12-23 from code, not yet run in game. The waits are estimates. Don't save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 115985 up). on: 'verdict: FIXED' (fixed 115986 up). errors 115987 = 0.",
+    "switches": [
+      "penplayown"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "penplayown": false
+        },
+        "mustMatch": "\"penplayown\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PlaypenClassic",
+          "name": "playpenclassic",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "note": "off arm: a playpen on the home lot (undo takes it away)"
+      },
+      {
+        "cmd": "penplayown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 90,
+        "note": "off arm: two grown-ups carry two toddlers into the playpen",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "penplayown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "off arm: each grown-up plays with his toddler"
+      },
+      {
+        "cmd": "penplayown_force",
+        "args": {
+          "op": "stop"
+        },
+        "waitS": 8,
+        "note": "off arm: the first grown-up is cancelled"
+      },
+      {
+        "cmd": "penplayown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PenplayownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "penplayown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "penplayown": true
+        },
+        "mustMatch": "\"penplayown\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PlaypenClassic",
+          "name": "playpenclassic",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "note": "on arm: a playpen on the home lot (undo takes it away)"
+      },
+      {
+        "cmd": "penplayown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 90,
+        "note": "on arm: two grown-ups carry two toddlers into the playpen",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "penplayown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "on arm: each grown-up plays with his toddler"
+      },
+      {
+        "cmd": "penplayown_force",
+        "args": {
+          "op": "stop"
+        },
+        "waitS": 8,
+        "note": "on arm: the first grown-up is cancelled"
+      },
+      {
+        "cmd": "penplayown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PenplayownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "penplayown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "penplayown": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "penplayown": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "penplayown_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"penplayown force (switch off): the first grown-up stopped: his toddler still plays False, the other one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"penplayown force (switch on): the first grown-up stopped: his toddler still plays False, the other one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"penplayown force (switch off): the first grown-up stopped: his toddler still plays False, the other one False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"penplayown force (switch on): the first grown-up stopped: his toddler still plays False, the other one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"penplayown force (switch off): the first grown-up stopped: his toddler still plays False, the other one False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"penplayown force (switch on): the first grown-up stopped: his toddler still plays False, the other one True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"penplayown\":false": {
+        "match": [
+          "{\"penplayown\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"penplayown\":true}"
+        ]
+      },
+      "\"penplayown\":true": {
+        "match": [
+          "{\"penplayown\":true}"
+        ],
+        "noMatch": [
+          "{\"penplayown\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "penplayown result (switch off): would 115985=1, fixed 115986=0, errors 115987=0"
+        ],
+        "noMatch": [
+          "penplayown result (switch on): would 115985=1, fixed 115986=1, errors 115987=0",
+          "penplayown result (switch off): would 115985=0, fixed 115986=0, errors 115987=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "penplayown result (switch on): would 115985=1, fixed 115986=1, errors 115987=0"
+        ],
+        "noMatch": [
+          "penplayown result (switch off): would 115985=1, fixed 115986=0, errors 115987=0",
+          "penplayown result (switch on): would 115985=1, fixed 115986=1, errors 115987=2",
+          "penplayown result (switch on): would 115985=1, fixed 115986=0, errors 115987=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "laptopmouse-force",
+    "bug": "After \"Upgrade Graphics\" the mouse stays beside the laptop; the other five orders of that kind put it back (docs/12278)",
+    "fix": "ts3fixes ReportsPlaypen.cs: laptopmouse (default on, EA bug fix), docs/12278",
+    "save": "Baseline-BP-Spring",
+    "note": "EA's Upgrade Graphics on a laptop from the pocket, cancelled at work. The game has no way to read the shape of the laptop, so the verdict is the hook's own count; whether the mouse is gone has to be looked at. Built 2026-12-23 from code, not yet run in game. The waits are estimates. Don't save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 115988 up). on: 'verdict: FIXED' (fixed 115989 up). errors 115990 = 0.",
+    "switches": [
+      "laptopmouse"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laptopmouse": false
+        },
+        "mustMatch": "\"laptopmouse\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "laptopmouse_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: a Sim with a laptop in the pocket",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "laptopmouse_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "off arm: EA's Upgrade Graphics, she puts the laptop down and starts"
+      },
+      {
+        "cmd": "laptopmouse_force",
+        "args": {
+          "op": "stop"
+        },
+        "waitS": 20,
+        "note": "off arm: cancelled at work"
+      },
+      {
+        "cmd": "laptopmouse_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaptopmouseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "laptopmouse_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laptopmouse": true
+        },
+        "mustMatch": "\"laptopmouse\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "laptopmouse_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: a Sim with a laptop in the pocket",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "laptopmouse_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 40,
+        "note": "on arm: EA's Upgrade Graphics, she puts the laptop down and starts"
+      },
+      {
+        "cmd": "laptopmouse_force",
+        "args": {
+          "op": "stop"
+        },
+        "waitS": 20,
+        "note": "on arm: cancelled at work"
+      },
+      {
+        "cmd": "laptopmouse_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LaptopmouseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "laptopmouse_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "laptopmouse": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "laptopmouse": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "laptopmouse_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"laptopmouse force (switch off): upgrade over, by the hook's count the mouse was left beside the laptop True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"laptopmouse force (switch on): upgrade over, by the hook's count the mouse was left beside the laptop False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"laptopmouse force (switch off): upgrade over, by the hook's count the mouse was left beside the laptop True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"laptopmouse force (switch on): upgrade over, by the hook's count the mouse was left beside the laptop False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"laptopmouse force (switch off): upgrade over, by the hook's count the mouse was left beside the laptop True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"laptopmouse force (switch on): upgrade over, by the hook's count the mouse was left beside the laptop False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"laptopmouse\":false": {
+        "match": [
+          "{\"laptopmouse\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"laptopmouse\":true}"
+        ]
+      },
+      "\"laptopmouse\":true": {
+        "match": [
+          "{\"laptopmouse\":true}"
+        ],
+        "noMatch": [
+          "{\"laptopmouse\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "laptopmouse result (switch off): would 115988=1, fixed 115989=0, errors 115990=0"
+        ],
+        "noMatch": [
+          "laptopmouse result (switch on): would 115988=1, fixed 115989=1, errors 115990=0",
+          "laptopmouse result (switch off): would 115988=0, fixed 115989=0, errors 115990=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "laptopmouse result (switch on): would 115988=1, fixed 115989=1, errors 115990=0"
+        ],
+        "noMatch": [
+          "laptopmouse result (switch off): would 115988=1, fixed 115989=0, errors 115990=0",
+          "laptopmouse result (switch on): would 115988=1, fixed 115989=1, errors 115990=2",
+          "laptopmouse result (switch on): would 115988=1, fixed 115989=0, errors 115990=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "reportsplaypen-save",
+    "bug": "A save with -1 waiting stakeout reports and a lost talk circle of a playpen has to load with the fixes on, both have to be repaired at load and stay repaired (docs/12278)",
+    "fix": "ts3fixes ReportsPlaypen.cs: reportcount, talkcastghost (default on, EA bug fixes), docs/12278",
+    "save": "Baseline-BP-Spring",
+    "note": "Save test. Built 2026-12-23 from code, not yet run in game. The waits are estimates.",
+    "expect": "Census: below zero 1 or more and lost talk circles 1 or more before the save; 0 and 0 after the load with the fixes on; 0 and 0 after the second load. No script error.",
+    "switches": [
+      "reportcount",
+      "talkcastghost"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "PlaypenClassic",
+          "name": "playpenclassic",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "note": "a playpen on the home lot",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reportcount": false
+        },
+        "waitS": 1,
+        "note": "off, so that the save gets both faults",
+        "mustMatch": "\"reportcount\":false"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "talkcastghost": false
+        },
+        "waitS": 1,
+        "note": "off, so that the save gets both faults",
+        "mustMatch": "\"talkcastghost\":false"
+      },
+      {
+        "cmd": "reportcount_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "a test investigator",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "reportcount_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "-1 waiting reports, the load pass is off"
+      },
+      {
+        "cmd": "talkcastghost_force",
+        "args": {
+          "op": "setup",
+          "keep": true
+        },
+        "waitS": 2,
+        "note": "the playpen; keep: the investigator stays",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "talkcastghost_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "a lost talk circle, the load pass is off"
+      },
+      {
+        "cmd": "reportcount_force",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 3,
+        "note": "before the first save: both faults are there",
+        "mustMatch": "below zero [1-9]\\d*, lost talk circles [1-9]"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Cleanup-Test-BP-reports1"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reportcount": true
+        },
+        "waitS": 1,
+        "note": "on",
+        "mustMatch": "\"reportcount\":true"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "talkcastghost": true
+        },
+        "waitS": 1,
+        "note": "on",
+        "mustMatch": "\"talkcastghost\":true"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Cleanup-Test-BP-reports1.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Cleanup-Test-BP-reports1.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load it in the same session"
+      },
+      {
+        "cmd": "reportcount_force",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 3,
+        "note": "after the load with the fixes on: both are repaired",
+        "mustMatch": "below zero 0, lost talk circles 0\\b"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReportcountCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "the load pass did it, the save had not lost it by itself",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TalkcastghostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "the load pass did it, the save had not lost it by itself",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Cleanup-Test-BP-reports2"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Cleanup-Test-BP-reports2.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Cleanup-Test-BP-reports2.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load it in the same session"
+      },
+      {
+        "cmd": "reportcount_force",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 3,
+        "note": "after the second load: neither came back",
+        "mustMatch": "below zero 0, lost talk circles 0\\b"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "reportcount": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "talkcastghost": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "below zero [1-9]\\d*, lost talk circles [1-9]": {
+        "match": [
+          "{\"line\": \"census: investigators 1, below zero 1, lost talk circles 1\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"census: investigators 1, below zero 0, lost talk circles 1\"}",
+          "{\"line\": \"census: investigators 1, below zero 1, lost talk circles 0\"}"
+        ]
+      },
+      "below zero 0, lost talk circles 0\\b": {
+        "match": [
+          "{\"line\": \"census: investigators 1, below zero 0, lost talk circles 0\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"census: investigators 1, below zero 1, lost talk circles 0\"}",
+          "{\"line\": \"census: investigators 1, below zero 0, lost talk circles 1\"}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "reportcount result (switch on): would 115979=1, fixed 115980=1, errors 115981=0"
+        ],
+        "noMatch": [
+          "reportcount result (switch on): would 115979=1, fixed 115980=0, errors 115981=0",
+          "reportcount result (switch on): would 115979=1, fixed 115980=1, errors 115981=2"
+        ]
+      },
+      "\"reportcount\":false": {
+        "match": [
+          "{\"reportcount\":false,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"reportcount\":true}"
+        ]
+      },
+      "\"reportcount\":true": {
+        "match": [
+          "{\"reportcount\":true,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"reportcount\":false}"
+        ]
+      },
+      "\"talkcastghost\":false": {
+        "match": [
+          "{\"talkcastghost\":false,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"talkcastghost\":true}"
+        ]
+      },
+      "\"talkcastghost\":true": {
+        "match": [
+          "{\"talkcastghost\":true,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"talkcastghost\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
