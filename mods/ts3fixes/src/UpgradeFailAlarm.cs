@@ -135,6 +135,20 @@ namespace Ts3Fixes
                 }
                 return ResultOrig(tuning, s);
             }
+            // The v0.3.6 body: a game saved while it was running continues in it after a load.
+            public UpgradeResult ResultHook_v036(Handiness.UpgradeTuning tuning, Sim s)
+            {
+                if (ShortcutOn("upgradefailalarm"))
+                {
+                    try
+                    {
+                        object st = this;
+                        PatchCounters()[2550] += UfaDrop((UpgradableComponent)st);
+                    }
+                    catch (Exception) { PatchCounters()[2552]++; }
+                }
+                return ResultOrig(tuning, s);
+            }
             public UpgradeResult ResultOrig(Handiness.UpgradeTuning tuning, Sim s) { return UpgradeResult.Cancelled; } // receives UpgradableComponent.GetUpgradeResult's original body
         }
     }
