@@ -522,6 +522,7 @@ tools/selftest/career2/run.ts PURE
 tools/selftest/gotoworkstale/run.ts PURE
 tools/selftest/celebrityfans/run.ts PURE
 tools/selftest/contribfix1210/run.ts PURE
+tools/selftest/deadgoal/run.ts PURE
 tools/selftest/eabugs500/run.ts PURE
 tools/selftest/elevhold/run.ts PURE
 tools/selftest/emptypick2/run.ts PURE
