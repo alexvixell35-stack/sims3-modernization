@@ -31,13 +31,19 @@ namespace Ts3Agent
     {
         static void RegisterForceMoveKeepsMore()
         {
-            Dispatcher.Register("neverbreakkeep_force", delegate(Args a) { return MkmfRun(a, "neverbreakkeep", 118371, "never"); });
-            Dispatcher.Register("phoneskinkeep_force", delegate(Args a) { return MkmfRun(a, "phoneskinkeep", 118374, "phone"); });
-            Dispatcher.Register("fortunekeep_force", delegate(Args a) { return MkmfRun(a, "fortunekeep", 118377, "fortune"); });
-            Dispatcher.Register("anniversarykeep_force", delegate(Args a) { return MkmfRun(a, "anniversarykeep", 118380, "plaque", "trophy"); });
-            Dispatcher.Register("rangerecordkeep_force", delegate(Args a) { return MkmfRun(a, "rangerecordkeep", 118383, "tee", "archery"); });
+            Dispatcher.Register("neverbreakkeep_force", MkmfNeverbreakkeep);
+            Dispatcher.Register("phoneskinkeep_force", MkmfPhoneskinkeep);
+            Dispatcher.Register("fortunekeep_force", MkmfFortunekeep);
+            Dispatcher.Register("anniversarykeep_force", MkmfAnniversarykeep);
+            Dispatcher.Register("rangerecordkeep_force", MkmfRangerecordkeep);
             Dispatcher.Register("keepsmore_save", MkmfSave);
         }
+
+        static object MkmfNeverbreakkeep(Args a) { RequireLive(); return MkmfRun(a, "neverbreakkeep", 118371, "never"); }
+        static object MkmfPhoneskinkeep(Args a) { RequireLive(); return MkmfRun(a, "phoneskinkeep", 118374, "phone"); }
+        static object MkmfFortunekeep(Args a) { RequireLive(); return MkmfRun(a, "fortunekeep", 118377, "fortune"); }
+        static object MkmfAnniversarykeep(Args a) { RequireLive(); return MkmfRun(a, "anniversarykeep", 118380, "plaque", "trophy"); }
+        static object MkmfRangerecordkeep(Args a) { RequireLive(); return MkmfRun(a, "rangerecordkeep", 118383, "tee", "archery"); }
 
         const BindingFlags kMkmfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static readonly List<IGameObject> sMkmfMade = new List<IGameObject>();

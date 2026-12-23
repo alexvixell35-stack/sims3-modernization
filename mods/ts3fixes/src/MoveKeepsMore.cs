@@ -279,5 +279,24 @@ namespace Ts3Fixes
             int slot = sw == "phoneskinkeep" ? kMkmSkin : sw == "fortunekeep" ? kMkmFortune : sw == "anniversarykeep" ? kMkmAnniversary : sw == "rangerecordkeep" ? kMkmRecord : kMkmBreak;
             if (PatchCounters()[slot + 2]++ < 5) DiagLine(sw + ": error " + e.GetType().Name + ": " + e.Message + " " + e.StackTrace);
         }
+
+        // MoveKeepsMoreCheck run: both hooks are in. result: one counter line per switch (also to ts3native.log).
+        public static object MoveKeepsMoreCheck(string what)
+        {
+            if (what == "result")
+                return MkmLine("neverbreakkeep", kMkmBreak) + "\n" + MkmLine("phoneskinkeep", kMkmSkin) + "\n" + MkmLine("fortunekeep", kMkmFortune) + "\n"
+                    + MkmLine("anniversarykeep", kMkmAnniversary) + "\n" + MkmLine("rangerecordkeep", kMkmRecord);
+            if (what != "run") return "movekeepsmore <run|result>";
+            int n = EpSwapCount(typeof(MkmStreamHook));
+            return "movekeepsmore check: hooks missing: " + (n >= 2 ? "none; verdict: OK" : "swapped methods " + n + " of 2; verdict: UNEXPECTED");
+        }
+
+        static string MkmLine(string sw, int slot)
+        {
+            int[] c = PatchCounters();
+            string line = sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): would " + slot + "=" + c[slot] + ", fixed " + (slot + 1) + "=" + c[slot + 1] + ", errors " + (slot + 2) + "=" + c[slot + 2];
+            DiagLine(line);
+            return line;
+        }
     }
 }
