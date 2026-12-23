@@ -36,6 +36,7 @@ namespace Ts3Agent
         delegate bool FlbDress(Sim actor, out SimOutfit outfit);
 
         static int[] sFlbBase;
+        static int sFlbPart;
         static bool sFlbSet, sFlbBug;
         static string sFlbWhat, sFlbError;
         static Sim sFlbSim, sFlbGhost;
@@ -76,17 +77,12 @@ namespace Ts3Agent
                 sFlbBase = (int[])c.Clone();
                 if (part == 3) FlbPotion();
                 else if (part == 4) FlbYard();
-                else if (part == 0)
-                {
-                    sFlbSim.InteractionQueue.CancelAllInteractions();
-                    if (!sFlbSim.InteractionQueue.Add(new FlbCoatOrder.Definition().CreateInstance(sFlbSim, sFlbSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw FlbStop("the Sim does not take the test's order");
-                }
                 else
-                    Simulator.AddObject(new OneShotFunctionTask(delegate
-                    {
-                        try { FlbLook(part == 2); }
-                        catch (Exception e) { sFlbError = e.GetType().Name + ": " + e.Message; }
-                    }));
+                {
+                    sFlbPart = part;
+                    sFlbSim.InteractionQueue.CancelAllInteractions();
+                    if (!sFlbSim.InteractionQueue.Add(new FlbOwnOrder.Definition().CreateInstance(sFlbSim, sFlbSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true))) throw FlbStop("the Sim does not take the test's order");
+                }
                 return r;
             }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo|afterload");
@@ -128,19 +124,19 @@ namespace Ts3Agent
             return g;
         }
 
-        // EA's change of clothes moves the Sim, and the game allows that only in the Sim's own thread: an order of his runs the test.
-        public class FlbCoatOrder : Interaction<Sim, Sim>
+        // EA's change of clothes and its look through the telescope move the Sim, and the game allows that only in the Sim's own thread: an order of his runs the test.
+        public class FlbOwnOrder : Interaction<Sim, Sim>
         {
             [Sims3.Gameplay.Autonomy.DoesntRequireTuning]
-            public class Definition : InteractionDefinition<Sim, Sim, FlbCoatOrder>
+            public class Definition : InteractionDefinition<Sim, Sim, FlbOwnOrder>
             {
-                protected override string GetInteractionName(Sim actor, Sim target, Sims3.Gameplay.Autonomy.InteractionObjectPair iop) { return "Lab coat test"; }
+                protected override string GetInteractionName(Sim actor, Sim target, Sims3.Gameplay.Autonomy.InteractionObjectPair iop) { return "Lab stars test"; }
                 protected override bool Test(Sim actor, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback tip) { return true; }
             }
 
             protected override bool Run()
             {
-                try { FlbCoat(); }
+                try { if (sFlbPart == 0) FlbCoat(); else FlbLook(sFlbPart == 2); }
                 catch (ResetException) { throw; }
                 catch (Exception e) { sFlbError = e.GetType().Name + ": " + e.Message; }
                 return true;
@@ -268,7 +264,6 @@ namespace Ts3Agent
         static void FlbLook(bool ghost)
         {
             Type t = typeof(Telescope);
-            sFlbSim.InteractionQueue.CancelAllInteractions();
             StateMachineClient smc = StateMachineClient.Acquire(sFlbSim, "Telescope");
             smc.SetActor("x", sFlbSim);
             smc.SetActor("telescope", sFlbScope);
@@ -344,6 +339,15 @@ namespace Ts3Agent
         {
             // The Sims go on living between the setup and this step: whoever is outside in this very tick is marked as a sleeper.
             int outside = 0;
+            bool any = false;
+            foreach (Sim s in sFlbLot.Household.Sims) any |= s.IsAtHome && s.IsOutside;
+            if (!any)  // he went in again: bring one out in this very tick
+            {
+                if (sFlbMoved != null && !sFlbMoved.HasBeenDestroyed) sFlbMoved.SetPosition(sFlbMovedFrom);
+                sFlbMoved = null;
+                sFlbSim = FlbBringOut();
+                sFlbLot = sFlbSim.LotCurrent;
+            }
             foreach (Sim s in sFlbLot.Household.Sims)
             {
                 if (!s.IsAtHome || !s.IsOutside) continue;
