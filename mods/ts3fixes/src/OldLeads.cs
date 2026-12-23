@@ -41,8 +41,7 @@ namespace Ts3Fixes
         static readonly FieldInfo sOldsSwallowed = OldsChewField("mToySwallowed"), sOldsPos = OldsChewField("mPos"), sOldsFwd = OldsChewField("mFwd");
         static readonly MethodInfo sOldsChewEvent = sOldsChewRun == null ? null : sOldsChewRun.GetMethod("OnAnimationEvent", kOldsAll);
         static readonly MethodInfo sOldsWear = typeof(CatToy).GetMethod("DecrementDurability", kOldsAll);
-        static readonly FieldInfo sOldsRadius = typeof(CatToy).GetField("CarryRouteToObjectRadius", kOldsAll);
-        static readonly PropertyInfo sOldsRadiusProp = typeof(CatToy).GetProperty("CarryRouteToObjectRadius", kOldsAll);
+        static readonly PropertyInfo sOldsRadius = typeof(CatToy).GetProperty("CarryRouteToObjectRadius", kOldsAll);
         static readonly FieldInfo sOldsLength = OldsToyField("kChewInteractionLength"), sOldsChance = OldsToyField("kChewChanceSwallow"), sOldsNausea = OldsToyField("kChewChanceNauseous"),
             sOldsHunger = OldsToyField("kChewHungerGainFromSwallow"), sOldsHit = OldsToyField("kChewDurabilityHit");
 
@@ -78,7 +77,7 @@ namespace Ts3Fixes
             }
             if (ShortcutOn("chewcancel"))
             {
-                if (sOldsSwallowed == null || sOldsPos == null || sOldsFwd == null || sOldsChewEvent == null || sOldsWear == null || sOldsRadius == null && sOldsRadiusProp == null
+                if (sOldsSwallowed == null || sOldsPos == null || sOldsFwd == null || sOldsChewEvent == null || sOldsWear == null || sOldsRadius == null
                     || sOldsLength == null || sOldsChance == null || sOldsNausea == null || sOldsHunger == null || sOldsHit == null) AppliedLog().Add("chewcancel: not found: CatToy+Chew members");
                 else Patch(sOldsChewRun, "Run", Type.EmptyTypes, typeof(OldsChewHook), "RunHook", "RunOrig");
             }
@@ -251,7 +250,7 @@ namespace Ts3Fixes
                     catch (Exception) { PatchCounters()[kOldsChew + 2]++; }
                     return ok;
                 }
-                float radius = (float)(sOldsRadius != null ? sOldsRadius.GetValue(Target) : sOldsRadiusProp.GetValue(Target, null));
+                float radius = (float)sOldsRadius.GetValue(Target, null);
                 if (!Actor.RouteToObjectRadiusAndCheckInUse(Target, radius)) return false;
                 StandardEntry();
                 sOldsPos.SetValue(this, Target.Position);

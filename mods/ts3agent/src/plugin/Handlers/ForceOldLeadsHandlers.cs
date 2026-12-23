@@ -1,0 +1,428 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Careers;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.DreamsAndPromises;
+using Sims3.Gameplay.EventSystem;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.ObjectComponents;
+using Sims3.Gameplay.Objects;
+using Sims3.Gameplay.Objects.Entertainment;
+using Sims3.Gameplay.Objects.HobbiesSkills;
+using Sims3.Gameplay.Objects.Pets;
+using Sims3.Gameplay.Objects.Spawners;
+using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.Socializing;
+using Sims3.Gameplay.Utilities;
+using Sims3.SimIFace;
+using Sims3.SimIFace.BuildBuy;
+using Sims3.SimIFace.CAS;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/12292 (one agent step per switch; ops setup|trigger|act|read|undo; read prints
+    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
+    // skipwishsplit: EA's own end-of-day handlers of a school and a job, with both wishes really listening. The wishes that were granted are read.
+    // repairsmoke: the active Sim really repairs a broken karaoke machine and is stopped; the smoke is read. The dance sphere: EA's own stop call.
+    // nectarshock: the active Sim really repairs a broken nectar maker and is stopped; the shock is seen when its animation state is entered.
+    // chewcancel: a cat really chews a toy and is stopped, swallowing set to 100 %; the toy is there or gone.
+    // digsitelast: one find left, two Sims' finds end one after the other; what the active Sim got is counted in the inventory.
+    // raccoonwish: a raccoon really chases the active Sim, who has the wish.
+    public static partial class Handlers
+    {
+        static void RegisterForceOldLeads()
+        {
+            Dispatcher.Register("skipwishsplit_force", delegate (Args a) { return FoldsRun(a, 0); });
+            Dispatcher.Register("repairsmoke_force", delegate (Args a) { return FoldsRun(a, 1); });
+            Dispatcher.Register("nectarshock_force", delegate (Args a) { return FoldsRun(a, 2); });
+            Dispatcher.Register("chewcancel_force", delegate (Args a) { return FoldsRun(a, 3); });
+            Dispatcher.Register("digsitelast_force", delegate (Args a) { return FoldsRun(a, 4); });
+            Dispatcher.Register("raccoonwish_force", delegate (Args a) { return FoldsRun(a, 5); });
+        }
+
+        static readonly string[] kFoldsSwitch = { "skipwishsplit", "repairsmoke", "nectarshock", "chewcancel", "digsitelast", "raccoonwish" };
+        const BindingFlags kFoldsAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        const uint kFoldsSkipSchool = 2111121351u, kFoldsSkipWork = 2426637644u, kFoldsRaccoon = 202586739u;
+        static readonly FieldInfo sFoldsChance = typeof(CatToy).GetField("kChewChanceSwallow", kFoldsAll);
+        static readonly FieldInfo sFoldsDone = typeof(DreamsAndPromisesManager).GetField("mCompletedNodes", kFoldsAll);
+        static int[] sFoldsBase;
+        static bool sFoldsSet, sFoldsBad, sFoldsShock, sFoldsExit, sFoldsStopped, sFoldsHandy, sFoldsSkill;
+        static int sFoldsOldChance = -1;
+        static string sFoldsLine;
+        static Sim sFoldsSim, sFoldsPet;
+        static GameObject sFoldsThing;
+        static InteractionInstance sFoldsOrder;
+        static ActiveDreamNode sFoldsWish;
+        static readonly List<GameObject> sFoldsMade = new List<GameObject>();
+        static readonly List<Sim> sFoldsManagers = new List<Sim>();  // Sims whose wish manager was made here
+
+        static object FoldsRun(Args a, int part)
+        {
+            RequireLive();
+            string sw = kFoldsSwitch[part], op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "setup") { FoldsUndo(); sFoldsSet = true; FoldsSetup(part); return r; }
+            if (op == "undo") { r["undone"] = sFoldsSet; FoldsUndo(); return r; }
+            if (!sFoldsSet) throw new McpException(sw + "_force: run op setup first");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 116310) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger")
+            {
+                sFoldsBase = (int[])c.Clone(); sFoldsLine = null; sFoldsBad = false;
+                if (part == 0) FoldsSkip(); else if (part == 4) FoldsDig(); else FoldsPush(part);
+                return r;
+            }
+            if (op == "act" && part >= 1 && part <= 3) { FoldsStop(part); r["stopped"] = true; return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo" + (part >= 1 && part <= 3 ? "|act" : ""));
+            if (sFoldsBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            if (part != 0 && part != 4) FoldsAfter(part);
+            if (sFoldsLine == null) throw new McpException(sw + "_force: nothing to read yet");
+            int ws = 116293 + 3 * part;
+            int would = c[ws] - sFoldsBase[ws], fixd = c[ws + 1] - sFoldsBase[ws + 1], err = c[ws + 2] - sFoldsBase[ws + 2];
+            bool? on = ModOn(sw);
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && sFoldsBad ? "BROKEN" : fixd > 0 && would == 0 && !sFoldsBad ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + sFoldsLine + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        static Sim FoldsMe()
+        {
+            Sim me = Util.ActiveSim();
+            if (me == null || !me.IsHuman || !me.SimDescription.YoungAdultOrAbove || me.LotCurrent == null || me.LotCurrent.IsWorldLot || me.Parent != null)
+                throw new McpException("setup: the active Sim is not a young adult or older on a lot");
+            return me;
+        }
+
+        static GameObject FoldsReal(Type t, string hint)
+        {
+            foreach (BuildBuyProduct p in Catalog())
+            {
+                if ((p.ObjectInstanceName ?? "").ToLowerInvariant().IndexOf(hint) < 0) continue;
+                GameObject o = null;
+                try { o = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { }
+                if (o == null) continue;
+                if (!t.IsInstanceOfType(o)) { o.Destroy(); continue; }
+                sFoldsMade.Add(o);
+                return o;
+            }
+            throw new McpException("setup: no " + t.Name + " in the catalogue (pack missing?)");
+        }
+
+        static void FoldsPlace(GameObject o, Vector3 near)
+        {
+            World.FindGoodLocationParams at = new World.FindGoodLocationParams(near);
+            if (!GlobalFunctions.PlaceAtGoodLocation(o, at, false)) throw new McpException("setup: no room for the " + o.GetType().Name);
+        }
+
+        static Sim FoldsAnimal(CASAgeGenderFlags species, Household home, Vector3 at)
+        {
+            SimDescription sd = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Adult, CASAgeGenderFlags.Female, species);
+            if (sd == null) throw new McpException("setup: the game made no " + species + " (Pets not installed?)");
+            home.Add(sd);
+            SpawnedSims().Add(sd.SimDescriptionId);  // remove_sims gets it even when undo is not reached
+            Sim s = sd.Instantiate(at);
+            if (s == null) throw new McpException("setup: the " + species + " was not instantiated");
+            return s;
+        }
+
+        // Handy: no real shock on this repair; Handiness: EA's test of the karaoke machine's repair asks for it.
+        static void FoldsHandyman(Sim me)
+        {
+            if (!me.HasTrait(TraitNames.Handy))
+            {
+                sFoldsHandy = me.TraitManager.AddElement(TraitNames.Handy);
+                if (!me.HasTrait(TraitNames.Handy)) throw new McpException("setup: the active Sim did not get the Handy trait (no free slot, or a trait against it)");
+            }
+            if (!me.SkillManager.HasElement(SkillNames.Handiness)) { me.SkillManager.AddElement(SkillNames.Handiness); sFoldsSkill = true; }
+        }
+
+        static void FoldsSetup(int part)
+        {
+            if (part == 0) return;
+            if (part == 3)
+            {
+                if (sFoldsChance == null) throw new McpException("setup: CatToy.kChewChanceSwallow not found");
+                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                    if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && s.Service == null && !s.SimDescription.HasActiveRole && s.LotHome != null
+                        && s.LotCurrent != null && !s.LotCurrent.IsWorldLot && s.Household != null && !s.Household.IsSpecialHousehold && s.Household.CanAddSpeciesToHousehold(CASAgeGenderFlags.Cat)) { sFoldsSim = s; break; }
+                if (sFoldsSim == null) throw new McpException("setup: no NPC on a lot whose household has room for a cat");
+                sFoldsPet = FoldsAnimal(CASAgeGenderFlags.Cat, sFoldsSim.Household, sFoldsSim.Position);
+                sFoldsThing = FoldsReal(typeof(CatToy), "toy");
+                FoldsPlace(sFoldsThing, sFoldsPet.Position);
+                sFoldsOldChance = (int)sFoldsChance.GetValue(null);
+                sFoldsChance.SetValue(null, 100);
+                return;
+            }
+            sFoldsSim = FoldsMe();
+            if (part == 1 || part == 2)
+            {
+                FoldsHandyman(sFoldsSim);
+                sFoldsThing = part == 1 ? FoldsReal(typeof(KaraokeMachine), "karaoke") : FoldsReal(typeof(NectarMaker), "nectar");
+                FoldsPlace(sFoldsThing, sFoldsSim.Position);
+                sFoldsThing.Repairable.BreakObject(null, true);
+                if (!sFoldsThing.Repairable.Broken) throw new McpException("setup: the " + sFoldsThing.GetType().Name + " did not break");
+                if (part == 1)
+                {
+                    ((KaraokeMachine)sFoldsThing).StartBrokenVfx();  // EA's own call beside BreakObject
+                    if (!FoldsSmoke(sFoldsThing)) throw new McpException("control: a broken karaoke machine does not smoke");
+                }
+            }
+            if (part == 5)
+            {
+                if (sFoldsSim.DreamsAndPromisesManager == null) throw new McpException("setup: the active Sim has no wishes");
+                if (Household.PetHousehold == null) throw new McpException("setup: no household for wild animals");
+                sFoldsPet = FoldsAnimal(CASAgeGenderFlags.Raccoon, Household.PetHousehold, sFoldsSim.Position);
+            }
+        }
+
+        // ---- wishes -------------------------------------------------------------------------------------------------------------
+
+        // A wish of the shipped trees with this primitive, really listening for this Sim, as EA's nodes do (not shown in the wish slots).
+        static ActiveDreamNode FoldsListen(Sim s, uint primitive)
+        {
+            FieldInfo f = typeof(DreamsAndPromisesManager).GetField("sDreamTrees", kFoldsAll);
+            IDictionary all = (IDictionary)f.GetValue(null);
+            foreach (object v in all.Values)
+                foreach (DreamNodeInstanceBase b in ((DreamTree)v).Nodes)
+                {
+                    DreamNodeInstance d = b as DreamNodeInstance;
+                    if (d == null || d.Primitive == null || d.PrimitiveId != primitive) continue;
+                    ActiveDreamNode n = ActiveDreamNode.CreateNodeForPotentialStartTesting(s, d);
+                    n.ResetListener();
+                    return n;
+                }
+            throw new McpException("setup: no wish with primitive " + primitive + " in the loaded trees");
+        }
+
+        // Was the wish granted? Takes it out again before the manager pays for it.
+        static bool FoldsGranted(Sim s, ActiveDreamNode n)
+        {
+            if (n == null) return false;
+            IList done = s.DreamsAndPromisesManager == null ? null : (IList)sFoldsDone.GetValue(s.DreamsAndPromisesManager);
+            bool yes = done != null && done.Contains(n);
+            if (yes) done.Remove(n);
+            n.RemoveListenerFromTracker();
+            return yes;
+        }
+
+        delegate bool FoldsBoolFn();
+        delegate void FoldsVoidFn();
+
+        // A Sim whose school (job) had a day to go to today.
+        static Career FoldsDay(bool school)
+        {
+            MethodInfo had = typeof(Occupation).GetMethod("ShouldHaveWorkedToday", kFoldsAll);
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+            {
+                if (s == null || s.HasBeenDestroyed || !s.InWorld || !s.IsHuman || s.CareerManager == null) continue;
+                Career k = school ? s.CareerManager.School : s.CareerManager.Occupation as Career;
+                if (k == null || k.CurLevel == null || k is Sims3.Gameplay.Academics.AcademicCareer) continue;
+                FoldsBoolFn f = (FoldsBoolFn)Delegate.CreateDelegate(typeof(FoldsBoolFn), k, had); // bind-ok
+                if (f()) return k;
+            }
+            throw new McpException("setup: nobody had " + (school ? "school" : "a job to go to") + " today (weekend or holiday?): set a weekday");
+        }
+
+        static void FoldsDayEnds(Career k, out bool school, out bool work)
+        {
+            Sim s = k.OwnerDescription.CreatedSim;
+            if (s.DreamsAndPromisesManager == null)
+            {
+                DreamsAndPromisesManager.CreateAndIntitForSim(s);
+                if (s.DreamsAndPromisesManager == null) throw new McpException("setup: no wish manager for the test Sim");
+                sFoldsManagers.Add(s);
+            }
+            FieldInfo skipped = typeof(Career).GetField("mSkippedDayOfWork", kFoldsAll);
+            skipped.SetValue(k, true);
+            ActiveDreamNode ns = FoldsListen(s, kFoldsSkipSchool), nw = FoldsListen(s, kFoldsSkipWork);
+            Type t = k.GetType();
+            MethodInfo end = null;
+            for (; end == null && t != null; t = t.BaseType) end = t.GetMethod("RegularWorkDayEndAlarmHandler", kFoldsAll | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
+            try { ((FoldsVoidFn)Delegate.CreateDelegate(typeof(FoldsVoidFn), k, end))(); } // bind-ok
+            finally { school = FoldsGranted(s, ns); work = FoldsGranted(s, nw); }
+        }
+
+        static void FoldsSkip()
+        {
+            Career sc = FoldsDay(true), job = FoldsDay(false);
+            bool ss, sw, js, jw;
+            FoldsDayEnds(sc, out ss, out sw);
+            FoldsDayEnds(job, out js, out jw);
+            if (!ss || !jw) throw new McpException("control: the right wish was not granted (school " + ss + ", work " + jw + ")");
+            sFoldsBad = sw && js;
+            sFoldsLine = "school skipped: Skip school granted " + ss + ", Skip work granted " + sw + "; work skipped: Skip work granted " + jw + ", Skip school granted " + js
+                + (sw != js ? " (only one of the two is wrong)" : "");
+            if (sw != js) throw new McpException(sFoldsLine);
+        }
+
+        // ---- the orders that are stopped ------------------------------------------------------------------------------------------
+
+        static bool FoldsSmoke(GameObject o)
+        {
+            VisualEffect v = (VisualEffect)typeof(KaraokeMachine).GetField("mBrokenVfxHandle", kFoldsAll).GetValue(o);
+            return v != null && v.HasEffectStarted();
+        }
+
+        static InteractionInstance FoldsMake(Type owner, string order, IGameObject target, Sim actor)
+        {
+            Type t = owner.GetNestedType(order, kFoldsAll);
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFoldsAll).GetValue(null);
+            return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+        }
+
+        static void FoldsPush(int part)
+        {
+            Sim who = part == 3 || part == 5 ? sFoldsPet : sFoldsSim;
+            who.InteractionQueue.CancelAllInteractions();
+            if (part == 5)
+            {
+                sFoldsSim.InteractionQueue.CancelAllInteractions();
+                sFoldsWish = FoldsListen(sFoldsSim, kFoldsRaccoon);
+                // control: a chase the raccoon did not begin is what EA sends right; the wish of another listener is granted by it
+                ActiveDreamNode ctl = FoldsListen(sFoldsSim, kFoldsRaccoon);
+                sFoldsWish.RemoveListenerFromTracker();
+                EventTracker.SendEvent(EventTypeId.kPetPlayedWithPet, sFoldsSim, sFoldsPet);
+                if (!FoldsGranted(sFoldsSim, ctl)) throw new McpException("control: the wish does not take the right event");
+                sFoldsWish = FoldsListen(sFoldsSim, kFoldsRaccoon);
+                sFoldsOrder = new Sim.ChasePlay.ChasePlayDefinition().CreateInstance(sFoldsSim, sFoldsPet, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+            }
+            else sFoldsOrder = part == 1 ? FoldsMake(typeof(KaraokeMachine), "RepairKaraokeMachine", sFoldsThing, who) : part == 2 ? FoldsMake(typeof(NectarMaker), "Repair", sFoldsThing, who)
+                : FoldsMake(typeof(CatToy), "Chew", sFoldsThing, who);
+            sFoldsShock = sFoldsExit = sFoldsStopped = false;
+            if (!who.InteractionQueue.Add(sFoldsOrder)) throw new McpException("setup: the order was not taken");
+        }
+
+        static bool FoldsRuns() { return sFoldsOrder != null && sFoldsOrder.InstanceActor != null && sFoldsOrder.InstanceActor.CurrentInteraction == sFoldsOrder; }
+
+        // The order is in its animation: listen for the states, then stop it as a cancel does.
+        static void FoldsStop(int part)
+        {
+            if (!FoldsRuns() || sFoldsOrder.mCurrentStateMachine == null) throw new McpException("not yet: the order is not under way");
+            if (part == 2)
+            {
+                sFoldsOrder.mCurrentStateMachine.AddOneShotStateEnteredEventHandler("Electrocute Fail", delegate (StateMachineClient s, IEvent e) { sFoldsShock = true; });
+                sFoldsOrder.mCurrentStateMachine.AddOneShotStateEnteredEventHandler("Exit", delegate (StateMachineClient s, IEvent e) { sFoldsExit = true; });
+            }
+            sFoldsStopped = true;
+            sFoldsOrder.InstanceActor.AddExitReason(ExitReason.UserCanceled);
+        }
+
+        static void FoldsAfter(int part)
+        {
+            if (FoldsRuns()) throw new McpException("not yet: the order is still running");
+            if (part == 5)
+            {
+                bool granted = FoldsGranted(sFoldsSim, sFoldsWish);
+                sFoldsWish = null;
+                sFoldsBad = !granted;
+                sFoldsLine = "a raccoon chased the active Sim in play: Play with a Raccoon granted " + granted;
+                return;
+            }
+            if (!sFoldsStopped) throw new McpException("setup: the order was never stopped");
+            if (part == 3)
+            {
+                sFoldsBad = sFoldsThing.HasBeenDestroyed;
+                sFoldsLine = "chewing stopped early, swallowing at 100 %: the toy is gone " + sFoldsBad;
+                return;
+            }
+            if (!sFoldsThing.Repairable.Broken) throw new McpException("setup: the repair was finished before it was stopped");
+            if (part == 2)
+            {
+                if (!sFoldsExit) throw new McpException("control: the end of the animation was not seen, so a shock could not be either");
+                sFoldsBad = sFoldsShock;
+                sFoldsLine = "repair of the nectar maker stopped early: electric shock shown " + sFoldsShock;
+                return;
+            }
+            bool smoke = FoldsSmoke(sFoldsThing);
+            // the dance sphere: the call its repair makes at the same place, on a broken one
+            GameObject g = FoldsReal(typeof(ElectroDanceSphere), "dance");
+            FoldsPlace(g, sFoldsSim.Position);
+            g.Repairable.BreakObject(null, true);
+            ElectroDanceSphere ball = (ElectroDanceSphere)g;
+            ball.StartBrokenVFX();
+            VisualEffect v = ((VisualEffect[])typeof(ElectroDanceSphere).GetField("mBrokenVFX", kFoldsAll).GetValue(ball))[0];
+            if (v == null || !v.HasEffectStarted()) throw new McpException("control: a broken dance sphere does not smoke");
+            ball.StopBrokenVFX();
+            bool smoke2 = v.HasEffectStarted();
+            if (smoke != smoke2) throw new McpException("karaoke machine and dance sphere differ: smoke " + smoke + " / " + smoke2);
+            sFoldsBad = !smoke;
+            sFoldsLine = "repair stopped early, still broken: karaoke machine smokes " + smoke + ", dance sphere smokes " + smoke2;
+        }
+
+        // ---- digsitelast --------------------------------------------------------------------------------------------------------
+
+        static int FoldsItems(Sim s) { return s.Inventory.FindAll<IGameObject>(false).Count; }
+
+        static void FoldsDig()
+        {
+            DigSiteData data = null;
+            foreach (Type t in typeof(DigSiteSpawner).Assembly.GetTypes())
+            {
+                FieldInfo f = typeof(DigSiteSpawner).IsAssignableFrom(t) ? t.GetField("kSpawnerData", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.DeclaredOnly) : null;
+                DigSiteSpawnerData sd = f == null ? null : f.GetValue(null) as DigSiteSpawnerData;
+                if (sd != null && sd.DigSiteDataList.Count > 0) { data = (DigSiteData)sd.DigSiteDataList[0]; break; }
+            }
+            if (data == null) throw new McpException("setup: no dig site data (World Adventures not installed?)");
+            DigSite site = DigSite.CreateDigSite(data.SiteType, data.TreasureID, 2);
+            if (site == null) throw new McpException("setup: the game made no dig site");
+            sFoldsMade.Add(site);
+            List<IGameObject> had = new List<IGameObject>(sFoldsSim.Inventory.FindAll<IGameObject>(false));
+            InteractionInstance mine = FoldsMake(typeof(DigSite), "Excavate", site, sFoldsSim);
+            // control and the rightful last find: both of the two finds arrive
+            int n0 = FoldsItems(sFoldsSim);
+            site.ExcavateSomething(mine);
+            int n1 = FoldsItems(sFoldsSim);
+            site.ExcavateSomething(mine);
+            int n2 = FoldsItems(sFoldsSim), left = site.NumTreasuresRemaining;
+            // a second digger, whose animation began before the last find was taken, ends his now
+            site.ExcavateSomething(mine);
+            int n3 = FoldsItems(sFoldsSim);
+            mine.Cleanup();
+            foreach (IGameObject o in sFoldsSim.Inventory.FindAll<IGameObject>(false))
+                if (!had.Contains(o)) { GameObject g = o as GameObject; if (g != null) { sFoldsSim.Inventory.RemoveByForce(g); sFoldsMade.Add(g); } }
+            if (n1 <= n0 || n2 <= n1 || left != 0) throw new McpException("control: the two finds did not arrive (" + n0 + ", " + n1 + ", " + n2 + ", left " + left + ")");
+            sFoldsBad = n3 > n2;
+            sFoldsLine = "a dig site with two finds: got " + (n2 - n0) + " items from them, and from a third dig " + (n3 - n2) + " (EA's count " + (site.HasBeenDestroyed ? 0 : site.NumTreasuresRemaining) + ")";
+        }
+
+        static void FoldsUndo()
+        {
+            if (sFoldsOldChance >= 0) { sFoldsChance.SetValue(null, sFoldsOldChance); sFoldsOldChance = -1; }
+            if (FoldsRuns()) sFoldsOrder.InstanceActor.InteractionQueue.CancelAllInteractions();
+            sFoldsOrder = null;
+            if (sFoldsWish != null && sFoldsSim != null) FoldsGranted(sFoldsSim, sFoldsWish);
+            sFoldsWish = null;
+            foreach (Sim s in sFoldsManagers) if (s != null && !s.HasBeenDestroyed) s.NullDnPManager();
+            sFoldsManagers.Clear();
+            if (sFoldsSim != null && !sFoldsSim.HasBeenDestroyed)
+            {
+                if (sFoldsHandy) sFoldsSim.TraitManager.RemoveElement(TraitNames.Handy);
+                if (sFoldsSkill) sFoldsSim.SkillManager.RemoveElement(SkillNames.Handiness);
+            }
+            sFoldsHandy = sFoldsSkill = false;
+            foreach (GameObject o in sFoldsMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
+            sFoldsMade.Clear();
+            if (sFoldsPet != null)
+            {
+                SimDescription sd = sFoldsPet.SimDescription;
+                if (sd != null && SpawnedSims().Remove(sd.SimDescriptionId))
+                {
+                    if (sd.Household != null) sd.Household.Remove(sd);
+                    sd.Dispose(true, false, true);
+                }
+            }
+            sFoldsSim = sFoldsPet = null; sFoldsThing = null;
+            sFoldsSet = false; sFoldsBase = null; sFoldsLine = null;
+        }
+    }
+}

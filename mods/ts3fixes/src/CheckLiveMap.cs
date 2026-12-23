@@ -158,7 +158,7 @@ namespace Ts3Fixes
                 case "ceremonyspot": return EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(EventCrowdRingHook), 1));
                 case "chessdefeated": return EpLive(typeof(B12CdHook), 1, "sCdRank", sCdRank, typeof(int), "sCdBest", sCdBest, typeof(int), "sCdWho", sCdWho, null, "sCdBest", sCdBest, null);
                 case "chestuselist": return EpLive(typeof(ChestUseListHook), 0);
-                case "chewcancel": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(OldsChewHook), 0, "sOldsSwallowed", sOldsSwallowed, typeof(bool), "sOldsRadius", sOldsRadius, null, "sOldsRadiusProp", sOldsRadiusProp, "get", "sOldsLength", sOldsLength, null, "sOldsLength", sOldsLength, "static", "sOldsSwallowed", sOldsSwallowed, null), EpLive(typeof(OldsJobHook), 0)), EpLive(typeof(OldsKaraokeHook), 0)), EpLive(typeof(OldsSchoolHook), 0)), EpLive(typeof(OldsSphereHook), 0)), EpLive(typeof(OldsWishHook), 0));
+                case "chewcancel": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(OldsChewHook), 0, "sOldsSwallowed", sOldsSwallowed, typeof(bool), "sOldsRadius", sOldsRadius, "get", "sOldsLength", sOldsLength, null, "sOldsLength", sOldsLength, "static", "sOldsSwallowed", sOldsSwallowed, null), EpLive(typeof(OldsJobHook), 0)), EpLive(typeof(OldsKaraokeHook), 0)), EpLive(typeof(OldsSchoolHook), 0)), EpLive(typeof(OldsSphereHook), 0)), EpLive(typeof(OldsWishHook), 0));
                 case "cleandefer": return EpLive(typeof(CdHook), 1);
                 case "cleandeferhh": return EpLive(typeof(CdHook), 1);
                 case "cleandeferlog": return EpLive(typeof(CdHook), 1);
