@@ -64,6 +64,8 @@ simler90's core mod has no change in `UpgradableComponent`, `Podium` or `Urinal`
 
 - `upgradecancel-force`: an NPC runs the whole order at a real stereo with a forced bad failure that is due at the end; the order is
   cancelled. Off: Shocked. On: Cancelled. The waits (40 s, 20 s) are our own estimates.
+  The NPC is at his own home and has Handiness 3, as the shipped tuning asks (AllowOnCommunityLots and AllowOnAllLots are False).
 - `rilecrowd-force`: two listeners at a podium, the speaker's order only in his queue, chance set to 1. Off 0, on 2 reactions. It does not
   show the reaction at a real protest.
+  The listeners are put on the speaker's lot and greeted there; EA refuses a reaction in a room the Sim may not enter.
 - `urinalprefer-force`: the factor for a man at -40 and -90. Off 1 and 1, on 2 and 0.5.

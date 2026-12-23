@@ -41,6 +41,8 @@ namespace Ts3Agent
         const BindingFlags kFupcAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFupcBase;
         static Lot sFupcLot;
+        static bool sFupcTaught;  // the Sim had no Handiness before the test
+        static readonly List<KeyValuePair<Sim, Vector3>> sFupcFrom = new List<KeyValuePair<Sim, Vector3>>();  // whom the test moved, and from where
         static bool sFupcSet, sFupcBad, sFupcCancelled;
         static string sFupcLine;
         static readonly List<Sim> sFupcSims = new List<Sim>();
@@ -75,6 +77,7 @@ namespace Ts3Agent
             {
                 Sim s = FupcPick(false, false);
                 s.GreetSimOnLot(sFupcLot);
+                sFupcFrom.Add(new KeyValuePair<Sim, Vector3>(s, s.Position));
                 if (!GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(speaker.Position), false)) throw new McpException("setup: no room for a listener near the speaker");
             }
         }
@@ -150,6 +153,7 @@ namespace Ts3Agent
             if (o == null) throw new McpException("setup: no stereo with upgrades in the catalogue");
             FupcPlace(o, one);
             // the shipped tuning of this order asks for Handiness 3
+            sFupcTaught = !one.SkillManager.HasElement(SkillNames.Handiness);
             Skill handy = one.SkillManager.AddElement(SkillNames.Handiness);
             if (handy == null) throw new McpException("setup: the Sim cannot learn Handiness");
             if (handy.SkillLevel < 3) handy.ForceSkillLevelUp(3);
@@ -263,6 +267,10 @@ namespace Ts3Agent
             if (sFupcLot != null)
                 for (int k = 1; k < sFupcSims.Count; k++)
                     if (sFupcSims[k] != null && !sFupcSims[k].HasBeenDestroyed) sFupcSims[k].RemoveSimGreetedOnLot(sFupcLot);
+            foreach (KeyValuePair<Sim, Vector3> p in sFupcFrom) if (!p.Key.HasBeenDestroyed) { p.Key.InteractionQueue.CancelAllInteractions(); p.Key.SetPosition(p.Value); }
+            sFupcFrom.Clear();
+            if (sFupcTaught && sFupcSims.Count > 0 && !sFupcSims[0].HasBeenDestroyed) sFupcSims[0].SkillManager.RemoveElement(SkillNames.Handiness);
+            sFupcTaught = false;
             sFupcLot = null;
             sFupcMade.Clear(); sFupcSims.Clear();
             sFupcSet = sFupcCancelled = false; sFupcBase = null; sFupcLine = null;
