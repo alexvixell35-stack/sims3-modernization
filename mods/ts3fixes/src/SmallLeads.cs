@@ -91,11 +91,12 @@ namespace Ts3Fixes
         // EA's two tests ask for a tub at the Sim's home. The search that follows looks where the Sim (small pet) or the dog (large dog) is.
         // The tests leave their pet here for the time of their own call; other callers of HasTubInLot get EA's answer.
 
-        static Sim sSmlPet;
+        // A Sim at a tub fetches a small pet from another lot or the street (EA's Run), so for small pets the Sim's own lot counts too.
 
-        static bool SmlTubAt(Sim pet)
+        static Sim sSmlPet, sSmlFetcher;
+
+        static bool SmlTubAt(Lot lot)
         {
-            Lot lot = pet.LotCurrent;
             if (lot == null || lot.IsWorldLot) return false;
             float score = 1f;
             foreach (IBathtub t in lot.GetObjects<IBathtub>())
@@ -112,7 +113,7 @@ namespace Ts3Fixes
                 if (pet == null) return ea;
                 try
                 {
-                    bool there = SmlTubAt(pet);
+                    bool there = SmlTubAt(pet.LotCurrent) || (sSmlFetcher != null && SmlTubAt(sSmlFetcher.LotCurrent));
                     if (there == ea || !SmlTry("petbathaway", kSmlBath)) return ea;
                     PatchCounters()[kSmlBath + 1]++;
                     return there;
@@ -129,8 +130,9 @@ namespace Ts3Fixes
             public bool TestHook(Sim actor, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback)
             {
                 sSmlPet = target;
+                sSmlFetcher = actor;
                 try { return TestOrig(actor, target, isAutonomous, ref greyedOutTooltipCallback); }
-                finally { sSmlPet = null; }
+                finally { sSmlPet = null; sSmlFetcher = null; }
             }
             public bool TestOrig(Sim actor, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; }
 
