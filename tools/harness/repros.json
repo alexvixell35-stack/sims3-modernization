@@ -270679,6 +270679,334 @@
     ]
   },
   {
+    "id": "mummyjarcount-forced",
+    "switches": [
+      "mummyjarcount"
+    ],
+    "bug": "docs/2098: Sarcophagus.GetMummyIngredients adds every canopic jar and never stops at five; SummonPlayableMummy.Run needs exactly five, so a Sim with six or more jars is offered the summon, it always fails and five jars stay in use",
+    "fix": "ts3fixes OccultGuards2.cs: mummyjarcount (default on) stops the list at five and marks those five in use as EA does",
+    "save": "Baseline-BP (World Adventures installed for the jars; any world: no sarcophagus needed, see note)",
+    "note": "Case trace (decompiled): Sarcophagus.DoesSimHaveAllMummyIngredients(sim) (private, not swapped) calls GetMummyIngredients(sim, setInUse false), the method the ts3fixes hook Og2JarHook swaps; EA's loop adds every ConopicJars relic of the Sim's inventory (FindAll checkInUse true), six here. Hook: switch off -> EA's list, Og2Core.Jars(false, 6) = Would (10032); on -> the list is cut to five (10031), setInUse false so nothing is marked. Neither method reads the Sarcophagus object, so with no sarcophagus in the world (none in Bridgeport, none in the Buy catalog: the 12-20 summon attempt) agent step repro_mummyjarcount invokes it on an uninitialized Sarcophagus; EA's jars are real (Relic.CreateCollectableRelic). The summon path itself (setInUse true, SummonPlayableMummy) is not forced. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: has_all=True, mummyjarcount_would +1. on: has_all=True, mummyjarcount_cut +1. mummyjarcount_errors 0. 0 script errors.",
+    "fixesRequire": "mummyjarcount_would>=1,mummyjarcount_cut>=1,mummyjarcount_errors<1",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mummyjarcount": false
+        },
+        "mustMatch": "\"mummyjarcount\":false",
+        "waitS": 1,
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "repro_mummyjarcount",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "six canopic jars in the selected Sim's inventory, none in use"
+      },
+      {
+        "cmd": "repro_mummyjarcount",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "has_all=True",
+        "note": "OFF arm: EA's DoesSimHaveAllMummyIngredients -> GetMummyIngredients returns all six"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"mummyjarcount_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mummyjarcount": true
+        },
+        "mustMatch": "\"mummyjarcount\":true",
+        "waitS": 1,
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "repro_mummyjarcount",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "six canopic jars in the selected Sim's inventory, none in use"
+      },
+      {
+        "cmd": "repro_mummyjarcount",
+        "args": {
+          "op": "check"
+        },
+        "mustMatch": "has_all=True",
+        "note": "ON arm: the same EA call, the list is cut to five"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"mummyjarcount_cut\":[1-9]",
+        "note": "ON: fixed counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"mummyjarcount_errors\":0[,}]",
+        "note": "errors 0"
+      },
+      {
+        "cmd": "repro_mummyjarcount",
+        "args": {
+          "op": "clear"
+        },
+        "note": "the jars made by setup destroyed (n1221a: the next repro found them on the selected Sim; cleanup runs only on a failure)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "repro_mummyjarcount",
+        "args": {
+          "op": "clear"
+        },
+        "note": "the jars made by setup destroyed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mummyjarcount": true
+        },
+        "note": "switch back to the default (Instantiator.cs)"
+      }
+    ],
+    "regexCases": {
+      "\"mummyjarcount\":false": {
+        "match": [
+          "{\"applied\":\"mummyjarcount\",\"mummyjarcount\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"mummyjarcount\",\"mummyjarcount\":true,\"x\":true}"
+        ]
+      },
+      "has_all=True": {
+        "match": [
+          "{\"line\":\"mummyjarcount repro: jars=6 has_all=True receiver=uninit\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"mummyjarcount repro: jars=6 has_all=False receiver=uninit\"}"
+        ]
+      },
+      "\"mummyjarcount_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"mummyjarcount_would\":3,\"x\":0}",
+          "{\"mummyjarcount_would\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"mummyjarcount_would\":0,\"x\":1}",
+          "{\"mummyjarcount_would_other\":2}"
+        ]
+      },
+      "\"mummyjarcount\":true": {
+        "match": [
+          "{\"applied\":\"mummyjarcount\",\"mummyjarcount\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"mummyjarcount\",\"mummyjarcount\":false,\"x\":true}"
+        ]
+      },
+      "\"mummyjarcount_cut\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"mummyjarcount_cut\":3,\"x\":0}",
+          "{\"mummyjarcount_cut\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"mummyjarcount_cut\":0,\"x\":1}",
+          "{\"mummyjarcount_cut_other\":2}"
+        ]
+      },
+      "\"mummyjarcount_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"\",\"mummyjarcount_errors\":0,\"x\":1}",
+          "{\"x\":1,\"mummyjarcount_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"mummyjarcount_errors\":2,\"x\":0}",
+          "{\"mummyjarcount_errors\":10}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "plumbotlistenerdup-forced",
+    "switches": [
+      "plumbotlistenerdup"
+    ],
+    "bug": "docs/2098: OccultRobot.SetupInstantiatedSim calls base (SetupSimHandlers adds the kLeftConversation listener and RobotMoodChanged handler) and then adds both again unguarded; the first listener leaks and every conversation end runs OnConversationLeft twice",
+    "fix": "ts3fixes OccultGuards2.cs: plumbotlistenerdup (default on) removes the robot's extra listeners and mood handlers after SetupInstantiatedSim",
+    "save": "Baseline-BP (Into the Future installed; any world with a non-active household on a home lot)",
+    "note": "Case trace (decompiled): OccultRobot.MakeRobot(age, gender, form) builds the SimDescription and adds OccultTypes.Robot; SimDescription.Instantiate -> OccultManager.SetupForInstantiatedSim -> OccultRobot.SetupInstantiatedSim (swapped by Og2RobotHook): base.SetupInstantiatedSim -> SetupSimHandlers adds the listener and mood handler (field null), then EA adds both again when CASRobotData.IdleFaceVFXName is set. Og2Dedupe then counts the extra ones as would (10036, switch off) or removes them (10034 listeners, 10035 mood handlers). Agent step repro_plumbotlistenerdup makes a fresh robot per arm in a non-active household (remove_sims in cleanup removes both) and reads the robot's listener and handler counts back. face_vfx=False would void the case (EA adds nothing then). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: listeners=2 mood=2, plumbotlistenerdup_would +2. on: listeners=1 mood=1, listeners_removed +1, mood_removed +1. errors 0. 0 script errors.",
+    "fixesRequire": "plumbotlistenerdup_would>=1,plumbotlistenerdup_listeners_removed>=1,plumbotlistenerdup_mood_removed>=1,plumbotlistenerdup_errors<1",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "plumbotlistenerdup": false
+        },
+        "mustMatch": "\"plumbotlistenerdup\":false",
+        "waitS": 1,
+        "note": "OFF arm: switch read-back"
+      },
+      {
+        "cmd": "repro_plumbotlistenerdup",
+        "args": {
+          "op": "make"
+        },
+        "mustMatch": "face_vfx=True listeners=[2-9] mood=[2-9]",
+        "waitS": 2,
+        "note": "OFF arm: EA's MakeRobot + Instantiate; SetupInstantiatedSim adds the listener and mood handler twice"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"plumbotlistenerdup_would\":[1-9]",
+        "note": "OFF: would-fix counted"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plumbotlistenerdup": true
+        },
+        "mustMatch": "\"plumbotlistenerdup\":true",
+        "waitS": 1,
+        "note": "ON arm: switch read-back"
+      },
+      {
+        "cmd": "repro_plumbotlistenerdup",
+        "args": {
+          "op": "make"
+        },
+        "mustMatch": "face_vfx=True listeners=1 mood=1\\b",
+        "waitS": 2,
+        "note": "ON arm: a second new plumbot, one listener and one mood handler left"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"plumbotlistenerdup_listeners_removed\":[1-9]",
+        "note": "ON: fixed counted (listener)"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"plumbotlistenerdup_mood_removed\":[1-9]",
+        "note": "ON: fixed counted (mood handler)"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"plumbotlistenerdup_errors\":0[,}]",
+        "note": "errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "remove_sims",
+        "args": {},
+        "note": "the two robots removed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "plumbotlistenerdup": true
+        },
+        "note": "switch back to the default (Instantiator.cs)"
+      }
+    ],
+    "regexCases": {
+      "\"plumbotlistenerdup\":false": {
+        "match": [
+          "{\"applied\":\"plumbotlistenerdup\",\"plumbotlistenerdup\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"plumbotlistenerdup\",\"plumbotlistenerdup\":true,\"x\":true}"
+        ]
+      },
+      "face_vfx=True listeners=[2-9] mood=[2-9]": {
+        "match": [
+          "{\"line\":\"plumbotlistenerdup repro: Bot 1 face_vfx=True listeners=2 mood=2\",\"id\":\"0x1\"}",
+          "{\"line\":\"plumbotlistenerdup repro: Bot 1 face_vfx=True listeners=3 mood=2\",\"id\":\"0x1\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"plumbotlistenerdup repro: Bot 1 face_vfx=True listeners=1 mood=1\",\"id\":\"0x1\"}",
+          "{\"line\":\"plumbotlistenerdup repro: Bot 1 face_vfx=False listeners=2 mood=2\",\"id\":\"0x1\"}",
+          "{\"line\":\"plumbotlistenerdup repro: Bot 1 face_vfx=True listeners=1 mood=2\",\"id\":\"0x1\"}"
+        ]
+      },
+      "\"plumbotlistenerdup_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"plumbotlistenerdup_would\":3,\"x\":0}",
+          "{\"plumbotlistenerdup_would\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"plumbotlistenerdup_would\":0,\"x\":1}",
+          "{\"plumbotlistenerdup_would_other\":2}"
+        ]
+      },
+      "\"plumbotlistenerdup\":true": {
+        "match": [
+          "{\"applied\":\"plumbotlistenerdup\",\"plumbotlistenerdup\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"plumbotlistenerdup\",\"plumbotlistenerdup\":false,\"x\":true}"
+        ]
+      },
+      "face_vfx=True listeners=1 mood=1\\b": {
+        "match": [
+          "{\"line\":\"plumbotlistenerdup repro: Bot 1 face_vfx=True listeners=1 mood=1\",\"id\":\"0x1\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"plumbotlistenerdup repro: Bot 1 face_vfx=True listeners=2 mood=2\",\"id\":\"0x1\"}",
+          "{\"line\":\"plumbotlistenerdup repro: Bot 1 face_vfx=False listeners=1 mood=1\",\"id\":\"0x1\"}",
+          "{\"line\":\"plumbotlistenerdup repro: Bot 1 face_vfx=True listeners=1 mood=12\",\"id\":\"0x1\"}"
+        ]
+      },
+      "\"plumbotlistenerdup_listeners_removed\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"plumbotlistenerdup_listeners_removed\":3,\"x\":0}",
+          "{\"plumbotlistenerdup_listeners_removed\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"plumbotlistenerdup_listeners_removed\":0,\"x\":1}",
+          "{\"plumbotlistenerdup_listeners_removed_other\":2}"
+        ]
+      },
+      "\"plumbotlistenerdup_mood_removed\":[1-9]": {
+        "match": [
+          "{\"applied\":\"\",\"plumbotlistenerdup_mood_removed\":3,\"x\":0}",
+          "{\"plumbotlistenerdup_mood_removed\":1}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"plumbotlistenerdup_mood_removed\":0,\"x\":1}",
+          "{\"plumbotlistenerdup_mood_removed_other\":2}"
+        ]
+      },
+      "\"plumbotlistenerdup_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"\",\"plumbotlistenerdup_errors\":0,\"x\":1}",
+          "{\"x\":1,\"plumbotlistenerdup_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"\",\"plumbotlistenerdup_errors\":2,\"x\":0}",
+          "{\"plumbotlistenerdup_errors\":10}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,333 +274191,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "mummyjarcount-forced",
-    "switches": [
-      "mummyjarcount"
-    ],
-    "bug": "docs/2098: Sarcophagus.GetMummyIngredients adds every canopic jar and never stops at five; SummonPlayableMummy.Run needs exactly five, so a Sim with six or more jars is offered the summon, it always fails and five jars stay in use",
-    "fix": "ts3fixes OccultGuards2.cs: mummyjarcount (default on) stops the list at five and marks those five in use as EA does",
-    "save": "Baseline-BP (World Adventures installed for the jars; any world: no sarcophagus needed, see note)",
-    "note": "Case trace (decompiled): Sarcophagus.DoesSimHaveAllMummyIngredients(sim) (private, not swapped) calls GetMummyIngredients(sim, setInUse false), the method the ts3fixes hook Og2JarHook swaps; EA's loop adds every ConopicJars relic of the Sim's inventory (FindAll checkInUse true), six here. Hook: switch off -> EA's list, Og2Core.Jars(false, 6) = Would (10032); on -> the list is cut to five (10031), setInUse false so nothing is marked. Neither method reads the Sarcophagus object, so with no sarcophagus in the world (none in Bridgeport, none in the Buy catalog: the 12-20 summon attempt) agent step repro_mummyjarcount invokes it on an uninitialized Sarcophagus; EA's jars are real (Relic.CreateCollectableRelic). The summon path itself (setInUse true, SummonPlayableMummy) is not forced. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: has_all=True, mummyjarcount_would +1. on: has_all=True, mummyjarcount_cut +1. mummyjarcount_errors 0. 0 script errors.",
-    "fixesRequire": "mummyjarcount_would>=1,mummyjarcount_cut>=1,mummyjarcount_errors<1",
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "mummyjarcount": false
-        },
-        "mustMatch": "\"mummyjarcount\":false",
-        "waitS": 1,
-        "note": "OFF arm: switch read-back"
-      },
-      {
-        "cmd": "repro_mummyjarcount",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "six canopic jars in the selected Sim's inventory, none in use"
-      },
-      {
-        "cmd": "repro_mummyjarcount",
-        "args": {
-          "op": "check"
-        },
-        "mustMatch": "has_all=True",
-        "note": "OFF arm: EA's DoesSimHaveAllMummyIngredients -> GetMummyIngredients returns all six"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"mummyjarcount_would\":[1-9]",
-        "note": "OFF: would-fix counted"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mummyjarcount": true
-        },
-        "mustMatch": "\"mummyjarcount\":true",
-        "waitS": 1,
-        "note": "ON arm: switch read-back"
-      },
-      {
-        "cmd": "repro_mummyjarcount",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "six canopic jars in the selected Sim's inventory, none in use"
-      },
-      {
-        "cmd": "repro_mummyjarcount",
-        "args": {
-          "op": "check"
-        },
-        "mustMatch": "has_all=True",
-        "note": "ON arm: the same EA call, the list is cut to five"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"mummyjarcount_cut\":[1-9]",
-        "note": "ON: fixed counted"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"mummyjarcount_errors\":0[,}]",
-        "note": "errors 0"
-      },
-      {
-        "cmd": "repro_mummyjarcount",
-        "args": {
-          "op": "clear"
-        },
-        "note": "the jars made by setup destroyed (n1221a: the next repro found them on the selected Sim; cleanup runs only on a failure)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "repro_mummyjarcount",
-        "args": {
-          "op": "clear"
-        },
-        "note": "the jars made by setup destroyed"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "mummyjarcount": true
-        },
-        "note": "switch back to the default (Instantiator.cs)"
-      }
-    ],
-    "regexCases": {
-      "\"mummyjarcount\":false": {
-        "match": [
-          "{\"applied\":\"mummyjarcount\",\"mummyjarcount\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"mummyjarcount\",\"mummyjarcount\":true,\"x\":true}"
-        ]
-      },
-      "has_all=True": {
-        "match": [
-          "{\"line\":\"mummyjarcount repro: jars=6 has_all=True receiver=uninit\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"mummyjarcount repro: jars=6 has_all=False receiver=uninit\"}"
-        ]
-      },
-      "\"mummyjarcount_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"mummyjarcount_would\":3,\"x\":0}",
-          "{\"mummyjarcount_would\":1}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"mummyjarcount_would\":0,\"x\":1}",
-          "{\"mummyjarcount_would_other\":2}"
-        ]
-      },
-      "\"mummyjarcount\":true": {
-        "match": [
-          "{\"applied\":\"mummyjarcount\",\"mummyjarcount\":true,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"mummyjarcount\",\"mummyjarcount\":false,\"x\":true}"
-        ]
-      },
-      "\"mummyjarcount_cut\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"mummyjarcount_cut\":3,\"x\":0}",
-          "{\"mummyjarcount_cut\":1}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"mummyjarcount_cut\":0,\"x\":1}",
-          "{\"mummyjarcount_cut_other\":2}"
-        ]
-      },
-      "\"mummyjarcount_errors\":0[,}]": {
-        "match": [
-          "{\"applied\":\"\",\"mummyjarcount_errors\":0,\"x\":1}",
-          "{\"x\":1,\"mummyjarcount_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"mummyjarcount_errors\":2,\"x\":0}",
-          "{\"mummyjarcount_errors\":10}"
-        ]
-      }
-    }
-  },
-  {
-    "id": "plumbotlistenerdup-forced",
-    "switches": [
-      "plumbotlistenerdup"
-    ],
-    "bug": "docs/2098: OccultRobot.SetupInstantiatedSim calls base (SetupSimHandlers adds the kLeftConversation listener and RobotMoodChanged handler) and then adds both again unguarded; the first listener leaks and every conversation end runs OnConversationLeft twice",
-    "fix": "ts3fixes OccultGuards2.cs: plumbotlistenerdup (default on) removes the robot's extra listeners and mood handlers after SetupInstantiatedSim",
-    "save": "Baseline-BP (Into the Future installed; any world with a non-active household on a home lot)",
-    "note": "Case trace (decompiled): OccultRobot.MakeRobot(age, gender, form) builds the SimDescription and adds OccultTypes.Robot; SimDescription.Instantiate -> OccultManager.SetupForInstantiatedSim -> OccultRobot.SetupInstantiatedSim (swapped by Og2RobotHook): base.SetupInstantiatedSim -> SetupSimHandlers adds the listener and mood handler (field null), then EA adds both again when CASRobotData.IdleFaceVFXName is set. Og2Dedupe then counts the extra ones as would (10036, switch off) or removes them (10034 listeners, 10035 mood handlers). Agent step repro_plumbotlistenerdup makes a fresh robot per arm in a non-active household (remove_sims in cleanup removes both) and reads the robot's listener and handler counts back. face_vfx=False would void the case (EA adds nothing then). Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: listeners=2 mood=2, plumbotlistenerdup_would +2. on: listeners=1 mood=1, listeners_removed +1, mood_removed +1. errors 0. 0 script errors.",
-    "fixesRequire": "plumbotlistenerdup_would>=1,plumbotlistenerdup_listeners_removed>=1,plumbotlistenerdup_mood_removed>=1,plumbotlistenerdup_errors<1",
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "plumbotlistenerdup": false
-        },
-        "mustMatch": "\"plumbotlistenerdup\":false",
-        "waitS": 1,
-        "note": "OFF arm: switch read-back"
-      },
-      {
-        "cmd": "repro_plumbotlistenerdup",
-        "args": {
-          "op": "make"
-        },
-        "mustMatch": "face_vfx=True listeners=[2-9] mood=[2-9]",
-        "waitS": 2,
-        "note": "OFF arm: EA's MakeRobot + Instantiate; SetupInstantiatedSim adds the listener and mood handler twice"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"plumbotlistenerdup_would\":[1-9]",
-        "note": "OFF: would-fix counted"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plumbotlistenerdup": true
-        },
-        "mustMatch": "\"plumbotlistenerdup\":true",
-        "waitS": 1,
-        "note": "ON arm: switch read-back"
-      },
-      {
-        "cmd": "repro_plumbotlistenerdup",
-        "args": {
-          "op": "make"
-        },
-        "mustMatch": "face_vfx=True listeners=1 mood=1\\b",
-        "waitS": 2,
-        "note": "ON arm: a second new plumbot, one listener and one mood handler left"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"plumbotlistenerdup_listeners_removed\":[1-9]",
-        "note": "ON: fixed counted (listener)"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"plumbotlistenerdup_mood_removed\":[1-9]",
-        "note": "ON: fixed counted (mood handler)"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"plumbotlistenerdup_errors\":0[,}]",
-        "note": "errors 0"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "remove_sims",
-        "args": {},
-        "note": "the two robots removed"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "plumbotlistenerdup": true
-        },
-        "note": "switch back to the default (Instantiator.cs)"
-      }
-    ],
-    "regexCases": {
-      "\"plumbotlistenerdup\":false": {
-        "match": [
-          "{\"applied\":\"plumbotlistenerdup\",\"plumbotlistenerdup\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"plumbotlistenerdup\",\"plumbotlistenerdup\":true,\"x\":true}"
-        ]
-      },
-      "face_vfx=True listeners=[2-9] mood=[2-9]": {
-        "match": [
-          "{\"line\":\"plumbotlistenerdup repro: Bot 1 face_vfx=True listeners=2 mood=2\",\"id\":\"0x1\"}",
-          "{\"line\":\"plumbotlistenerdup repro: Bot 1 face_vfx=True listeners=3 mood=2\",\"id\":\"0x1\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"plumbotlistenerdup repro: Bot 1 face_vfx=True listeners=1 mood=1\",\"id\":\"0x1\"}",
-          "{\"line\":\"plumbotlistenerdup repro: Bot 1 face_vfx=False listeners=2 mood=2\",\"id\":\"0x1\"}",
-          "{\"line\":\"plumbotlistenerdup repro: Bot 1 face_vfx=True listeners=1 mood=2\",\"id\":\"0x1\"}"
-        ]
-      },
-      "\"plumbotlistenerdup_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"plumbotlistenerdup_would\":3,\"x\":0}",
-          "{\"plumbotlistenerdup_would\":1}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"plumbotlistenerdup_would\":0,\"x\":1}",
-          "{\"plumbotlistenerdup_would_other\":2}"
-        ]
-      },
-      "\"plumbotlistenerdup\":true": {
-        "match": [
-          "{\"applied\":\"plumbotlistenerdup\",\"plumbotlistenerdup\":true,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"plumbotlistenerdup\",\"plumbotlistenerdup\":false,\"x\":true}"
-        ]
-      },
-      "face_vfx=True listeners=1 mood=1\\b": {
-        "match": [
-          "{\"line\":\"plumbotlistenerdup repro: Bot 1 face_vfx=True listeners=1 mood=1\",\"id\":\"0x1\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"plumbotlistenerdup repro: Bot 1 face_vfx=True listeners=2 mood=2\",\"id\":\"0x1\"}",
-          "{\"line\":\"plumbotlistenerdup repro: Bot 1 face_vfx=False listeners=1 mood=1\",\"id\":\"0x1\"}",
-          "{\"line\":\"plumbotlistenerdup repro: Bot 1 face_vfx=True listeners=1 mood=12\",\"id\":\"0x1\"}"
-        ]
-      },
-      "\"plumbotlistenerdup_listeners_removed\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"plumbotlistenerdup_listeners_removed\":3,\"x\":0}",
-          "{\"plumbotlistenerdup_listeners_removed\":1}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"plumbotlistenerdup_listeners_removed\":0,\"x\":1}",
-          "{\"plumbotlistenerdup_listeners_removed_other\":2}"
-        ]
-      },
-      "\"plumbotlistenerdup_mood_removed\":[1-9]": {
-        "match": [
-          "{\"applied\":\"\",\"plumbotlistenerdup_mood_removed\":3,\"x\":0}",
-          "{\"plumbotlistenerdup_mood_removed\":1}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"plumbotlistenerdup_mood_removed\":0,\"x\":1}",
-          "{\"plumbotlistenerdup_mood_removed_other\":2}"
-        ]
-      },
-      "\"plumbotlistenerdup_errors\":0[,}]": {
-        "match": [
-          "{\"applied\":\"\",\"plumbotlistenerdup_errors\":0,\"x\":1}",
-          "{\"x\":1,\"plumbotlistenerdup_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"\",\"plumbotlistenerdup_errors\":2,\"x\":0}",
-          "{\"plumbotlistenerdup_errors\":10}"
-        ]
-      }
-    }
   }
 ]
