@@ -818,6 +818,7 @@ namespace Ts3Fixes
             ApplyLabStars();           // LabStars.cs (docs/12280): labcoatkeep, starlist, ghostlook, potionagain, yardhost; hooks only when on at load
             ApplyBirths();       // Births.cs (docs/12282): birthleftfollower, pregdadback, trasheatcancel; hooks only when on at load
             ApplySmallLeads();       // SmallLeads.cs (docs/12283): petbathaway, npcmoveinbusy, couponorphan, harplasers; hooks only when on at load
+            ApplySerenadeEnd();        // SerenadeEnd.cs (docs/12281): serenadeinuse, serenadeputback, tipjarqueued; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2199,6 +2200,7 @@ namespace Ts3Fixes
         // [116033-116047] labcoatkeep / starlist / ghostlook / potionagain / yardhost (LabStars.cs, docs/12280; block 116033-116062): would / fixed / errors each, in that order.
         // [116093-116101] birthleftfollower / pregdadback / trasheatcancel (Births.cs, docs/12282; block 116093-116122): would / fixed / errors each, in that order.
         // [116123-116134] petbathaway / npcmoveinbusy / couponorphan / harplasers (SmallLeads.cs, docs/12283; block 116123-116152): would / fixed / errors each, in that order.
+        // [116063-116071] serenadeinuse / serenadeputback / tipjarqueued (SerenadeEnd.cs, docs/12281; block 116063-116092): would / fixed / errors each, in that order.
         const int kCounterSlots = 116153;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3253,6 +3255,9 @@ namespace Ts3Fixes
                 case "npcmoveinbusy": return Instantiator.kNpcmoveinbusy;  // SmallLeads.cs (docs/12283): a yes to an NPC who asks to move in is not booked as a no while another move runs, ON (EA bug fix)
                 case "couponorphan": return Instantiator.kCouponorphan;  // SmallLeads.cs (docs/12283): the coupon of a clipping that did not start is deleted, ON (EA bug fix)
                 case "harplasers": return Instantiator.kHarplasers;  // SmallLeads.cs (docs/12283): the lasers of the laser harp go off after a serenade that did not come about, ON (EA bug fix)
+                case "serenadeinuse": return Instantiator.kSerenadeinuse;  // SerenadeEnd.cs (docs/12281): a serenade that is cancelled or fails on the walk frees the instrument, also one stuck in a save, ON (EA bug fix)
+                case "serenadeputback": return Instantiator.kSerenadeputback;  // SerenadeEnd.cs (docs/12281): the instrument of a serenade goes back to its place, or into the pocket it came from, ON (EA bug fix)
+                case "tipjarqueued": return Instantiator.kTipjarqueued;  // SerenadeEnd.cs (docs/12281): cancelling a waiting order leaves the tip jar of the Sim who plays, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

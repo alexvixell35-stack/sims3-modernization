@@ -1025,6 +1025,8 @@ namespace Ts3Fixes
                 case "sendhomenullhh": return EpLive(typeof(NpcPopSendHook), 0);
                 case "sentiencename": return EpLive(typeof(SentienceNameHook), 0, "sScName", sScName, null);
                 case "serenadenoise": return EpLive(typeof(SbrqSerenadeHook), 0, "sSbrqTool", sSbrqTool, null);
+                case "serenadeinuse": return EpLive(typeof(SrnQueueHook), 0, "sSrnTool", sSrnTool, null, "sSrnSkillTips", sSrnSkillTips, typeof(bool));
+                case "serenadeputback": return EpJoin(EpLive(typeof(SrnQueueHook), 0, "sSrnTool", sSrnTool, null, "sSrnSkillTips", sSrnSkillTips, typeof(bool)), EpLive(typeof(SrnRunHook), 0, "sSrnTool", sSrnTool, null));
                 case "serviceassignexit": return EpLive(typeof(BSeHook), 1);
                 case "servicechurnlog": return EpLive(typeof(ServiceWarmHook), 1);
                 case "servicefadewalk": return EpLive(typeof(SfwCleanHook), 0, "sSsDestroy", sSsDestroy, null);
@@ -1207,6 +1209,7 @@ namespace Ts3Fixes
                 case "timeralarmleak": return EpLive(typeof(W86TimerHook), 1);
                 case "timetravelleave": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SwBurAlarmHook), 0), EpLive(typeof(SwBurPetHook), 1)), EpLive(typeof(SwCopKegHook), 0)), EpLive(typeof(SwCopTeenHook), 0)), EpLive(typeof(SwTtLeaveHook), 0)), EpLive(typeof(SwWwHook), 0));
                 case "tipgone": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PfdCakeHook), 0), EpLive(typeof(PfdFillHook), 0)), EpLive(typeof(PfdGroupHook), 0)), EpLive(typeof(PfdMuralHook), 0)), EpLive(typeof(PfdPizzaHook), 0)), EpLive(typeof(PfdPoolHook), 0)), EpLive(typeof(PfdServeHook), 0)), EpLive(typeof(PfdStealHook), 0, "sPfdStage", sPfdStage, null));
+                case "tipjarqueued": return EpLive(typeof(SrnQueueHook), 0, "sSrnTool", sSrnTool, null, "sSrnSkillTips", sSrnSkillTips, typeof(bool));
                 case "tipsnpcend": return EpLive(typeof(TneLoopHook), 1);
                 case "tooltipthrottle": return EpLive(typeof(TooltipThrottleHook), 0);
                 case "towniepoolid": return EpLive(typeof(Rp2PoolHook), 0, "sRp2PoolId", sRp2PoolId, typeof(ulong), "sRp2PoolId", sRp2PoolId, "static", "sRp2PoolId", sRp2PoolId, null);

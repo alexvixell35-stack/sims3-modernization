@@ -67,6 +67,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kNpcmoveinbusy = true;  // ON by default (EA bug fix); npcmoveinbusy (docs/12283): a yes to an NPC who asks to move in is not booked as a no while another move runs
         [Tunable] public static bool kCouponorphan = true;  // ON by default (EA bug fix); couponorphan (docs/12283): the coupon of a clipping that did not start is deleted
         [Tunable] public static bool kHarplasers = true;  // ON by default (EA bug fix); harplasers (docs/12283): the lasers of the laser harp go off after a serenade that did not come about
+        [Tunable] public static bool kSerenadeinuse = true;  // ON by default (EA bug fix); serenadeinuse (docs/12281): a serenade that is cancelled or fails on the walk frees the instrument, also one stuck in a save
+        [Tunable] public static bool kSerenadeputback = true;  // ON by default (EA bug fix); serenadeputback (docs/12281): the instrument of a serenade goes back to its place, or into the pocket it came from
+        [Tunable] public static bool kTipjarqueued = true;  // ON by default (EA bug fix); tipjarqueued (docs/12281): cancelling a waiting order leaves the tip jar of the Sim who plays
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kMailgonesender = true;  // ON by default (EA bug fix); mailgonesender (docs/12201): a love letter or wedding gift of a Sim who is gone no longer blocks the mailbox
         [Tunable] public static bool kMailleftover = true;  // ON by default (EA bug fix); mailleftover (docs/12201): after a load, letters and gifts that such a stop left in a pocket are cleared or opened

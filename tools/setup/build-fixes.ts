@@ -353,6 +353,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kNpcmoveinbusy value="True" />
     <kCouponorphan value="True" />
     <kHarplasers value="True" />
+    <kSerenadeinuse value="True" />
+    <kSerenadeputback value="True" />
+    <kTipjarqueued value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

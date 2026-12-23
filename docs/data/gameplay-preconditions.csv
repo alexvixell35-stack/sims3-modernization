@@ -683,3 +683,7 @@ petbathaway_force,ForceSmallLeadsHandlers,Live,none: EA's test of the order to b
 npcmoveinbusy_force,ForceSmallLeadsHandlers,Live,none: an NPC asks the active Sim to move in while the flag of a running move is set (docs/12283 repro),stress,,handler,none
 couponorphan_force,ForceSmallLeadsHandlers,Live,none: EA's order to clip a coupon is started for a newspaper that is not there (docs/12283 repro),stress,,handler,none
 harplasers_force,ForceSmallLeadsHandlers,Live,none: a serenade at the laser harp is cleaned up before it began (docs/12283 repro),stress,,handler,none
+serenadeinuse_force,ForceSerenadeEndHandlers,Live,none: an NPC gets EA's serenade order at a piano out of reach (docs/12281 repro),stress,,handler,none
+serenadeputback_force,ForceSerenadeEndHandlers,Live,none: an NPC gets EA's serenade order with a guitar placed for the test and it is cancelled (docs/12281 repro),stress,,handler,none
+tipjarqueued_force,ForceSerenadeEndHandlers,Live,none: an NPC plays for tips at a guitar placed for the test and a second NPC's waiting order is cancelled (docs/12281 repro),stress,,handler,none
+serenadeinuse_saveload,ForceSerenadeEndHandlers,Live,none (read: instruments whose list of users holds a Sim with no order at them; docs/12281),harness,,handler,live
