@@ -270679,6 +270679,283 @@
     ]
   },
   {
+    "id": "bindghost-force",
+    "bug": "docs/5800: Philosopher's Stone Bind Ghost: (A1) a ghost that is out keeps its Return To Grave alarm after GhostToPlayableGhost and is destroyed by EA's ReturnToGrave up to 5 h later; (A2) the picker ignores Urnstone.CanBecomePlayable; (A4) GhostToPlayableGhost tests the human cap for pets, so a household with 6 pets binds a 7th",
+    "fix": "ts3fixes BindGhost.cs: bindghostalarm, bindghostplayable, bindghostcap (each default on, restores EA's own rules), docs/5800",
+    "save": "Baseline-BP-Spring (any world; urnstones made by kill_sim; Pets installed for the dog urn)",
+    "note": "Case trace (decompiled): GhostSpawn(false) -> CreateAlarmReturnToGrave -> mGhostAlarm = MyGhost.AddAlarm (global manager); GhostToPlayableGhost reuses CreatedSim and never touches mGhostAlarm, no other path removes it, so the alarm is still live after the bind (alarm_left=true, would 48401) unless the hook removes it after EA's body (48400). Picker: PhilosopherStone.BindGhost.Run lists every urn with a dead Sim not in an inventory; nothing else checks CanBecomePlayable, so the marked urn stays listed off (would 48404) and is left out on (48403). Cap: GhostToPlayableGhost's only test is CanAddSpeciesToHousehold(Human) (8 humans, 10 total); six dogs leave both open, so EA binds a seventh dog off (would 48408); on, EA's species test (pets 6) refuses before the body (48407). Built 2026-12-22 from code, not yet run in game.",
+    "expect": "OFF: alarm_left=true, the unplayable urn listed, the 7th dog bound; would 48401/48404/48408 up. ON: alarm_left=false, not listed, bind refused; fixed 48400/48403/48407 up; errors 0.",
+    "switches": [
+      "bindghostalarm",
+      "bindghostplayable",
+      "bindghostcap"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 22
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "night"
+      },
+      {
+        "cmd": "spawn_sims",
+        "args": {
+          "count": 3
+        },
+        "setup": true,
+        "waitS": 20,
+        "note": "Sims to kill: each dead one leaves an urnstone (EA's death path)"
+      },
+      {
+        "cmd": "kill_sim",
+        "args": {
+          "pick": "any"
+        },
+        "setup": true,
+        "waitS": 5
+      },
+      {
+        "cmd": "kill_sim",
+        "args": {
+          "pick": "any"
+        },
+        "setup": true,
+        "waitS": 5
+      },
+      {
+        "cmd": "kill_sim",
+        "args": {
+          "pick": "any"
+        },
+        "setup": true,
+        "waitS": 150,
+        "note": "three EA deaths finish (Grim Reaper): fresh urnstones for both arms"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bindghostalarm": false,
+          "bindghostplayable": false,
+          "bindghostcap": false
+        },
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BindGhostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "switch alarm=False playable=False cap=False\\)",
+        "note": "off arm switch read-back"
+      },
+      {
+        "cmd": "bindghost_force",
+        "args": {
+          "op": "alarm"
+        },
+        "mustMatch": "bound=true alarm_before=true alarm_left=true",
+        "note": "off: EA leaves the Return To Grave alarm on the bound ghost"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BindGhostCheck",
+          "args": [
+            "playable"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): .* listed=True",
+        "note": "off: EA's picker list keeps an urn EA marked unplayable"
+      },
+      {
+        "cmd": "bindghost_force",
+        "args": {
+          "op": "cap"
+        },
+        "mustMatch": "pets_before=6 bound=true pets_after=7",
+        "note": "off: EA binds a seventh dog"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BindGhostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "would 48401=[1-9].*would 48404=[1-9].*would 48408=[1-9]",
+        "note": "off arm counters (also to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bindghostalarm": true,
+          "bindghostplayable": true,
+          "bindghostcap": true
+        },
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BindGhostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "switch alarm=True playable=True cap=True\\)",
+        "note": "on arm switch read-back"
+      },
+      {
+        "cmd": "bindghost_force",
+        "args": {
+          "op": "alarm"
+        },
+        "mustMatch": "bound=true alarm_before=true alarm_left=false",
+        "note": "on: the alarm is removed after the bind"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BindGhostCheck",
+          "args": [
+            "playable"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .* listed=False",
+        "note": "on: the unplayable urn is left out"
+      },
+      {
+        "cmd": "bindghost_force",
+        "args": {
+          "op": "cap"
+        },
+        "mustMatch": "pets_before=6 bound=false pets_after=6",
+        "note": "on: EA's pet cap refuses the bind"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BindGhostCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "alarm 48400=[1-9].*err 48402=0;.*playable 48403=[1-9].*err 48405=0;.*refused 48407=[1-9].*err 48409=0$",
+        "note": "on arm counters (also to ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bindghostalarm": true,
+          "bindghostplayable": true,
+          "bindghostcap": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "remove_sims",
+        "args": {}
+      }
+    ],
+    "regexCases": {
+      "switch alarm=False playable=False cap=False\\)": {
+        "match": [
+          "bindghost result (switch alarm=False playable=False cap=False): alarm 48400=0, would 48401=0, err 48402=0; playable 48403=0, would 48404=0, err 48405=0; cap picker 48406=0, refused 48407=0, would 48408=0, err 48409=0"
+        ],
+        "noMatch": [
+          "bindghost result (switch alarm=True playable=False cap=False): alarm 48400=0, would 48401=0, err 48402=0; playable 48403=0, would 48404=0, err 48405=0; cap picker 48406=0, refused 48407=0, would 48408=0, err 48409=0"
+        ]
+      },
+      "bound=true alarm_before=true alarm_left=true": {
+        "match": [
+          "{\"sim\":\"Ann Bee\",\"bound\":true,\"alarm_before\":true,\"alarm_left\":true,\"line\":\"bindghost alarm: Ann Bee bound=true alarm_before=true alarm_left=true\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"bindghost alarm: Ann Bee bound=true alarm_before=true alarm_left=false\"}",
+          "{\"line\":\"bindghost alarm: Ann Bee bound=false alarm_before=true alarm_left=true\"}"
+        ]
+      },
+      "\\(switch off\\): .* listed=True": {
+        "match": [
+          "bindghost playable (switch off): Ann Bee listed=True"
+        ],
+        "noMatch": [
+          "bindghost playable (switch off): Ann Bee listed=False",
+          "bindghost playable (switch on): Ann Bee listed=True"
+        ]
+      },
+      "pets_before=6 bound=true pets_after=7": {
+        "match": [
+          "{\"line\":\"bindghost cap: pets_before=6 bound=true pets_after=7\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"bindghost cap: pets_before=6 bound=false pets_after=6\"}"
+        ]
+      },
+      "would 48401=[1-9].*would 48404=[1-9].*would 48408=[1-9]": {
+        "match": [
+          "bindghost result (switch alarm=False playable=False cap=False): alarm 48400=0, would 48401=1, err 48402=0; playable 48403=0, would 48404=1, err 48405=0; cap picker 48406=0, refused 48407=0, would 48408=1, err 48409=0"
+        ],
+        "noMatch": [
+          "bindghost result (switch alarm=False playable=False cap=False): alarm 48400=0, would 48401=0, err 48402=0; playable 48403=0, would 48404=1, err 48405=0; cap picker 48406=0, refused 48407=0, would 48408=1, err 48409=0"
+        ]
+      },
+      "switch alarm=True playable=True cap=True\\)": {
+        "match": [
+          "bindghost result (switch alarm=True playable=True cap=True): alarm 48400=0, would 48401=1, err 48402=0; playable 48403=0, would 48404=1, err 48405=0; cap picker 48406=0, refused 48407=0, would 48408=1, err 48409=0"
+        ],
+        "noMatch": [
+          "bindghost result (switch alarm=False playable=True cap=True): alarm 48400=0, would 48401=1, err 48402=0"
+        ]
+      },
+      "bound=true alarm_before=true alarm_left=false": {
+        "match": [
+          "{\"line\":\"bindghost alarm: Cy Dee bound=true alarm_before=true alarm_left=false\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"bindghost alarm: Cy Dee bound=true alarm_before=true alarm_left=true\"}"
+        ]
+      },
+      "\\(switch on\\): .* listed=False": {
+        "match": [
+          "bindghost playable (switch on): Ann Bee listed=False"
+        ],
+        "noMatch": [
+          "bindghost playable (switch on): Ann Bee listed=True",
+          "bindghost playable (switch off): Ann Bee listed=False"
+        ]
+      },
+      "pets_before=6 bound=false pets_after=6": {
+        "match": [
+          "{\"line\":\"bindghost cap: pets_before=6 bound=false pets_after=6\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"bindghost cap: pets_before=6 bound=true pets_after=7\"}"
+        ]
+      },
+      "alarm 48400=[1-9].*err 48402=0;.*playable 48403=[1-9].*err 48405=0;.*refused 48407=[1-9].*err 48409=0$": {
+        "match": [
+          "bindghost result (switch alarm=True playable=True cap=True): alarm 48400=1, would 48401=1, err 48402=0; playable 48403=1, would 48404=1, err 48405=0; cap picker 48406=0, refused 48407=1, would 48408=1, err 48409=0"
+        ],
+        "noMatch": [
+          "bindghost result (switch alarm=True playable=True cap=True): alarm 48400=1, would 48401=1, err 48402=0; playable 48403=1, would 48404=1, err 48405=0; cap picker 48406=0, refused 48407=1, would 48408=1, err 48409=2",
+          "bindghost result (switch alarm=True playable=True cap=True): alarm 48400=0, would 48401=1, err 48402=0; playable 48403=1, would 48404=1, err 48405=0; cap picker 48406=0, refused 48407=1, would 48408=1, err 48409=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,282 +274140,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "bindghost-force",
-    "bug": "docs/5800: Philosopher's Stone Bind Ghost: (A1) a ghost that is out keeps its Return To Grave alarm after GhostToPlayableGhost and is destroyed by EA's ReturnToGrave up to 5 h later; (A2) the picker ignores Urnstone.CanBecomePlayable; (A4) GhostToPlayableGhost tests the human cap for pets, so a household with 6 pets binds a 7th",
-    "fix": "ts3fixes BindGhost.cs: bindghostalarm, bindghostplayable, bindghostcap (each default on, restores EA's own rules), docs/5800",
-    "save": "Baseline-BP-Spring (any world; urnstones made by kill_sim; Pets installed for the dog urn)",
-    "note": "Case trace (decompiled): GhostSpawn(false) -> CreateAlarmReturnToGrave -> mGhostAlarm = MyGhost.AddAlarm (global manager); GhostToPlayableGhost reuses CreatedSim and never touches mGhostAlarm, no other path removes it, so the alarm is still live after the bind (alarm_left=true, would 48401) unless the hook removes it after EA's body (48400). Picker: PhilosopherStone.BindGhost.Run lists every urn with a dead Sim not in an inventory; nothing else checks CanBecomePlayable, so the marked urn stays listed off (would 48404) and is left out on (48403). Cap: GhostToPlayableGhost's only test is CanAddSpeciesToHousehold(Human) (8 humans, 10 total); six dogs leave both open, so EA binds a seventh dog off (would 48408); on, EA's species test (pets 6) refuses before the body (48407). Built 2026-12-22 from code, not yet run in game.",
-    "expect": "OFF: alarm_left=true, the unplayable urn listed, the 7th dog bound; would 48401/48404/48408 up. ON: alarm_left=false, not listed, bind refused; fixed 48400/48403/48407 up; errors 0.",
-    "switches": [
-      "bindghostalarm",
-      "bindghostplayable",
-      "bindghostcap"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 22
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "night"
-      },
-      {
-        "cmd": "spawn_sims",
-        "args": {
-          "count": 3
-        },
-        "setup": true,
-        "waitS": 20,
-        "note": "Sims to kill: each dead one leaves an urnstone (EA's death path)"
-      },
-      {
-        "cmd": "kill_sim",
-        "args": {
-          "pick": "any"
-        },
-        "setup": true,
-        "waitS": 5
-      },
-      {
-        "cmd": "kill_sim",
-        "args": {
-          "pick": "any"
-        },
-        "setup": true,
-        "waitS": 5
-      },
-      {
-        "cmd": "kill_sim",
-        "args": {
-          "pick": "any"
-        },
-        "setup": true,
-        "waitS": 150,
-        "note": "three EA deaths finish (Grim Reaper): fresh urnstones for both arms"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bindghostalarm": false,
-          "bindghostplayable": false,
-          "bindghostcap": false
-        },
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BindGhostCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "switch alarm=False playable=False cap=False\\)",
-        "note": "off arm switch read-back"
-      },
-      {
-        "cmd": "bindghost_force",
-        "args": {
-          "op": "alarm"
-        },
-        "mustMatch": "bound=true alarm_before=true alarm_left=true",
-        "note": "off: EA leaves the Return To Grave alarm on the bound ghost"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BindGhostCheck",
-          "args": [
-            "playable"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): .* listed=True",
-        "note": "off: EA's picker list keeps an urn EA marked unplayable"
-      },
-      {
-        "cmd": "bindghost_force",
-        "args": {
-          "op": "cap"
-        },
-        "mustMatch": "pets_before=6 bound=true pets_after=7",
-        "note": "off: EA binds a seventh dog"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BindGhostCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "would 48401=[1-9].*would 48404=[1-9].*would 48408=[1-9]",
-        "note": "off arm counters (also to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bindghostalarm": true,
-          "bindghostplayable": true,
-          "bindghostcap": true
-        },
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BindGhostCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "switch alarm=True playable=True cap=True\\)",
-        "note": "on arm switch read-back"
-      },
-      {
-        "cmd": "bindghost_force",
-        "args": {
-          "op": "alarm"
-        },
-        "mustMatch": "bound=true alarm_before=true alarm_left=false",
-        "note": "on: the alarm is removed after the bind"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BindGhostCheck",
-          "args": [
-            "playable"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .* listed=False",
-        "note": "on: the unplayable urn is left out"
-      },
-      {
-        "cmd": "bindghost_force",
-        "args": {
-          "op": "cap"
-        },
-        "mustMatch": "pets_before=6 bound=false pets_after=6",
-        "note": "on: EA's pet cap refuses the bind"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BindGhostCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "alarm 48400=[1-9].*err 48402=0;.*playable 48403=[1-9].*err 48405=0;.*refused 48407=[1-9].*err 48409=0$",
-        "note": "on arm counters (also to ts3native.log)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "bindghostalarm": true,
-          "bindghostplayable": true,
-          "bindghostcap": true
-        },
-        "note": "switches back to the default"
-      },
-      {
-        "cmd": "remove_sims",
-        "args": {}
-      }
-    ],
-    "regexCases": {
-      "switch alarm=False playable=False cap=False\\)": {
-        "match": [
-          "bindghost result (switch alarm=False playable=False cap=False): alarm 48400=0, would 48401=0, err 48402=0; playable 48403=0, would 48404=0, err 48405=0; cap picker 48406=0, refused 48407=0, would 48408=0, err 48409=0"
-        ],
-        "noMatch": [
-          "bindghost result (switch alarm=True playable=False cap=False): alarm 48400=0, would 48401=0, err 48402=0; playable 48403=0, would 48404=0, err 48405=0; cap picker 48406=0, refused 48407=0, would 48408=0, err 48409=0"
-        ]
-      },
-      "bound=true alarm_before=true alarm_left=true": {
-        "match": [
-          "{\"sim\":\"Ann Bee\",\"bound\":true,\"alarm_before\":true,\"alarm_left\":true,\"line\":\"bindghost alarm: Ann Bee bound=true alarm_before=true alarm_left=true\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"bindghost alarm: Ann Bee bound=true alarm_before=true alarm_left=false\"}",
-          "{\"line\":\"bindghost alarm: Ann Bee bound=false alarm_before=true alarm_left=true\"}"
-        ]
-      },
-      "\\(switch off\\): .* listed=True": {
-        "match": [
-          "bindghost playable (switch off): Ann Bee listed=True"
-        ],
-        "noMatch": [
-          "bindghost playable (switch off): Ann Bee listed=False",
-          "bindghost playable (switch on): Ann Bee listed=True"
-        ]
-      },
-      "pets_before=6 bound=true pets_after=7": {
-        "match": [
-          "{\"line\":\"bindghost cap: pets_before=6 bound=true pets_after=7\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"bindghost cap: pets_before=6 bound=false pets_after=6\"}"
-        ]
-      },
-      "would 48401=[1-9].*would 48404=[1-9].*would 48408=[1-9]": {
-        "match": [
-          "bindghost result (switch alarm=False playable=False cap=False): alarm 48400=0, would 48401=1, err 48402=0; playable 48403=0, would 48404=1, err 48405=0; cap picker 48406=0, refused 48407=0, would 48408=1, err 48409=0"
-        ],
-        "noMatch": [
-          "bindghost result (switch alarm=False playable=False cap=False): alarm 48400=0, would 48401=0, err 48402=0; playable 48403=0, would 48404=1, err 48405=0; cap picker 48406=0, refused 48407=0, would 48408=1, err 48409=0"
-        ]
-      },
-      "switch alarm=True playable=True cap=True\\)": {
-        "match": [
-          "bindghost result (switch alarm=True playable=True cap=True): alarm 48400=0, would 48401=1, err 48402=0; playable 48403=0, would 48404=1, err 48405=0; cap picker 48406=0, refused 48407=0, would 48408=1, err 48409=0"
-        ],
-        "noMatch": [
-          "bindghost result (switch alarm=False playable=True cap=True): alarm 48400=0, would 48401=1, err 48402=0"
-        ]
-      },
-      "bound=true alarm_before=true alarm_left=false": {
-        "match": [
-          "{\"line\":\"bindghost alarm: Cy Dee bound=true alarm_before=true alarm_left=false\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"bindghost alarm: Cy Dee bound=true alarm_before=true alarm_left=true\"}"
-        ]
-      },
-      "\\(switch on\\): .* listed=False": {
-        "match": [
-          "bindghost playable (switch on): Ann Bee listed=False"
-        ],
-        "noMatch": [
-          "bindghost playable (switch on): Ann Bee listed=True",
-          "bindghost playable (switch off): Ann Bee listed=False"
-        ]
-      },
-      "pets_before=6 bound=false pets_after=6": {
-        "match": [
-          "{\"line\":\"bindghost cap: pets_before=6 bound=false pets_after=6\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"bindghost cap: pets_before=6 bound=true pets_after=7\"}"
-        ]
-      },
-      "alarm 48400=[1-9].*err 48402=0;.*playable 48403=[1-9].*err 48405=0;.*refused 48407=[1-9].*err 48409=0$": {
-        "match": [
-          "bindghost result (switch alarm=True playable=True cap=True): alarm 48400=1, would 48401=1, err 48402=0; playable 48403=1, would 48404=1, err 48405=0; cap picker 48406=0, refused 48407=1, would 48408=1, err 48409=0"
-        ],
-        "noMatch": [
-          "bindghost result (switch alarm=True playable=True cap=True): alarm 48400=1, would 48401=1, err 48402=0; playable 48403=1, would 48404=1, err 48405=0; cap picker 48406=0, refused 48407=1, would 48408=1, err 48409=2",
-          "bindghost result (switch alarm=True playable=True cap=True): alarm 48400=0, would 48401=1, err 48402=0; playable 48403=1, would 48404=1, err 48405=0; cap picker 48406=0, refused 48407=1, would 48408=1, err 48409=0"
-        ]
-      }
-    }
   }
 ]
