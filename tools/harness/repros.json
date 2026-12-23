@@ -270679,6 +270679,1638 @@
     ]
   },
   {
+    "id": "helpercolor-force",
+    "bug": "EA stores the colour of the caller for the helper (ChargeColorOverride) and reads it for autonomous work only, but pushes the helper with isAutonomous false (docs/8502)",
+    "fix": "ts3fixes ScienceFixes.cs: helpercolor (default on, EA bug fix), docs/8502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Charge one colour and call for help: each helper adds the colour of his own piece, and the planned result turns into the white one. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72060 up). on: 'verdict: FIXED' (fixed 72061 up). errors 72062 = 0.",
+    "switches": [
+      "helpercolor"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "helpercolor": false
+        },
+        "mustMatch": "\"helpercolor\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "helpercolor_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a group science project"
+      },
+      {
+        "cmd": "helpercolor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets a helper called from the red piece work ten minutes at the yellow one"
+      },
+      {
+        "cmd": "helpercolor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HelpercolorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "helpercolor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "helpercolor": true
+        },
+        "mustMatch": "\"helpercolor\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "helpercolor_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a group science project"
+      },
+      {
+        "cmd": "helpercolor_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets a helper called from the red piece work ten minutes at the yellow one"
+      },
+      {
+        "cmd": "helpercolor_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HelpercolorCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "helpercolor_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "helpercolor": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "helpercolor": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "helpercolor_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"helpercolor force (switch off): a helper called from the red piece charged red 0, yellow 2.1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"helpercolor force (switch on): a helper called from the red piece charged red 0, yellow 2.1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"helpercolor force (switch off): a helper called from the red piece charged red 0, yellow 2.1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"helpercolor force (switch on): a helper called from the red piece charged red 0, yellow 2.1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"helpercolor force (switch off): a helper called from the red piece charged red 0, yellow 2.1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"helpercolor force (switch on): a helper called from the red piece charged red 0, yellow 2.1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"helpercolor\":false": {
+        "match": [
+          "{\"helpercolor\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"helpercolor\":true}"
+        ]
+      },
+      "\"helpercolor\":true": {
+        "match": [
+          "{\"helpercolor\":true}"
+        ],
+        "noMatch": [
+          "{\"helpercolor\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "helpercolor result (switch off): would 72060=1, fixed 72061=0, errors 72062=0"
+        ],
+        "noMatch": [
+          "helpercolor result (switch on): would 72060=1, fixed 72061=1, errors 72062=0",
+          "helpercolor result (switch off): would 72060=0, fixed 72061=0, errors 72062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "helpercolor result (switch on): would 72060=1, fixed 72061=1, errors 72062=0"
+        ],
+        "noMatch": [
+          "helpercolor result (switch off): would 72060=1, fixed 72061=0, errors 72062=0",
+          "helpercolor result (switch on): would 72060=1, fixed 72061=1, errors 72062=2",
+          "helpercolor result (switch on): would 72060=1, fixed 72061=0, errors 72062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "boardpresent-force",
+    "bug": "GivePresentation sets the mark on the board and takes it off at its normal end only; no clean-up and no reset clears it, and it is saved (docs/8502)",
+    "fix": "ts3fixes ScienceFixes.cs: boardpresent (default on, EA bug fix), docs/8502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The presenter is reset or removed in the middle. From then on every use of the board is greyed out with \"Object in use\", and those who watch go on watching. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72063 up). on: 'verdict: FIXED' (fixed 72064 up). errors 72065 = 0.",
+    "switches": [
+      "boardpresent"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardpresent": false
+        },
+        "mustMatch": "\"boardpresent\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "boardpresent_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a whiteboard"
+      },
+      {
+        "cmd": "boardpresent_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks whether a board is in use whose presenter was reset"
+      },
+      {
+        "cmd": "boardpresent_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoardpresentCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boardpresent_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardpresent": true
+        },
+        "mustMatch": "\"boardpresent\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "boardpresent_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a whiteboard"
+      },
+      {
+        "cmd": "boardpresent_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks whether a board is in use whose presenter was reset"
+      },
+      {
+        "cmd": "boardpresent_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BoardpresentCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "boardpresent_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "boardpresent": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "boardpresent": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "boardpresent_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"boardpresent force (switch off): a board nobody uses says it is in use True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boardpresent force (switch on): a board nobody uses says it is in use True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"boardpresent force (switch off): a board nobody uses says it is in use True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"boardpresent force (switch on): a board nobody uses says it is in use True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"boardpresent force (switch off): a board nobody uses says it is in use True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"boardpresent force (switch on): a board nobody uses says it is in use True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"boardpresent\":false": {
+        "match": [
+          "{\"boardpresent\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"boardpresent\":true}"
+        ]
+      },
+      "\"boardpresent\":true": {
+        "match": [
+          "{\"boardpresent\":true}"
+        ],
+        "noMatch": [
+          "{\"boardpresent\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "boardpresent result (switch off): would 72063=1, fixed 72064=0, errors 72065=0"
+        ],
+        "noMatch": [
+          "boardpresent result (switch on): would 72063=1, fixed 72064=1, errors 72065=0",
+          "boardpresent result (switch off): would 72063=0, fixed 72064=0, errors 72065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "boardpresent result (switch on): would 72063=1, fixed 72064=1, errors 72065=0"
+        ],
+        "noMatch": [
+          "boardpresent result (switch off): would 72063=1, fixed 72064=0, errors 72065=0",
+          "boardpresent result (switch on): would 72063=1, fixed 72064=1, errors 72065=2",
+          "boardpresent result (switch on): would 72063=1, fixed 72064=0, errors 72065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "studyitemback-force",
+    "bug": "BoneUp, TestSkeletal and ScienceAnalyze put the item down first; when the line, the walk or the way back fails, or the Sim is reset, nobody takes it back (StudyBrain of the brain machine does) (docs/8502)",
+    "fix": "ts3fixes ScienceFixes.cs: studyitemback (default on, EA bug fix), docs/8502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A student studies on campus with his own skeleton and his spot is blocked: the skeleton stays there and is lost at the end of the term. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72066 up). on: 'verdict: FIXED' (fixed 72067 up). errors 72068 = 0.",
+    "switches": [
+      "studyitemback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "studyitemback": false
+        },
+        "mustMatch": "\"studyitemback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "studyitemback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC"
+      },
+      {
+        "cmd": "studyitemback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: resets a Sim in the middle of the work with a skeleton from his pocket"
+      },
+      {
+        "cmd": "studyitemback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StudyitembackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "studyitemback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "studyitemback": true
+        },
+        "mustMatch": "\"studyitemback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "studyitemback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC"
+      },
+      {
+        "cmd": "studyitemback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: resets a Sim in the middle of the work with a skeleton from his pocket"
+      },
+      {
+        "cmd": "studyitemback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StudyitembackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "studyitemback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "studyitemback": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "studyitemback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "studyitemback_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"studyitemback force (switch off): after a reset the skeleton from the pocket stands on the lot True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"studyitemback force (switch on): after a reset the skeleton from the pocket stands on the lot True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"studyitemback force (switch off): after a reset the skeleton from the pocket stands on the lot True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"studyitemback force (switch on): after a reset the skeleton from the pocket stands on the lot True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"studyitemback force (switch off): after a reset the skeleton from the pocket stands on the lot True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"studyitemback force (switch on): after a reset the skeleton from the pocket stands on the lot True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"studyitemback\":false": {
+        "match": [
+          "{\"studyitemback\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"studyitemback\":true}"
+        ]
+      },
+      "\"studyitemback\":true": {
+        "match": [
+          "{\"studyitemback\":true}"
+        ],
+        "noMatch": [
+          "{\"studyitemback\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "studyitemback result (switch off): would 72066=1, fixed 72067=0, errors 72068=0"
+        ],
+        "noMatch": [
+          "studyitemback result (switch on): would 72066=1, fixed 72067=1, errors 72068=0",
+          "studyitemback result (switch off): would 72066=0, fixed 72067=0, errors 72068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "studyitemback result (switch on): would 72066=1, fixed 72067=1, errors 72068=0"
+        ],
+        "noMatch": [
+          "studyitemback result (switch off): would 72066=1, fixed 72067=0, errors 72068=0",
+          "studyitemback result (switch on): would 72066=1, fixed 72067=1, errors 72068=2",
+          "studyitemback result (switch on): would 72066=1, fixed 72067=0, errors 72068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "melderphone-force",
+    "bug": "the phone is a local variable of Run and is destroyed at the normal end only; the sibling PadTieNode keeps its laptop in a field and removes it in Cleanup (docs/8502)",
+    "fix": "ts3fixes ScienceFixes.cs: melderphone (default on, EA bug fix), docs/8502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim at the Mind Melder is reset: a phone floats at the machine for good. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72069 up). on: 'verdict: FIXED' (fixed 72070 up). errors 72071 = 0.",
+    "switches": [
+      "melderphone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "melderphone": false
+        },
+        "mustMatch": "\"melderphone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "melderphone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC and a phone in the world"
+      },
+      {
+        "cmd": "melderphone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cleans up after a worker who was reset"
+      },
+      {
+        "cmd": "melderphone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MelderphoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "melderphone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "melderphone": true
+        },
+        "mustMatch": "\"melderphone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "melderphone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC and a phone in the world"
+      },
+      {
+        "cmd": "melderphone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cleans up after a worker who was reset"
+      },
+      {
+        "cmd": "melderphone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MelderphoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "melderphone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "melderphone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "melderphone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "melderphone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"melderphone force (switch off): after a reset the phone of the worker is left in the world True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"melderphone force (switch on): after a reset the phone of the worker is left in the world True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"melderphone force (switch off): after a reset the phone of the worker is left in the world True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"melderphone force (switch on): after a reset the phone of the worker is left in the world True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"melderphone force (switch off): after a reset the phone of the worker is left in the world True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"melderphone force (switch on): after a reset the phone of the worker is left in the world True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"melderphone\":false": {
+        "match": [
+          "{\"melderphone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"melderphone\":true}"
+        ]
+      },
+      "\"melderphone\":true": {
+        "match": [
+          "{\"melderphone\":true}"
+        ],
+        "noMatch": [
+          "{\"melderphone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "melderphone result (switch off): would 72069=1, fixed 72070=0, errors 72071=0"
+        ],
+        "noMatch": [
+          "melderphone result (switch on): would 72069=1, fixed 72070=1, errors 72071=0",
+          "melderphone result (switch off): would 72069=0, fixed 72070=0, errors 72071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "melderphone result (switch on): would 72069=1, fixed 72070=1, errors 72071=0"
+        ],
+        "noMatch": [
+          "melderphone result (switch off): would 72069=1, fixed 72070=0, errors 72071=0",
+          "melderphone result (switch on): would 72069=1, fixed 72070=1, errors 72071=2",
+          "melderphone result (switch on): would 72069=1, fixed 72070=0, errors 72071=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "testsubjectgone-force",
+    "bug": "ObserveBase waits up to 500 sim-minutes for the subject to get ready; the subject has an action of his own that is not linked (docs/8502)",
+    "fix": "ts3fixes ScienceFixes.cs: testsubjectgone (default on, EA bug fix; looks every five sim-minutes, and only while the wait runs), docs/8502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Cancel the test subject or let his walk fail: the researcher stands at the machine for up to eight hours. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72072 up). on: 'verdict: FIXED' (fixed 72073 up). errors 72074 = 0.",
+    "switches": [
+      "testsubjectgone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "testsubjectgone": false
+        },
+        "mustMatch": "\"testsubjectgone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "testsubjectgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs and a brain machine"
+      },
+      {
+        "cmd": "testsubjectgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the subject of a researcher whose subject has nothing to do with the machine any more"
+      },
+      {
+        "cmd": "testsubjectgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TestsubjectgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "testsubjectgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "testsubjectgone": true
+        },
+        "mustMatch": "\"testsubjectgone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "testsubjectgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs and a brain machine"
+      },
+      {
+        "cmd": "testsubjectgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the subject of a researcher whose subject has nothing to do with the machine any more"
+      },
+      {
+        "cmd": "testsubjectgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TestsubjectgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "testsubjectgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "testsubjectgone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "testsubjectgone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "testsubjectgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"testsubjectgone force (switch off): the researcher waits on for a subject who has left True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"testsubjectgone force (switch on): the researcher waits on for a subject who has left True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"testsubjectgone force (switch off): the researcher waits on for a subject who has left True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"testsubjectgone force (switch on): the researcher waits on for a subject who has left True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"testsubjectgone force (switch off): the researcher waits on for a subject who has left True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"testsubjectgone force (switch on): the researcher waits on for a subject who has left True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"testsubjectgone\":false": {
+        "match": [
+          "{\"testsubjectgone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"testsubjectgone\":true}"
+        ]
+      },
+      "\"testsubjectgone\":true": {
+        "match": [
+          "{\"testsubjectgone\":true}"
+        ],
+        "noMatch": [
+          "{\"testsubjectgone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "testsubjectgone result (switch off): would 72072=1, fixed 72073=0, errors 72074=0"
+        ],
+        "noMatch": [
+          "testsubjectgone result (switch on): would 72072=1, fixed 72073=1, errors 72074=0",
+          "testsubjectgone result (switch off): would 72072=0, fixed 72073=0, errors 72074=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "testsubjectgone result (switch on): would 72072=1, fixed 72073=1, errors 72074=0"
+        ],
+        "noMatch": [
+          "testsubjectgone result (switch off): would 72072=1, fixed 72073=0, errors 72074=0",
+          "testsubjectgone result (switch on): would 72072=1, fixed 72073=1, errors 72074=2",
+          "testsubjectgone result (switch on): would 72072=1, fixed 72073=0, errors 72074=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "samplestation-force",
+    "bug": "ResearchSample and CloneFromSample make a list of the stations that work, test that it is not empty, and then take the first of all stations (docs/8502)",
+    "fix": "ts3fixes ScienceFixes.cs: samplestation (default on, EA bug fix), docs/8502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With two stations on the lot, a broken or busy first one is used, or the action ends there, while the second stands idle. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72075 up). on: 'verdict: FIXED' (fixed 72076 up). errors 72077 = 0.",
+    "switches": [
+      "samplestation"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "samplestation": false
+        },
+        "mustMatch": "\"samplestation\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "samplestation_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and two research stations on his lot, the first one broken"
+      },
+      {
+        "cmd": "samplestation_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the NPC research a sample from the pocket"
+      },
+      {
+        "cmd": "samplestation_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SamplestationCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "samplestation_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "samplestation": true
+        },
+        "mustMatch": "\"samplestation\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "samplestation_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and two research stations on his lot, the first one broken"
+      },
+      {
+        "cmd": "samplestation_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the NPC research a sample from the pocket"
+      },
+      {
+        "cmd": "samplestation_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SamplestationCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "samplestation_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "samplestation": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "samplestation": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "samplestation_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"samplestation force (switch off): of 2 stations, one broken, the Sim goes to the broken one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"samplestation force (switch on): of 2 stations, one broken, the Sim goes to the broken one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"samplestation force (switch off): of 2 stations, one broken, the Sim goes to the broken one True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"samplestation force (switch on): of 2 stations, one broken, the Sim goes to the broken one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"samplestation force (switch off): of 2 stations, one broken, the Sim goes to the broken one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"samplestation force (switch on): of 2 stations, one broken, the Sim goes to the broken one True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"samplestation\":false": {
+        "match": [
+          "{\"samplestation\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"samplestation\":true}"
+        ]
+      },
+      "\"samplestation\":true": {
+        "match": [
+          "{\"samplestation\":true}"
+        ],
+        "noMatch": [
+          "{\"samplestation\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "samplestation result (switch off): would 72075=1, fixed 72076=0, errors 72077=0"
+        ],
+        "noMatch": [
+          "samplestation result (switch on): would 72075=1, fixed 72076=1, errors 72077=0",
+          "samplestation result (switch off): would 72075=0, fixed 72076=0, errors 72077=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "samplestation result (switch on): would 72075=1, fixed 72076=1, errors 72077=0"
+        ],
+        "noMatch": [
+          "samplestation result (switch off): would 72075=1, fixed 72076=0, errors 72077=0",
+          "samplestation result (switch on): would 72075=1, fixed 72076=1, errors 72077=2",
+          "samplestation result (switch on): would 72075=1, fixed 72076=0, errors 72077=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "samplenobody-force",
+    "bug": "DnaSampleSubject.Subject is looked up by id, and every outcome reads it unchecked after two hours of work (docs/8502)",
+    "fix": "ts3fixes ScienceFixes.cs: samplenobody (default on, crash guard), docs/8502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The Sim has been removed from the town since the sample was taken: the experiment ends in a script error and the sample is gone. EA calls such a sample invalid and deletes it at the next load. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72078 up). on: 'verdict: FIXED' (fixed 72079 up). errors 72080 = 0.",
+    "switches": [
+      "samplenobody"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "samplenobody": false
+        },
+        "mustMatch": "\"samplenobody\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "samplenobody_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a research station"
+      },
+      {
+        "cmd": "samplenobody_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts the cloning of a sample whose Sim is gone"
+      },
+      {
+        "cmd": "samplenobody_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SamplenobodyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "samplenobody_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "samplenobody": true
+        },
+        "mustMatch": "\"samplenobody\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "samplenobody_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a research station"
+      },
+      {
+        "cmd": "samplenobody_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts the cloning of a sample whose Sim is gone"
+      },
+      {
+        "cmd": "samplenobody_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SamplenobodyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "samplenobody_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "samplenobody": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "samplenobody": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "samplenobody_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"samplenobody force (switch off): cloning a Sim who no longer exists begins True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"samplenobody force (switch on): cloning a Sim who no longer exists begins True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"samplenobody force (switch off): cloning a Sim who no longer exists begins True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"samplenobody force (switch on): cloning a Sim who no longer exists begins True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"samplenobody force (switch off): cloning a Sim who no longer exists begins True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"samplenobody force (switch on): cloning a Sim who no longer exists begins True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"samplenobody\":false": {
+        "match": [
+          "{\"samplenobody\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"samplenobody\":true}"
+        ]
+      },
+      "\"samplenobody\":true": {
+        "match": [
+          "{\"samplenobody\":true}"
+        ],
+        "noMatch": [
+          "{\"samplenobody\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "samplenobody result (switch off): would 72078=1, fixed 72079=0, errors 72080=0"
+        ],
+        "noMatch": [
+          "samplenobody result (switch on): would 72078=1, fixed 72079=1, errors 72080=0",
+          "samplenobody result (switch off): would 72078=0, fixed 72079=0, errors 72080=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "samplenobody result (switch on): would 72078=1, fixed 72079=1, errors 72080=0"
+        ],
+        "noMatch": [
+          "samplenobody result (switch off): would 72078=1, fixed 72079=0, errors 72080=0",
+          "samplenobody result (switch on): would 72078=1, fixed 72079=1, errors 72080=2",
+          "samplenobody result (switch on): would 72078=1, fixed 72079=0, errors 72080=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "studytestfast-force",
+    "bug": "GivePresentation.Test builds two lists of all Sims on the lot, with greetings and relationships, before it looks whether there is a drawing; the three Observe tests of the brain machine run one loop over the lot inside another when no Sim fits (docs/8502)",
+    "fix": "ts3fixes ScienceFixes.cs: studytestfast (default on, speed only, same answer; menus are unchanged), docs/8502",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every Sim who looks for something to do near an empty board pays for it. The answer is the same. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 72081 up). on: 'verdict: FIXED' (fixed 72082 up). errors 72083 = 0.",
+    "switches": [
+      "studytestfast"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "studytestfast": false
+        },
+        "mustMatch": "\"studytestfast\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "studytestfast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and an empty whiteboard"
+      },
+      {
+        "cmd": "studytestfast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks as autonomy does whether the NPC may give a presentation at an empty board"
+      },
+      {
+        "cmd": "studytestfast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StudytestfastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "studytestfast_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "studytestfast": true
+        },
+        "mustMatch": "\"studytestfast\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "studytestfast_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and an empty whiteboard"
+      },
+      {
+        "cmd": "studytestfast_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks as autonomy does whether the NPC may give a presentation at an empty board"
+      },
+      {
+        "cmd": "studytestfast_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StudytestfastCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "studytestfast_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "studytestfast": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "studytestfast": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "studytestfast_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"studytestfast force (switch off): autonomy test of an empty whiteboard says False, the lists of all Sims on the lot were built first True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"studytestfast force (switch on): autonomy test of an empty whiteboard says False, the lists of all Sims on the lot were built first True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"studytestfast force (switch off): autonomy test of an empty whiteboard says False, the lists of all Sims on the lot were built first True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"studytestfast force (switch on): autonomy test of an empty whiteboard says False, the lists of all Sims on the lot were built first True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"studytestfast force (switch off): autonomy test of an empty whiteboard says False, the lists of all Sims on the lot were built first True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"studytestfast force (switch on): autonomy test of an empty whiteboard says False, the lists of all Sims on the lot were built first True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"studytestfast\":false": {
+        "match": [
+          "{\"studytestfast\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"studytestfast\":true}"
+        ]
+      },
+      "\"studytestfast\":true": {
+        "match": [
+          "{\"studytestfast\":true}"
+        ],
+        "noMatch": [
+          "{\"studytestfast\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "studytestfast result (switch off): would 72081=1, fixed 72082=0, errors 72083=0"
+        ],
+        "noMatch": [
+          "studytestfast result (switch on): would 72081=1, fixed 72082=1, errors 72083=0",
+          "studytestfast result (switch off): would 72081=0, fixed 72082=0, errors 72083=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "studytestfast result (switch on): would 72081=1, fixed 72082=1, errors 72083=0"
+        ],
+        "noMatch": [
+          "studytestfast result (switch off): would 72081=1, fixed 72082=0, errors 72083=0",
+          "studytestfast result (switch on): would 72081=1, fixed 72082=1, errors 72083=2",
+          "studytestfast result (switch on): would 72081=1, fixed 72082=0, errors 72083=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1637 +275495,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "helpercolor-force",
-    "bug": "EA stores the colour of the caller for the helper (ChargeColorOverride) and reads it for autonomous work only, but pushes the helper with isAutonomous false (docs/8502)",
-    "fix": "ts3fixes ScienceFixes.cs: helpercolor (default on, EA bug fix), docs/8502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Charge one colour and call for help: each helper adds the colour of his own piece, and the planned result turns into the white one. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72060 up). on: 'verdict: FIXED' (fixed 72061 up). errors 72062 = 0.",
-    "switches": [
-      "helpercolor"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "helpercolor": false
-        },
-        "mustMatch": "\"helpercolor\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "helpercolor_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC and a group science project"
-      },
-      {
-        "cmd": "helpercolor_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets a helper called from the red piece work ten minutes at the yellow one"
-      },
-      {
-        "cmd": "helpercolor_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HelpercolorCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "helpercolor_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "helpercolor": true
-        },
-        "mustMatch": "\"helpercolor\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "helpercolor_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC and a group science project"
-      },
-      {
-        "cmd": "helpercolor_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets a helper called from the red piece work ten minutes at the yellow one"
-      },
-      {
-        "cmd": "helpercolor_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HelpercolorCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "helpercolor_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "helpercolor": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "helpercolor": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "helpercolor_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"helpercolor force (switch off): a helper called from the red piece charged red 0, yellow 2.1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"helpercolor force (switch on): a helper called from the red piece charged red 0, yellow 2.1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"helpercolor force (switch off): a helper called from the red piece charged red 0, yellow 2.1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"helpercolor force (switch on): a helper called from the red piece charged red 0, yellow 2.1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"helpercolor force (switch off): a helper called from the red piece charged red 0, yellow 2.1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"helpercolor force (switch on): a helper called from the red piece charged red 0, yellow 2.1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"helpercolor\":false": {
-        "match": [
-          "{\"helpercolor\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"helpercolor\":true}"
-        ]
-      },
-      "\"helpercolor\":true": {
-        "match": [
-          "{\"helpercolor\":true}"
-        ],
-        "noMatch": [
-          "{\"helpercolor\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "helpercolor result (switch off): would 72060=1, fixed 72061=0, errors 72062=0"
-        ],
-        "noMatch": [
-          "helpercolor result (switch on): would 72060=1, fixed 72061=1, errors 72062=0",
-          "helpercolor result (switch off): would 72060=0, fixed 72061=0, errors 72062=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "helpercolor result (switch on): would 72060=1, fixed 72061=1, errors 72062=0"
-        ],
-        "noMatch": [
-          "helpercolor result (switch off): would 72060=1, fixed 72061=0, errors 72062=0",
-          "helpercolor result (switch on): would 72060=1, fixed 72061=1, errors 72062=2",
-          "helpercolor result (switch on): would 72060=1, fixed 72061=0, errors 72062=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "boardpresent-force",
-    "bug": "GivePresentation sets the mark on the board and takes it off at its normal end only; no clean-up and no reset clears it, and it is saved (docs/8502)",
-    "fix": "ts3fixes ScienceFixes.cs: boardpresent (default on, EA bug fix), docs/8502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The presenter is reset or removed in the middle. From then on every use of the board is greyed out with \"Object in use\", and those who watch go on watching. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72063 up). on: 'verdict: FIXED' (fixed 72064 up). errors 72065 = 0.",
-    "switches": [
-      "boardpresent"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "boardpresent": false
-        },
-        "mustMatch": "\"boardpresent\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "boardpresent_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a whiteboard"
-      },
-      {
-        "cmd": "boardpresent_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks whether a board is in use whose presenter was reset"
-      },
-      {
-        "cmd": "boardpresent_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BoardpresentCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "boardpresent_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "boardpresent": true
-        },
-        "mustMatch": "\"boardpresent\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "boardpresent_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a whiteboard"
-      },
-      {
-        "cmd": "boardpresent_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks whether a board is in use whose presenter was reset"
-      },
-      {
-        "cmd": "boardpresent_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BoardpresentCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "boardpresent_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "boardpresent": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "boardpresent": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "boardpresent_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"boardpresent force (switch off): a board nobody uses says it is in use True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"boardpresent force (switch on): a board nobody uses says it is in use True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"boardpresent force (switch off): a board nobody uses says it is in use True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"boardpresent force (switch on): a board nobody uses says it is in use True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"boardpresent force (switch off): a board nobody uses says it is in use True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"boardpresent force (switch on): a board nobody uses says it is in use True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"boardpresent\":false": {
-        "match": [
-          "{\"boardpresent\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"boardpresent\":true}"
-        ]
-      },
-      "\"boardpresent\":true": {
-        "match": [
-          "{\"boardpresent\":true}"
-        ],
-        "noMatch": [
-          "{\"boardpresent\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "boardpresent result (switch off): would 72063=1, fixed 72064=0, errors 72065=0"
-        ],
-        "noMatch": [
-          "boardpresent result (switch on): would 72063=1, fixed 72064=1, errors 72065=0",
-          "boardpresent result (switch off): would 72063=0, fixed 72064=0, errors 72065=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "boardpresent result (switch on): would 72063=1, fixed 72064=1, errors 72065=0"
-        ],
-        "noMatch": [
-          "boardpresent result (switch off): would 72063=1, fixed 72064=0, errors 72065=0",
-          "boardpresent result (switch on): would 72063=1, fixed 72064=1, errors 72065=2",
-          "boardpresent result (switch on): would 72063=1, fixed 72064=0, errors 72065=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "studyitemback-force",
-    "bug": "BoneUp, TestSkeletal and ScienceAnalyze put the item down first; when the line, the walk or the way back fails, or the Sim is reset, nobody takes it back (StudyBrain of the brain machine does) (docs/8502)",
-    "fix": "ts3fixes ScienceFixes.cs: studyitemback (default on, EA bug fix), docs/8502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A student studies on campus with his own skeleton and his spot is blocked: the skeleton stays there and is lost at the end of the term. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72066 up). on: 'verdict: FIXED' (fixed 72067 up). errors 72068 = 0.",
-    "switches": [
-      "studyitemback"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "studyitemback": false
-        },
-        "mustMatch": "\"studyitemback\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "studyitemback_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC"
-      },
-      {
-        "cmd": "studyitemback_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: resets a Sim in the middle of the work with a skeleton from his pocket"
-      },
-      {
-        "cmd": "studyitemback_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StudyitembackCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "studyitemback_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "studyitemback": true
-        },
-        "mustMatch": "\"studyitemback\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "studyitemback_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC"
-      },
-      {
-        "cmd": "studyitemback_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: resets a Sim in the middle of the work with a skeleton from his pocket"
-      },
-      {
-        "cmd": "studyitemback_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StudyitembackCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "studyitemback_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "studyitemback": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "studyitemback": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "studyitemback_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"studyitemback force (switch off): after a reset the skeleton from the pocket stands on the lot True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"studyitemback force (switch on): after a reset the skeleton from the pocket stands on the lot True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"studyitemback force (switch off): after a reset the skeleton from the pocket stands on the lot True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"studyitemback force (switch on): after a reset the skeleton from the pocket stands on the lot True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"studyitemback force (switch off): after a reset the skeleton from the pocket stands on the lot True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"studyitemback force (switch on): after a reset the skeleton from the pocket stands on the lot True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"studyitemback\":false": {
-        "match": [
-          "{\"studyitemback\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"studyitemback\":true}"
-        ]
-      },
-      "\"studyitemback\":true": {
-        "match": [
-          "{\"studyitemback\":true}"
-        ],
-        "noMatch": [
-          "{\"studyitemback\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "studyitemback result (switch off): would 72066=1, fixed 72067=0, errors 72068=0"
-        ],
-        "noMatch": [
-          "studyitemback result (switch on): would 72066=1, fixed 72067=1, errors 72068=0",
-          "studyitemback result (switch off): would 72066=0, fixed 72067=0, errors 72068=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "studyitemback result (switch on): would 72066=1, fixed 72067=1, errors 72068=0"
-        ],
-        "noMatch": [
-          "studyitemback result (switch off): would 72066=1, fixed 72067=0, errors 72068=0",
-          "studyitemback result (switch on): would 72066=1, fixed 72067=1, errors 72068=2",
-          "studyitemback result (switch on): would 72066=1, fixed 72067=0, errors 72068=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "melderphone-force",
-    "bug": "the phone is a local variable of Run and is destroyed at the normal end only; the sibling PadTieNode keeps its laptop in a field and removes it in Cleanup (docs/8502)",
-    "fix": "ts3fixes ScienceFixes.cs: melderphone (default on, EA bug fix), docs/8502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim at the Mind Melder is reset: a phone floats at the machine for good. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72069 up). on: 'verdict: FIXED' (fixed 72070 up). errors 72071 = 0.",
-    "switches": [
-      "melderphone"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "melderphone": false
-        },
-        "mustMatch": "\"melderphone\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "melderphone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an adult NPC and a phone in the world"
-      },
-      {
-        "cmd": "melderphone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: cleans up after a worker who was reset"
-      },
-      {
-        "cmd": "melderphone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MelderphoneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "melderphone_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "melderphone": true
-        },
-        "mustMatch": "\"melderphone\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "melderphone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an adult NPC and a phone in the world"
-      },
-      {
-        "cmd": "melderphone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: cleans up after a worker who was reset"
-      },
-      {
-        "cmd": "melderphone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MelderphoneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "melderphone_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "melderphone": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "melderphone": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "melderphone_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"melderphone force (switch off): after a reset the phone of the worker is left in the world True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"melderphone force (switch on): after a reset the phone of the worker is left in the world True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"melderphone force (switch off): after a reset the phone of the worker is left in the world True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"melderphone force (switch on): after a reset the phone of the worker is left in the world True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"melderphone force (switch off): after a reset the phone of the worker is left in the world True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"melderphone force (switch on): after a reset the phone of the worker is left in the world True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"melderphone\":false": {
-        "match": [
-          "{\"melderphone\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"melderphone\":true}"
-        ]
-      },
-      "\"melderphone\":true": {
-        "match": [
-          "{\"melderphone\":true}"
-        ],
-        "noMatch": [
-          "{\"melderphone\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "melderphone result (switch off): would 72069=1, fixed 72070=0, errors 72071=0"
-        ],
-        "noMatch": [
-          "melderphone result (switch on): would 72069=1, fixed 72070=1, errors 72071=0",
-          "melderphone result (switch off): would 72069=0, fixed 72070=0, errors 72071=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "melderphone result (switch on): would 72069=1, fixed 72070=1, errors 72071=0"
-        ],
-        "noMatch": [
-          "melderphone result (switch off): would 72069=1, fixed 72070=0, errors 72071=0",
-          "melderphone result (switch on): would 72069=1, fixed 72070=1, errors 72071=2",
-          "melderphone result (switch on): would 72069=1, fixed 72070=0, errors 72071=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "testsubjectgone-force",
-    "bug": "ObserveBase waits up to 500 sim-minutes for the subject to get ready; the subject has an action of his own that is not linked (docs/8502)",
-    "fix": "ts3fixes ScienceFixes.cs: testsubjectgone (default on, EA bug fix; looks every five sim-minutes, and only while the wait runs), docs/8502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Cancel the test subject or let his walk fail: the researcher stands at the machine for up to eight hours. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72072 up). on: 'verdict: FIXED' (fixed 72073 up). errors 72074 = 0.",
-    "switches": [
-      "testsubjectgone"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "testsubjectgone": false
-        },
-        "mustMatch": "\"testsubjectgone\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "testsubjectgone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two adult NPCs and a brain machine"
-      },
-      {
-        "cmd": "testsubjectgone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks for the subject of a researcher whose subject has nothing to do with the machine any more"
-      },
-      {
-        "cmd": "testsubjectgone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TestsubjectgoneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "testsubjectgone_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "testsubjectgone": true
-        },
-        "mustMatch": "\"testsubjectgone\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "testsubjectgone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two adult NPCs and a brain machine"
-      },
-      {
-        "cmd": "testsubjectgone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks for the subject of a researcher whose subject has nothing to do with the machine any more"
-      },
-      {
-        "cmd": "testsubjectgone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TestsubjectgoneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "testsubjectgone_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "testsubjectgone": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "testsubjectgone": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "testsubjectgone_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"testsubjectgone force (switch off): the researcher waits on for a subject who has left True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"testsubjectgone force (switch on): the researcher waits on for a subject who has left True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"testsubjectgone force (switch off): the researcher waits on for a subject who has left True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"testsubjectgone force (switch on): the researcher waits on for a subject who has left True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"testsubjectgone force (switch off): the researcher waits on for a subject who has left True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"testsubjectgone force (switch on): the researcher waits on for a subject who has left True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"testsubjectgone\":false": {
-        "match": [
-          "{\"testsubjectgone\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"testsubjectgone\":true}"
-        ]
-      },
-      "\"testsubjectgone\":true": {
-        "match": [
-          "{\"testsubjectgone\":true}"
-        ],
-        "noMatch": [
-          "{\"testsubjectgone\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "testsubjectgone result (switch off): would 72072=1, fixed 72073=0, errors 72074=0"
-        ],
-        "noMatch": [
-          "testsubjectgone result (switch on): would 72072=1, fixed 72073=1, errors 72074=0",
-          "testsubjectgone result (switch off): would 72072=0, fixed 72073=0, errors 72074=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "testsubjectgone result (switch on): would 72072=1, fixed 72073=1, errors 72074=0"
-        ],
-        "noMatch": [
-          "testsubjectgone result (switch off): would 72072=1, fixed 72073=0, errors 72074=0",
-          "testsubjectgone result (switch on): would 72072=1, fixed 72073=1, errors 72074=2",
-          "testsubjectgone result (switch on): would 72072=1, fixed 72073=0, errors 72074=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "samplestation-force",
-    "bug": "ResearchSample and CloneFromSample make a list of the stations that work, test that it is not empty, and then take the first of all stations (docs/8502)",
-    "fix": "ts3fixes ScienceFixes.cs: samplestation (default on, EA bug fix), docs/8502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: With two stations on the lot, a broken or busy first one is used, or the action ends there, while the second stands idle. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72075 up). on: 'verdict: FIXED' (fixed 72076 up). errors 72077 = 0.",
-    "switches": [
-      "samplestation"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "samplestation": false
-        },
-        "mustMatch": "\"samplestation\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "samplestation_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC and two research stations on his lot, the first one broken"
-      },
-      {
-        "cmd": "samplestation_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the NPC research a sample from the pocket"
-      },
-      {
-        "cmd": "samplestation_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SamplestationCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "samplestation_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "samplestation": true
-        },
-        "mustMatch": "\"samplestation\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "samplestation_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC and two research stations on his lot, the first one broken"
-      },
-      {
-        "cmd": "samplestation_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the NPC research a sample from the pocket"
-      },
-      {
-        "cmd": "samplestation_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SamplestationCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "samplestation_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "samplestation": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "samplestation": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "samplestation_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"samplestation force (switch off): of 2 stations, one broken, the Sim goes to the broken one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"samplestation force (switch on): of 2 stations, one broken, the Sim goes to the broken one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"samplestation force (switch off): of 2 stations, one broken, the Sim goes to the broken one True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"samplestation force (switch on): of 2 stations, one broken, the Sim goes to the broken one True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"samplestation force (switch off): of 2 stations, one broken, the Sim goes to the broken one True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"samplestation force (switch on): of 2 stations, one broken, the Sim goes to the broken one True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"samplestation\":false": {
-        "match": [
-          "{\"samplestation\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"samplestation\":true}"
-        ]
-      },
-      "\"samplestation\":true": {
-        "match": [
-          "{\"samplestation\":true}"
-        ],
-        "noMatch": [
-          "{\"samplestation\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "samplestation result (switch off): would 72075=1, fixed 72076=0, errors 72077=0"
-        ],
-        "noMatch": [
-          "samplestation result (switch on): would 72075=1, fixed 72076=1, errors 72077=0",
-          "samplestation result (switch off): would 72075=0, fixed 72076=0, errors 72077=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "samplestation result (switch on): would 72075=1, fixed 72076=1, errors 72077=0"
-        ],
-        "noMatch": [
-          "samplestation result (switch off): would 72075=1, fixed 72076=0, errors 72077=0",
-          "samplestation result (switch on): would 72075=1, fixed 72076=1, errors 72077=2",
-          "samplestation result (switch on): would 72075=1, fixed 72076=0, errors 72077=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "samplenobody-force",
-    "bug": "DnaSampleSubject.Subject is looked up by id, and every outcome reads it unchecked after two hours of work (docs/8502)",
-    "fix": "ts3fixes ScienceFixes.cs: samplenobody (default on, crash guard), docs/8502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The Sim has been removed from the town since the sample was taken: the experiment ends in a script error and the sample is gone. EA calls such a sample invalid and deletes it at the next load. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72078 up). on: 'verdict: FIXED' (fixed 72079 up). errors 72080 = 0.",
-    "switches": [
-      "samplenobody"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "samplenobody": false
-        },
-        "mustMatch": "\"samplenobody\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "samplenobody_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC and a research station"
-      },
-      {
-        "cmd": "samplenobody_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: starts the cloning of a sample whose Sim is gone"
-      },
-      {
-        "cmd": "samplenobody_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SamplenobodyCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "samplenobody_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "samplenobody": true
-        },
-        "mustMatch": "\"samplenobody\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "samplenobody_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC and a research station"
-      },
-      {
-        "cmd": "samplenobody_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: starts the cloning of a sample whose Sim is gone"
-      },
-      {
-        "cmd": "samplenobody_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SamplenobodyCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "samplenobody_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "samplenobody": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "samplenobody": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "samplenobody_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"samplenobody force (switch off): cloning a Sim who no longer exists begins True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"samplenobody force (switch on): cloning a Sim who no longer exists begins True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"samplenobody force (switch off): cloning a Sim who no longer exists begins True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"samplenobody force (switch on): cloning a Sim who no longer exists begins True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"samplenobody force (switch off): cloning a Sim who no longer exists begins True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"samplenobody force (switch on): cloning a Sim who no longer exists begins True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"samplenobody\":false": {
-        "match": [
-          "{\"samplenobody\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"samplenobody\":true}"
-        ]
-      },
-      "\"samplenobody\":true": {
-        "match": [
-          "{\"samplenobody\":true}"
-        ],
-        "noMatch": [
-          "{\"samplenobody\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "samplenobody result (switch off): would 72078=1, fixed 72079=0, errors 72080=0"
-        ],
-        "noMatch": [
-          "samplenobody result (switch on): would 72078=1, fixed 72079=1, errors 72080=0",
-          "samplenobody result (switch off): would 72078=0, fixed 72079=0, errors 72080=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "samplenobody result (switch on): would 72078=1, fixed 72079=1, errors 72080=0"
-        ],
-        "noMatch": [
-          "samplenobody result (switch off): would 72078=1, fixed 72079=0, errors 72080=0",
-          "samplenobody result (switch on): would 72078=1, fixed 72079=1, errors 72080=2",
-          "samplenobody result (switch on): would 72078=1, fixed 72079=0, errors 72080=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "studytestfast-force",
-    "bug": "GivePresentation.Test builds two lists of all Sims on the lot, with greetings and relationships, before it looks whether there is a drawing; the three Observe tests of the brain machine run one loop over the lot inside another when no Sim fits (docs/8502)",
-    "fix": "ts3fixes ScienceFixes.cs: studytestfast (default on, speed only, same answer; menus are unchanged), docs/8502",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every Sim who looks for something to do near an empty board pays for it. The answer is the same. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 72081 up). on: 'verdict: FIXED' (fixed 72082 up). errors 72083 = 0.",
-    "switches": [
-      "studytestfast"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "studytestfast": false
-        },
-        "mustMatch": "\"studytestfast\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "studytestfast_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC and an empty whiteboard"
-      },
-      {
-        "cmd": "studytestfast_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks as autonomy does whether the NPC may give a presentation at an empty board"
-      },
-      {
-        "cmd": "studytestfast_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StudytestfastCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "studytestfast_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "studytestfast": true
-        },
-        "mustMatch": "\"studytestfast\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "studytestfast_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC and an empty whiteboard"
-      },
-      {
-        "cmd": "studytestfast_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks as autonomy does whether the NPC may give a presentation at an empty board"
-      },
-      {
-        "cmd": "studytestfast_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StudytestfastCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "studytestfast_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "studytestfast": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "studytestfast": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "studytestfast_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"studytestfast force (switch off): autonomy test of an empty whiteboard says False, the lists of all Sims on the lot were built first True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"studytestfast force (switch on): autonomy test of an empty whiteboard says False, the lists of all Sims on the lot were built first True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"studytestfast force (switch off): autonomy test of an empty whiteboard says False, the lists of all Sims on the lot were built first True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"studytestfast force (switch on): autonomy test of an empty whiteboard says False, the lists of all Sims on the lot were built first True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"studytestfast force (switch off): autonomy test of an empty whiteboard says False, the lists of all Sims on the lot were built first True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"studytestfast force (switch on): autonomy test of an empty whiteboard says False, the lists of all Sims on the lot were built first True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"studytestfast\":false": {
-        "match": [
-          "{\"studytestfast\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"studytestfast\":true}"
-        ]
-      },
-      "\"studytestfast\":true": {
-        "match": [
-          "{\"studytestfast\":true}"
-        ],
-        "noMatch": [
-          "{\"studytestfast\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "studytestfast result (switch off): would 72081=1, fixed 72082=0, errors 72083=0"
-        ],
-        "noMatch": [
-          "studytestfast result (switch on): would 72081=1, fixed 72082=1, errors 72083=0",
-          "studytestfast result (switch off): would 72081=0, fixed 72082=0, errors 72083=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "studytestfast result (switch on): would 72081=1, fixed 72082=1, errors 72083=0"
-        ],
-        "noMatch": [
-          "studytestfast result (switch off): would 72081=1, fixed 72082=0, errors 72083=0",
-          "studytestfast result (switch on): would 72081=1, fixed 72082=1, errors 72083=2",
-          "studytestfast result (switch on): would 72081=1, fixed 72082=0, errors 72083=0"
-        ]
-      }
-    }
   }
 ]
