@@ -270679,6 +270679,854 @@
     ]
   },
   {
+    "id": "wishswitchkeep-force",
+    "bug": "when a household is left, the wish manager of each of its Sims is thrown away without being saved anywhere. When the household is played again a new one is made, and the lifetime wish in it starts at 0 with an empty list of what already counted (docs/12214)",
+    "fix": "ts3fixes WishSwitchKeep.cs: wishswitchkeep (default on, EA bug fix), docs/12214",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every switch to another household and back. It hurts the lifetime wishes that count for themselves (horse races, animals, beaches, collections, masterpieces, parties, tips and so on); those that read a skill, a job level or money are not affected. Players have reported it. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 113300 up). on: 'verdict: FIXED' (fixed 113301 up). errors 113302 = 0.",
+    "switches": [
+      "wishswitchkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishswitchkeep": false
+        },
+        "mustMatch": "\"wishswitchkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "wishswitchkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a lifetime wish that has counted 2, with both listed"
+      },
+      {
+        "cmd": "wishswitchkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the Sim is left and played again with EA's own two calls of a household switch"
+      },
+      {
+        "cmd": "wishswitchkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishswitchkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wishswitchkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishswitchkeep": true
+        },
+        "mustMatch": "\"wishswitchkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "wishswitchkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a lifetime wish that has counted 2, with both listed"
+      },
+      {
+        "cmd": "wishswitchkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the Sim is left and played again with EA's own two calls of a household switch"
+      },
+      {
+        "cmd": "wishswitchkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishswitchkeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wishswitchkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishswitchkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishswitchkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "wishswitchkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"wishswitchkeep force (switch off): lifetime wish with count 2 and 2 listed, Sim left and played again: count 0, both still listed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wishswitchkeep force (switch on): lifetime wish with count 2 and 2 listed, Sim left and played again: count 0, both still listed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"wishswitchkeep force (switch off): lifetime wish with count 2 and 2 listed, Sim left and played again: count 0, both still listed False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"wishswitchkeep force (switch on): lifetime wish with count 2 and 2 listed, Sim left and played again: count 0, both still listed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wishswitchkeep force (switch off): lifetime wish with count 2 and 2 listed, Sim left and played again: count 0, both still listed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"wishswitchkeep force (switch on): lifetime wish with count 2 and 2 listed, Sim left and played again: count 0, both still listed False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"wishswitchkeep\":false": {
+        "match": [
+          "{\"wishswitchkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wishswitchkeep\":true}"
+        ]
+      },
+      "\"wishswitchkeep\":true": {
+        "match": [
+          "{\"wishswitchkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"wishswitchkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "wishswitchkeep result (switch off): would 113300=1, fixed 113301=0, errors 113302=0"
+        ],
+        "noMatch": [
+          "wishswitchkeep result (switch on): would 113300=1, fixed 113301=1, errors 113302=0",
+          "wishswitchkeep result (switch off): would 113300=0, fixed 113301=0, errors 113302=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "wishswitchkeep result (switch on): would 113300=1, fixed 113301=1, errors 113302=0"
+        ],
+        "noMatch": [
+          "wishswitchkeep result (switch off): would 113300=1, fixed 113301=0, errors 113302=0",
+          "wishswitchkeep result (switch on): would 113300=1, fixed 113301=1, errors 113302=2",
+          "wishswitchkeep result (switch on): would 113300=1, fixed 113301=0, errors 113302=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "wishswitchpromises-force",
+    "bug": "the promised wishes are thrown away with the same manager (docs/12214)",
+    "fix": "ts3fixes WishSwitchKeep.cs: wishswitchpromises (default off), docs/12214",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Every switch to another household and back. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 113303 up). on: 'verdict: FIXED' (fixed 113304 up). errors 113305 = 0.",
+    "switches": [
+      "wishswitchpromises"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishswitchpromises": false
+        },
+        "mustMatch": "\"wishswitchpromises\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "wishswitchpromises_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a promised wish"
+      },
+      {
+        "cmd": "wishswitchpromises_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the Sim is left and played again with EA's own two calls of a household switch"
+      },
+      {
+        "cmd": "wishswitchpromises_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishswitchpromisesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wishswitchpromises_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishswitchpromises": true
+        },
+        "mustMatch": "\"wishswitchpromises\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "wishswitchpromises_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a promised wish"
+      },
+      {
+        "cmd": "wishswitchpromises_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the Sim is left and played again with EA's own two calls of a household switch"
+      },
+      {
+        "cmd": "wishswitchpromises_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.WishswitchpromisesCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wishswitchpromises_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishswitchpromises": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishswitchpromises": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "wishswitchpromises_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"wishswitchpromises force (switch off): promised wishes before 1, after the Sim was left and played again 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wishswitchpromises force (switch on): promised wishes before 1, after the Sim was left and played again 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"wishswitchpromises force (switch off): promised wishes before 1, after the Sim was left and played again 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"wishswitchpromises force (switch on): promised wishes before 1, after the Sim was left and played again 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wishswitchpromises force (switch off): promised wishes before 1, after the Sim was left and played again 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"wishswitchpromises force (switch on): promised wishes before 1, after the Sim was left and played again 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"wishswitchpromises\":false": {
+        "match": [
+          "{\"wishswitchpromises\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wishswitchpromises\":true}"
+        ]
+      },
+      "\"wishswitchpromises\":true": {
+        "match": [
+          "{\"wishswitchpromises\":true}"
+        ],
+        "noMatch": [
+          "{\"wishswitchpromises\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "wishswitchpromises result (switch off): would 113303=1, fixed 113304=0, errors 113305=0"
+        ],
+        "noMatch": [
+          "wishswitchpromises result (switch on): would 113303=1, fixed 113304=1, errors 113305=0",
+          "wishswitchpromises result (switch off): would 113303=0, fixed 113304=0, errors 113305=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "wishswitchpromises result (switch on): would 113303=1, fixed 113304=1, errors 113305=0"
+        ],
+        "noMatch": [
+          "wishswitchpromises result (switch off): would 113303=1, fixed 113304=0, errors 113305=0",
+          "wishswitchpromises result (switch on): would 113303=1, fixed 113304=1, errors 113305=2",
+          "wishswitchpromises result (switch on): would 113303=1, fixed 113304=0, errors 113305=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "wishswitchkeep-saveload",
+    "bug": "when a household is left, the wish manager of each of its Sims is thrown away without being saved anywhere. When the household is played again a new one is made, and the lifetime wish in it starts at 0 with an empty list of what already counted (docs/12214)",
+    "fix": "ts3fixes WishSwitchKeep.cs: wishswitchkeep (default on, EA bug fix), docs/12214",
+    "save": "Baseline-BP-Spring",
+    "note": "A real save and load: the count is set, another household is played, the game is saved and loaded, and the first household is played again; once with the switch off, once on. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: verdict BROKEN (count 0). on: count 2, both listed, verdict FIXED.",
+    "switches": [
+      "wishswitchkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishswitchkeep": false
+        },
+        "mustMatch": "\"wishswitchkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "wishswitch_save",
+        "args": {
+          "op": "mark"
+        },
+        "waitS": 1,
+        "note": "off: the count is set"
+      },
+      {
+        "cmd": "wishswitch_save",
+        "args": {
+          "op": "leave"
+        },
+        "waitS": 5,
+        "note": "off: another household is played"
+      },
+      {
+        "cmd": "wishswitch_save",
+        "args": {
+          "op": "where"
+        },
+        "waitS": 1,
+        "note": "off: until it is played",
+        "until": {
+          "cmd": "wishswitch_save",
+          "args": {
+            "op": "where"
+          },
+          "all": [
+            {
+              "path": "home",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "wishswitch_save",
+        "args": {
+          "op": "cansave"
+        },
+        "waitS": 1,
+        "note": "off: nothing that makes EA ask before the save",
+        "until": {
+          "cmd": "wishswitch_save",
+          "args": {
+            "op": "cansave"
+          },
+          "all": [
+            {
+              "path": "cansave",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1223-wishkeep"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-wishkeep.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "off: until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-wishkeep.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-wishkeep.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "off: load it"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishswitchkeep": false
+        },
+        "mustMatch": "\"wishswitchkeep\":false",
+        "waitS": 1,
+        "note": "off: switch state after the load"
+      },
+      {
+        "cmd": "wishswitch_save",
+        "args": {
+          "op": "back"
+        },
+        "waitS": 5,
+        "note": "off: the first household is played again"
+      },
+      {
+        "cmd": "wishswitch_save",
+        "args": {
+          "op": "where"
+        },
+        "waitS": 1,
+        "note": "off: until it is played",
+        "until": {
+          "cmd": "wishswitch_save",
+          "args": {
+            "op": "where"
+          },
+          "all": [
+            {
+              "path": "home",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "wishswitch_save",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "off arm verdict",
+        "mustMatch": "census \\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishswitchkeep": true
+        },
+        "mustMatch": "\"wishswitchkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "wishswitch_save",
+        "args": {
+          "op": "mark"
+        },
+        "waitS": 1,
+        "note": "on: the count is set"
+      },
+      {
+        "cmd": "wishswitch_save",
+        "args": {
+          "op": "leave"
+        },
+        "waitS": 5,
+        "note": "on: another household is played"
+      },
+      {
+        "cmd": "wishswitch_save",
+        "args": {
+          "op": "where"
+        },
+        "waitS": 1,
+        "note": "on: until it is played",
+        "until": {
+          "cmd": "wishswitch_save",
+          "args": {
+            "op": "where"
+          },
+          "all": [
+            {
+              "path": "home",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "wishswitch_save",
+        "args": {
+          "op": "cansave"
+        },
+        "waitS": 1,
+        "note": "on: nothing that makes EA ask before the save",
+        "until": {
+          "cmd": "wishswitch_save",
+          "args": {
+            "op": "cansave"
+          },
+          "all": [
+            {
+              "path": "cansave",
+              "equals": true
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1223-wishkeep"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-wishkeep.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "on: until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-h1223-wishkeep.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-wishkeep.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "on: load it"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishswitchkeep": true
+        },
+        "mustMatch": "\"wishswitchkeep\":true",
+        "waitS": 1,
+        "note": "on: switch state after the load"
+      },
+      {
+        "cmd": "wishswitch_save",
+        "args": {
+          "op": "back"
+        },
+        "waitS": 5,
+        "note": "on: the first household is played again"
+      },
+      {
+        "cmd": "wishswitch_save",
+        "args": {
+          "op": "where"
+        },
+        "waitS": 1,
+        "note": "on: until it is played",
+        "until": {
+          "cmd": "wishswitch_save",
+          "args": {
+            "op": "where"
+          },
+          "all": [
+            {
+              "path": "home",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        }
+      },
+      {
+        "cmd": "wishswitch_save",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 1,
+        "note": "on arm verdict",
+        "mustMatch": "census \\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wishswitchkeep": true
+        },
+        "note": "default"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-wishkeep"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wishswitchkeep": true
+        },
+        "note": "default"
+      }
+    ],
+    "regexCases": {
+      "\"wishswitchkeep\":true": {
+        "match": [
+          "{\"wishswitchkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"wishswitchkeep\":false}"
+        ]
+      },
+      "\"wishswitchkeep\":false": {
+        "match": [
+          "{\"wishswitchkeep\":false}"
+        ],
+        "noMatch": [
+          "{\"wishswitchkeep\":true}"
+        ]
+      },
+      "census \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "wishswitch_save census (switch off): count 0, both still listed False; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "wishswitch_save census (switch on): count 0, both still listed False; verdict: BROKEN",
+          "wishswitch_save census (switch off): count 2, both still listed True; verdict: FIXED"
+        ]
+      },
+      "census \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "wishswitch_save census (switch on): count 2, both still listed True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "wishswitch_save census (switch off): count 2, both still listed True; verdict: FIXED",
+          "wishswitch_save census (switch on): count 0, both still listed False; verdict: BROKEN"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,853 +274711,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "wishswitchkeep-force",
-    "bug": "when a household is left, the wish manager of each of its Sims is thrown away without being saved anywhere. When the household is played again a new one is made, and the lifetime wish in it starts at 0 with an empty list of what already counted (docs/12214)",
-    "fix": "ts3fixes WishSwitchKeep.cs: wishswitchkeep (default on, EA bug fix), docs/12214",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every switch to another household and back. It hurts the lifetime wishes that count for themselves (horse races, animals, beaches, collections, masterpieces, parties, tips and so on); those that read a skill, a job level or money are not affected. Players have reported it. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 113300 up). on: 'verdict: FIXED' (fixed 113301 up). errors 113302 = 0.",
-    "switches": [
-      "wishswitchkeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wishswitchkeep": false
-        },
-        "mustMatch": "\"wishswitchkeep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "wishswitchkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a lifetime wish that has counted 2, with both listed"
-      },
-      {
-        "cmd": "wishswitchkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the Sim is left and played again with EA's own two calls of a household switch"
-      },
-      {
-        "cmd": "wishswitchkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WishswitchkeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "wishswitchkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wishswitchkeep": true
-        },
-        "mustMatch": "\"wishswitchkeep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "wishswitchkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a lifetime wish that has counted 2, with both listed"
-      },
-      {
-        "cmd": "wishswitchkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the Sim is left and played again with EA's own two calls of a household switch"
-      },
-      {
-        "cmd": "wishswitchkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WishswitchkeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "wishswitchkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wishswitchkeep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "wishswitchkeep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "wishswitchkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"wishswitchkeep force (switch off): lifetime wish with count 2 and 2 listed, Sim left and played again: count 0, both still listed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"wishswitchkeep force (switch on): lifetime wish with count 2 and 2 listed, Sim left and played again: count 0, both still listed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"wishswitchkeep force (switch off): lifetime wish with count 2 and 2 listed, Sim left and played again: count 0, both still listed False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"wishswitchkeep force (switch on): lifetime wish with count 2 and 2 listed, Sim left and played again: count 0, both still listed False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"wishswitchkeep force (switch off): lifetime wish with count 2 and 2 listed, Sim left and played again: count 0, both still listed False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"wishswitchkeep force (switch on): lifetime wish with count 2 and 2 listed, Sim left and played again: count 0, both still listed False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"wishswitchkeep\":false": {
-        "match": [
-          "{\"wishswitchkeep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"wishswitchkeep\":true}"
-        ]
-      },
-      "\"wishswitchkeep\":true": {
-        "match": [
-          "{\"wishswitchkeep\":true}"
-        ],
-        "noMatch": [
-          "{\"wishswitchkeep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "wishswitchkeep result (switch off): would 113300=1, fixed 113301=0, errors 113302=0"
-        ],
-        "noMatch": [
-          "wishswitchkeep result (switch on): would 113300=1, fixed 113301=1, errors 113302=0",
-          "wishswitchkeep result (switch off): would 113300=0, fixed 113301=0, errors 113302=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "wishswitchkeep result (switch on): would 113300=1, fixed 113301=1, errors 113302=0"
-        ],
-        "noMatch": [
-          "wishswitchkeep result (switch off): would 113300=1, fixed 113301=0, errors 113302=0",
-          "wishswitchkeep result (switch on): would 113300=1, fixed 113301=1, errors 113302=2",
-          "wishswitchkeep result (switch on): would 113300=1, fixed 113301=0, errors 113302=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "wishswitchpromises-force",
-    "bug": "the promised wishes are thrown away with the same manager (docs/12214)",
-    "fix": "ts3fixes WishSwitchKeep.cs: wishswitchpromises (default off), docs/12214",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Every switch to another household and back. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 113303 up). on: 'verdict: FIXED' (fixed 113304 up). errors 113305 = 0.",
-    "switches": [
-      "wishswitchpromises"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wishswitchpromises": false
-        },
-        "mustMatch": "\"wishswitchpromises\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "wishswitchpromises_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a promised wish"
-      },
-      {
-        "cmd": "wishswitchpromises_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the Sim is left and played again with EA's own two calls of a household switch"
-      },
-      {
-        "cmd": "wishswitchpromises_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WishswitchpromisesCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "wishswitchpromises_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wishswitchpromises": true
-        },
-        "mustMatch": "\"wishswitchpromises\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "wishswitchpromises_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a promised wish"
-      },
-      {
-        "cmd": "wishswitchpromises_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the Sim is left and played again with EA's own two calls of a household switch"
-      },
-      {
-        "cmd": "wishswitchpromises_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.WishswitchpromisesCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "wishswitchpromises_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wishswitchpromises": false
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "wishswitchpromises": false
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "wishswitchpromises_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"wishswitchpromises force (switch off): promised wishes before 1, after the Sim was left and played again 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"wishswitchpromises force (switch on): promised wishes before 1, after the Sim was left and played again 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"wishswitchpromises force (switch off): promised wishes before 1, after the Sim was left and played again 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"wishswitchpromises force (switch on): promised wishes before 1, after the Sim was left and played again 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"wishswitchpromises force (switch off): promised wishes before 1, after the Sim was left and played again 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"wishswitchpromises force (switch on): promised wishes before 1, after the Sim was left and played again 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"wishswitchpromises\":false": {
-        "match": [
-          "{\"wishswitchpromises\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"wishswitchpromises\":true}"
-        ]
-      },
-      "\"wishswitchpromises\":true": {
-        "match": [
-          "{\"wishswitchpromises\":true}"
-        ],
-        "noMatch": [
-          "{\"wishswitchpromises\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "wishswitchpromises result (switch off): would 113303=1, fixed 113304=0, errors 113305=0"
-        ],
-        "noMatch": [
-          "wishswitchpromises result (switch on): would 113303=1, fixed 113304=1, errors 113305=0",
-          "wishswitchpromises result (switch off): would 113303=0, fixed 113304=0, errors 113305=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "wishswitchpromises result (switch on): would 113303=1, fixed 113304=1, errors 113305=0"
-        ],
-        "noMatch": [
-          "wishswitchpromises result (switch off): would 113303=1, fixed 113304=0, errors 113305=0",
-          "wishswitchpromises result (switch on): would 113303=1, fixed 113304=1, errors 113305=2",
-          "wishswitchpromises result (switch on): would 113303=1, fixed 113304=0, errors 113305=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "wishswitchkeep-saveload",
-    "bug": "when a household is left, the wish manager of each of its Sims is thrown away without being saved anywhere. When the household is played again a new one is made, and the lifetime wish in it starts at 0 with an empty list of what already counted (docs/12214)",
-    "fix": "ts3fixes WishSwitchKeep.cs: wishswitchkeep (default on, EA bug fix), docs/12214",
-    "save": "Baseline-BP-Spring",
-    "note": "A real save and load: the count is set, another household is played, the game is saved and loaded, and the first household is played again; once with the switch off, once on. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: verdict BROKEN (count 0). on: count 2, both listed, verdict FIXED.",
-    "switches": [
-      "wishswitchkeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wishswitchkeep": false
-        },
-        "mustMatch": "\"wishswitchkeep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "wishswitch_save",
-        "args": {
-          "op": "mark"
-        },
-        "waitS": 1,
-        "note": "off: the count is set"
-      },
-      {
-        "cmd": "wishswitch_save",
-        "args": {
-          "op": "leave"
-        },
-        "waitS": 5,
-        "note": "off: another household is played"
-      },
-      {
-        "cmd": "wishswitch_save",
-        "args": {
-          "op": "where"
-        },
-        "waitS": 1,
-        "note": "off: until it is played",
-        "until": {
-          "cmd": "wishswitch_save",
-          "args": {
-            "op": "where"
-          },
-          "all": [
-            {
-              "path": "home",
-              "equals": false
-            }
-          ],
-          "everyS": 2,
-          "maxS": 120
-        }
-      },
-      {
-        "cmd": "wishswitch_save",
-        "args": {
-          "op": "cansave"
-        },
-        "waitS": 1,
-        "note": "off: nothing that makes EA ask before the save",
-        "until": {
-          "cmd": "wishswitch_save",
-          "args": {
-            "op": "cansave"
-          },
-          "all": [
-            {
-              "path": "cansave",
-              "equals": true
-            }
-          ],
-          "everyS": 3,
-          "maxS": 300
-        }
-      },
-      {
-        "cmd": "save_game",
-        "args": {
-          "name": "Repro-h1223-wishkeep"
-        },
-        "waitS": 5,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "save_in_progress",
-              "equals": false
-            },
-            {
-              "path": "load_file",
-              "equals": "Repro-h1223-wishkeep.sims3"
-            }
-          ],
-          "everyS": 2,
-          "maxS": 180
-        },
-        "note": "off: until the save is written"
-      },
-      {
-        "cmd": "load_save",
-        "args": {
-          "file": "Repro-h1223-wishkeep.sims3",
-          "reload": true
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "in_world",
-              "equals": true
-            },
-            {
-              "path": "load_file",
-              "equals": "Repro-h1223-wishkeep.sims3"
-            },
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "off: load it"
-      },
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": true,
-          "speed": "none",
-          "dialogs": true
-        },
-        "waitS": 3,
-        "note": "popups cleared"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wishswitchkeep": false
-        },
-        "mustMatch": "\"wishswitchkeep\":false",
-        "waitS": 1,
-        "note": "off: switch state after the load"
-      },
-      {
-        "cmd": "wishswitch_save",
-        "args": {
-          "op": "back"
-        },
-        "waitS": 5,
-        "note": "off: the first household is played again"
-      },
-      {
-        "cmd": "wishswitch_save",
-        "args": {
-          "op": "where"
-        },
-        "waitS": 1,
-        "note": "off: until it is played",
-        "until": {
-          "cmd": "wishswitch_save",
-          "args": {
-            "op": "where"
-          },
-          "all": [
-            {
-              "path": "home",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 120
-        }
-      },
-      {
-        "cmd": "wishswitch_save",
-        "args": {
-          "op": "census"
-        },
-        "waitS": 1,
-        "note": "off arm verdict",
-        "mustMatch": "census \\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wishswitchkeep": true
-        },
-        "mustMatch": "\"wishswitchkeep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "wishswitch_save",
-        "args": {
-          "op": "mark"
-        },
-        "waitS": 1,
-        "note": "on: the count is set"
-      },
-      {
-        "cmd": "wishswitch_save",
-        "args": {
-          "op": "leave"
-        },
-        "waitS": 5,
-        "note": "on: another household is played"
-      },
-      {
-        "cmd": "wishswitch_save",
-        "args": {
-          "op": "where"
-        },
-        "waitS": 1,
-        "note": "on: until it is played",
-        "until": {
-          "cmd": "wishswitch_save",
-          "args": {
-            "op": "where"
-          },
-          "all": [
-            {
-              "path": "home",
-              "equals": false
-            }
-          ],
-          "everyS": 2,
-          "maxS": 120
-        }
-      },
-      {
-        "cmd": "wishswitch_save",
-        "args": {
-          "op": "cansave"
-        },
-        "waitS": 1,
-        "note": "on: nothing that makes EA ask before the save",
-        "until": {
-          "cmd": "wishswitch_save",
-          "args": {
-            "op": "cansave"
-          },
-          "all": [
-            {
-              "path": "cansave",
-              "equals": true
-            }
-          ],
-          "everyS": 3,
-          "maxS": 300
-        }
-      },
-      {
-        "cmd": "save_game",
-        "args": {
-          "name": "Repro-h1223-wishkeep"
-        },
-        "waitS": 5,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "save_in_progress",
-              "equals": false
-            },
-            {
-              "path": "load_file",
-              "equals": "Repro-h1223-wishkeep.sims3"
-            }
-          ],
-          "everyS": 2,
-          "maxS": 180
-        },
-        "note": "on: until the save is written"
-      },
-      {
-        "cmd": "load_save",
-        "args": {
-          "file": "Repro-h1223-wishkeep.sims3",
-          "reload": true
-        },
-        "waitS": 10,
-        "until": {
-          "cmd": "game_state",
-          "all": [
-            {
-              "path": "in_world",
-              "equals": true
-            },
-            {
-              "path": "load_file",
-              "equals": "Repro-h1223-wishkeep.sims3"
-            },
-            {
-              "path": "sub_state",
-              "equals": "LiveModeState"
-            }
-          ],
-          "everyS": 5,
-          "maxS": 300
-        },
-        "note": "on: load it"
-      },
-      {
-        "cmd": "autopilot",
-        "args": {
-          "enabled": true,
-          "speed": "none",
-          "dialogs": true
-        },
-        "waitS": 3,
-        "note": "popups cleared"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wishswitchkeep": true
-        },
-        "mustMatch": "\"wishswitchkeep\":true",
-        "waitS": 1,
-        "note": "on: switch state after the load"
-      },
-      {
-        "cmd": "wishswitch_save",
-        "args": {
-          "op": "back"
-        },
-        "waitS": 5,
-        "note": "on: the first household is played again"
-      },
-      {
-        "cmd": "wishswitch_save",
-        "args": {
-          "op": "where"
-        },
-        "waitS": 1,
-        "note": "on: until it is played",
-        "until": {
-          "cmd": "wishswitch_save",
-          "args": {
-            "op": "where"
-          },
-          "all": [
-            {
-              "path": "home",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 120
-        }
-      },
-      {
-        "cmd": "wishswitch_save",
-        "args": {
-          "op": "census"
-        },
-        "waitS": 1,
-        "note": "on arm verdict",
-        "mustMatch": "census \\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "wishswitchkeep": true
-        },
-        "note": "default"
-      },
-      {
-        "cmd": "delete_scratch",
-        "args": {
-          "saves": [
-            "Repro-h1223-wishkeep"
-          ]
-        },
-        "note": "the scratch save goes",
-        "optional": true
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "wishswitchkeep": true
-        },
-        "note": "default"
-      }
-    ],
-    "regexCases": {
-      "\"wishswitchkeep\":true": {
-        "match": [
-          "{\"wishswitchkeep\":true}"
-        ],
-        "noMatch": [
-          "{\"wishswitchkeep\":false}"
-        ]
-      },
-      "\"wishswitchkeep\":false": {
-        "match": [
-          "{\"wishswitchkeep\":false}"
-        ],
-        "noMatch": [
-          "{\"wishswitchkeep\":true}"
-        ]
-      },
-      "census \\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "wishswitch_save census (switch off): count 0, both still listed False; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "wishswitch_save census (switch on): count 0, both still listed False; verdict: BROKEN",
-          "wishswitch_save census (switch off): count 2, both still listed True; verdict: FIXED"
-        ]
-      },
-      "census \\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "wishswitch_save census (switch on): count 2, both still listed True; verdict: FIXED"
-        ],
-        "noMatch": [
-          "wishswitch_save census (switch off): count 2, both still listed True; verdict: FIXED",
-          "wishswitch_save census (switch on): count 0, both still listed False; verdict: BROKEN"
-        ]
-      }
-    }
   }
 ]
