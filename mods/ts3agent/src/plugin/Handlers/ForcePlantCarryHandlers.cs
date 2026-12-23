@@ -237,17 +237,40 @@ namespace Ts3Agent
                 {
                     Ingredient seed = Ingredient.Create(IngredientData.NameToDataMap["Apple"], Sims3.Gameplay.Objects.Quality.Neutral, true, PlayerDisclosure.Exposed);
                     sWpcMade.Add(seed);
-                    Vector3 at = sWpcSim.LotHome.GetRandomPosition(false, true), fwd = Vector3.UnitX;
-                    if (!GlobalFunctions.FindGoodLocationNearby(seed, ref at, ref fwd)) throw new McpException("seedfootprint_force: no free place on the lot, run it again");
-                    seed.SetPosition(at);
+                    // EA takes only bare lot ground (no floor, no paving) on level 0 of the Sim's own home. A flat in a tower may have none:
+                    // then somebody else at his own home.
                     seed.AddToWorld();
-                    seed.EnableFootprint();
                     InteractionDefinition here = (InteractionDefinition)typeof(PlantObject).Assembly.GetType("Sims3.Gameplay.ObjectComponents.PlantObjectHere").GetField("Singleton", kWpcAll).GetValue(null);
                     InteractionObjectPair pair = new InteractionObjectPair(here, seed);
-                    InteractionInstanceParameters ip = new InteractionInstanceParameters(pair, sWpcSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), AutonomySearchType.None, InteractionFlags.UserDirected, new GameObjectHit(GameObjectHitType.Object), null, false);
-                    GreyedOutTooltipCallback tip = null;
-                    InteractionTestResult res = here.Test(ref ip, ref tip);
-                    if (!IUtil.IsPass(res)) throw new McpException("seedfootprint_force: the menu test did not pass (" + res + "), run it again");
+                    List<Sim> who = new List<Sim>();
+                    who.Add(sWpcSim);
+                    foreach (Sim o in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                        if (who.Count < 12 && o != sWpcSim && !o.HasBeenDestroyed && o.InWorld && o.IsHuman && o.SimDescription.TeenOrAbove && o.LotHome != null && !who.Exists(delegate (Sim w) { return w.LotHome == o.LotHome; })) who.Add(o);
+                    InteractionTestResult res = InteractionTestResult.GenericFail;
+                    string why = "no bare ground";
+                    int tries = 0;
+                    bool pass = false;
+                    foreach (Sim s in who)
+                    {
+                        bool had = s.SkillManager.HasElement(SkillNames.Gardening);
+                        if (!had) s.SkillManager.AddElement(SkillNames.Gardening);
+                        for (int n = 0; n < 25 && !pass; n++)
+                        {
+                            Vector3 at = s.LotHome.GetRandomPosition(false, true, TerrainType.LotTerrain, (sbyte)0), fwd = Vector3.UnitX;
+                            if (at == Vector3.Invalid || !GlobalFunctions.FindGoodLocationNearby(seed, ref at, ref fwd)) continue;
+                            seed.SetPosition(at);
+                            seed.EnableFootprint();
+                            InteractionInstanceParameters ip = new InteractionInstanceParameters(pair, s, new InteractionPriority(InteractionPriorityLevel.UserDirected), AutonomySearchType.None, InteractionFlags.UserDirected, new GameObjectHit(GameObjectHitType.Object), null, false);
+                            GreyedOutTooltipCallback tip = null;
+                            res = here.Test(ref ip, ref tip);
+                            tries++;
+                            pass = IUtil.IsPass(res);
+                            if (!pass) why = res + ", outside " + seed.IsOutside + ", ground " + (TerrainType)World.GetTerrainType(at.x, at.z, 0) + (tip != null ? ", " + tip() : "");
+                        }
+                        if (!had && s != sWpcSim) s.SkillManager.RemoveElement(SkillNames.Gardening);
+                        if (pass) break;
+                    }
+                    if (!pass) throw new McpException("seedfootprint_force: EA's menu test passed on none of " + tries + " spots at " + who.Count + " homes (last: " + why + ")");
                     uint hash = 0u;
                     foreach (uint h in seed.GetFootprintNameHashes()) hash = h;
                     sWpcBug = !seed.IsFootprintEnabled(hash);
