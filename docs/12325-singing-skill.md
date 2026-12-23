@@ -55,7 +55,7 @@ all, level 3 1500, level 10 12400 (1240 hours). One song is three segments of 15
 ## What else changes
 
 - A Sim who has the skill is drawn a little more to orders that teach it, and to big show venues, which list it.
-- In a duet a Sim with the singer career now also gets the career experience that EA gives for points in this skill.
+- EA lists the skill among the fairy skills: a fairy gets more points for the same song.
 - No message, sound or wish comes from the skill: EA checks for hidden in each of them.
 - Saves: the skill is EA's own and stays without the mod.
 

@@ -26,7 +26,7 @@ namespace Ts3Agent
         {
             Dispatcher.Register("karaokeskill_force", delegate (Args a) { return FsnkRun(a, 0); });
             Dispatcher.Register("duetskill_force", delegate (Args a) { return FsnkRun(a, 1); });
-            Dispatcher.Register("singcheat_force", FsnkCheat);
+            Dispatcher.Register("singcheat_force", delegate (Args a) { return FsnkCheat(a); });
         }
 
         static readonly string[] kFsnkSwitch = { "karaokeskill", "duetskill" };
