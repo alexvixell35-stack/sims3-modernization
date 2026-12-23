@@ -270720,7 +270720,7 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "off arm: the reaper's own last step (LastSimCleanup) runs for him"
       },
       {
@@ -270772,7 +270772,7 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "on arm: the reaper's own last step (LastSimCleanup) runs for him"
       },
       {
@@ -270924,7 +270924,7 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "off arm: the social worker's own step moves the child to a new family, then the child leaves the world as EA does it"
       },
       {
@@ -270976,7 +270976,7 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 1,
+        "waitS": 5,
         "note": "on arm: the social worker's own step moves the child to a new family, then the child leaves the world as EA does it"
       },
       {
