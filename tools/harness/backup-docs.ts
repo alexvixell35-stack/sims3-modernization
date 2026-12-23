@@ -95,7 +95,7 @@ export function backup(o: { full: boolean; tag?: string; root: string; user: str
     if (copied >= next) { o.log(`backup-docs: ${gb(copied)} of ${gb(toCopy)} copied`); next += GB; }
   }
   if (errs.length) { rmSync(part, { recursive: true, force: true }); o.log(`backup-docs: FAILED: ${errs.length} file(s) not readable, first: ${errs[0]}; partial removed`); return 1; }
-  writeFileSync(join(part, MANIFEST), JSON.stringify({ kind, src: o.user, created: new Date().toISOString(), files } satisfies Manifest));
+  writeFileSync(join(part, MANIFEST), JSON.stringify({ kind, src: o.user, created: (o.now ?? new Date()).toISOString(), files } satisfies Manifest));
   renameRetry(renameSync, part, join(o.root, name), ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms));
   o.log(`backup-docs: ${kind} -> ${join(o.root, name)}: ${files.length} files, ${gb(total)} (${gb(copied)} copied, ${gb(linked)} hard-linked to the previous backup)${skipped.length ? `; not followed: ${skipped.slice(0, 3).join(', ')}${skipped.length > 3 ? ` +${skipped.length - 3}` : ''}` : ''}`);
   return 0;
