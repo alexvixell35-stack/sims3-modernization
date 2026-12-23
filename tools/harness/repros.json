@@ -270679,6 +270679,344 @@
     ]
   },
   {
+    "id": "bodyhairmom-force",
+    "bug": "Genetics.MakeDescendant: if (num < kMom) flag3 |= InheritBodyHairstyle(baby, mom); if (!flag3 || num < kDad + kMom) InheritBodyHairstyle(baby, dad); once mom's branch ran the second test is true too, so dad always overwrites mom's body hair (docs/2053)",
+    "fix": "ts3fixes GenFix1214.cs: bodyhairmom (+hh, default on), docs/2053",
+    "save": "Baseline-BP-Spring (any world)",
+    "note": "Case trace: InheritBodyHairstyle is called only from MakeDescendant; it returns false only for a female baby or a null parent, and copies the parent's GeneticBodyhairStyleKeys (or the naked outfit's parts when a key is 0), so after mom's branch flag3 is true and num < kMom <= kDad + kMom sends dad's call too, with no other path. The step makes those two calls in that order on a fresh (not female) baby description, the parents' key arrays swapped for marked keys (mom 0x1111, dad 0x2222) and put back. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23640 up; on fixed 23641 up; errors 23642 = 0.",
+    "switches": [
+      "bodyhairmom",
+      "bodyhairmomhh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bodyhairmom": false,
+          "bodyhairmomhh": false
+        },
+        "mustMatch": "\"bodyhairmom\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bodyhairmom_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: InheritBodyHairstyle(baby, mom) then (baby, dad), as MakeDescendant calls them"
+      },
+      {
+        "cmd": "bodyhairmom_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GenFix1214Check",
+          "args": [
+            "result:bodyhairmom"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bodyhairmom": true,
+          "bodyhairmomhh": true
+        },
+        "mustMatch": "\"bodyhairmom\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin too)"
+      },
+      {
+        "cmd": "bodyhairmom_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: InheritBodyHairstyle(baby, mom) then (baby, dad), as MakeDescendant calls them"
+      },
+      {
+        "cmd": "bodyhairmom_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GenFix1214Check",
+          "args": [
+            "result:bodyhairmom"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bodyhairmom": true,
+          "bodyhairmomhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bodyhairmom": true,
+          "bodyhairmomhh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bodyhairmom force (switch off): InheritBodyHairstyle(baby, mom) = True then (baby, dad) = True, baby key 0x2222 (mom 0x1111, dad 0x2222); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bodyhairmom force (switch on): InheritBodyHairstyle(baby, mom) = True then (baby, dad) = False, baby key 0x1111 (mom 0x1111, dad 0x2222); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bodyhairmom force (switch off): InheritBodyHairstyle(baby, mom) = True then (baby, dad) = True, baby key 0x2222 (mom 0x1111, dad 0x2222); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bodyhairmom force (switch on): InheritBodyHairstyle(baby, mom) = True then (baby, dad) = False, baby key 0x1111 (mom 0x1111, dad 0x2222); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bodyhairmom force (switch off): InheritBodyHairstyle(baby, mom) = True then (baby, dad) = True, baby key 0x2222 (mom 0x1111, dad 0x2222); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bodyhairmom force (switch on): InheritBodyHairstyle(baby, mom) = True then (baby, dad) = False, baby key 0x1111 (mom 0x1111, dad 0x2222); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bodyhairmom\":false": {
+        "match": [
+          "{\"bodyhairmom\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bodyhairmom\":true}"
+        ]
+      },
+      "\"bodyhairmom\":true": {
+        "match": [
+          "{\"bodyhairmom\":true}"
+        ],
+        "noMatch": [
+          "{\"bodyhairmom\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bodyhairmom result (switch off): would 23640=1, fixed 23641=0, errors 23642=0"
+        ],
+        "noMatch": [
+          "bodyhairmom result (switch on): would 23640=1, fixed 23641=1, errors 23642=0",
+          "bodyhairmom result (switch off): would 23640=0, fixed 23641=0, errors 23642=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bodyhairmom result (switch on): would 23640=1, fixed 23641=1, errors 23642=0"
+        ],
+        "noMatch": [
+          "bodyhairmom result (switch off): would 23640=1, fixed 23641=0, errors 23642=0",
+          "bodyhairmom result (switch on): would 23640=1, fixed 23641=1, errors 23642=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "magicairoccult-force",
+    "bug": "Pregnancy.mChanceOfRandomOccultMutation (raised by Magic in the Air) is read only in OccultToInherit, which only PetPregnancy calls, so a human baby never rolls it (docs/2053)",
+    "fix": "ts3fixes GenFix1214.cs: magicairoccult (+hh, default on), docs/2053",
+    "save": "Baseline-BP-Spring (any world)",
+    "note": "Case trace: Genetics.MakeBaby -> MakeDescendant gives a human baby an occult only from the parents' occults (OccultToInherit with the chance is PetPregnancy's); no human path reads mChanceOfRandomOccultMutation. The step picks a non-occult, non-pregnant woman and a non-occult man, sets a fresh Pregnancy with the chance 1 as her Pregnancy for one MakeBaby call (then null again), and reads the baby's occult; setup fails when EA's random-occult list is empty. Built 2026-12-21 from code, not yet run in game. 2026-12-21 p1221c: on arm NOBUG (would 0, fixed 0, occult None): EA's allowed mutation list keeps None, so one draw can be None. The trigger now makes up to 8 babies until a counter of the fix moves.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23643 up; on fixed 23644 up; errors 23645 = 0.",
+    "switches": [
+      "magicairoccult",
+      "magicairocculthh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "magicairoccult": false,
+          "magicairocculthh": false
+        },
+        "mustMatch": "\"magicairoccult\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "magicairoccult_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: Genetics.MakeBaby with the mother's mutation chance 1"
+      },
+      {
+        "cmd": "magicairoccult_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GenFix1214Check",
+          "args": [
+            "result:magicairoccult"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "magicairoccult": true,
+          "magicairocculthh": true
+        },
+        "mustMatch": "\"magicairoccult\":true",
+        "waitS": 1,
+        "note": "arm on (hh twin too)"
+      },
+      {
+        "cmd": "magicairoccult_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: Genetics.MakeBaby with the mother's mutation chance 1"
+      },
+      {
+        "cmd": "magicairoccult_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GenFix1214Check",
+          "args": [
+            "result:magicairoccult"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "magicairoccult": true,
+          "magicairocculthh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "magicairoccult": true,
+          "magicairocculthh": true
+        },
+        "note": "switches back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"magicairoccult force (switch off): Genetics.MakeBaby with the mother's mutation chance 1 (5 occults allowed), baby occult None; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"magicairoccult force (switch on): Genetics.MakeBaby with the mother's mutation chance 1 (5 occults allowed), baby occult Witch; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"magicairoccult force (switch off): Genetics.MakeBaby with the mother's mutation chance 1 (5 occults allowed), baby occult None; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"magicairoccult force (switch on): Genetics.MakeBaby with the mother's mutation chance 1 (5 occults allowed), baby occult Witch; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"magicairoccult force (switch off): Genetics.MakeBaby with the mother's mutation chance 1 (5 occults allowed), baby occult None; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"magicairoccult force (switch on): Genetics.MakeBaby with the mother's mutation chance 1 (5 occults allowed), baby occult Witch; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"magicairoccult\":false": {
+        "match": [
+          "{\"magicairoccult\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"magicairoccult\":true}"
+        ]
+      },
+      "\"magicairoccult\":true": {
+        "match": [
+          "{\"magicairoccult\":true}"
+        ],
+        "noMatch": [
+          "{\"magicairoccult\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "magicairoccult result (switch off): would 23643=1, fixed 23644=0, errors 23645=0"
+        ],
+        "noMatch": [
+          "magicairoccult result (switch on): would 23643=1, fixed 23644=1, errors 23645=0",
+          "magicairoccult result (switch off): would 23643=0, fixed 23644=0, errors 23645=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "magicairoccult result (switch on): would 23643=1, fixed 23644=1, errors 23645=0"
+        ],
+        "noMatch": [
+          "magicairoccult result (switch off): would 23643=1, fixed 23644=0, errors 23645=0",
+          "magicairoccult result (switch on): would 23643=1, fixed 23644=1, errors 23645=1"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,343 +274201,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "bodyhairmom-force",
-    "bug": "Genetics.MakeDescendant: if (num < kMom) flag3 |= InheritBodyHairstyle(baby, mom); if (!flag3 || num < kDad + kMom) InheritBodyHairstyle(baby, dad); once mom's branch ran the second test is true too, so dad always overwrites mom's body hair (docs/2053)",
-    "fix": "ts3fixes GenFix1214.cs: bodyhairmom (+hh, default on), docs/2053",
-    "save": "Baseline-BP-Spring (any world)",
-    "note": "Case trace: InheritBodyHairstyle is called only from MakeDescendant; it returns false only for a female baby or a null parent, and copies the parent's GeneticBodyhairStyleKeys (or the naked outfit's parts when a key is 0), so after mom's branch flag3 is true and num < kMom <= kDad + kMom sends dad's call too, with no other path. The step makes those two calls in that order on a fresh (not female) baby description, the parents' key arrays swapped for marked keys (mom 0x1111, dad 0x2222) and put back. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23640 up; on fixed 23641 up; errors 23642 = 0.",
-    "switches": [
-      "bodyhairmom",
-      "bodyhairmomhh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bodyhairmom": false,
-          "bodyhairmomhh": false
-        },
-        "mustMatch": "\"bodyhairmom\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "bodyhairmom_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: InheritBodyHairstyle(baby, mom) then (baby, dad), as MakeDescendant calls them"
-      },
-      {
-        "cmd": "bodyhairmom_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GenFix1214Check",
-          "args": [
-            "result:bodyhairmom"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bodyhairmom": true,
-          "bodyhairmomhh": true
-        },
-        "mustMatch": "\"bodyhairmom\":true",
-        "waitS": 1,
-        "note": "arm on (hh twin too)"
-      },
-      {
-        "cmd": "bodyhairmom_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: InheritBodyHairstyle(baby, mom) then (baby, dad), as MakeDescendant calls them"
-      },
-      {
-        "cmd": "bodyhairmom_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GenFix1214Check",
-          "args": [
-            "result:bodyhairmom"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bodyhairmom": true,
-          "bodyhairmomhh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "bodyhairmom": true,
-          "bodyhairmomhh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"bodyhairmom force (switch off): InheritBodyHairstyle(baby, mom) = True then (baby, dad) = True, baby key 0x2222 (mom 0x1111, dad 0x2222); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"bodyhairmom force (switch on): InheritBodyHairstyle(baby, mom) = True then (baby, dad) = False, baby key 0x1111 (mom 0x1111, dad 0x2222); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"bodyhairmom force (switch off): InheritBodyHairstyle(baby, mom) = True then (baby, dad) = True, baby key 0x2222 (mom 0x1111, dad 0x2222); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"bodyhairmom force (switch on): InheritBodyHairstyle(baby, mom) = True then (baby, dad) = False, baby key 0x1111 (mom 0x1111, dad 0x2222); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"bodyhairmom force (switch off): InheritBodyHairstyle(baby, mom) = True then (baby, dad) = True, baby key 0x2222 (mom 0x1111, dad 0x2222); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"bodyhairmom force (switch on): InheritBodyHairstyle(baby, mom) = True then (baby, dad) = False, baby key 0x1111 (mom 0x1111, dad 0x2222); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"bodyhairmom\":false": {
-        "match": [
-          "{\"bodyhairmom\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"bodyhairmom\":true}"
-        ]
-      },
-      "\"bodyhairmom\":true": {
-        "match": [
-          "{\"bodyhairmom\":true}"
-        ],
-        "noMatch": [
-          "{\"bodyhairmom\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "bodyhairmom result (switch off): would 23640=1, fixed 23641=0, errors 23642=0"
-        ],
-        "noMatch": [
-          "bodyhairmom result (switch on): would 23640=1, fixed 23641=1, errors 23642=0",
-          "bodyhairmom result (switch off): would 23640=0, fixed 23641=0, errors 23642=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "bodyhairmom result (switch on): would 23640=1, fixed 23641=1, errors 23642=0"
-        ],
-        "noMatch": [
-          "bodyhairmom result (switch off): would 23640=1, fixed 23641=0, errors 23642=0",
-          "bodyhairmom result (switch on): would 23640=1, fixed 23641=1, errors 23642=2"
-        ]
-      }
-    }
-  },
-  {
-    "id": "magicairoccult-force",
-    "bug": "Pregnancy.mChanceOfRandomOccultMutation (raised by Magic in the Air) is read only in OccultToInherit, which only PetPregnancy calls, so a human baby never rolls it (docs/2053)",
-    "fix": "ts3fixes GenFix1214.cs: magicairoccult (+hh, default on), docs/2053",
-    "save": "Baseline-BP-Spring (any world)",
-    "note": "Case trace: Genetics.MakeBaby -> MakeDescendant gives a human baby an occult only from the parents' occults (OccultToInherit with the chance is PetPregnancy's); no human path reads mChanceOfRandomOccultMutation. The step picks a non-occult, non-pregnant woman and a non-occult man, sets a fresh Pregnancy with the chance 1 as her Pregnancy for one MakeBaby call (then null again), and reads the baby's occult; setup fails when EA's random-occult list is empty. Built 2026-12-21 from code, not yet run in game. 2026-12-21 p1221c: on arm NOBUG (would 0, fixed 0, occult None): EA's allowed mutation list keeps None, so one draw can be None. The trigger now makes up to 8 babies until a counter of the fix moves.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 23643 up; on fixed 23644 up; errors 23645 = 0.",
-    "switches": [
-      "magicairoccult",
-      "magicairocculthh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "magicairoccult": false,
-          "magicairocculthh": false
-        },
-        "mustMatch": "\"magicairoccult\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "magicairoccult_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: Genetics.MakeBaby with the mother's mutation chance 1"
-      },
-      {
-        "cmd": "magicairoccult_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GenFix1214Check",
-          "args": [
-            "result:magicairoccult"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "magicairoccult": true,
-          "magicairocculthh": true
-        },
-        "mustMatch": "\"magicairoccult\":true",
-        "waitS": 1,
-        "note": "arm on (hh twin too)"
-      },
-      {
-        "cmd": "magicairoccult_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: Genetics.MakeBaby with the mother's mutation chance 1"
-      },
-      {
-        "cmd": "magicairoccult_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GenFix1214Check",
-          "args": [
-            "result:magicairoccult"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "magicairoccult": true,
-          "magicairocculthh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "magicairoccult": true,
-          "magicairocculthh": true
-        },
-        "note": "switches back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"magicairoccult force (switch off): Genetics.MakeBaby with the mother's mutation chance 1 (5 occults allowed), baby occult None; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"magicairoccult force (switch on): Genetics.MakeBaby with the mother's mutation chance 1 (5 occults allowed), baby occult Witch; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"magicairoccult force (switch off): Genetics.MakeBaby with the mother's mutation chance 1 (5 occults allowed), baby occult None; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"magicairoccult force (switch on): Genetics.MakeBaby with the mother's mutation chance 1 (5 occults allowed), baby occult Witch; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"magicairoccult force (switch off): Genetics.MakeBaby with the mother's mutation chance 1 (5 occults allowed), baby occult None; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"magicairoccult force (switch on): Genetics.MakeBaby with the mother's mutation chance 1 (5 occults allowed), baby occult Witch; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"magicairoccult\":false": {
-        "match": [
-          "{\"magicairoccult\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"magicairoccult\":true}"
-        ]
-      },
-      "\"magicairoccult\":true": {
-        "match": [
-          "{\"magicairoccult\":true}"
-        ],
-        "noMatch": [
-          "{\"magicairoccult\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "magicairoccult result (switch off): would 23643=1, fixed 23644=0, errors 23645=0"
-        ],
-        "noMatch": [
-          "magicairoccult result (switch on): would 23643=1, fixed 23644=1, errors 23645=0",
-          "magicairoccult result (switch off): would 23643=0, fixed 23644=0, errors 23645=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "magicairoccult result (switch on): would 23643=1, fixed 23644=1, errors 23645=0"
-        ],
-        "noMatch": [
-          "magicairoccult result (switch off): would 23643=1, fixed 23644=0, errors 23645=0",
-          "magicairoccult result (switch on): would 23643=1, fixed 23644=1, errors 23645=1"
-        ]
-      }
-    }
   }
 ]
