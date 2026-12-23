@@ -1692,6 +1692,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kBoxStallWaitHousehold = true;  // ON since 2026-12-15 (household twins, docs/handoff/household-on-1215.md); boxstallwaithh: the boxstallwait cap for household, selected and unknown-scope Sims too
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
+        [Tunable] public static bool kBaseCampPrivate = true;  // ON by default; basecampprivate (docs/12370): WooHoo in the own bed at the base camp or in a rented resort room is no public scandal
+        [Tunable] public static bool kSecondKitchen = true;  // ON by default; secondkitchen (docs/12370): microwave and food processor offer cooking in an owned second home, as the stove does
+        [Tunable] public static bool kVillaBoat = true;  // ON by default; villaboat (docs/12370): a boat sailed to the own second home goes to its mooring post, and cars and boats bought there can be used
+        [Tunable] public static bool kSecondHomeOwner = true;  // ON by default; secondhomeowner (docs/12370): four orders (put in inventory, pick up stereo, put away fire pit, switch gate) take things bought for the second home as the family's
 
         public const string Version = "0.1.1";
 

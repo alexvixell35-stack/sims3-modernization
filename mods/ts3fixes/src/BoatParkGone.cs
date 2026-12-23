@@ -1,6 +1,7 @@
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Objects.Vehicles;
 
 namespace Ts3Fixes
 {
@@ -18,6 +19,18 @@ namespace Ts3Fixes
         public class BoatParkGoneHook
         {
             public void ParkHook(Lot targetlot, Sim driver, bool onReset)
+            {
+                if (BoatGone((object)this as GameObject)) return;
+                // villaboat (SecondHome.cs, docs/12370): EA looks for a mooring post for a boat without a driver at every kind of lot
+                if (SnhMoor((object)this as BoatOwnable, targetlot, driver, onReset))
+                {
+                    ParkOrig(targetlot, null, onReset);
+                    if (((GameObject)(object)this).Parent is MooringPost) return;
+                }
+                ParkOrig(targetlot, driver, onReset);
+            }
+            // the body released in v0.3.6
+            public void ParkHook_v036(Lot targetlot, Sim driver, bool onReset)
             {
                 if (BoatGone((object)this as GameObject)) return;
                 ParkOrig(targetlot, driver, onReset);

@@ -1672,6 +1672,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kEnumCmpNoBox value="True" />
     <kAlarmCmpNoBox value="True" />
     <kSarcMummyNpc value="True" />
+    <kBaseCampPrivate value="True" />
+    <kSecondKitchen value="True" />
+    <kVillaBoat value="True" />
+    <kSecondHomeOwner value="True" />
   </Current_Tuning>
 </base>
 `;
