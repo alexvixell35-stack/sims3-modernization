@@ -270679,6 +270679,175 @@
     ]
   },
   {
+    "id": "relglowstale-forced",
+    "bug": "docs/2134: RelationshipsPanel.OnTick's rebuild path (Repopulate) never clears mSimLTRChangedList, so later rebuilds flash the 'relationship changed' glow again for old changes",
+    "fix": "ts3fixes RelGlowStale.cs: relglowstale clears the spent list after the game's Repopulate drew the glows",
+    "save": "Baseline-BP (any live save with a selected Sim; base game)",
+    "note": "Case check (ilspycmd UI.dll RelationshipsPanel.OnTick): with the panel Visible, a row whose LTR caption differs from CurrentLTRNameLocalized is added to mSimLTRChangedList; a row count change (num != count) sets flag -> Repopulate(currentRelationships), and nothing on that path clears the list (only the else path does). The step changes the known Sim's liking 15 -> 70 (acquaintance -> friend) and starts a new relationship in the same call, then calls HudModel.OnRelationshipChanged (what a social fires; HudModel.CurrentRelationships is read live), so the next panel tick takes the rebuild path with the list non-empty: the hook counts would (16160) off and clears it on (10600). The hook installs only when relglowstale is on at load: run this job on a package built with `node tools/setup/build-fixes.ts --on relglowstale` (the OFF arm flips it at run time).",
+    "expect": "OFF: relglowstale_would >= 1; ON: relglowstale_cleared >= 1; relglowstale_errors 0; no script errors",
+    "fixesRequire": "relglowstale_would>=1,relglowstale_cleared>=1,relglowstale_errors<1",
+    "regexCases": {
+      "\"relglowstale\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"relglowstale\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"relglowstale\":true}"
+        ]
+      },
+      "\"relglowstale\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"relglowstale\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"relglowstale\":false}"
+        ]
+      },
+      "\"relglowstale_would\":[1-9]": {
+        "match": [
+          "{\"relglowstale_cleared\":0,\"relglowstale_ids\":0,\"relglowstale_errors\":0,\"relglowstale_would\":1}"
+        ],
+        "noMatch": [
+          "{\"relglowstale_cleared\":0,\"relglowstale_ids\":0,\"relglowstale_errors\":0,\"relglowstale_would\":0}"
+        ]
+      },
+      "\"relglowstale_cleared\":[1-9]": {
+        "match": [
+          "{\"relglowstale_cleared\":2,\"relglowstale_ids\":3,\"relglowstale_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"relglowstale_cleared\":0,\"relglowstale_ids\":0,\"relglowstale_errors\":0}"
+        ]
+      },
+      "\"relglowstale_errors\":0[,}]": {
+        "match": [
+          "{\"relglowstale_ids\":3,\"relglowstale_errors\":0,\"relglowstale_would\":1}",
+          "{\"relglowstale_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"relglowstale_errors\":10,\"relglowstale_would\":1}",
+          "{\"relglowstale_errors\":1}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "relglowstale": false
+        },
+        "mustMatch": "\"relglowstale\":false",
+        "note": "OFF arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_relglowstale",
+        "args": {
+          "op": "setup"
+        },
+        "note": "OFF: two new NPC adults by the selected Sim, an acquaintance with the first, Relationships panel opened",
+        "until": {
+          "cmd": "repro_relglowstale",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "visible",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 30,
+          "hollow": "the Relationships panel did not open"
+        }
+      },
+      {
+        "cmd": "repro_relglowstale",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "OFF: one call: the known Sim's LTR changes and a new relationship starts -> OnTick rebuild path (Repopulate) with the known Sim in mSimLTRChangedList",
+        "waitS": 5
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"relglowstale_would\":[1-9]",
+        "note": "OFF: would-fix counted (EA's rebuild left the spent list)",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_relglowstale",
+        "args": {
+          "op": "state"
+        },
+        "note": "OFF: the list EA keeps (changed >= 1; read only)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relglowstale": true
+        },
+        "mustMatch": "\"relglowstale\":true",
+        "note": "ON arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_relglowstale",
+        "args": {
+          "op": "setup"
+        },
+        "note": "ON: two new NPC adults by the selected Sim, an acquaintance with the first, Relationships panel opened",
+        "until": {
+          "cmd": "repro_relglowstale",
+          "args": {
+            "op": "state"
+          },
+          "all": [
+            {
+              "path": "visible",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 30,
+          "hollow": "the Relationships panel did not open"
+        }
+      },
+      {
+        "cmd": "repro_relglowstale",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "ON: one call: the known Sim's LTR changes and a new relationship starts -> OnTick rebuild path (Repopulate) with the known Sim in mSimLTRChangedList",
+        "waitS": 5
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"relglowstale_cleared\":[1-9]",
+        "note": "ON: spent list cleared after the rebuild",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"relglowstale_errors\":0[,}]",
+        "note": "ON: no errors",
+        "waitS": 1
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "relglowstale": false
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,174 +274032,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "relglowstale-forced",
-    "bug": "docs/2134: RelationshipsPanel.OnTick's rebuild path (Repopulate) never clears mSimLTRChangedList, so later rebuilds flash the 'relationship changed' glow again for old changes",
-    "fix": "ts3fixes RelGlowStale.cs: relglowstale clears the spent list after the game's Repopulate drew the glows",
-    "save": "Baseline-BP (any live save with a selected Sim; base game)",
-    "note": "Case check (ilspycmd UI.dll RelationshipsPanel.OnTick): with the panel Visible, a row whose LTR caption differs from CurrentLTRNameLocalized is added to mSimLTRChangedList; a row count change (num != count) sets flag -> Repopulate(currentRelationships), and nothing on that path clears the list (only the else path does). The step changes the known Sim's liking 15 -> 70 (acquaintance -> friend) and starts a new relationship in the same call, then calls HudModel.OnRelationshipChanged (what a social fires; HudModel.CurrentRelationships is read live), so the next panel tick takes the rebuild path with the list non-empty: the hook counts would (16160) off and clears it on (10600). The hook installs only when relglowstale is on at load: run this job on a package built with `node tools/setup/build-fixes.ts --on relglowstale` (the OFF arm flips it at run time).",
-    "expect": "OFF: relglowstale_would >= 1; ON: relglowstale_cleared >= 1; relglowstale_errors 0; no script errors",
-    "fixesRequire": "relglowstale_would>=1,relglowstale_cleared>=1,relglowstale_errors<1",
-    "regexCases": {
-      "\"relglowstale\":false": {
-        "match": [
-          "{\"applied\":\"x\",\"relglowstale\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"relglowstale\":true}"
-        ]
-      },
-      "\"relglowstale\":true": {
-        "match": [
-          "{\"applied\":\"x\",\"relglowstale\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"relglowstale\":false}"
-        ]
-      },
-      "\"relglowstale_would\":[1-9]": {
-        "match": [
-          "{\"relglowstale_cleared\":0,\"relglowstale_ids\":0,\"relglowstale_errors\":0,\"relglowstale_would\":1}"
-        ],
-        "noMatch": [
-          "{\"relglowstale_cleared\":0,\"relglowstale_ids\":0,\"relglowstale_errors\":0,\"relglowstale_would\":0}"
-        ]
-      },
-      "\"relglowstale_cleared\":[1-9]": {
-        "match": [
-          "{\"relglowstale_cleared\":2,\"relglowstale_ids\":3,\"relglowstale_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"relglowstale_cleared\":0,\"relglowstale_ids\":0,\"relglowstale_errors\":0}"
-        ]
-      },
-      "\"relglowstale_errors\":0[,}]": {
-        "match": [
-          "{\"relglowstale_ids\":3,\"relglowstale_errors\":0,\"relglowstale_would\":1}",
-          "{\"relglowstale_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"relglowstale_errors\":10,\"relglowstale_would\":1}",
-          "{\"relglowstale_errors\":1}"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "relglowstale": false
-        },
-        "mustMatch": "\"relglowstale\":false",
-        "note": "OFF arm: switch read-back",
-        "waitS": 1
-      },
-      {
-        "cmd": "repro_relglowstale",
-        "args": {
-          "op": "setup"
-        },
-        "note": "OFF: two new NPC adults by the selected Sim, an acquaintance with the first, Relationships panel opened",
-        "until": {
-          "cmd": "repro_relglowstale",
-          "args": {
-            "op": "state"
-          },
-          "all": [
-            {
-              "path": "visible",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 30,
-          "hollow": "the Relationships panel did not open"
-        }
-      },
-      {
-        "cmd": "repro_relglowstale",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "OFF: one call: the known Sim's LTR changes and a new relationship starts -> OnTick rebuild path (Repopulate) with the known Sim in mSimLTRChangedList",
-        "waitS": 5
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"relglowstale_would\":[1-9]",
-        "note": "OFF: would-fix counted (EA's rebuild left the spent list)",
-        "waitS": 1
-      },
-      {
-        "cmd": "repro_relglowstale",
-        "args": {
-          "op": "state"
-        },
-        "note": "OFF: the list EA keeps (changed >= 1; read only)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "relglowstale": true
-        },
-        "mustMatch": "\"relglowstale\":true",
-        "note": "ON arm: switch read-back",
-        "waitS": 1
-      },
-      {
-        "cmd": "repro_relglowstale",
-        "args": {
-          "op": "setup"
-        },
-        "note": "ON: two new NPC adults by the selected Sim, an acquaintance with the first, Relationships panel opened",
-        "until": {
-          "cmd": "repro_relglowstale",
-          "args": {
-            "op": "state"
-          },
-          "all": [
-            {
-              "path": "visible",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 30,
-          "hollow": "the Relationships panel did not open"
-        }
-      },
-      {
-        "cmd": "repro_relglowstale",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "ON: one call: the known Sim's LTR changes and a new relationship starts -> OnTick rebuild path (Repopulate) with the known Sim in mSimLTRChangedList",
-        "waitS": 5
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"relglowstale_cleared\":[1-9]",
-        "note": "ON: spent list cleared after the rebuild",
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"relglowstale_errors\":0[,}]",
-        "note": "ON: no errors",
-        "waitS": 1
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "relglowstale": false
-        }
-      }
-    ]
   }
 ]
