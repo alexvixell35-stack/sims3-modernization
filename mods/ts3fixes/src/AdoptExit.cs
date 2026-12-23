@@ -18,7 +18,8 @@ namespace Ts3Fixes
     //     a second time. The pet adoption situation's same branch has the return.
     //   ImprovedProtestSituation+ProtestOutcomeBrokenUpByPolice.Init: with no organizer Sim it exits, then calls
     //     sim.ShowTNSIfSelectable on the null Sim (NullReferenceException, script error).
-    //     The same step returns without any exit when no police Sim is free: the protest then stays for good.
+    //     The same step returns without any exit when no police Sim is free: the protest then stays until EA's
+    //     daily clean-up at 4:00 (ScheduleTodaysprotest ends every protest whose time was up; not in a vacation world).
     // Fix: when the branch's condition holds, EA's branch runs as EA wrote it, then the step returns. Every other case is EA's.
     //   Protest: the step ends as EA ends it when the police do not arrive (OnCopFailedToArrive: FinishedProtestCleanup,
     //   OutcomeFinished, Exit), so no jig, sign or pulse alarm stays on the lot; the same when no police Sim is free.

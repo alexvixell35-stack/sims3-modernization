@@ -39,7 +39,9 @@ A scan of every decompiled `Exit();` followed by more code in the same method fo
   - adoption: the notice, EA's drive-away with EA's own `OnRouteAway` callback, `Exit()`;
   - protest: `FinishedProtestCleanup()`, `OutcomeFinished()`, `Exit()`, the calls of EA's own ending in `OnCopFailedToArrive` (changed
     2026-12-22: a bare `Exit()` left the jig, the signs and the pulse alarm on the lot). The same ending when no police Sim is
-    free, where EA's step returns and the protest stays for good.
+    free, where EA's step returns and the protest stays, with its signs and its pulse, until 4:00 in the morning: every day at that hour
+    (`kScheduleHour`, shipped value 4) `ScheduleTodaysprotest` ends every protest whose time was up. A vacation world has no
+    such clean-up. [verified]
 - Every other case runs EA's code unchanged.
 - Every Sim (EA bug fix: a step EA already ended does not run on).
 - Rule and self-check: `AdoptExitCore`, `tools/selftest/adoptexit`.
