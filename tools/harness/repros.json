@@ -270679,6 +270679,195 @@
     ]
   },
   {
+    "id": "piecachefacts-force",
+    "bug": "every base InteractionDefinition Test in a pie build calls Autonomy.UpdateCacheIfNeeded, which recomputes nine facts about the actor (CacheValuesToOptimizeTestFunctions) once per Test for the same actor and target (docs/4405)",
+    "fix": "ts3fixes PieCacheFacts.cs: piecachefacts (default on, performance), docs/4405",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim and an active household)",
+    "note": "Case trace: InteractionDefinition<TActor,TTarget,TInteraction>.Test -> actor.Autonomy.UpdateCacheIfNeeded(target) -> CacheValuesToOptimizeTestFunctions when no autonomy search holds the cache (a pie build never does). The step runs the pie build of a click on an NPC (without the UI) inside the click scope the OnPick hook opens, then compares the nine facts held at the end with a fresh EA recompute. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (facts recomputed per Test). on: 'verdict: FIXED' (repeats skipped, no mismatches). errors 0. Counters: off would 40053 up; on fixed 40051 up; errors 40052 = 0.",
+    "switches": [
+      "piecachefacts"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "piecachefacts": false
+        },
+        "mustMatch": "\"piecachefacts\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "piecachefacts_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim and an NPC target"
+      },
+      {
+        "cmd": "piecachefacts_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the pie build of a click on the target without the UI (GetAllInteractionsForActor + the pie menu's Tests) inside one click scope"
+      },
+      {
+        "cmd": "piecachefacts_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PieCacheFactsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "piecachefacts": true
+        },
+        "mustMatch": "\"piecachefacts\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "piecachefacts_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim and an NPC target"
+      },
+      {
+        "cmd": "piecachefacts_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the pie build of a click on the target without the UI (GetAllInteractionsForActor + the pie menu's Tests) inside one click scope"
+      },
+      {
+        "cmd": "piecachefacts_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PieCacheFactsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "piecachefacts": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "piecachefacts": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "piecachefacts_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "clear the remembered state (setup changes nothing)"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"piecachefacts force (switch off): Ann Lee -> Bo Kim, pairs 60, facts mismatched 0; repeat recomputes 59, skipped 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"piecachefacts force (switch on): Ann Lee -> Bo Kim, pairs 60, facts mismatched 0; repeat recomputes 59, skipped 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"piecachefacts force (switch off): Ann Lee -> Bo Kim, pairs 60, facts mismatched 0; repeat recomputes 59, skipped 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"piecachefacts force (switch on): Ann Lee -> Bo Kim, pairs 60, facts mismatched 0; repeat recomputes 59, skipped 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"piecachefacts force (switch off): Ann Lee -> Bo Kim, pairs 60, facts mismatched 0; repeat recomputes 59, skipped 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"piecachefacts force (switch on): Ann Lee -> Bo Kim, pairs 60, facts mismatched 0; repeat recomputes 59, skipped 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"piecachefacts\":false": {
+        "match": [
+          "{\"piecachefacts\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"piecachefacts\":true}"
+        ]
+      },
+      "\"piecachefacts\":true": {
+        "match": [
+          "{\"piecachefacts\":true}"
+        ],
+        "noMatch": [
+          "{\"piecachefacts\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "piecachefacts result (switch off): would 40053=1, fixed 40050=0, fixed hh 40051=0, errors 40052=0"
+        ],
+        "noMatch": [
+          "piecachefacts result (switch on): would 40053=1, fixed 40050=1, fixed hh 40051=0, errors 40052=0",
+          "piecachefacts result (switch off): would 40053=0, fixed 40050=0, fixed hh 40051=0, errors 40052=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "piecachefacts result (switch on): would 40053=1, fixed 40050=1, fixed hh 40051=0, errors 40052=0",
+          "piecachefacts result (switch on): would 40053=0, fixed 40050=0, fixed hh 40051=2, errors 40052=0"
+        ],
+        "noMatch": [
+          "piecachefacts result (switch off): would 40053=1, fixed 40050=0, fixed hh 40051=0, errors 40052=0",
+          "piecachefacts result (switch on): would 40053=1, fixed 40050=1, fixed hh 40051=0, errors 40052=2",
+          "piecachefacts result (switch on): would 40053=1, fixed 40050=0, fixed hh 40051=0, errors 40052=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,194 +274052,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "piecachefacts-force",
-    "bug": "every base InteractionDefinition Test in a pie build calls Autonomy.UpdateCacheIfNeeded, which recomputes nine facts about the actor (CacheValuesToOptimizeTestFunctions) once per Test for the same actor and target (docs/4405)",
-    "fix": "ts3fixes PieCacheFacts.cs: piecachefacts (default on, performance), docs/4405",
-    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim and an active household)",
-    "note": "Case trace: InteractionDefinition<TActor,TTarget,TInteraction>.Test -> actor.Autonomy.UpdateCacheIfNeeded(target) -> CacheValuesToOptimizeTestFunctions when no autonomy search holds the cache (a pie build never does). The step runs the pie build of a click on an NPC (without the UI) inside the click scope the OnPick hook opens, then compares the nine facts held at the end with a fresh EA recompute. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (facts recomputed per Test). on: 'verdict: FIXED' (repeats skipped, no mismatches). errors 0. Counters: off would 40053 up; on fixed 40051 up; errors 40052 = 0.",
-    "switches": [
-      "piecachefacts"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "piecachefacts": false
-        },
-        "mustMatch": "\"piecachefacts\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "piecachefacts_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the active Sim and an NPC target"
-      },
-      {
-        "cmd": "piecachefacts_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the pie build of a click on the target without the UI (GetAllInteractionsForActor + the pie menu's Tests) inside one click scope"
-      },
-      {
-        "cmd": "piecachefacts_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PieCacheFactsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "piecachefacts": true
-        },
-        "mustMatch": "\"piecachefacts\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "piecachefacts_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the active Sim and an NPC target"
-      },
-      {
-        "cmd": "piecachefacts_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the pie build of a click on the target without the UI (GetAllInteractionsForActor + the pie menu's Tests) inside one click scope"
-      },
-      {
-        "cmd": "piecachefacts_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.PieCacheFactsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "piecachefacts": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "piecachefacts": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "piecachefacts_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "clear the remembered state (setup changes nothing)"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"piecachefacts force (switch off): Ann Lee -> Bo Kim, pairs 60, facts mismatched 0; repeat recomputes 59, skipped 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"piecachefacts force (switch on): Ann Lee -> Bo Kim, pairs 60, facts mismatched 0; repeat recomputes 59, skipped 0, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"piecachefacts force (switch off): Ann Lee -> Bo Kim, pairs 60, facts mismatched 0; repeat recomputes 59, skipped 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"piecachefacts force (switch on): Ann Lee -> Bo Kim, pairs 60, facts mismatched 0; repeat recomputes 59, skipped 0, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"piecachefacts force (switch off): Ann Lee -> Bo Kim, pairs 60, facts mismatched 0; repeat recomputes 59, skipped 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"piecachefacts force (switch on): Ann Lee -> Bo Kim, pairs 60, facts mismatched 0; repeat recomputes 59, skipped 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"piecachefacts\":false": {
-        "match": [
-          "{\"piecachefacts\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"piecachefacts\":true}"
-        ]
-      },
-      "\"piecachefacts\":true": {
-        "match": [
-          "{\"piecachefacts\":true}"
-        ],
-        "noMatch": [
-          "{\"piecachefacts\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "piecachefacts result (switch off): would 40053=1, fixed 40050=0, fixed hh 40051=0, errors 40052=0"
-        ],
-        "noMatch": [
-          "piecachefacts result (switch on): would 40053=1, fixed 40050=1, fixed hh 40051=0, errors 40052=0",
-          "piecachefacts result (switch off): would 40053=0, fixed 40050=0, fixed hh 40051=0, errors 40052=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "piecachefacts result (switch on): would 40053=1, fixed 40050=1, fixed hh 40051=0, errors 40052=0",
-          "piecachefacts result (switch on): would 40053=0, fixed 40050=0, fixed hh 40051=2, errors 40052=0"
-        ],
-        "noMatch": [
-          "piecachefacts result (switch off): would 40053=1, fixed 40050=0, fixed hh 40051=0, errors 40052=0",
-          "piecachefacts result (switch on): would 40053=1, fixed 40050=1, fixed hh 40051=0, errors 40052=2",
-          "piecachefacts result (switch on): would 40053=1, fixed 40050=0, fixed hh 40051=0, errors 40052=0"
-        ]
-      }
-    }
   }
 ]
