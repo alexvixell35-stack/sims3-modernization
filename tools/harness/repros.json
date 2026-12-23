@@ -270832,17 +270832,17 @@
           "{\"line\": \"gradstuckbatch force (switch off): the next graduate is entered: entries 2, alarms 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"gradstuckbatch force (switch on): the next graduate is entered: entries 2, alarms 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gradstuckbatch force (switch on): the next graduate is entered: entries 1, alarms 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
           "{\"line\": \"gradstuckbatch force (switch off): the next graduate is entered: entries 2, alarms 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"gradstuckbatch force (switch on): the next graduate is entered: entries 2, alarms 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"gradstuckbatch force (switch on): the next graduate is entered: entries 1, alarms 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
           "{\"line\": \"gradstuckbatch force (switch off): the next graduate is entered: entries 2, alarms 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"gradstuckbatch force (switch on): the next graduate is entered: entries 2, alarms 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"gradstuckbatch force (switch on): the next graduate is entered: entries 1, alarms 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"gradstuckbatch\":false": {

@@ -41,6 +41,7 @@ namespace Ts3Agent
         static ulong sFgsqDeadId, sFgsqNpcId, sFgsqFamilyId;
         static bool sFgsqOurs;
         static string sFgsqCount;
+        static int sFgsqEntries, sFgsqAlarms;  // straight after the trigger
 
         static SimDescription FgsqFamily()
         {
@@ -168,6 +169,11 @@ namespace Ts3Agent
                     if (d == null) throw new McpException("no family Sim in the world");
                     FgsqGradFn go = (FgsqGradFn)Delegate.CreateDelegate(typeof(FgsqGradFn), typeof(School).GetMethod("GraduateSim", kFgsqAll));  // bind-ok: static
                     go(d);
+                    // Read at once and take the alarm away: after 6:30 EA's message alarm is overdue when it is armed and has run a second later.
+                    System.Collections.IDictionary t = sFgsqTable.GetValue(null) as System.Collections.IDictionary;
+                    sFgsqEntries = t == null ? 0 : t.Count;
+                    sFgsqAlarms = FgsqPending();
+                    FgsqDropAlarms();
                     break;
                 }
             }
@@ -175,10 +181,23 @@ namespace Ts3Agent
 
         static string FgsqRead(int part, out bool bug)
         {
-            System.Collections.IDictionary t = sFgsqTable.GetValue(null) as System.Collections.IDictionary;
-            int alarms = FgsqPending();
-            bug = alarms == 0;
-            return "the next graduate is entered: entries " + (t == null ? 0 : t.Count) + ", alarms " + alarms;
+            bug = sFgsqAlarms == 0;
+            return "the next graduate is entered: entries " + sFgsqEntries + ", alarms " + sFgsqAlarms;
+        }
+
+        // The pending message alarms, only those: a table was not there before the test, so they are the test's.
+        static void FgsqDropAlarms()
+        {
+            System.Collections.IDictionary timers = (System.Collections.IDictionary)FgsqGet(AlarmManager.Global, typeof(AlarmManager), "mTimers");
+            // copied by hand: the game's mscorlib casts the target array in KeyCollection's CopyTo, so new ArrayList(Keys) throws
+            System.Collections.Generic.List<AlarmHandle> handles = new System.Collections.Generic.List<AlarmHandle>(timers.Count);
+            foreach (AlarmHandle h in timers.Keys) handles.Add(h);
+            foreach (AlarmHandle h in handles)
+            {
+                System.Collections.IList l = (System.Collections.IList)timers[h];
+                Delegate c = l.Count == 0 ? null : l[0].GetType().GetField("CallBack").GetValue(l[0]) as Delegate;
+                if (c != null && c.Method.DeclaringType == typeof(School) && c.Method.Name == "ShowGraduationMessageCallback") AlarmManager.Global.RemoveAlarm(h);
+            }
         }
 
         static void FgsqUndo()
@@ -186,16 +205,7 @@ namespace Ts3Agent
             if (sFgsqOurs)
             {
                 sFgsqTable.SetValue(null, null);
-                System.Collections.IDictionary timers = (System.Collections.IDictionary)FgsqGet(AlarmManager.Global, typeof(AlarmManager), "mTimers");
-                // copied by hand: the game's mscorlib casts the target array in KeyCollection's CopyTo, so new ArrayList(Keys) throws
-                System.Collections.Generic.List<AlarmHandle> handles = new System.Collections.Generic.List<AlarmHandle>(timers.Count);
-                foreach (AlarmHandle h in timers.Keys) handles.Add(h);
-                foreach (AlarmHandle h in handles)
-                {
-                    System.Collections.IList l = (System.Collections.IList)timers[h];
-                    Delegate c = l.Count == 0 ? null : l[0].GetType().GetField("CallBack").GetValue(l[0]) as Delegate;
-                    if (c != null && c.Method.DeclaringType == typeof(School) && c.Method.Name == "ShowGraduationMessageCallback") AlarmManager.Global.RemoveAlarm(h);
-                }
+                FgsqDropAlarms();
             }
             sFgsqOurs = false; sFgsqDead = null; sFgsqNpc = null;
             sFgsqSet = false; sFgsqBase = null;
