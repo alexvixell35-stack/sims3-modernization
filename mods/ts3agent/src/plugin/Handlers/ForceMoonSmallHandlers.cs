@@ -4,6 +4,7 @@ using System.Reflection;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Core;
 using Sims3.SimIFace;
@@ -49,13 +50,36 @@ namespace Ts3Agent
         static Vector3 sSmfqAtA, sSmfqAtB, sSmfqFromB;
         static string sSmfqSeen;
 
-        // Watches the witness for 12 s: any interaction that was not there before counts, its autonomy is off.
+        const float kSmfqNear = 2.5f;  // our number: inside the 3 m of EA's broadcaster
+
+        // EA's Shocked: queued when the witness stands idle, else played as an overlay that never enters the queue.
+        static string SmfqShocked(Sim s)
+        {
+            ReactionInteraction now = s.InteractionQueue.GetHeadInteraction() as ReactionInteraction;
+            if (now != null && now.ReactionType == ReactionTypes.Shocked) return "ReactionInteraction";
+            List<OverlayInstance> play = sSmfqOverlays == null || s.OverlayComponent == null ? null : sSmfqOverlays.GetValue(s.OverlayComponent) as List<OverlayInstance>;
+            if (play != null) foreach (OverlayInstance o in play) if (o != null && o.Overlay != null && o.Overlay.ReactionName == ReactionTypes.Shocked) return "overlay";
+            return null;
+        }
+        static readonly FieldInfo sSmfqOverlays = typeof(OverlayComponent).GetField("mActiveOverlayInstances", kSmfqAll);
+
+        // Null when EA's pulse can reach the witness, else what is in the way.
+        static string SmfqFar()
+        {
+            float d = (sSmfqA.Position - sSmfqB.Position).Length();
+            if (d > kSmfqNear) return "the witness is " + d.ToString("0.0") + " m away";
+            if (!Lot.AreInSameRoom(sSmfqB, sSmfqA)) return "the witness is in another room";
+            if (sSmfqB.Conversation != null || !(sSmfqB.Posture is Sim.StandingPosture)) return "the witness talks or does not stand";
+            return sSmfqB.CanReact(AutonomyLevel.One) ? null : "the witness cannot react";
+        }
+
+        // Watches the witness while the action runs: only EA's Shocked counts.
         static void SmfqWatch()
         {
             for (int i = 0; i < 240 && sSmfqB != null && !sSmfqB.HasBeenDestroyed && !sSmfqReacted; i++)
             {
-                InteractionInstance now = sSmfqB.InteractionQueue.GetHeadInteraction();
-                if (now != null) { sSmfqReacted = true; sSmfqSeen = now.GetType().Name; }
+                string seen = SmfqShocked(sSmfqB);
+                if (seen != null) { sSmfqReacted = true; sSmfqSeen = seen; }
                 Simulator.Sleep(3u);
             }
         }
@@ -122,7 +146,9 @@ namespace Ts3Agent
             sSmfqHeld = true;
             sSmfqFromB = sSmfqB.Position;
             if (again) { sSmfqA.SetPosition(sSmfqAtA); sSmfqB.SetPosition(sSmfqAtB); return; }
-            if (!GlobalFunctions.PlaceAtGoodLocation(sSmfqB, new World.FindGoodLocationParams(sSmfqA.Position), false)) throw new McpException(sw + "_force: no free spot next to " + sSmfqA.FullName);
+            World.FindGoodLocationParams near = new World.FindGoodLocationParams(sSmfqA.Position);
+            near.MaximumSearchRadius = kSmfqNear;
+            if (!GlobalFunctions.PlaceAtGoodLocation(sSmfqB, near, false)) throw new McpException(sw + "_force: no free spot next to " + sSmfqA.FullName);
             sSmfqAtA = sSmfqA.Position; sSmfqAtB = sSmfqB.Position;
             sSmfqKeepA = sSmfqA.SimDescription.SimDescriptionId; sSmfqKeepB = sSmfqB.SimDescription.SimDescriptionId;
         }
@@ -145,7 +171,7 @@ namespace Ts3Agent
                 Vector3 at = s == sSmfqA ? sSmfqAtA : sSmfqAtB;
                 if ((s.Position - at).Length() > 0.5f) { not = s.FullName + " was away and is put back"; s.SetPosition(at); }
             }
-            return not ?? ForceHelp.Refused(SmfqFreakOut(sSmfqA));
+            return not ?? SmfqFar() ?? ForceHelp.Refused(SmfqFreakOut(sSmfqA));
         }
 
         static void SmfqTrigger(int part, Dictionary<string, object> r)
@@ -153,6 +179,8 @@ namespace Ts3Agent
             if (part == 2) return;
             if (part == 1) { sSmfqDial.SetObjectToReset(); return; }
             if (sSmfqB.InteractionQueue.GetHeadInteraction() != null) throw new McpException("lunacywitness_force: the witness is still busy");
+            string far = SmfqFar();
+            if (far != null) throw new McpException("lunacywitness_force: " + far);
             ForceHelp.Push("lunacywitness", sSmfqA, SmfqFreakOut(sSmfqA));
             Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(SmfqWatch));
         }
@@ -162,7 +190,7 @@ namespace Ts3Agent
             if (part == 0)
             {
                 bug = !sSmfqReacted;
-                return "nobody reacted to the freak-out " + bug + (sSmfqReacted ? " (" + sSmfqSeen + ")" : "");
+                return "nobody reacted to the freak-out " + bug + " (" + (sSmfqReacted ? sSmfqSeen + ", " : "") + (sSmfqA.Position - sSmfqB.Position).Length().ToString("0.0") + " m)";
             }
             if (part == 1)
             {
