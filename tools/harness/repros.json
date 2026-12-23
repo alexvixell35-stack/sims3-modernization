@@ -270679,6 +270679,155 @@
     ]
   },
   {
+    "id": "ifoffspring-force",
+    "bug": "Opportunity EP4_Occult_CreateImaginaryFriendOffspring completes on kCreatedImaginaryFriendOffspring, which nothing sends; Hospital.CreateBabyWith.MakeBaby sends only the generic baby events, so the accepted opportunity never ends (docs/3402)",
+    "fix": "ts3fixes IfOffspring.cs: ifoffspring (default on), docs/3402",
+    "save": "Baseline-BP-Spring (any save)",
+    "note": "Case trace: the opportunity's CompletionEvent is kCreatedImaginaryFriendOffspring with no timeout; GetCompletionEventTarget returns null for it, ProcessCompletionEventDelegate tests only that the actor holds the opportunity; the id is only in EventTypeId. The step runs the swap's after-birth code (Fixes.IfoSend) for the active Sim and a second Sim with the imaginary-friend test forced true, with its own listener on the id; no baby is made.",
+    "expect": "off: 'verdict: BROKEN' (would 34020 +1). on: 'verdict: FIXED' (fixed 34021 +1). errors 34022 = 0.",
+    "switches": [
+      "ifoffspring"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, world live"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ifoffspring": false
+        },
+        "mustMatch": "\"ifoffspring\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ifoffspring_force",
+        "args": {
+          "op": "send"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm: after-birth step for two Sims (imaginary-friend test forced true), own listener on kCreatedImaginaryFriendOffspring"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.IfOffspringCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "ifoffspring result \\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ifoffspring": true
+        },
+        "mustMatch": "\"ifoffspring\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ifoffspring_force",
+        "args": {
+          "op": "send"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm: after-birth step for two Sims (imaginary-friend test forced true), own listener on kCreatedImaginaryFriendOffspring"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.IfOffspringCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "ifoffspring result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ifoffspring": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ifoffspring": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"ifoffspring\":false": {
+        "match": [
+          "{\"ifoffspring\":false,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"ifoffspring\":true,\"counters\":{}}",
+          "{\"ifoffspringhh\":false}"
+        ]
+      },
+      "\"ifoffspring\":true": {
+        "match": [
+          "{\"ifoffspring\":true,\"counters\":{}}"
+        ],
+        "noMatch": [
+          "{\"ifoffspring\":false,\"counters\":{}}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"ifoffspring force (switch off): events seen 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ifoffspring force (switch on): events seen 2; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"ifoffspring force (switch off): events seen 0; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"ifoffspring force (switch on): events seen 2; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"ifoffspring force (switch off): events seen 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"ifoffspring force (switch on): events seen 2; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "ifoffspring result \\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ifoffspring result (switch off): would 34020=1, fixed 34021=0, errors 34022=0"
+        ],
+        "noMatch": [
+          "ifoffspring result (switch on): would 34020=1, fixed 34021=1, errors 34022=0",
+          "ifoffspring result (switch off): would 34020=0, fixed 34021=0, errors 34022=0"
+        ]
+      },
+      "ifoffspring result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
+        "match": [
+          "ifoffspring result (switch on): would 34020=1, fixed 34021=1, errors 34022=0"
+        ],
+        "noMatch": [
+          "ifoffspring result (switch off): would 34020=1, fixed 34021=0, errors 34022=0",
+          "ifoffspring result (switch on): would 34020=1, fixed 34021=1, errors 34022=1"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,154 +274012,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "ifoffspring-force",
-    "bug": "Opportunity EP4_Occult_CreateImaginaryFriendOffspring completes on kCreatedImaginaryFriendOffspring, which nothing sends; Hospital.CreateBabyWith.MakeBaby sends only the generic baby events, so the accepted opportunity never ends (docs/3402)",
-    "fix": "ts3fixes IfOffspring.cs: ifoffspring (default on), docs/3402",
-    "save": "Baseline-BP-Spring (any save)",
-    "note": "Case trace: the opportunity's CompletionEvent is kCreatedImaginaryFriendOffspring with no timeout; GetCompletionEventTarget returns null for it, ProcessCompletionEventDelegate tests only that the actor holds the opportunity; the id is only in EventTypeId. The step runs the swap's after-birth code (Fixes.IfoSend) for the active Sim and a second Sim with the imaginary-friend test forced true, with its own listener on the id; no baby is made.",
-    "expect": "off: 'verdict: BROKEN' (would 34020 +1). on: 'verdict: FIXED' (fixed 34021 +1). errors 34022 = 0.",
-    "switches": [
-      "ifoffspring"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, world live"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ifoffspring": false
-        },
-        "mustMatch": "\"ifoffspring\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "ifoffspring_force",
-        "args": {
-          "op": "send"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm: after-birth step for two Sims (imaginary-friend test forced true), own listener on kCreatedImaginaryFriendOffspring"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.IfOffspringCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "ifoffspring result \\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ifoffspring": true
-        },
-        "mustMatch": "\"ifoffspring\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "ifoffspring_force",
-        "args": {
-          "op": "send"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm: after-birth step for two Sims (imaginary-friend test forced true), own listener on kCreatedImaginaryFriendOffspring"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.IfOffspringCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "ifoffspring result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "ifoffspring": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "ifoffspring": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\"ifoffspring\":false": {
-        "match": [
-          "{\"ifoffspring\":false,\"counters\":{}}"
-        ],
-        "noMatch": [
-          "{\"ifoffspring\":true,\"counters\":{}}",
-          "{\"ifoffspringhh\":false}"
-        ]
-      },
-      "\"ifoffspring\":true": {
-        "match": [
-          "{\"ifoffspring\":true,\"counters\":{}}"
-        ],
-        "noMatch": [
-          "{\"ifoffspring\":false,\"counters\":{}}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"ifoffspring force (switch off): events seen 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"ifoffspring force (switch on): events seen 2; would 0, fixed 1, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"ifoffspring force (switch off): events seen 0; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"ifoffspring force (switch on): events seen 2; would 0, fixed 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"ifoffspring force (switch off): events seen 0; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"ifoffspring force (switch on): events seen 2; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "ifoffspring result \\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "ifoffspring result (switch off): would 34020=1, fixed 34021=0, errors 34022=0"
-        ],
-        "noMatch": [
-          "ifoffspring result (switch on): would 34020=1, fixed 34021=1, errors 34022=0",
-          "ifoffspring result (switch off): would 34020=0, fixed 34021=0, errors 34022=0"
-        ]
-      },
-      "ifoffspring result \\(switch on\\): .*fixed \\d+=[1-9]\\d*, errors \\d+=0\\b": {
-        "match": [
-          "ifoffspring result (switch on): would 34020=1, fixed 34021=1, errors 34022=0"
-        ],
-        "noMatch": [
-          "ifoffspring result (switch off): would 34020=1, fixed 34021=0, errors 34022=0",
-          "ifoffspring result (switch on): would 34020=1, fixed 34021=1, errors 34022=1"
-        ]
-      }
-    }
   }
 ]
