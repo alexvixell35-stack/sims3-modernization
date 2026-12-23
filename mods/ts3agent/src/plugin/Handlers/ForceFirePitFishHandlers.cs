@@ -34,6 +34,8 @@ namespace Ts3Agent
         const BindingFlags kFfptAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         static int[] sFfptBase;
         static bool sFfptSet, sFfptBad;
+        static readonly List<FirePit.Skewer> sFfptSkewers = new List<FirePit.Skewer>();
+        static Fish[] sFfptFish;
         static string sFfptLine;
         static Sim sFfptSim, sFfptCat, sFfptDog;
         static readonly List<GameObject> sFfptMade = new List<GameObject>();
@@ -87,6 +89,7 @@ namespace Ts3Agent
             if (c == null || c.Length <= 115529) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             if (op == "trigger") { sFfptBase = (int[])c.Clone(); sFfptLine = null; sFfptBad = false; if (part == 0) FfptRoast(); else FfptMenu(); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (part == 0 && sFfptFish != null) FfptLook();
             if (sFfptBase == null || sFfptLine == null) throw new McpException(sw + "_force: run op trigger before read");
             int ws = kFfptWould[part];
             int would = c[ws] - sFfptBase[ws], fixd = c[ws + 1] - sFfptBase[ws + 1], err = c[ws + 2] - sFfptBase[ws + 2];
@@ -118,7 +121,8 @@ namespace Ts3Agent
             sFfptMade.Add(f);
             if (inHand)
             {
-                if (!sFfptSim.Inventory.TryToAdd(f)) throw new McpException("setup: the fish does not fit into the inventory");
+                // TryToAdd destroys the item of a Sim nobody plays and still says yes
+                if (!sFfptSim.Inventory.TryToAddTemporary(f) || !sFfptSim.Inventory.Contains(f)) throw new McpException("setup: the fish does not fit into the inventory");
                 sFfptSim.Inventory.RemoveByForce(f);
                 f.AddToWorld();
             }
@@ -128,11 +132,11 @@ namespace Ts3Agent
             sFfptMade.Add(s);
             if (!s.AddItem(f)) throw new McpException("setup: the skewer has no slot for the fish");
             s.Roasted = roasted;
-            if (backFirst) sFfptSim.Inventory.TryToAdd(f);  // EA's own way back when the order ends before the food is roasted
+            if (backFirst) sFfptSim.Inventory.TryToAddTemporary(f);  // EA's own way back when the order ends before the food is roasted
             InteractionInstance i = FirePit.Roast.Singleton.CreateInstance(pit, sFfptSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             typeof(FirePit.Roast).GetField("Skewer", kFfptAll).SetValue(i, s);
             i.Cleanup();
-            if (!s.HasBeenDestroyed) throw new McpException("EA's clean-up left the skewer");
+            sFfptSkewers.Add(s);
             return f;
         }
 
@@ -140,7 +144,15 @@ namespace Ts3Agent
         {
             FirePit[] pits = Sims3.Gameplay.Queries.GetObjects<FirePit>();
             FirePit pit = pits.Length > 0 ? pits[0] : (FirePit)FfptReal(typeof(FirePit), "firepit");
-            Fish eaten = FfptMeal(pit, true, true, false), back = FfptMeal(pit, true, false, true), down = FfptMeal(pit, false, true, false);
+            sFfptSkewers.Clear();
+            sFfptFish = new Fish[] { FfptMeal(pit, true, true, false), FfptMeal(pit, true, false, true), FfptMeal(pit, false, true, false) };
+        }
+
+        // In a later step than the clean-up: the game takes destroyed objects away only at the end of the tick.
+        static void FfptLook()
+        {
+            foreach (FirePit.Skewer s in sFfptSkewers) if (!s.HasBeenDestroyed) throw new McpException("control: EA's clean-up left a skewer");
+            Fish eaten = sFfptFish[0], back = sFfptFish[1], down = sFfptFish[2];
             if (back.HasBeenDestroyed || !back.InInventory) throw new McpException("control: the fish that was not roasted is not in the inventory");
             if (down.HasBeenDestroyed) throw new McpException("control: the fish that was put down is gone");
             sFfptBad = !eaten.HasBeenDestroyed;
@@ -170,7 +182,7 @@ namespace Ts3Agent
         static void FfptUndo()
         {
             foreach (GameObject o in sFfptMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
-            sFfptMade.Clear();
+            sFfptMade.Clear(); sFfptSkewers.Clear(); sFfptFish = null;
             foreach (Sim p in new Sim[] { sFfptCat, sFfptDog })
             {
                 if (p == null) continue;
