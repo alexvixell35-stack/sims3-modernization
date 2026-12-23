@@ -136,15 +136,15 @@ namespace Ts3Agent
             }
             throw new McpException("ts3fixes has no " + method);
         }
-        // The bought show stage, moved to a community lot without one for the test; undo puts it back.
+        // A show stage (made here if the home lot has none), moved to a community lot without one for the test; undo puts it back or destroys it.
         static Sims3.Gameplay.Objects.PerformanceObjects.ShowStage sFsgxStage;
         static Vector3 sFsgxStageWas;
         static Sim sFsgxHostWas;
         static Lot sFsgxVenue;
-        static void FsgxStageUp()
+        static void FsgxStageUp(Dictionary<string, object> r)
         {
             foreach (Sims3.Gameplay.Objects.PerformanceObjects.ShowStage t in Sims3.Gameplay.Queries.GetObjects<Sims3.Gameplay.Objects.PerformanceObjects.ShowStage>(Household.ActiveHousehold.LotHome)) if (t.InWorld && !t.InUse && !t.ShowInProgress) { sFsgxStage = t; break; }
-            if (sFsgxStage == null) throw new McpException("no show stage on the home lot (the repro's buy_object step buys one)");
+            if (sFsgxStage == null) sFsgxStage = ForceShowStageMake(sFsgxMade, false, r);
             sFsgxStageWas = sFsgxStage.Position;
             foreach (Lot l in LotManager.AllLots) if (l.IsCommunityLot && !l.IsWorldLot && l.GetObjects<Sims3.Gameplay.Interfaces.IShowController>().Length == 0) { sFsgxVenue = l; break; }
             if (sFsgxVenue == null) throw new McpException("no community lot without a stage");
@@ -219,7 +219,7 @@ namespace Ts3Agent
                 {
                     Sim s = FsgxPerf(OccupationNames.SingerCareer, 1);
                     sFsgxJob = s.OccupationAsPerformanceCareer;
-                    FsgxStageUp();
+                    FsgxStageUp(r);
                     sFsgxSims[0] = FsgxPick(s);
                     break;
                 }
@@ -233,28 +233,28 @@ namespace Ts3Agent
                 {
                     Sim s = FsgxPerf(OccupationNames.SingerCareer, 1);
                     sFsgxJob = s.OccupationAsPerformanceCareer;
-                    FsgxStageUp();
+                    FsgxStageUp(r);
                     break;
                 }
                 case "steadygigskip":
                 {
                     Sim s = FsgxPerf(OccupationNames.SingerCareer, 1);
                     sFsgxJob = s.OccupationAsPerformanceCareer;
-                    FsgxStageUp();
+                    FsgxStageUp(r);
                     break;
                 }
                 case "steadygigtime":
                 {
                     Sim s = FsgxPerf(OccupationNames.SingerCareer, 1);
                     sFsgxJob = s.OccupationAsPerformanceCareer;
-                    FsgxStageUp();
+                    FsgxStageUp(r);
                     break;
                 }
                 case "gigoldalarm":
                 {
                     Sim s = FsgxPerf(OccupationNames.SingerCareer, 1);
                     sFsgxJob = s.OccupationAsPerformanceCareer;
-                    FsgxStageUp();
+                    FsgxStageUp(r);
                     break;
                 }
                 case "stagelayoutown":

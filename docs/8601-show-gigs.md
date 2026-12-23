@@ -74,3 +74,6 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+A repro that needs a show stage and finds none gets it from its agent step: made by its key
+(the buy catalogue does not list it), on the home lot, else on the first lot with room; undo removes it.

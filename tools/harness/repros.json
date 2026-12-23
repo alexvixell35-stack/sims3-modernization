@@ -270679,6 +270679,1434 @@
     ]
   },
   {
+    "id": "steadygigowner-force",
+    "bug": "the phone lists the proprietor a venue has now, but the steady gig is looked up by the id of the one who had it at the booking (docs/8601)",
+    "fix": "ts3fixes ShowGigs.cs: steadygigowner (default on, EA bug fix), docs/8601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The proprietor dies, moves or is replaced. The phone offers to cancel the steady gig with the new one, the call goes through, and the gig stays: it can never be cancelled. The menu on the new proprietor does not say that there is a gig already, and the venue may book a SimFest for that day. Players report steady gigs that cannot be cancelled. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73030 up). on: 'verdict: FIXED' (fixed 73031 up). errors 73032 = 0.",
+    "switches": [
+      "steadygigowner"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "steadygigowner": false
+        },
+        "mustMatch": "\"steadygigowner\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "steadygigowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without a job who becomes a singer, and a stage on a community lot"
+      },
+      {
+        "cmd": "steadygigowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives the venue a new proprietor and cancels the steady gig by phone"
+      },
+      {
+        "cmd": "steadygigowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SteadygigownerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "steadygigowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "steadygigowner": true
+        },
+        "mustMatch": "\"steadygigowner\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "steadygigowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without a job who becomes a singer, and a stage on a community lot"
+      },
+      {
+        "cmd": "steadygigowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives the venue a new proprietor and cancels the steady gig by phone"
+      },
+      {
+        "cmd": "steadygigowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SteadygigownerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "steadygigowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "steadygigowner": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "steadygigowner": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "steadygigowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"steadygigowner force (switch off): the phone names the new proprietor True, steady gigs left after the call 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"steadygigowner force (switch on): the phone names the new proprietor True, steady gigs left after the call 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"steadygigowner force (switch off): the phone names the new proprietor True, steady gigs left after the call 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"steadygigowner force (switch on): the phone names the new proprietor True, steady gigs left after the call 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"steadygigowner force (switch off): the phone names the new proprietor True, steady gigs left after the call 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"steadygigowner force (switch on): the phone names the new proprietor True, steady gigs left after the call 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"steadygigowner\":false": {
+        "match": [
+          "{\"steadygigowner\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"steadygigowner\":true}"
+        ]
+      },
+      "\"steadygigowner\":true": {
+        "match": [
+          "{\"steadygigowner\":true}"
+        ],
+        "noMatch": [
+          "{\"steadygigowner\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "steadygigowner result (switch off): would 73030=1, fixed 73031=0, errors 73032=0"
+        ],
+        "noMatch": [
+          "steadygigowner result (switch on): would 73030=1, fixed 73031=1, errors 73032=0",
+          "steadygigowner result (switch off): would 73030=0, fixed 73031=0, errors 73032=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "steadygigowner result (switch on): would 73030=1, fixed 73031=1, errors 73032=0"
+        ],
+        "noMatch": [
+          "steadygigowner result (switch off): would 73030=1, fixed 73031=0, errors 73032=0",
+          "steadygigowner result (switch on): would 73030=1, fixed 73031=1, errors 73032=2",
+          "steadygigowner result (switch on): would 73030=1, fixed 73031=0, errors 73032=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "steadygigvenue-force",
+    "bug": "nothing removes a steady gig whose lot was deleted; the reference is empty after the next load, and the code that would cancel the gig on its day reads the address of that lot first (docs/8601)",
+    "fix": "ts3fixes ShowGigs.cs: steadygigvenue (default on, crash guard), docs/8601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Delete a venue in Edit Town, save and load: the career panel, the phone and the end of every show run into the empty reference and stop with a script error, and the gig takes a place in the week for ever. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73033 up). on: 'verdict: FIXED' (fixed 73034 up). errors 73035 = 0.",
+    "switches": [
+      "steadygigvenue"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "steadygigvenue": false
+        },
+        "mustMatch": "\"steadygigvenue\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "steadygigvenue_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without a job who becomes a singer"
+      },
+      {
+        "cmd": "steadygigvenue_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives the performer a steady gig without a venue, as a save has it after the lot was deleted, and runs the pass of a load"
+      },
+      {
+        "cmd": "steadygigvenue_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SteadygigvenueCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "steadygigvenue_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "steadygigvenue": true
+        },
+        "mustMatch": "\"steadygigvenue\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "steadygigvenue_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without a job who becomes a singer"
+      },
+      {
+        "cmd": "steadygigvenue_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives the performer a steady gig without a venue, as a save has it after the lot was deleted, and runs the pass of a load"
+      },
+      {
+        "cmd": "steadygigvenue_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SteadygigvenueCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "steadygigvenue_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "steadygigvenue": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "steadygigvenue": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "steadygigvenue_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"steadygigvenue force (switch off): steady gigs without a venue 1, work days of the career panel: script error; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"steadygigvenue force (switch on): steady gigs without a venue 1, work days of the career panel: script error; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"steadygigvenue force (switch off): steady gigs without a venue 1, work days of the career panel: script error; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"steadygigvenue force (switch on): steady gigs without a venue 1, work days of the career panel: script error; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"steadygigvenue force (switch off): steady gigs without a venue 1, work days of the career panel: script error; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"steadygigvenue force (switch on): steady gigs without a venue 1, work days of the career panel: script error; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"steadygigvenue\":false": {
+        "match": [
+          "{\"steadygigvenue\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"steadygigvenue\":true}"
+        ]
+      },
+      "\"steadygigvenue\":true": {
+        "match": [
+          "{\"steadygigvenue\":true}"
+        ],
+        "noMatch": [
+          "{\"steadygigvenue\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "steadygigvenue result (switch off): would 73033=1, fixed 73034=0, errors 73035=0"
+        ],
+        "noMatch": [
+          "steadygigvenue result (switch on): would 73033=1, fixed 73034=1, errors 73035=0",
+          "steadygigvenue result (switch off): would 73033=0, fixed 73034=0, errors 73035=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "steadygigvenue result (switch on): would 73033=1, fixed 73034=1, errors 73035=0"
+        ],
+        "noMatch": [
+          "steadygigvenue result (switch off): would 73033=1, fixed 73034=0, errors 73035=0",
+          "steadygigvenue result (switch on): would 73033=1, fixed 73034=1, errors 73035=2",
+          "steadygigvenue result (switch on): would 73033=1, fixed 73034=0, errors 73035=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "steadygigday-force",
+    "bug": "the end of a show books the steady gig for the day of the week it is at that moment, with the start hour of the show (docs/8601)",
+    "fix": "ts3fixes ShowGigs.cs: steadygigday (default on, EA bug fix), docs/8601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A show that starts at 20:30, runs three hours and ends late is over after midnight: a Friday gig becomes a steady gig on Saturday. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73036 up). on: 'verdict: FIXED' (fixed 73037 up). errors 73038 = 0.",
+    "switches": [
+      "steadygigday"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "steadygigday": false
+        },
+        "mustMatch": "\"steadygigday\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "steadygigday_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without a job who becomes a singer, and a stage on a community lot"
+      },
+      {
+        "cmd": "steadygigday_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends a show that began yesterday evening, with the chance of a steady gig at 100 for this one call"
+      },
+      {
+        "cmd": "steadygigday_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SteadygigdayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "steadygigday_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "steadygigday": true
+        },
+        "mustMatch": "\"steadygigday\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "steadygigday_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without a job who becomes a singer, and a stage on a community lot"
+      },
+      {
+        "cmd": "steadygigday_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends a show that began yesterday evening, with the chance of a steady gig at 100 for this one call"
+      },
+      {
+        "cmd": "steadygigday_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SteadygigdayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "steadygigday_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "steadygigday": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "steadygigday": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "steadygigday_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"steadygigday force (switch off): a show of Wednesday became a steady gig on Thursday; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"steadygigday force (switch on): a show of Wednesday became a steady gig on Thursday; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"steadygigday force (switch off): a show of Wednesday became a steady gig on Thursday; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"steadygigday force (switch on): a show of Wednesday became a steady gig on Thursday; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"steadygigday force (switch off): a show of Wednesday became a steady gig on Thursday; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"steadygigday force (switch on): a show of Wednesday became a steady gig on Thursday; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"steadygigday\":false": {
+        "match": [
+          "{\"steadygigday\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"steadygigday\":true}"
+        ]
+      },
+      "\"steadygigday\":true": {
+        "match": [
+          "{\"steadygigday\":true}"
+        ],
+        "noMatch": [
+          "{\"steadygigday\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "steadygigday result (switch off): would 73036=1, fixed 73037=0, errors 73038=0"
+        ],
+        "noMatch": [
+          "steadygigday result (switch on): would 73036=1, fixed 73037=1, errors 73038=0",
+          "steadygigday result (switch off): would 73036=0, fixed 73037=0, errors 73038=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "steadygigday result (switch on): would 73036=1, fixed 73037=1, errors 73038=0"
+        ],
+        "noMatch": [
+          "steadygigday result (switch off): would 73036=1, fixed 73037=0, errors 73038=0",
+          "steadygigday result (switch on): would 73036=1, fixed 73037=1, errors 73038=2",
+          "steadygigday result (switch on): would 73036=1, fixed 73037=0, errors 73038=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "steadygigskip-force",
+    "bug": "when the gig of the day cannot be booked, for whatever reason, the steady gig itself is cancelled (docs/8601)",
+    "fix": "ts3fixes ShowGigs.cs: steadygigskip (default on, EA bug fix), docs/8601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The venue has a SimFest today, or the show of somebody else is about to start there: the arrangement ends for good, with a notice that the proprietor cancelled it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73039 up). on: 'verdict: FIXED' (fixed 73040 up). errors 73041 = 0.",
+    "switches": [
+      "steadygigskip"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "steadygigskip": false
+        },
+        "mustMatch": "\"steadygigskip\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "steadygigskip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without a job who becomes a singer, and a stage on a community lot"
+      },
+      {
+        "cmd": "steadygigskip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts the day of a steady gig while a SimFest runs at the venue"
+      },
+      {
+        "cmd": "steadygigskip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SteadygigskipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "steadygigskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "steadygigskip": true
+        },
+        "mustMatch": "\"steadygigskip\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "steadygigskip_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without a job who becomes a singer, and a stage on a community lot"
+      },
+      {
+        "cmd": "steadygigskip_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts the day of a steady gig while a SimFest runs at the venue"
+      },
+      {
+        "cmd": "steadygigskip_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SteadygigskipCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "steadygigskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "steadygigskip": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "steadygigskip": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "steadygigskip_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"steadygigskip force (switch off): a SimFest today ended the steady gig True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"steadygigskip force (switch on): a SimFest today ended the steady gig True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"steadygigskip force (switch off): a SimFest today ended the steady gig True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"steadygigskip force (switch on): a SimFest today ended the steady gig True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"steadygigskip force (switch off): a SimFest today ended the steady gig True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"steadygigskip force (switch on): a SimFest today ended the steady gig True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"steadygigskip\":false": {
+        "match": [
+          "{\"steadygigskip\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"steadygigskip\":true}"
+        ]
+      },
+      "\"steadygigskip\":true": {
+        "match": [
+          "{\"steadygigskip\":true}"
+        ],
+        "noMatch": [
+          "{\"steadygigskip\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "steadygigskip result (switch off): would 73039=1, fixed 73040=0, errors 73041=0"
+        ],
+        "noMatch": [
+          "steadygigskip result (switch on): would 73039=1, fixed 73040=1, errors 73041=0",
+          "steadygigskip result (switch off): would 73039=0, fixed 73040=0, errors 73041=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "steadygigskip result (switch on): would 73039=1, fixed 73040=1, errors 73041=0"
+        ],
+        "noMatch": [
+          "steadygigskip result (switch off): would 73039=1, fixed 73040=0, errors 73041=0",
+          "steadygigskip result (switch on): would 73039=1, fixed 73040=1, errors 73041=2",
+          "steadygigskip result (switch on): would 73039=1, fixed 73040=0, errors 73041=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "steadygigtime-force",
+    "bug": "the schedule turns the start hour of a steady gig into a whole number (docs/8601)",
+    "fix": "ts3fixes ShowGigs.cs: steadygigtime (default on, EA bug fix), docs/8601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Half of all gigs start at half past; the schedule shows such a steady gig half an hour early, the tooltip of the work days shows it right. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73042 up). on: 'verdict: FIXED' (fixed 73043 up). errors 73044 = 0.",
+    "switches": [
+      "steadygigtime"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "steadygigtime": false
+        },
+        "mustMatch": "\"steadygigtime\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "steadygigtime_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without a job who becomes a singer, and a stage on a community lot"
+      },
+      {
+        "cmd": "steadygigtime_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: reads the schedule with a steady gig at 19:30"
+      },
+      {
+        "cmd": "steadygigtime_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SteadygigtimeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "steadygigtime_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "steadygigtime": true
+        },
+        "mustMatch": "\"steadygigtime\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "steadygigtime_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without a job who becomes a singer, and a stage on a community lot"
+      },
+      {
+        "cmd": "steadygigtime_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: reads the schedule with a steady gig at 19:30"
+      },
+      {
+        "cmd": "steadygigtime_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SteadygigtimeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "steadygigtime_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "steadygigtime": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "steadygigtime": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "steadygigtime_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"steadygigtime force (switch off): a steady gig at half past seven is shown with the half hour False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"steadygigtime force (switch on): a steady gig at half past seven is shown with the half hour False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"steadygigtime force (switch off): a steady gig at half past seven is shown with the half hour False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"steadygigtime force (switch on): a steady gig at half past seven is shown with the half hour False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"steadygigtime force (switch off): a steady gig at half past seven is shown with the half hour False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"steadygigtime force (switch on): a steady gig at half past seven is shown with the half hour False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"steadygigtime\":false": {
+        "match": [
+          "{\"steadygigtime\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"steadygigtime\":true}"
+        ]
+      },
+      "\"steadygigtime\":true": {
+        "match": [
+          "{\"steadygigtime\":true}"
+        ],
+        "noMatch": [
+          "{\"steadygigtime\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "steadygigtime result (switch off): would 73042=1, fixed 73043=0, errors 73044=0"
+        ],
+        "noMatch": [
+          "steadygigtime result (switch on): would 73042=1, fixed 73043=1, errors 73044=0",
+          "steadygigtime result (switch off): would 73042=0, fixed 73043=0, errors 73044=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "steadygigtime result (switch on): would 73042=1, fixed 73043=1, errors 73044=0"
+        ],
+        "noMatch": [
+          "steadygigtime result (switch off): would 73042=1, fixed 73043=0, errors 73044=0",
+          "steadygigtime result (switch on): would 73042=1, fixed 73043=1, errors 73044=2",
+          "steadygigtime result (switch on): would 73042=1, fixed 73043=0, errors 73044=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gigoldalarm-force",
+    "bug": "a gig that is cancelled leaves its two alarms (go to the venue, start the show), and they act on whatever gig is there today (docs/8601)",
+    "fix": "ts3fixes ShowGigs.cs: gigoldalarm (default on, EA bug fix), docs/8601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Cancel a gig at 17:00 and take one at 20:00 the same day: at 16:00 the performer is sent off, and at 17:15 the stage set-up opens three hours early. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73045 up). on: 'verdict: FIXED' (fixed 73046 up). errors 73047 = 0.",
+    "switches": [
+      "gigoldalarm"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gigoldalarm": false
+        },
+        "mustMatch": "\"gigoldalarm\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gigoldalarm_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without a job who becomes a singer, and a stage on a community lot"
+      },
+      {
+        "cmd": "gigoldalarm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: books a gig for this evening and lets the alarm of an older gig ring in the morning"
+      },
+      {
+        "cmd": "gigoldalarm_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GigoldalarmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gigoldalarm_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gigoldalarm": true
+        },
+        "mustMatch": "\"gigoldalarm\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gigoldalarm_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without a job who becomes a singer, and a stage on a community lot"
+      },
+      {
+        "cmd": "gigoldalarm_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: books a gig for this evening and lets the alarm of an older gig ring in the morning"
+      },
+      {
+        "cmd": "gigoldalarm_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GigoldalarmCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "gigoldalarm_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gigoldalarm": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gigoldalarm": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gigoldalarm_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gigoldalarm force (switch off): eight hours before the show the performer is sent to the venue True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gigoldalarm force (switch on): eight hours before the show the performer is sent to the venue True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"gigoldalarm force (switch off): eight hours before the show the performer is sent to the venue True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gigoldalarm force (switch on): eight hours before the show the performer is sent to the venue True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gigoldalarm force (switch off): eight hours before the show the performer is sent to the venue True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"gigoldalarm force (switch on): eight hours before the show the performer is sent to the venue True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"gigoldalarm\":false": {
+        "match": [
+          "{\"gigoldalarm\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"gigoldalarm\":true}"
+        ]
+      },
+      "\"gigoldalarm\":true": {
+        "match": [
+          "{\"gigoldalarm\":true}"
+        ],
+        "noMatch": [
+          "{\"gigoldalarm\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "gigoldalarm result (switch off): would 73045=1, fixed 73046=0, errors 73047=0"
+        ],
+        "noMatch": [
+          "gigoldalarm result (switch on): would 73045=1, fixed 73046=1, errors 73047=0",
+          "gigoldalarm result (switch off): would 73045=0, fixed 73046=0, errors 73047=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "gigoldalarm result (switch on): would 73045=1, fixed 73046=1, errors 73047=0"
+        ],
+        "noMatch": [
+          "gigoldalarm result (switch off): would 73045=1, fixed 73046=0, errors 73047=0",
+          "gigoldalarm result (switch on): would 73045=1, fixed 73046=1, errors 73047=2",
+          "gigoldalarm result (switch on): would 73045=1, fixed 73046=0, errors 73047=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stagelayoutown-force",
+    "bug": "a new performer gets a copy of the career with five new lists, but the saved stage set-ups are left out, so all copies point to the same one (docs/8601)",
+    "fix": "ts3fixes ShowGigs.cs: stagelayoutown (default on, EA bug fix), docs/8601",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Two magicians in a house overwrite each other's saved set-up. A performer of another household is offered a set-up that is not theirs, gets \"items missing\", and that removes the items from the set-up of the first one. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73048 up). on: 'verdict: FIXED' (fixed 73049 up). errors 73050 = 0.",
+    "switches": [
+      "stagelayoutown"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stagelayoutown": false
+        },
+        "mustMatch": "\"stagelayoutown\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stagelayoutown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without a job who becomes a singer"
+      },
+      {
+        "cmd": "stagelayoutown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: copies the career twice, as it is done for two Sims who take the job"
+      },
+      {
+        "cmd": "stagelayoutown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StagelayoutownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stagelayoutown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stagelayoutown": true
+        },
+        "mustMatch": "\"stagelayoutown\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stagelayoutown_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without a job who becomes a singer"
+      },
+      {
+        "cmd": "stagelayoutown_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: copies the career twice, as it is done for two Sims who take the job"
+      },
+      {
+        "cmd": "stagelayoutown_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StagelayoutownCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stagelayoutown_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stagelayoutown": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stagelayoutown": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stagelayoutown_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stagelayoutown force (switch off): two performers share one saved stage set-up True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stagelayoutown force (switch on): two performers share one saved stage set-up True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stagelayoutown force (switch off): two performers share one saved stage set-up True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stagelayoutown force (switch on): two performers share one saved stage set-up True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stagelayoutown force (switch off): two performers share one saved stage set-up True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stagelayoutown force (switch on): two performers share one saved stage set-up True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stagelayoutown\":false": {
+        "match": [
+          "{\"stagelayoutown\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stagelayoutown\":true}"
+        ]
+      },
+      "\"stagelayoutown\":true": {
+        "match": [
+          "{\"stagelayoutown\":true}"
+        ],
+        "noMatch": [
+          "{\"stagelayoutown\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stagelayoutown result (switch off): would 73048=1, fixed 73049=0, errors 73050=0"
+        ],
+        "noMatch": [
+          "stagelayoutown result (switch on): would 73048=1, fixed 73049=1, errors 73050=0",
+          "stagelayoutown result (switch off): would 73048=0, fixed 73049=0, errors 73050=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stagelayoutown result (switch on): would 73048=1, fixed 73049=1, errors 73050=0"
+        ],
+        "noMatch": [
+          "stagelayoutown result (switch off): would 73048=1, fixed 73049=0, errors 73050=0",
+          "stagelayoutown result (switch on): would 73048=1, fixed 73049=1, errors 73050=2",
+          "stagelayoutown result (switch on): would 73048=1, fixed 73049=0, errors 73050=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1508 +275291,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "steadygigowner-force",
-    "bug": "the phone lists the proprietor a venue has now, but the steady gig is looked up by the id of the one who had it at the booking (docs/8601)",
-    "fix": "ts3fixes ShowGigs.cs: steadygigowner (default on, EA bug fix), docs/8601",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The proprietor dies, moves or is replaced. The phone offers to cancel the steady gig with the new one, the call goes through, and the gig stays: it can never be cancelled. The menu on the new proprietor does not say that there is a gig already, and the venue may book a SimFest for that day. Players report steady gigs that cannot be cancelled. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 73030 up). on: 'verdict: FIXED' (fixed 73031 up). errors 73032 = 0.",
-    "switches": [
-      "steadygigowner"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "ShowStage",
-          "name": "show stage",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a show stage on the home lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "steadygigowner": false
-        },
-        "mustMatch": "\"steadygigowner\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "steadygigowner_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC without a job who becomes a singer, and a stage on a community lot"
-      },
-      {
-        "cmd": "steadygigowner_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: gives the venue a new proprietor and cancels the steady gig by phone"
-      },
-      {
-        "cmd": "steadygigowner_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SteadygigownerCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "steadygigowner_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "steadygigowner": true
-        },
-        "mustMatch": "\"steadygigowner\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "steadygigowner_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC without a job who becomes a singer, and a stage on a community lot"
-      },
-      {
-        "cmd": "steadygigowner_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: gives the venue a new proprietor and cancels the steady gig by phone"
-      },
-      {
-        "cmd": "steadygigowner_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SteadygigownerCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "steadygigowner_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "steadygigowner": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "steadygigowner": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "steadygigowner_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"steadygigowner force (switch off): the phone names the new proprietor True, steady gigs left after the call 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"steadygigowner force (switch on): the phone names the new proprietor True, steady gigs left after the call 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"steadygigowner force (switch off): the phone names the new proprietor True, steady gigs left after the call 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"steadygigowner force (switch on): the phone names the new proprietor True, steady gigs left after the call 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"steadygigowner force (switch off): the phone names the new proprietor True, steady gigs left after the call 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"steadygigowner force (switch on): the phone names the new proprietor True, steady gigs left after the call 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"steadygigowner\":false": {
-        "match": [
-          "{\"steadygigowner\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"steadygigowner\":true}"
-        ]
-      },
-      "\"steadygigowner\":true": {
-        "match": [
-          "{\"steadygigowner\":true}"
-        ],
-        "noMatch": [
-          "{\"steadygigowner\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "steadygigowner result (switch off): would 73030=1, fixed 73031=0, errors 73032=0"
-        ],
-        "noMatch": [
-          "steadygigowner result (switch on): would 73030=1, fixed 73031=1, errors 73032=0",
-          "steadygigowner result (switch off): would 73030=0, fixed 73031=0, errors 73032=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "steadygigowner result (switch on): would 73030=1, fixed 73031=1, errors 73032=0"
-        ],
-        "noMatch": [
-          "steadygigowner result (switch off): would 73030=1, fixed 73031=0, errors 73032=0",
-          "steadygigowner result (switch on): would 73030=1, fixed 73031=1, errors 73032=2",
-          "steadygigowner result (switch on): would 73030=1, fixed 73031=0, errors 73032=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "steadygigvenue-force",
-    "bug": "nothing removes a steady gig whose lot was deleted; the reference is empty after the next load, and the code that would cancel the gig on its day reads the address of that lot first (docs/8601)",
-    "fix": "ts3fixes ShowGigs.cs: steadygigvenue (default on, crash guard), docs/8601",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Delete a venue in Edit Town, save and load: the career panel, the phone and the end of every show run into the empty reference and stop with a script error, and the gig takes a place in the week for ever. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 73033 up). on: 'verdict: FIXED' (fixed 73034 up). errors 73035 = 0.",
-    "switches": [
-      "steadygigvenue"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "steadygigvenue": false
-        },
-        "mustMatch": "\"steadygigvenue\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "steadygigvenue_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC without a job who becomes a singer"
-      },
-      {
-        "cmd": "steadygigvenue_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: gives the performer a steady gig without a venue, as a save has it after the lot was deleted, and runs the pass of a load"
-      },
-      {
-        "cmd": "steadygigvenue_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SteadygigvenueCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "steadygigvenue_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "steadygigvenue": true
-        },
-        "mustMatch": "\"steadygigvenue\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "steadygigvenue_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC without a job who becomes a singer"
-      },
-      {
-        "cmd": "steadygigvenue_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: gives the performer a steady gig without a venue, as a save has it after the lot was deleted, and runs the pass of a load"
-      },
-      {
-        "cmd": "steadygigvenue_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SteadygigvenueCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "steadygigvenue_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "steadygigvenue": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "steadygigvenue": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "steadygigvenue_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"steadygigvenue force (switch off): steady gigs without a venue 1, work days of the career panel: script error; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"steadygigvenue force (switch on): steady gigs without a venue 1, work days of the career panel: script error; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"steadygigvenue force (switch off): steady gigs without a venue 1, work days of the career panel: script error; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"steadygigvenue force (switch on): steady gigs without a venue 1, work days of the career panel: script error; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"steadygigvenue force (switch off): steady gigs without a venue 1, work days of the career panel: script error; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"steadygigvenue force (switch on): steady gigs without a venue 1, work days of the career panel: script error; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"steadygigvenue\":false": {
-        "match": [
-          "{\"steadygigvenue\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"steadygigvenue\":true}"
-        ]
-      },
-      "\"steadygigvenue\":true": {
-        "match": [
-          "{\"steadygigvenue\":true}"
-        ],
-        "noMatch": [
-          "{\"steadygigvenue\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "steadygigvenue result (switch off): would 73033=1, fixed 73034=0, errors 73035=0"
-        ],
-        "noMatch": [
-          "steadygigvenue result (switch on): would 73033=1, fixed 73034=1, errors 73035=0",
-          "steadygigvenue result (switch off): would 73033=0, fixed 73034=0, errors 73035=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "steadygigvenue result (switch on): would 73033=1, fixed 73034=1, errors 73035=0"
-        ],
-        "noMatch": [
-          "steadygigvenue result (switch off): would 73033=1, fixed 73034=0, errors 73035=0",
-          "steadygigvenue result (switch on): would 73033=1, fixed 73034=1, errors 73035=2",
-          "steadygigvenue result (switch on): would 73033=1, fixed 73034=0, errors 73035=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "steadygigday-force",
-    "bug": "the end of a show books the steady gig for the day of the week it is at that moment, with the start hour of the show (docs/8601)",
-    "fix": "ts3fixes ShowGigs.cs: steadygigday (default on, EA bug fix), docs/8601",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A show that starts at 20:30, runs three hours and ends late is over after midnight: a Friday gig becomes a steady gig on Saturday. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 73036 up). on: 'verdict: FIXED' (fixed 73037 up). errors 73038 = 0.",
-    "switches": [
-      "steadygigday"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "ShowStage",
-          "name": "show stage",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a show stage on the home lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "steadygigday": false
-        },
-        "mustMatch": "\"steadygigday\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "steadygigday_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC without a job who becomes a singer, and a stage on a community lot"
-      },
-      {
-        "cmd": "steadygigday_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: ends a show that began yesterday evening, with the chance of a steady gig at 100 for this one call"
-      },
-      {
-        "cmd": "steadygigday_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SteadygigdayCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "steadygigday_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "steadygigday": true
-        },
-        "mustMatch": "\"steadygigday\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "steadygigday_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC without a job who becomes a singer, and a stage on a community lot"
-      },
-      {
-        "cmd": "steadygigday_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: ends a show that began yesterday evening, with the chance of a steady gig at 100 for this one call"
-      },
-      {
-        "cmd": "steadygigday_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SteadygigdayCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "steadygigday_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "steadygigday": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "steadygigday": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "steadygigday_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"steadygigday force (switch off): a show of Wednesday became a steady gig on Thursday; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"steadygigday force (switch on): a show of Wednesday became a steady gig on Thursday; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"steadygigday force (switch off): a show of Wednesday became a steady gig on Thursday; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"steadygigday force (switch on): a show of Wednesday became a steady gig on Thursday; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"steadygigday force (switch off): a show of Wednesday became a steady gig on Thursday; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"steadygigday force (switch on): a show of Wednesday became a steady gig on Thursday; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"steadygigday\":false": {
-        "match": [
-          "{\"steadygigday\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"steadygigday\":true}"
-        ]
-      },
-      "\"steadygigday\":true": {
-        "match": [
-          "{\"steadygigday\":true}"
-        ],
-        "noMatch": [
-          "{\"steadygigday\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "steadygigday result (switch off): would 73036=1, fixed 73037=0, errors 73038=0"
-        ],
-        "noMatch": [
-          "steadygigday result (switch on): would 73036=1, fixed 73037=1, errors 73038=0",
-          "steadygigday result (switch off): would 73036=0, fixed 73037=0, errors 73038=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "steadygigday result (switch on): would 73036=1, fixed 73037=1, errors 73038=0"
-        ],
-        "noMatch": [
-          "steadygigday result (switch off): would 73036=1, fixed 73037=0, errors 73038=0",
-          "steadygigday result (switch on): would 73036=1, fixed 73037=1, errors 73038=2",
-          "steadygigday result (switch on): would 73036=1, fixed 73037=0, errors 73038=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "steadygigskip-force",
-    "bug": "when the gig of the day cannot be booked, for whatever reason, the steady gig itself is cancelled (docs/8601)",
-    "fix": "ts3fixes ShowGigs.cs: steadygigskip (default on, EA bug fix), docs/8601",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The venue has a SimFest today, or the show of somebody else is about to start there: the arrangement ends for good, with a notice that the proprietor cancelled it. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 73039 up). on: 'verdict: FIXED' (fixed 73040 up). errors 73041 = 0.",
-    "switches": [
-      "steadygigskip"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "ShowStage",
-          "name": "show stage",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a show stage on the home lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "steadygigskip": false
-        },
-        "mustMatch": "\"steadygigskip\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "steadygigskip_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC without a job who becomes a singer, and a stage on a community lot"
-      },
-      {
-        "cmd": "steadygigskip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: starts the day of a steady gig while a SimFest runs at the venue"
-      },
-      {
-        "cmd": "steadygigskip_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SteadygigskipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "steadygigskip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "steadygigskip": true
-        },
-        "mustMatch": "\"steadygigskip\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "steadygigskip_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC without a job who becomes a singer, and a stage on a community lot"
-      },
-      {
-        "cmd": "steadygigskip_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: starts the day of a steady gig while a SimFest runs at the venue"
-      },
-      {
-        "cmd": "steadygigskip_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SteadygigskipCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "steadygigskip_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "steadygigskip": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "steadygigskip": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "steadygigskip_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"steadygigskip force (switch off): a SimFest today ended the steady gig True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"steadygigskip force (switch on): a SimFest today ended the steady gig True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"steadygigskip force (switch off): a SimFest today ended the steady gig True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"steadygigskip force (switch on): a SimFest today ended the steady gig True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"steadygigskip force (switch off): a SimFest today ended the steady gig True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"steadygigskip force (switch on): a SimFest today ended the steady gig True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"steadygigskip\":false": {
-        "match": [
-          "{\"steadygigskip\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"steadygigskip\":true}"
-        ]
-      },
-      "\"steadygigskip\":true": {
-        "match": [
-          "{\"steadygigskip\":true}"
-        ],
-        "noMatch": [
-          "{\"steadygigskip\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "steadygigskip result (switch off): would 73039=1, fixed 73040=0, errors 73041=0"
-        ],
-        "noMatch": [
-          "steadygigskip result (switch on): would 73039=1, fixed 73040=1, errors 73041=0",
-          "steadygigskip result (switch off): would 73039=0, fixed 73040=0, errors 73041=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "steadygigskip result (switch on): would 73039=1, fixed 73040=1, errors 73041=0"
-        ],
-        "noMatch": [
-          "steadygigskip result (switch off): would 73039=1, fixed 73040=0, errors 73041=0",
-          "steadygigskip result (switch on): would 73039=1, fixed 73040=1, errors 73041=2",
-          "steadygigskip result (switch on): would 73039=1, fixed 73040=0, errors 73041=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "steadygigtime-force",
-    "bug": "the schedule turns the start hour of a steady gig into a whole number (docs/8601)",
-    "fix": "ts3fixes ShowGigs.cs: steadygigtime (default on, EA bug fix), docs/8601",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Half of all gigs start at half past; the schedule shows such a steady gig half an hour early, the tooltip of the work days shows it right. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 73042 up). on: 'verdict: FIXED' (fixed 73043 up). errors 73044 = 0.",
-    "switches": [
-      "steadygigtime"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "ShowStage",
-          "name": "show stage",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a show stage on the home lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "steadygigtime": false
-        },
-        "mustMatch": "\"steadygigtime\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "steadygigtime_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC without a job who becomes a singer, and a stage on a community lot"
-      },
-      {
-        "cmd": "steadygigtime_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: reads the schedule with a steady gig at 19:30"
-      },
-      {
-        "cmd": "steadygigtime_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SteadygigtimeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "steadygigtime_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "steadygigtime": true
-        },
-        "mustMatch": "\"steadygigtime\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "steadygigtime_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC without a job who becomes a singer, and a stage on a community lot"
-      },
-      {
-        "cmd": "steadygigtime_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: reads the schedule with a steady gig at 19:30"
-      },
-      {
-        "cmd": "steadygigtime_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SteadygigtimeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "steadygigtime_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "steadygigtime": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "steadygigtime": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "steadygigtime_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"steadygigtime force (switch off): a steady gig at half past seven is shown with the half hour False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"steadygigtime force (switch on): a steady gig at half past seven is shown with the half hour False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"steadygigtime force (switch off): a steady gig at half past seven is shown with the half hour False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"steadygigtime force (switch on): a steady gig at half past seven is shown with the half hour False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"steadygigtime force (switch off): a steady gig at half past seven is shown with the half hour False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"steadygigtime force (switch on): a steady gig at half past seven is shown with the half hour False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"steadygigtime\":false": {
-        "match": [
-          "{\"steadygigtime\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"steadygigtime\":true}"
-        ]
-      },
-      "\"steadygigtime\":true": {
-        "match": [
-          "{\"steadygigtime\":true}"
-        ],
-        "noMatch": [
-          "{\"steadygigtime\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "steadygigtime result (switch off): would 73042=1, fixed 73043=0, errors 73044=0"
-        ],
-        "noMatch": [
-          "steadygigtime result (switch on): would 73042=1, fixed 73043=1, errors 73044=0",
-          "steadygigtime result (switch off): would 73042=0, fixed 73043=0, errors 73044=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "steadygigtime result (switch on): would 73042=1, fixed 73043=1, errors 73044=0"
-        ],
-        "noMatch": [
-          "steadygigtime result (switch off): would 73042=1, fixed 73043=0, errors 73044=0",
-          "steadygigtime result (switch on): would 73042=1, fixed 73043=1, errors 73044=2",
-          "steadygigtime result (switch on): would 73042=1, fixed 73043=0, errors 73044=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "gigoldalarm-force",
-    "bug": "a gig that is cancelled leaves its two alarms (go to the venue, start the show), and they act on whatever gig is there today (docs/8601)",
-    "fix": "ts3fixes ShowGigs.cs: gigoldalarm (default on, EA bug fix), docs/8601",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Cancel a gig at 17:00 and take one at 20:00 the same day: at 16:00 the performer is sent off, and at 17:15 the stage set-up opens three hours early. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 73045 up). on: 'verdict: FIXED' (fixed 73046 up). errors 73047 = 0.",
-    "switches": [
-      "gigoldalarm"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "ShowStage",
-          "name": "show stage",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a show stage on the home lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "gigoldalarm": false
-        },
-        "mustMatch": "\"gigoldalarm\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "gigoldalarm_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC without a job who becomes a singer, and a stage on a community lot"
-      },
-      {
-        "cmd": "gigoldalarm_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: books a gig for this evening and lets the alarm of an older gig ring in the morning"
-      },
-      {
-        "cmd": "gigoldalarm_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GigoldalarmCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "gigoldalarm_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "gigoldalarm": true
-        },
-        "mustMatch": "\"gigoldalarm\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "gigoldalarm_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC without a job who becomes a singer, and a stage on a community lot"
-      },
-      {
-        "cmd": "gigoldalarm_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: books a gig for this evening and lets the alarm of an older gig ring in the morning"
-      },
-      {
-        "cmd": "gigoldalarm_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.GigoldalarmCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "gigoldalarm_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "gigoldalarm": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "gigoldalarm": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "gigoldalarm_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"gigoldalarm force (switch off): eight hours before the show the performer is sent to the venue True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"gigoldalarm force (switch on): eight hours before the show the performer is sent to the venue True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"gigoldalarm force (switch off): eight hours before the show the performer is sent to the venue True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"gigoldalarm force (switch on): eight hours before the show the performer is sent to the venue True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"gigoldalarm force (switch off): eight hours before the show the performer is sent to the venue True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"gigoldalarm force (switch on): eight hours before the show the performer is sent to the venue True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"gigoldalarm\":false": {
-        "match": [
-          "{\"gigoldalarm\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"gigoldalarm\":true}"
-        ]
-      },
-      "\"gigoldalarm\":true": {
-        "match": [
-          "{\"gigoldalarm\":true}"
-        ],
-        "noMatch": [
-          "{\"gigoldalarm\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "gigoldalarm result (switch off): would 73045=1, fixed 73046=0, errors 73047=0"
-        ],
-        "noMatch": [
-          "gigoldalarm result (switch on): would 73045=1, fixed 73046=1, errors 73047=0",
-          "gigoldalarm result (switch off): would 73045=0, fixed 73046=0, errors 73047=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "gigoldalarm result (switch on): would 73045=1, fixed 73046=1, errors 73047=0"
-        ],
-        "noMatch": [
-          "gigoldalarm result (switch off): would 73045=1, fixed 73046=0, errors 73047=0",
-          "gigoldalarm result (switch on): would 73045=1, fixed 73046=1, errors 73047=2",
-          "gigoldalarm result (switch on): would 73045=1, fixed 73046=0, errors 73047=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "stagelayoutown-force",
-    "bug": "a new performer gets a copy of the career with five new lists, but the saved stage set-ups are left out, so all copies point to the same one (docs/8601)",
-    "fix": "ts3fixes ShowGigs.cs: stagelayoutown (default on, EA bug fix), docs/8601",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Two magicians in a house overwrite each other's saved set-up. A performer of another household is offered a set-up that is not theirs, gets \"items missing\", and that removes the items from the set-up of the first one. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 73048 up). on: 'verdict: FIXED' (fixed 73049 up). errors 73050 = 0.",
-    "switches": [
-      "stagelayoutown"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stagelayoutown": false
-        },
-        "mustMatch": "\"stagelayoutown\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "stagelayoutown_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC without a job who becomes a singer"
-      },
-      {
-        "cmd": "stagelayoutown_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: copies the career twice, as it is done for two Sims who take the job"
-      },
-      {
-        "cmd": "stagelayoutown_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StagelayoutownCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "stagelayoutown_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stagelayoutown": true
-        },
-        "mustMatch": "\"stagelayoutown\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "stagelayoutown_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC without a job who becomes a singer"
-      },
-      {
-        "cmd": "stagelayoutown_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: copies the career twice, as it is done for two Sims who take the job"
-      },
-      {
-        "cmd": "stagelayoutown_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.StagelayoutownCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "stagelayoutown_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stagelayoutown": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "stagelayoutown": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "stagelayoutown_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"stagelayoutown force (switch off): two performers share one saved stage set-up True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"stagelayoutown force (switch on): two performers share one saved stage set-up True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"stagelayoutown force (switch off): two performers share one saved stage set-up True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"stagelayoutown force (switch on): two performers share one saved stage set-up True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"stagelayoutown force (switch off): two performers share one saved stage set-up True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"stagelayoutown force (switch on): two performers share one saved stage set-up True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"stagelayoutown\":false": {
-        "match": [
-          "{\"stagelayoutown\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"stagelayoutown\":true}"
-        ]
-      },
-      "\"stagelayoutown\":true": {
-        "match": [
-          "{\"stagelayoutown\":true}"
-        ],
-        "noMatch": [
-          "{\"stagelayoutown\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "stagelayoutown result (switch off): would 73048=1, fixed 73049=0, errors 73050=0"
-        ],
-        "noMatch": [
-          "stagelayoutown result (switch on): would 73048=1, fixed 73049=1, errors 73050=0",
-          "stagelayoutown result (switch off): would 73048=0, fixed 73049=0, errors 73050=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "stagelayoutown result (switch on): would 73048=1, fixed 73049=1, errors 73050=0"
-        ],
-        "noMatch": [
-          "stagelayoutown result (switch off): would 73048=1, fixed 73049=0, errors 73050=0",
-          "stagelayoutown result (switch on): would 73048=1, fixed 73049=1, errors 73050=2",
-          "stagelayoutown result (switch on): would 73048=1, fixed 73049=0, errors 73050=0"
-        ]
-      }
-    }
   }
 ]
