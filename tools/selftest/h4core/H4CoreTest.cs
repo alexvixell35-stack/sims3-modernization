@@ -48,6 +48,38 @@ static class H4CoreTest
         Check(!H4Core.WdFresh(true, false, 0f, true, false, true, false), "other lot: dropped");
         Check(!H4Core.WdFresh(true, false, 0f, true, true, false, false), "not standing: dropped");
         Check(!H4Core.WdFresh(true, false, 0f, true, true, true, true), "routing: dropped");
+        // watchdog stillness: an interaction ended in place restarts the record; nothing else changes it
+        Check(H4Core.WdStillSince(100, 50, 200) == 100, "queue emptied before the record: still since 100");
+        Check(H4Core.WdStillSince(100, 150, 200) == 150, "interaction ended in place at 150: restarts there");
+        Check(H4Core.WdStillSince(100, 200, 200) == 200, "ended this pass: restarts now");
+        Check(H4Core.WdStillSince(100, 250, 200) == 100, "stamp in the future: ignored");
+        Check(H4Core.WdStillSince(100, 0, 200) == 100, "never emptied / no autonomy: unchanged (real stuck Sim still counts)");
+        Check(H4Core.WdStillSince(100, 100, 200) == 100, "emptied as the record began: unchanged");
+        Check(H4Core.WdStationaryResets(false, true), "human on terrain a day: reset");
+        Check(H4Core.WdStationaryResets(true, false), "horse on a lot a day: reset");
+        Check(!H4Core.WdStationaryResets(true, true), "horse grazing on terrain: left alone");
+        // watchdogfailcap: the third rule-49 reset with no successful plan since is refused; a success clears after the grace
+        Check(!H4Core.WdFailCapRefuses(0) && !H4Core.WdFailCapRefuses(1), "first and second route-fail resets run");
+        Check(H4Core.WdFailCapRefuses(2) && H4Core.WdFailCapRefuses(3), "third route-fail reset refused");
+        Check(!H4Core.WdFailResetClears(104, 100, 5), "success inside the grace (the reset's own placement): kept");
+        Check(H4Core.WdFailResetClears(105, 100, 5) && H4Core.WdFailResetClears(500, 100, 5), "success after the grace: cleared");
+        Check(H4Core.WdFailResetClears(50, 100, 5), "reset stamp in the future (load): cleared");
+        // docs/616 spotasync: only a full check of an unseen NPC in its own yielding task that ts3native would start goes async
+        Check(H4Core.SpotAsync(true, true, true, true, true, false, false), "spotasync: unseen NPC, own task, would start: async");
+        Check(!H4Core.SpotAsync(false, true, true, true, true, false, false), "spotasync off: sync as today");
+        Check(!H4Core.SpotAsync(true, false, true, true, true, false, false), "cache hit or no budget: no plan at all");
+        Check(!H4Core.SpotAsync(true, true, false, true, true, false, false), "not the Sim's own task: sync");
+        Check(!H4Core.SpotAsync(true, true, true, false, true, false, false), "cannot yield: sync");
+        Check(!H4Core.SpotAsync(true, true, true, true, false, false, false), "ts3native would refuse (no WatchdogKind2 / Kinds bit 2): sync");
+        Check(!H4Core.SpotAsync(true, true, true, true, true, false, true), "inside the watchdog's check: A1's own path");
+        for (int m = 0; m < 64; m++)
+            Check(!H4Core.SpotAsync((m & 1) != 0, (m & 2) != 0, (m & 4) != 0, (m & 8) != 0, (m & 16) != 0, true, (m & 32) != 0),
+                "household Sim never goes async (case " + m + ")");
+        Check(H4Core.SpotPlaceAfter(false, false, false, false), "no yield: today's path, whatever the state");
+        Check(H4Core.SpotPlaceAfter(true, true, true, true), "yielded, still there and unseen: placed");
+        Check(!H4Core.SpotPlaceAfter(true, false, true, true), "yielded, Sim gone: not placed");
+        Check(!H4Core.SpotPlaceAfter(true, true, false, true), "yielded, now seen: the game's own trip");
+        Check(!H4Core.SpotPlaceAfter(true, true, true, false), "yielded, a viewer came near: the game's own trip");
         Console.WriteLine(fails == 0 ? "h4core selftest: ok" : "h4core selftest: " + fails + " failed");
         return fails == 0 ? 0 : 1;
     }

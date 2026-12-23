@@ -37,7 +37,7 @@ export const isTimingJob = (cmd: string) => /queue\.ts/.test(cmd) && /(^|[-_\/\\
 function timingJobRunning(): string {
   if (process.platform !== 'win32') return '';
   const out = execFileSync('powershell', ['-NoProfile', '-Command',
-    "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | % CommandLine"], { encoding: 'utf8', timeout: 30000 });
+    "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | % CommandLine"], { windowsHide: true, encoding: 'utf8', timeout: 30000 });
   return out.split(/\r?\n/).find(isTimingJob) ?? '';
 }
 
@@ -90,19 +90,20 @@ async function main() {
       const code = await new Promise<number>(res => {
         const p = spawn(join(dir, 'monohost.exe'), [join(gc, 'monohost', 'TS3W.exe'), join(gc, 'assemblies'), 'selftest', join(gc, 'monohost', 'hostdata.txt')],
           // shortcut: the timeout kills only monohost's launcher parent, its suspended-start child runs on; long so it never fires on a verify arm
-          { stdio: 'ignore', env: { ...process.env, MONOHOST_MINTBENCH: v.bench!, ...ARM_ENV[arm] }, timeout: 3600000 });
+          { windowsHide: true, stdio: 'ignore', env: { ...process.env, MONOHOST_MINTBENCH: v.bench!, ...ARM_ENV[arm] }, timeout: 3600000 });
         p.on('exit', c => res(c ?? -1));
         p.on('error', () => res(-2));
       });
       // the launcher exits first; its child runs on with the log open
-      const childRunning = () => execFileSync('powershell', ['-NoProfile', '-Command', `(Get-CimInstance Win32_Process -Filter "Name='monohost.exe'" | ? { $_.ExecutablePath -eq '${join(dir, 'monohost.exe')}' }).Count`], { encoding: 'utf8', timeout: 30000 }).trim();
+      const childRunning = () => execFileSync('powershell', ['-NoProfile', '-Command', `(Get-CimInstance Win32_Process -Filter "Name='monohost.exe'" | ? { $_.ExecutablePath -eq '${join(dir, 'monohost.exe')}' }).Count`], { windowsHide: true, encoding: 'utf8', timeout: 30000 }).trim();
       for (;;) {
         await new Promise(r => setTimeout(r, 4000));
         const c = childRunning();
         if (!c || c === '0') break;
       }
       let log = '';
-      for (;;) { try { log = readFileSync(join(dir, 'monohost.exe.log'), 'utf8'); break; } catch { await new Promise(r => setTimeout(r, 2000)); } }
+      // bounded: a run that died before writing its log counts as not done (a hang) instead of stalling the worker forever
+      for (let tries = 0; tries < 150; tries++) { try { log = readFileSync(join(dir, 'monohost.exe.log'), 'utf8'); break; } catch { await new Promise(r => setTimeout(r, 2000)); } }
       const r = parseLog(log), s = stats[arm], real = r.fails.filter(x => !ignore.has(x));
       s.n++;
       for (const f of real) s.checks[f] = (s.checks[f] ?? 0) + 1;

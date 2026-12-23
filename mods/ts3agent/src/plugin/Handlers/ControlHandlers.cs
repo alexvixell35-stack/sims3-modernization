@@ -32,6 +32,7 @@ namespace Ts3Agent
             Dispatcher.Register("set_speed", SetSpeed);
             Dispatcher.Register("clock_state", ClockState);
             Dispatcher.Register("list_lots", ListLots);
+            Dispatcher.Register("pick_lot", PickLot);
             Dispatcher.Register("list_objects", ListObjects);
             Dispatcher.Register("object_details", ObjectDetails);
             Dispatcher.Register("list_interactions", ListInteractions);
@@ -45,6 +46,9 @@ namespace Ts3Agent
             Dispatcher.Register("catalog_search", CatalogSearch);
             Dispatcher.Register("buy_object", BuyObject);
             Dispatcher.Register("sell_object", SellObject);
+            Dispatcher.Register("lot_info", LotInfo);
+            Dispatcher.Register("lot_objects", LotObjects);
+            Dispatcher.Register("buy_delete_objects", BuyDeleteObjects);
             Dispatcher.Register("move_object", MoveObject);
             Dispatcher.Register("footprint_nudge", FootprintNudge);
             Dispatcher.Register("place_object", PlaceObject);
@@ -71,6 +75,12 @@ namespace Ts3Agent
 
         static void RunAsync(string label, Work work)
         {
+            // the start too: a task that never returns (abip 2026-11-18: one leads ~700 hitches a run, label unknown) shows here
+            lock (sAsyncLog)
+            {
+                sAsyncLog.Add(SimClock.CurrentTime().ToString() + " " + label + " started");
+                if (sAsyncLog.Count > 30) sAsyncLog.RemoveAt(0);
+            }
             Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
             {
                 string result;
@@ -198,21 +208,44 @@ namespace Ts3Agent
         // +0x40 and +0x68 under its lock; single aligned dword reads here, no lock), the managed speed and game time, and the
         // game minutes since the previous clock_state call. The probe server adds the window state (iconic, foreground):
         // the game's Mono resolves DllImport through its internal-call table, so user32 is out of reach here (docs/06).
-        const int kGameClock = 0x11CDD48;
+        // Steam 1.67 0x11CDD48 [verified]; EA app 1.69.47 0x1227DC8 (.data delta +0x5A080, I-570-2 [inferred]). Picked by PE stamp + size
+        // as Alloc87Comparers does: 2026-11-24 lc7 EA travel read the Steam address on EA (pause_bits 0x3F46BFFD, a float) and
+        // reported device_pause true. Unknown exe: 0, no clock fields.
+        static int sGameClock = -2;
         static double sLastClockMinutes = -1;
+
+        static int GameClock()
+        {
+            if (sGameClock != -2) return sGameClock;
+            sGameClock = 0;
+            try
+            {
+                int nt = 0x400000 + Marshal.ReadInt32(new IntPtr(0x40003C));
+                int stamp = Marshal.ReadInt32(new IntPtr(nt + 8)), size = Marshal.ReadInt32(new IntPtr(nt + 0x50));
+                if (stamp == 0x52DEC247 && size == 0x00E5A000) sGameClock = 0x11CDD48;
+                else if (stamp == 0x6707155C && size == 0x00EB5000) sGameClock = 0x1227DC8;
+            }
+            catch (Exception) { }
+            return sGameClock;
+        }
 
         static float ReadF32(int addr) { return BitConverter.ToSingle(BitConverter.GetBytes(Marshal.ReadInt32(new IntPtr(addr))), 0); }
 
         static object ClockState(Args a)
         {
             Dictionary<string, object> d = Util.Obj();
+            int kGameClock = GameClock();
+            d["clock_addr"] = kGameClock == 0 ? "unknown exe" : "0x" + kGameClock.ToString("X");
+            if (kGameClock == 0) { d["game_speed"] = GF.CurrentGameSpeed.ToString(); return d; }
             int bits = Marshal.ReadInt32(new IntPtr(kGameClock + 0x40));
             float speed = ReadF32(kGameClock + 0x68);
             d["pause_bits"] = bits;
-            d["script_pause"] = (bits & 1) != 0;   // IC_GameUtils_PauseImpl, modal pump
-            d["minimize_pause"] = (bits & 2) != 0; // window minimized (0x1EE1008), unless SimWhileMinimized
-            d["device_pause"] = (bits & 4) != 0;   // MainLoop while device +0x8D is set
-            d["native_paused"] = bits != 0 || Math.Abs(speed) <= 1.2e-7; // GameClock_IsPaused 0x594540
+            bool valid = (bits & ~7) == 0; // only masks 1/2/4 exist (docs/41 §2.1): other bits = a wrong clock address
+            d["pause_bits_valid"] = valid;
+            d["script_pause"] = valid && (bits & 1) != 0;   // IC_GameUtils_PauseImpl, modal pump
+            d["minimize_pause"] = valid && (bits & 2) != 0; // window minimized (0x1EE1008), unless SimWhileMinimized
+            d["device_pause"] = valid && (bits & 4) != 0;   // MainLoop while device +0x8D is set (lost device or minimized, I-85-6)
+            d["native_paused"] = valid ? (object)(bits != 0 || Math.Abs(speed) <= 1.2e-7) : null; // GameClock_IsPaused 0x594540; null = unreadable
             d["game_dt"] = ReadF32(kGameClock + 0x64);
             d["speed"] = speed;
             d["scale"] = ReadF32(kGameClock + 0x74);
@@ -270,6 +303,64 @@ namespace Ts3Agent
                 list.Add(d);
             }
             return list;
+        }
+
+        // pick_lot: a read-only, deterministic lot pick for repro steps (tiers: this first, the hard-coded name or id after it). One of
+        //   {role: "npc_home", minDistance?}  nearest residential lot of a non-active household with an adult Sim in the world, at least minDistance m from the selected Sim
+        //   {role: "community", minDistance?} nearest community lot at least minDistance m away
+        //   {sim: <name|id>}                   that Sim's own home lot      {lot: <id|name>}  that lot (the hard-coded form)
+        // Answer {id, name, role, resident (full name of the first adult Sim in the world, by id, or null), distance, how}. The repro keeps
+        // them ("keep") and names {{id}} later. A miss is "no lot named '...'", which the harness reads as hollow (repro-loop.ts stepFailText).
+        static string ResidentOf(Lot lot)
+        {
+            if (lot == null || lot.Household == null) return null;
+            SimDescription best = null;
+            foreach (SimDescription sd in lot.Household.SimDescriptions)
+            {
+                if (sd == null || !Util.InWorldNow(sd)) continue;
+                if ((sd.Age & (Sims3.SimIFace.CAS.CASAgeGenderFlags.YoungAdult | Sims3.SimIFace.CAS.CASAgeGenderFlags.Adult | Sims3.SimIFace.CAS.CASAgeGenderFlags.Elder)) == 0) continue;
+                if (best == null || sd.SimDescriptionId < best.SimDescriptionId) best = sd;
+            }
+            return best == null ? null : best.FullName;
+        }
+
+        static object PickLot(Args a)
+        {
+            Lot pick = null;
+            string role = a.Str("role", ""), how;
+            Sim me = PlumbBob.SelectedActor;
+            Vector3 from = me != null ? me.Position : LotManager.ActiveLot.GetCenterPosition();
+            if (a.Has("sim"))
+            {
+                SimDescription sd = Util.FindSimDescription(a, "sim");
+                if (sd.Household == null || sd.Household.LotHome == null) throw new McpException("no lot named 'home of " + sd.FullName + "' (the Sim has no home lot)");
+                pick = sd.Household.LotHome; role = "sim_home"; how = "sim " + sd.FullName;
+            }
+            else if (a.Has("lot")) { pick = FindLot(a.Str("lot")); role = "lot"; how = "lot " + a.Str("lot"); }
+            else
+            {
+                if (role != "npc_home" && role != "community") throw new McpException("pick_lot: role must be npc_home or community, or give sim or lot");
+                double min = a.Double("minDistance", 0), bestD = double.MaxValue;
+                Household act = Household.ActiveHousehold;
+                foreach (Lot l in LotManager.Lots)
+                {
+                    if (l == null || l.IsWorldLot) continue;
+                    if (role == "community" ? !l.IsCommunityLot : (l.IsCommunityLot || l.Household == null || l.Household == act || ResidentOf(l) == null)) continue;
+                    double d = Math.Sqrt((l.GetCenterPosition() - from).LengthSqr());
+                    if (d < min) continue;
+                    if (pick == null || d < bestD || (d == bestD && l.LotId < pick.LotId)) { pick = l; bestD = d; }
+                }
+                how = "role " + role + " minDistance " + min;
+                if (pick == null) throw new McpException("no lot named '" + how + "' (this world has no such lot)");
+            }
+            Dictionary<string, object> r = Util.Obj();
+            r["id"] = Util.Id(pick.LotId);
+            r["name"] = Util.LotName(pick);
+            r["role"] = role;
+            r["resident"] = ResidentOf(pick);
+            r["distance"] = Math.Round(Math.Sqrt((pick.GetCenterPosition() - from).LengthSqr()), 1);
+            r["how"] = how;
+            return r;
         }
 
         static object ListObjects(Args a)
@@ -372,6 +463,13 @@ namespace Ts3Agent
             throw new McpException("no lot matching '" + q + "' (see list_lots)");
         }
 
+        // labels as the repro wrote them; "@label:" lower-cases its query, so the lookup ignores case ("@label:BedA" found BedA's
+        // label never before)
+        static readonly Dictionary<string, ulong> sBuyLabels = new Dictionary<string, ulong>(StringComparer.OrdinalIgnoreCase);
+        // buy_object's objects, newest last: "@type:<class>" takes the newest one of that class on the selected Sim's lot
+        // before the Sim's nearest (a repro that buys a lamp means that lamp, not a candle the Sim stands closer to)
+        static readonly List<ulong> sBought = new List<ulong>();
+
         // Targets: object id, sim name/id, "lot:<id or name>", "home", "terrain".
         static GameObject FindTarget(Args a, string key)
         {
@@ -383,6 +481,14 @@ namespace Ts3Agent
                 Household hh = Household.ActiveHousehold;
                 if (hh == null || hh.LotHome == null) throw new McpException("the active household has no home lot");
                 return hh.LotHome;
+            }
+            if (lq.StartsWith("@label:"))  // buy_object {label}: the object that call created, by name (a repro cannot carry an id between steps)
+            {
+                ulong lid;
+                if (!sBuyLabels.TryGetValue(lq.Substring(7), out lid)) throw new McpException("no buy_object label " + q.Substring(7));
+                GameObject lo = GameObject.GetObject(new ObjectGuid(lid));
+                if (lo == null) throw new McpException("labelled object " + q.Substring(7) + " is gone");
+                return lo;
             }
             if (lq == "terrain") return Terrain.Singleton;
             if (lq == "self" || lq == "me") return Util.ActiveSim();
@@ -403,10 +509,17 @@ namespace Ts3Agent
             return false;
         }
 
-        // "@type:<class>" (ReflectHandlers): the in-world object of that class nearest the selected Sim (any one when none is selected)
+        // "@type:<class>" (ReflectHandlers): the newest buy_object object of that class on the selected Sim's lot, else the in-world
+        // object of that class nearest the selected Sim (any one when none is selected)
         internal static GameObject NearestOfType(string name)
         {
             Sim me = PlumbBob.SelectedActor;
+            for (int k = sBought.Count - 1; k >= 0; k--)
+            {
+                GameObject g = GameObject.GetObject(new ObjectGuid(sBought[k]));
+                if (g == null || !g.InWorld || g.HasBeenDestroyed || !IsOfTypeName(g.GetType(), name)) continue;
+                if (me == null || (me.LotCurrent != null && g.LotCurrent == me.LotCurrent)) return g;
+            }
             GameObject best = null;
             float bestD = float.MaxValue;
             foreach (GameObject o in Sims3.Gameplay.Queries.GetObjects<GameObject>())
@@ -622,9 +735,11 @@ namespace Ts3Agent
                 }
             }
 
+            // "autonomous": true queues the action as the Sim's own pick (autonomous priority and flag), as autonomy would
+            bool auto = a.Bool("autonomous", false);
             InteractionInstanceParameters p = new InteractionInstanceParameters(e.Iop, actor,
-                new InteractionPriority(InteractionPriorityLevel.UserDirected), AutonomySearchType.None,
-                InteractionFlags.UserDirected, hit, picked, false);
+                new InteractionPriority(auto ? InteractionPriorityLevel.Autonomous : InteractionPriorityLevel.UserDirected), AutonomySearchType.None,
+                auto ? InteractionFlags.Autonomous : InteractionFlags.UserDirected, hit, picked, false);
             InteractionInstance inst = e.Iop.InteractionDefinition.CreateInstanceFromParameters(ref p);
             if (inst == null) throw new McpException("the game could not create '" + e.Label + "'");
             bool queued;
@@ -687,7 +802,9 @@ namespace Ts3Agent
             }
             else if (a.Has("to")) pos = RequireRarePoint(s, a.Str("to"));  // "pond", "ocean", "far" (RareHandlers)
             else pos = new Vector3((float)a.Double("x"), (float)a.Double("y", 0), (float)a.Double("z"));
-            if (!IsSealed(a)) pos = WalkableClick(s, pos);  // "sealed" (docs/264 §3) must stay unreachable
+            // "sealed" (docs/264 §3) must stay unreachable; exact: true keeps the given point even when the Sim cannot plan there now
+            // (WalkableClick would swap a goal behind a ladder closed by standing Sims for a random lot point, repro ladderfoot-force)
+            if (!IsSealed(a) && !a.Bool("exact", false)) pos = WalkableClick(s, pos);
             InteractionInstance ii = Terrain.GoHere.GetSingleton(s, pos).CreateInstance(Terrain.Singleton, s,
                 new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             Terrain.GoHere gh = ii as Terrain.GoHere;
@@ -1002,13 +1119,18 @@ namespace Ts3Agent
             string pk;
             if (!sProductOfType.TryGetValue(tl, out pk))
             {
-                List<BuildBuyProduct> first = new List<BuildBuyProduct>(), rest = new List<BuildBuyProduct>();
+                List<BuildBuyProduct> named = new List<BuildBuyProduct>(), first = new List<BuildBuyProduct>(), rest = new List<BuildBuyProduct>();
                 foreach (BuildBuyProduct p in Catalog())
                     // the hint also matches the OBJD instance name: 2026-11-15 ShowStage (abstract; products are ShowStageSmall/Large) was not
                     // in the first 800 tries with the class name alone; repros give a hint such as "stage"
-                    if ((p.CatalogName ?? "").ToLowerInvariant().IndexOf(hint) >= 0 || (p.ObjectInstanceName ?? "").ToLowerInvariant().IndexOf(tl) >= 0
+                    // a catalogue-name hit goes first: 2026-11-26 type SkatingRink + name "ice" bought "Roller Skating Rink (Small)",
+                    // which also matched by instance name and came earlier in the catalogue
+                    if ((p.CatalogName ?? "").ToLowerInvariant().IndexOf(hint) >= 0) named.Add(p);
+                    else if ((p.ObjectInstanceName ?? "").ToLowerInvariant().IndexOf(tl) >= 0
                         || (p.ObjectInstanceName ?? "").ToLowerInvariant().IndexOf(hint) >= 0) first.Add(p); else rest.Add(p);
-                first.AddRange(rest);
+                named.AddRange(first);
+                named.AddRange(rest);
+                first = named;
                 int tries = 0, maxTries = (int)a.Long("max_tries", 800);
                 foreach (BuildBuyProduct p in first)
                 {
@@ -1024,7 +1146,9 @@ namespace Ts3Agent
                 sProductOfType[tl] = pk;
             }
             Dictionary<string, object> args = new Dictionary<string, object>();
-            foreach (string k in new string[] { "free", "near", "x", "y", "z", "on_lot", "to_inventory" }) if (a.Has(k)) args[k] = a.Raw(k);
+            // 2026-12-13: must_place, label and kind were dropped here, so a type buy with no free spot went to the family
+            // inventory in silence (29 must_place steps in 6 repros) and "@label:" never named a type buy
+            foreach (string k in new string[] { "free", "near", "x", "y", "z", "on_lot", "to_inventory", "must_place", "label", "kind" }) if (a.Has(k)) args[k] = a.Raw(k);
             args["product"] = pk;
             return BuyObject(new Args(args));
         }
@@ -1130,9 +1254,97 @@ namespace Ts3Agent
             r["name"] = Util.ObjectName(go);
             r["price"] = free ? 0 : price;
             r["where"] = where;
-            if (where == "placed") r["position"] = Pos(go.Position);
+            if (a.Has("label")) sBuyLabels[a.Str("label")] = go.ObjectId.Value;
+            sBought.Remove(go.ObjectId.Value);
+            if (sBought.Count >= 64) sBought.RemoveAt(0);
+            sBought.Add(go.ObjectId.Value);
+            if (where == "placed")
+            {
+                r["position"] = Pos(go.Position);
+                LotLocation bl = new LotLocation();
+                r["lot_at_position"] = Util.Id(World.GetLotLocation(go.Position, ref bl));  // the lot the object stands on (0 = none)
+                if (nearLot != null) r["in_lot"] = World.GetLotLocation(go.Position, ref bl) == nearLot.LotId;
+            }
             r["funds"] = hh.FamilyFunds;
             return r;
+        }
+
+        // lot_info {lot, type?: TimePortal}: the lot's type flags, house (not empty), household and corners; with type, that object's position and the lot it stands on or nearest to
+        static object LotInfo(Args a)
+        {
+            Dictionary<string, object> r = Util.Obj();
+            r["lot"] = LotDesc(FindLot(a.Str("lot")));
+            if (a.Has("type"))
+            {
+                GameObject o = NearestOfType(a.Str("type"));
+                r["object"] = Pos(o.Position);
+                Lot best = null; float bd = float.MaxValue;
+                foreach (Lot l in LotManager.Lots)
+                {
+                    if (l == null || l.IsWorldLot) continue;
+                    float d = (l.GetCenterPosition() - o.Position).Length();
+                    if (d < bd) { bd = d; best = l; }
+                }
+                if (best != null) { r["nearest_lot"] = LotDesc(best); r["nearest_lot_m"] = Util.Round(bd); }
+            }
+            return r;
+        }
+
+        // lot_objects {lot, samples?: 3}: what the lot holds: counts by kind (wall objects, doors, windows, other), objects off the lot or under the terrain
+        // (y below World.GetTerrainHeight - 0.3), the lot corners and the first samples with position, terrain height and LotLocation lot id
+        static object LotObjects(Args a)
+        {
+            Lot lot = FindLot(a.Str("lot"));
+            int samples = (int)a.Long("samples", 3), total = 0, walls = 0, doors = 0, windows = 0, below = 0, offLot = 0, sims = 0;
+            float minY = float.MaxValue, maxY = float.MinValue;
+            List<object> sample = new List<object>();
+            foreach (GameObject o in lot.GetObjects<GameObject>())
+            {
+                if (o is Sim) { sims++; continue; }
+                if (o is Lot) continue;
+                total++;
+                if (o.IsWallObject) walls++;
+                if (o is Door) doors++;
+                if (o is Window) windows++;
+                Vector3 p = o.Position;
+                float th = World.GetTerrainHeight(p.x, p.z);
+                if (p.y < th - 0.3f) below++;
+                if (p.y < minY) minY = p.y;
+                if (p.y > maxY) maxY = p.y;
+                LotLocation ll = new LotLocation();
+                bool on = World.GetLotLocation(p, ref ll) == lot.LotId;
+                if (!on) offLot++;
+                if (sample.Count < samples && !o.IsWallObject)
+                {
+                    Dictionary<string, object> d = Util.Obj();
+                    d["name"] = Util.ObjectName(o); d["pos"] = Pos(p); d["terrain_y"] = Util.Round(th); d["on_lot"] = on; d["in_world"] = o.InWorld;
+                    sample.Add(d);
+                }
+            }
+            Dictionary<string, object> r = Util.Obj();
+            r["lot"] = LotDesc(lot);
+            Corners k = lot.Corners;
+            List<object> cs = new List<object>();
+            foreach (Corner c in new Corner[] { Corner.Origin, Corner.XAxis, Corner.YAxis })
+            {
+                Vector2 v = k.GetVector2Corner(c);
+                Dictionary<string, object> d = Util.Obj(); d["x"] = Util.Round(v.x); d["z"] = Util.Round(v.y); cs.Add(d);
+            }
+            r["corners"] = cs;
+            r["objects"] = total; r["wall_objects"] = walls; r["doors"] = doors; r["windows"] = windows; r["sims"] = sims;
+            r["below_terrain"] = below; r["off_lot"] = offLot;
+            if (total > 0) { r["min_y"] = Util.Round(minY); r["max_y"] = Util.Round(maxY); }
+            r["samples"] = sample;
+            return r;
+        }
+
+        static Dictionary<string, object> LotDesc(Lot l)
+        {
+            Dictionary<string, object> d = Util.Obj();
+            d["id"] = Util.Id(l.LotId); d["name"] = l.Name; d["centre"] = Pos(l.GetCenterPosition());
+            d["lot_type"] = l.LotType.ToString(); d["commercial"] = l.CommercialLotSubType.ToString();
+            d["residential"] = l.IsResidentialLot; d["has_house"] = !World.LotIsEmpty(l.LotId); d["household"] = l.Household != null ? l.Household.Name : null;
+            return d;
         }
 
         static object SellObject(Args a)
@@ -1199,9 +1411,50 @@ namespace Ts3Agent
             return false;
         }
 
+        // buy_delete_objects {max?: 30}: Buy mode only (GateHandlers, kBuyOnly). Deletes up to max objects that place_objects created,
+        // the way the player's hand tool deletes a placed object (docs/67 §44.1): the script callbacks the native hand tool sends,
+        // in its order [order inferred; handlers verified in LotManager]: HandToolCanBeSold (CanBeSoldBase), OnHandToolPickup
+        // kPickupTypeGrabbed, OnHandToolSold (NotifySellBase), OnHandToolEdit kEditTypeDeleted (OnHandToolDeletedBase), then the
+        // object is destroyed (Destroy: native object removal, scene node and draw owner teardown). No funds change (place_objects
+        // objects are free). Objects a Sim is using, or whose AllowUserPickup refuses (the hand tool asks it first), are skipped and reported.
+        static object BuyDeleteObjects(Args a)
+        {
+            int max = Math.Max(1, (int)a.Long("max", 30));
+            List<ulong> created = CreatedObjects();
+            List<object> deleted = new List<object>(), skipped = new List<object>();
+            foreach (ulong id in new List<ulong>(created))
+            {
+                if (deleted.Count >= max) break;
+                GameObject o = GameObject.GetObject(new ObjectGuid(id));
+                if (o == null || o.HasBeenDestroyed) { created.Remove(id); continue; }
+                if (o.InUse || o.InInventory) { skipped.Add(Util.Id(id) + " " + Util.ObjectName(o)); continue; }
+                World.HandToolEventArgs ev = new World.HandToolEventArgs(id);
+                // The native hand tool asks AllowUserPickup before any pickup (e.g. Stereo refuses while TurnedOn: a dancer on it
+                // is not InUse); skipping it destroyed a playing stereo and EA's DanceSolo threw in Stereo.ToggleStereo.
+                if (!LotManager.HandToolAllowUserPickup(null, ev)) { skipped.Add(Util.Id(id) + " pickup refused"); continue; }
+                if (!LotManager.HandToolCanBeSold(null, ev)) { skipped.Add(Util.Id(id) + " cannot be sold"); continue; }
+                string name = Util.ObjectName(o);
+                LotManager.OnHandToolPickup(null, new World.HandToolPickupEventArgs(id, ePickupTypeHandTool.kPickupTypeGrabbed, o.GetResourceKey()));
+                LotManager.OnHandToolSold(null, ev);
+                LotManager.OnHandToolEdit(null, new World.HandToolEditEventArgs(id, World.eEditTypeHandTool.kEditTypeDeleted));
+                o.Destroy();
+                created.Remove(id);
+                deleted.Add(Util.Id(id) + " " + name);
+            }
+            Dictionary<string, object> r = Util.Obj();
+            r["deleted"] = deleted;
+            r["count"] = deleted.Count;
+            r["skipped"] = skipped;
+            r["left"] = created.Count;
+            return r;
+        }
+
+        // Live or Buy mode (GateHandlers wraps it, kLiveOrBuy). In Buy mode it replays the hand tool's script callbacks around the move,
+        // the order the native hand tool sends them (World.OnHandToolPickup, OnHandToolMovement, OnHandToolEdit kEditTypePlaced) [verified static].
         static object MoveObject(Args a)
         {
-            RequireLive();
+            bool buy = SubState() == "BuyModeState";
+            if (!buy) RequireLive();
             GameObject o = FindTarget(a, "target");
             if (o is Sim || o is Lot) throw new McpException("use go_here to move sims");
             Vector3 pos;
@@ -1210,9 +1463,17 @@ namespace Ts3Agent
             Vector3 fwd = o.ForwardVector;
             if (!GlobalFunctions.FindGoodLocationNearby(o, ref pos, ref fwd))
                 throw new McpException("no free spot found there");
+            ulong id = o.ObjectId.Value;
+            if (buy) LotManager.OnHandToolPickup(null, new World.HandToolPickupEventArgs(id, ePickupTypeHandTool.kPickupTypeGrabbed, o.GetResourceKey()));
             o.SetPosition(pos);
             o.SetForward(fwd);
+            if (buy)
+            {
+                LotManager.OnHandToolMovement(null, new World.HandToolEventArgs(id));
+                LotManager.OnHandToolEdit(null, new World.HandToolEditEventArgs(id, World.eEditTypeHandTool.kEditTypePlaced));
+            }
             Dictionary<string, object> r = Util.Obj();
+            r["mode"] = buy ? "buy" : "live";
             r["moved"] = Util.ObjectName(o);
             r["position"] = Pos(o.Position);
             return r;

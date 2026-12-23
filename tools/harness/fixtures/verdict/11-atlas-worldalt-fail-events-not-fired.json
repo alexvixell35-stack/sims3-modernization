@@ -1,0 +1,46 @@
+{
+ "note": "atlas-worldalt-shadow-2048: step failed, the `found-mismatch 0` regex line in the FAIL text is not a mismatch = FAIL",
+ "queue": "atlas-worldalt-shadow-1129",
+ "job": {
+  "id": "atlas-worldalt-shadow-2048",
+  "run": {
+   "repro": "worldalt-shadow-generated"
+  }
+ },
+ "row": {
+  "job": "atlas-worldalt-shadow-2048",
+  "pass": false,
+  "exitCode": 1,
+  "start": "fresh",
+  "verdict": [
+   "FAIL: step failed",
+   "FAIL: events not fired: log /^world alt compare: pairs [1-9]\\d{2,}, found-mismatch 0, cost-mismatch 0 \\(dearer 0, cheaper 0\\), ties \\d+, expansions saved [1-9]\\d* of [1-9]\\d* .*verdict PASS$/ 0 lines (want >= 1)",
+   "PASS: no forbidden log lines",
+   "REPORT: ErrorTrap correction lines (not a FAIL, data loss to review): 7 SimDescription Removed, 0 Destroyed: Sims3, 0 Out of World in ScriptError_<host>__11-29-2026__23-37-16__80813B2A.xml",
+   "PASS: 0 new script errors (max 0, 1 known EA ignored)"
+  ],
+  "crashed": false,
+  "timedOut": false,
+  "noise": "medium",
+  "na": false,
+  "counters": {
+   "delta": {
+    "asyncStarted": 31,
+    "asyncRefused": 1,
+    "asyncCollected": 31,
+    "asyncUs": 1095074,
+    "asyncMaxUs": 105130,
+    "asyncPumpUs": 228040,
+    "asyncPumpWaits": 33,
+    "asyncRefusedM1NoLock": 1,
+    "asyncRefusedM1Pending": 14,
+    "asyncQueueMax": 2
+   }
+  }
+ },
+ "expect": {
+  "kind": "FAIL",
+  "suggest": "suggest OFF",
+  "agent": true
+ }
+}

@@ -11,7 +11,7 @@ Tags: **[verified]** = code or doc line read for this note; **[measured]** = cou
 | 1 | Closest visible lot `autofflot` | Mode R works (IP A0 518 of 1,064, A2 0, exc 0). There is no apply because the camera lot is by definition what the player is looking at, and the residual left after `kHoursMemo` is ~1 ms/s. `kHoursMemo` itself has never run | **Drop the apply**, keep Mode R code. **Save `kHoursMemo`** instead | hoursmemo exactness stamp + correctness/timing |
 | 2 | Tier-2 rows `autofft2` / `Tier2IcRows` / local driver | Not the wrong place for unseen Sims: there is **no unseen local-phase work**. EA's B8 gate already keeps unseen Sims out (0 unseen non-household local searches on BP/IP/SV). The local-phase cost is household (SV 70 ms/s), seen NPCs and side entries | **Drop as an unseen offload.** **Open a new lead**: the SV household local-search rate | SV search-rate probe; HouseholdToo local exact path only after that |
 | 3 | D10 IC pass-through | Never built. Its proof runs (`races-r1`, `races-r2c`) never ran. With `Satb=2` only ICs whose inputs are load-constant stay exact, and the upper bound is 0.5-0.6 ms/s | **Drop** as a performance item. Keep the race runs as a proof gate | none |
-| 4 | Seen-crowd go-live `autliveseen` (B11) | Exact (dry: 540 seen searches, 0 misses). In acting runs it loses: cost guard ratio 3,438 per mille, all 8 windows skipped. The fixed per-search cost (cut, lock waits, band re-score) is larger than the saved B14 scoring | **Park**, switch stays off | optional: cut-riding post (seen search rides an unseen cut) |
+| 4 | Seen-crowd go-live `autliveseen` (B11) | Exact (dry: 540 seen searches, 0 misses). In acting runs it loses: cost guard ratio 3,438 per mille, all 8 windows skipped. The fixed per-search cost (cut, lock waits, band re-score) is larger than the saved B14 scoring | **Dropped 2026-11-17** (§4.3): cut-riding has nothing to ride, go-live cuts never carry 2 requests | none |
 | 5 | G3 whole-stack cost | Every attempt was noise-void. The structure also cannot resolve it: the sim runs flat out, so 5 ms/s ≈ 0.1 ms/iter against a slice sd of ~3 ms/iter. Separate loads start from different states. The prepared G3 queue has an `ourMods:false` arm, which the rewind cannot reuse | **Save** with a two-part design: G3a same-start rewind segments, G3b installed-only price | fix the rewind refusals, then the G3a queue |
 | 6 | D7 K_LIFT | ≤ 0.004 ms/s; would need a runtime relocator for EA handler bytes | **Drop (confirmed)** | none |
 
@@ -168,6 +168,15 @@ Source: `mono-autshadow-seenexact-1116-rerun1-1116-1116b`, master-1116b; jsonl r
 - **Optional save:** option (a).
 - **Stop rule for (a):** the exact guard ratio must stay < 1,000 per mille in ≥ 8 windows of the BP crowd and the timing pair must show ≥ 0, else drop B11 for good.
 
+### 4.3 Option (a) built, smoked twice, dropped (2026-11-17)
+
+Built on `feature/autliveseen-cutride-1116` (switch `autliveseenride`, default off; slots fixes-1085..1090; household, selected and unknown scope never ride, HouseholdToo-lifted household Sims never ride): a seen NPC posts only when `sPosted` (an earlier B13 this frame opened a batch whose cut has not run) and the guard charges a rider no cut words.
+
+- **Smokes** [measured]: `bp-ride-smoke` failed twice on its own gate `autliveseenride_rode > 0 by 200 s` (chain-1116d; rerun1 with a mixed seen/unseen crowd, chain-1117c). Rerun1 at 170 s: rode 0, skipped 8, refused 0, `autunseen_posted` 263.
+- **Why** [verified + measured]: a go-live batch is open only from its first request to the end-of-frame cut (`AutShadow.cs` TryRequest `join = sPosted`, AutFinish clears it); every posting search then waits in `Simulator.Sleep(0)` for the answer (`AutLive.cs` LiveMeta wait loop), so a rider must be a different Sim's B13 later in the same frame. That never happens in practice: the 11-16 BP act crowd (`bp-seen-act-crowd`, master-1116b) took **6,343 cuts for 6,343 requests, `batchMax` 1, `batchCuts` 0** (native.json `autshadow`). Not one cut in a full crowd job served two requests, so the shared cut that §4.2 (a) assumed does not occur.
+- **Upper bound** [inferred, ledger §506]: even if every seen search rode, ~540 seen searches per 10 min x ~1 ms cut = ~0.9 ms/s; with the measured same-frame rate (0 of 6,343) the realistic gain is ~0, under the 0.5 ms/s stop bar. Forcing co-occurrence (the rerun2 `crowd_cancel` stress on `bugfix/ride-mixed-crowd-1117`) would only prove the mechanism under stress, not a gain in play.
+- **Verdict: B11 dropped for good** (stop rule above). `feature/autliveseen-cutride-1116` and `bugfix/ride-mixed-crowd-1117` are not merged; their rerun2 queue is not run. `autliveseen` stays parked and default off. Salvage, if anyone reopens it: a seen search would have to *open* a batch that unseen requests join, which puts the cut on the seen search again (the §4.1 cost); no cheaper shape is known.
+
 ## 5. G3 whole-stack cost (docs/222 §11.5)
 
 ### 5.1 Why every timing was invalid
@@ -241,17 +250,95 @@ Drop confirmed [verified, docs/524 §6]:
 | 1 | `kHoursMemo` exactness stamp (BachelorParty / venue generation) + repin `ts3fixes-hotspots.json` (or a hoursmemo-only queue): correctness (verify mismatches 0, counters > 0), then one bundle timing slot | build + queue | 3.9-4.8 ms/s camera share, up to 5-8 ms/s [inferred] | build ~1 h; queue ~20 min; 2 jobs ~30 min; 1 clean-night slot | none |
 | 2 | Rewind refusal fixes (thread exit after snapshot, bridge op refusal), then the G3a rewind queue (12 jobs per world) + G3b microbench | harness + queue | prices the shipped stack; enables same-start A/B for every later Mono item | rewind fixes: own lane; G3 prep ~2.5 h; game ~40 min per world | rewind pilot |
 | 3 | SV household local-search rate probe (§2.3 A) | small counter add + 1 SV job | lead to an EA retry loop or a real 70 ms/s household load | ~1 h + 12 min | none |
-| 4 | `autliveseen` cut-riding (§4.2 a) | build + 3 jobs | +0.5-1.5 ms/s in crowds [inferred] | ~1-2 h + ~1 h game | rank 2 for a valid timing |
+| 4 | ~~`autliveseen` cut-riding (§4.2 a)~~ dropped 2026-11-17 (§4.3) | - | ~0 (no shared cuts) | - | - |
 | 5 | HouseholdToo local exact path (§2.3 B) | lane L2-L7 | opt-in only; SV-type saves up to ~30-50 ms/s [inferred, wide] | 11-18 h + 6-12 jobs + 1 night | rank 3 result, L8 rerun green, Rodney's go |
 
-Dropped: the `autofflot` apply, D10, D7 (and docs/208 §9.3 zombies, as before). Rodney's decisions needed: rank 5 (opt-in-only gain worth 11-18 h?) and whether B11 gets the rank-4 attempt or is dropped now.
+Dropped: the `autofflot` apply, D10, D7 (and docs/208 §9.3 zombies, as before). Rodney's decisions needed: rank 5 (opt-in-only gain worth 11-18 h?) B11 was tried and dropped (§4.3).
 
 ## 8. Household statement
 
-No household path changed; this is a document only. Every redesign above keeps the household rule:
+Ranks 1 and 3 are built (§9); no other household path changed. Every redesign above keeps the household rule:
 
 - Rank 1 makes the memo exact for every scope.
 - Rank 2 is measurement only.
 - Rank 3 is read-only.
 - Rank 4 is seen NPCs only.
 - Rank 5 is gated on `[Experimental] HouseholdToo=1` at docs/271 realistic-only sites (worker answers, exact path), never on teleports, skips or cuts.
+
+## 9. Built 2026-11-16: ranks 1 and 3 (branch `feature/hoursmemo-svprobe-1116`, NOT RUN)
+
+### 9.1 Rank 1: `kHoursMemo` exact
+
+- **Inputs of `Lot.GetHoursOfOperation`** [verified, decompiled `Lot.GetHoursOfOperation`, `Bartending.TryGetHoursOfOperation(Extended)`, `TryGetBarData`, `MetaAutonomyTuning.TryGetHoursOfOperation`]:
+  - the lot's `mLotType` and `mMetaAutonomyType` (venue type, bar data, tuning are looked up from them);
+  - static tuning tables;
+  - on a bar only: is a `BachelorParty` with `Lot == this` and `Started` in `Situation.sAllSituations`.
+- **Why no generation hook** [verified + inferred]:
+  - `Started` is the field `HostedSituation.IsStarted`, set only in `HouseParty.Start.Init` [verified: the only `IsStarted = true` in the HouseParty family].
+  - A party leaves the list in the private `Situation.Dispose(bool)`, which the finalizer thread also calls [verified].
+  - Hooking those means a field write site and a ~18-byte IL method that Mono may have inlined into `Dispose()` before our patch [inferred, ledger I-493-2].
+  - The live check is cheaper to get right: it reads the same inputs the game reads, at the same time.
+- **Design as built** (`ScriptHotSpots.cs` `HoursMemoHook`, `TickMemo.cs` `HoursMemo`):
+  - each entry keeps the venue key `(LotType << 16) ^ MetaAutonomyType`; another key is a miss (`hoursmemo_keymiss`);
+  - a bar entry (`Bartending.TryGetHoursOfOperation` true at the miss) keeps the bar's own hours; every bar hit runs the party check on the live list (index loop, no list copy) and puts in `Bartending.TimeOfPartyEnd` when it holds (`hoursmemo_barhits`);
+  - an answer that is not the bar formula on a bar (another mod rewrote the method) is not kept (`hoursmemo_nostore`): always a miss, still exact.
+- **Result:** the memo answers as the game for every caller and Sim, household included, so it needs no household exemption and no HouseholdToo.
+- **Verify:** `hoursmemoverify` now compares **every** hit with the game's method (`hoursmemo_checked`), returns the game's answer, counts `hoursmemo_mismatches` and logs the first 8 in `ts3fixes.applied`.
+- **Offline:** `tools/selftest/hotspots` models venue changes and parties that start or end mid-tick, checks every call against the model (50,000 steps, > 1,000 bar hits), and checks the foreign-answer refusal.
+- **Counters:** fixes-1069..1072 (`hoursmemo_checked`, `_barhits`, `_keymiss`, `_nostore`).
+- **Gap:** no agent action starts a bachelor party, so the party path is proven offline only; the game jobs show whether bar answers occur (`hoursmemo_barhits`).
+- **Queues:**
+  - correctness `tools/harness/queues/ts3fixes-hotspots.json` (promoted from the DRAFT): BP + IP, 10 min, repro `hours-memo`, verify on, Bin state apex. PASS = 0 mismatches, hits and checked >= 1000, 0 script errors.
+  - timing `tools/harness/queues/hoursmemo-timing-1116.json`: smoke + in-load ABBA `--ab hoursmemo` (5-min slices, both orders, BP + IP, rewind groups), verify off, needs a quiet machine.
+
+### 9.2 Rank 3: SV household search-rate probe (`hhsearchprobe`)
+
+- **Where:** `AutPushHook` (`Autonomy.ConsiderPerformingAutonomousAction`, patched when `kAutLive` is on, the default). It reads the queue head before the push and notes the search after the game's push.
+- **Scope:** household class as the L0 probe (`AutLocalProbeCore.Class`: household or unknown scope). Records are keyed by object id; no Sim reference is kept.
+- **Read-only:** it changes no result for anyone.
+- **Counters:** fixes-1073..1084:
+  - `hhsearch_n`, `_local` (`IsRunningLocalAutonomy`);
+  - outcome: `_push`, `_nopick`, `_busyuser` (picked, not pushed, user-directed head), `_busyauto` (autonomous head not beaten);
+  - loop signs: `_samedef` (same pick as the Sim's previous pick), `_shortgap` (< 2 sim-minutes since the Sim's previous search), `_nopushrun` (no push after a no push);
+  - `_sims_n`, `_maxpersim`, `_exc`.
+- **Per-Sim lines:** `hhsearch_sims` (counts, searches per sim-hour, top pick), rebuilt every 64 household searches.
+- **Switch:** `hhsearchprobe` is a test-only switch: `Fixes.ShortcutOn` returns false unless the harness turns it on (default off, as `autt2l0`).
+- **Offline:** `tools/selftest/autlocalprobe` (`HhSearchRec`).
+- **Queue:** `tools/harness/queues/hhsearch-sv-1116.json` (SV + BP) and a copy for Dalexlol's save. Extended the same day to the docs/277 §5 item list (docs/277 §7.2: scope, why enqueued, gap bins, lowest motive, lot, pairs). The decision rule is in the queue note.
+- **Existing fixes checked:** no NRaas mod memoises lot hours or limits household search repeats (grep of the NRaas source: only `Bartending.TryGetHoursOfOperation` callers in Career/Traffic); a web search found no Sims 3 fix at this level.
+
+## 10. Rank 5 started 2026-11-17: piece 1 (branch `feature/hhtoo-local-1117`, NOT RUN)
+
+**PARKED 2026-11-18 after piece 5 (Rodney).** The rule review says household Sims must score every local pair live, so piece 6
+(L7 exact consumer) has zero household gain plus a wait, and its NPC gain is already covered by the seen-NPC exact path. Pieces 1-5
+are on master, inert, default off. Branch `feature/hhtoo-local6-1118` (263f3841a) stays unmerged for reference; its queue
+`hhtoo-local-act-correct-1118.json` is not to run. The queued chain-1118a rows / Mode R jobs (pieces 3-5) run as planned.
+
+Rodney's go: "HouseholdToo build it". Gate state [measured]: rank 3 (`hhsearch-sv`) voided twice on the DoorMemoX self-check, no values; the L8 rerun passed but its tier-2 A0 share is 5-13% of items (BP 1,362 / 10,642 and 1,647 / 15,520, IP 703 / 14,122), under the §2.3 stop rule's 50%. Building anyway on Rodney's go; the stop rule stays the main risk (decision for Rodney after the coverage run).
+
+- **Piece 1 (built):** local allow-list L3 (`tools/autonomy-allow-local.ts` writes `mods/ts3fixes/src/AutShadowLocalList.cs` from `docs/data/autonomy-tier2.csv`: 238 ready local definitions) and the coverage probe `autt2lcov` (default off, needs `autt2l0`, read-only for every Sim): each counted local search's C2 calls timed and filed on/off that list per actor class, counters fixes-1145..1157 (agent `aut_lcov_*`). Name-only match, so the on-list share is an upper bound [inferred].
+- **Queue (RUN FIRST, not run):** `tools/harness/queues/hhtoo-local-cov-1117.json`, SV + BP 12 min with `hhsearchprobe` + `autt2l0` + `autt2lcov`, `[RouteSnap] DoorMemoX=0` (the rank 3 rerun as well). Gate for piece 3 on: household coverage x household local ms/s >= 3 ms/s on SV.
+- **Piece 2 (built 2026-11-17, branch `feature/hhtoo-local2-1117`, no game behaviour change):** `mods/ts3fixes/src/AutShadowLocalCore.cs`, pure rules only, nothing calls them yet. Post gate `Post`: switch `autt2local` (new, default off, `Fixes.ShortcutOn`) **and** `[Experimental] HouseholdToo=1`, else `kOff` for every actor; manager search only; `mForceRunLocalAutonomy`, an overridden lot or `mForceScoreSoloInteractions` = game; household scope (`UfWhy` kHousehold) only with `HouseholdLift`; not live, gone and unknown scope (-1) never; unseen and seen NPCs post (the exact path). B9 source order `Sources` and B11 commodity order `Commodities` as read in `Autonomy.ScoreInteractionsForLocalAutonomy` / `ScoreInteractions` (Steam 1.67) [verified, read]: the inventory test reads the actor's own lot (`IsNPC && LotCurrent.IsWorldLot`), not B9's picked lot; solo pairs run on `mForceScoreSoloInteractions`, not on the force-local flag. H8 local rule `LocalCacheNoop` (no-op only for the request's own Autonomy, cache on at the request, C0 unchanged; else abort `cache`) with `LocalC0`: C0 is **9** fields, not 10 (`CacheValuesToOptimizeTestFunctions(mActor)` at B7) [verified, read]. Dedupe `LocalPairSet`: the game's key is value equality (`InteractionObjectPair.Equals` = definition Equals + same Target; `GetHashCode` likewise) [verified, read], not the pair reference the handoff design said; cap `kMaxLocalPairs` 8192 -> `kCap` (`lpcap`). Offline: `tools/selftest/autshadowlocal`. No counters yet (piece 3 reserves them). Build `ts3fixes.package.hhtoo-local2-1117` (not run; needs no run).
+- **Piece 3 (built 2026-11-18, branch `feature/hhtoo-local3-1118`, NOT RUN, Mode R/W shadow only):** `mods/ts3fixes/src/AutShadowLocal.cs` (L2 driver) + `AutShadow.cs` dispatch. The local request is posted inside B7 **after** the game's own B9 (B13 entry, or B7's return without meta), because B9's IL belongs to ilpatch b15 and C0 is filled only at B7; the game's search never waits for it, so no Sim scores, chooses or acts differently. Gate `AutShadowLocalCore.Post` (autt2local AND HouseholdToo=1, household via `HouseholdLift`, unknown scope never), then a request kind `Local` in the shared batch (Modes 1/2 only, sampled 1 in `Sample`): picked lot (B10 again on the world lot), other Sims on it, generic commodity order (B11), situation pairs, source mask, C0 copy; rows: actor, Sims (as meta), the lot (kind 3). `ScoreLocal` replays B9 -> B11 -> B12 on the reference and the worker with an own `LocalPairSet` each (never InteractionCheckTable / BestScores / the B12 map removal: an exception aborts that pair `exc`); off-list types `skip` without Test; cap 8192 `lpcap`; RNG unit per pair. H8 local rule on **both** sides (the reference no longer refills C0). No compare yet (piece 5). Counters 1158-1181 (`aut_lp_*`). [inferred] UseValues / desires read right after B9 equal what B9 read (no yield, no write between). Correctness queue `hhtoo-local-driver-correct-1118.json` (SV + BP HouseholdToo=1, BP flag-off arm), not run. Without piece 4 rows most local ICs abort on the worker (expected).
+- **Piece 4 (built 2026-11-18, branch `feature/hhtoo-local4-1118`, NOT RUN, shadow only):** L4 local object rows, managed only (no native change: `AsAddRowKind` kind 0 already gives the (ulong) object ICs and GetTask rows, refreshed at the cut when dirty, and ts3native already counts the cut cost (`cutUs`, `cutMaxUs`) and row-table refusals (`full`)). `AutShadowLocal.LocalRows` walks the same sources and map lists as the replay at the request and adds one kind-0 row per distinct non-Sim target (Sims are kind 1/2 rows already), cap 256 per request (~22 object ICs per object: ~5.6k of AS_CAP 8192). Counters 1182-1184 (`aut_lp_rows`, `aut_lp_rowcap`, `aut_lp_rowmax`). Queue `hhtoo-local-rows-correct-1118.json` (supersedes the piece-3 queue while both are unrun), not run. Risk: rows of a big lot plus a meta request in the same batch can fill AS_CAP; read `full` before piece 5.
+- **Piece 5 (built 2026-11-18, branch `feature/hhtoo-local5-1118`, NOT RUN, Mode R shadow only):** L5 + L6 in `AutShadowLocal.cs` `LocalCompare`. Reference vs worker by walk index (`AutShadowLocalCore.LocalClass`: a different pair at an index = walk-order miss; off-list skips on both sides have no class; A5 = the worker stopped before the index). The game's own C2 calls of the same search's B9 are recorded in `AutScoreHook` while the B7 window is open (only with HouseholdToo=1 at the open, same score returned, cap 8192) and checked against the worker walk: `AutShadowCore.Report` (pairs, bit-equal, Test agree, top 1) and `GameOrderMisses` (game C2 order must be a subsequence of the walk, docs/51 I-509-1). Lines `{"t":"local"}` per used result (cap 2000) and `{"t":"LA<k>"}` per non-A0 pair (meta log cap). Counters 1185-1199 (`aut_lp_a0`..`a5`, `walkmiss`, `g_*`). Queue `hhtoo-local-moder-1118.json` (SV + BP HouseholdToo=1 Mode 1: A1-A3 = 0, walk misses 0, `autshadow.full` 0 and `autshadow.unguarded` 0 as early gates; BP flag-off arm: nothing posted or recorded), not run. The go/park number for piece 6 is the household local A0 share from the `local` lines (hh 1): >= ~37% reaches 3 ms/s (§2.3 projection).
+- **Piece plan, household rule, next steps:** `probe-out/householdtoo-handoff-1117.md` (local handoff) mirrors §2.3 B: L1+L2 core, L2 driver, L4 native rows, L5/L6 Mode R, L7 exact consumer, gates. Every later piece posts household / selected / unknown actors only through `HouseholdLift` (HouseholdToo=1); with 0 they never post.
+
+## 11. kHoursMemo timing read 2026-11-18 (queue hoursmemo-timing-1116-master-1117b, build 6815338b3): timing INVALID, consistent gain, rerun; stays OFF for now
+
+In-load ABBA, 20 min per job, BP + IP, both orders, machine noise medium. Results: `docs/data/results/2026-11-18-queue-hoursmemo-timing-1116-master-1117b.md`. Correctness (`ts3fixes-hotspots`, 11-16): BP hits 63,459 = checked 63,459, no `hoursmemo_mismatches` reported (0). Timing jobs run without `hoursmemoverify`, so they carry no mismatch counter.
+
+| World / order | sim ms/s off | on | on - off | >=300 ms/10 min off / on | >=1000 |
+|---|---|---|---|---|---|
+| BP off-first | 211.5 | 201.8 | -9.7 (-4.6%) | 2.8 / 2.7 | 0 / 0 |
+| BP on-first | 212.0 | 207.0 | -5.0 (-2.4%) | 0.0 / 0.0 | 0 / 0 |
+| IP off-first | 169.9 | 162.7 | -7.2 (-4.2%) | 38.8 / 24.1 | 0 / 0 |
+| IP on-first | 165.1 | 157.4 | -7.6 (-4.6%) | 25.9 / 22.0 | 0 / 0 |
+
+- Hits vs misses: BP 134,867 / 451,905 (barhits 102,386); IP 65,509 / 624,365. Hit rate ~23% BP, ~10% IP.
+- p99 / max ms (off / on, BP retry): 87 / 99 and 331 / 503; IP: 125 / 118 and 802 / 491 (single runs, noisy). Fewer IP >=300 hitches on, but 1 run per arm per order (< 4 iterations), not evidence.
+- Sign: sim ms/s is time spent per second, LOWER is better. "on - off" negative = hoursmemo ON faster. ON was 5-10 ms/s faster in all four pairs (consistent direction), but `run-verdict.ts hoursmemo-timing-1116-master-1117b` marks every job timing INVALID (noise medium; A/B 1-2 iterations per arm, < 4). Promising, not valid evidence.
+- ip-hoursmemo-ab-onfirst FAIL = one EA script error now listed as known (`ea-aging-preinstantiate-nre`, a8bad4988); its timing data is valid. bp-hoursmemo-ab N/A (EA package-lock, docs/539 §13.8), retry PASS.
+- Not checked: per-bucket script/Mono split and external-load flags (not in the verdict output; only the aggregate sim ms/s was read).
+
+Verdict (release plan §2 D4: ON only on gain + 0 mismatches): promising consistent gain (-5 to -9.7 ms/s, above the 3-5 ms/s bar and near the rank-1 estimate ~3.9-4.8), but not yet valid timing: rerun. `kHoursMemo` stays OFF until a valid timing shows a clear 3-5 ms/s consistent gain with 0 mismatches. Hit rate: BP 134,867 hits vs 451,905 misses (~23%). The 0-mismatch proof is from the 11-16 correctness run (hits = checked); the timing jobs ran verify off, so they have no mismatch counter. Rerun: `tools/harness/queues/hoursmemo-timing-1118-rerun1.json` (45 min per world, ABBAABBA, 4 iterations per arm, plus a 6-min `bp-hoursmemo-verify` job).

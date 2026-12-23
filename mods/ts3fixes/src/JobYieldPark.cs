@@ -25,7 +25,7 @@ namespace Ts3Fixes
     // bEnable false (OnReset, no yield allowed there), BoatTrip's and BoatTaxi's switch-offs, the route start.
     // Scope (StepTownie): a Sim owner and every Sim its posture routes with it (Posture.HasSlaveRouteObjects, the list
     // UpdateDynamicFootprint switches); a boat owner and all its occupants (no occupant: no step-aside). A household, selected or
-    // unknown-scope Sim in that group keeps EA's call. Counters: [3427] townie asks, [3428] slept, [3429] ms slept.
+    // unknown-scope Sim in that group keeps EA's call. Counters: [22040] townie asks, [22041] slept, [22042] ms slept.
     //
     // jobyieldpark: the same step-aside before ParkingSpace.ParkVehicle(IUsesParkingSpace, bool), whose ParentToSlot waits for a
     // running job. EA's method: if GetParkedVehicle() is null: FadeOut (no yield), mReservedVehicle = vehicle, ParentToSlot,
@@ -41,8 +41,8 @@ namespace Ts3Fixes
     // stands on the space's lot, which is its LotHome; Sim.InternalOnSetLotCurrent on the stack, no Dispose before it), every
     // occupant a townie, not a CarOwnable of the active household's lot, not a food or ice cream truck, and a space whose
     // ReservedVehicle is null or this car; all asked only while JOBBUSY says a job runs (no job: EA's call at once, no stack walk).
-    // Counters: [3430] asks, [3431] slept, [3432] ms slept, [3433] left out (household actor / occupant / lot / car), [3434] car or
-    // space gone after the sleep (EA's call skipped), [3435] space taken after the sleep (EA's call does nothing).
+    // Counters: [22043] asks, [22044] slept, [22045] ms slept, [22046] left out (household actor / occupant / lot / car), [22047] car or
+    // space gone after the sleep (EA's call skipped), [22048] space taken after the sleep (EA's call does nothing).
     // Cleanup: no loop of our own (StepAside's is capped), no retry; the reservation is restored on every early exit.
     public static partial class Fixes
     {
@@ -58,7 +58,7 @@ namespace Ts3Fixes
             int[] c = PatchCounters();
             string[] sw = { "jobyieldfpend", "jobyieldpark", "jobyieldstart", "obstacleasync", "interruptasync" };
             int[] would = { kSbFpEndWould, kSbParkWould, kSbStartWould, kSbOerWould, kSbIraWould };
-            int[] fix = { 3428, 3431, 3438, 3441, 3444 };  // slept (step-asides) / async jobs started
+            int[] fix = { 22041, 22044, 22051, 22054, 22057 };  // slept (step-asides) / async jobs started
             System.Text.StringBuilder b = new System.Text.StringBuilder();
             for (int i = 0; i < sw.Length; i++)
             {
@@ -111,12 +111,12 @@ namespace Ts3Fixes
                 }
                 if (!FpEndTownie(owner)) return;
                 int[] c = PatchCounters();
-                c[3427]++;
+                c[22040]++;
                 int n0 = c[248], t0 = System.Environment.TickCount;
                 StepAside();  // may sleep: outside every catch, a task reset passes through as in EA's own waits
                 if (c[248] == n0) return;
-                c[3428]++;
-                c[3429] += unchecked(System.Environment.TickCount - t0);
+                c[22041]++;
+                c[22042] += unchecked(System.Environment.TickCount - t0);
             }
 
             static bool FpEndTownie(GameObject owner)
@@ -155,26 +155,26 @@ namespace Ts3Fixes
                 if (!ShortcutOn("jobyield") || !MayYield() || !sYieldProbe.GetOption2(kJobBusy)) return true;
                 int[] c = PatchCounters();
                 bool on = ShortcutOn("jobyieldpark");
-                if (!PkTownie(ps, v)) { if (on) c[3433]++; return true; }
+                if (!PkTownie(ps, v)) { if (on) c[22046]++; return true; }
                 if (!on) { c[kSbParkWould]++; return true; }  // would (switch off): every test above is read-only; EA's call as is
-                c[3430]++;
+                c[22043]++;
                 sPkReserved.SetValue(ps, vehicle);  // EA's own next store, made before the sleep (see the header)
                 int n0 = c[248], t0 = System.Environment.TickCount;
                 bool done = false;
                 try { StepAside(); done = true; }  // may sleep; a reset passes through (no catch)
                 finally { if (!done && ps.ReservedVehicle == vehicle) sPkReserved.SetValue(ps, prev); }
                 if (c[248] == n0) return true;
-                c[3431]++;
-                c[3432] += unchecked(System.Environment.TickCount - t0);
+                c[22044]++;
+                c[22045] += unchecked(System.Environment.TickCount - t0);
                 if (v.HasBeenDestroyed || ps.HasBeenDestroyed)
                 {
-                    c[3434]++;
+                    c[22047]++;
                     if (ps.ReservedVehicle == vehicle) sPkReserved.SetValue(ps, prev);
                     return false;
                 }
                 if (ps.GetParkedVehicle() != null)
                 {
-                    c[3435]++;
+                    c[22048]++;
                     if (ps.ReservedVehicle == vehicle) sPkReserved.SetValue(ps, prev);
                 }
                 return true;

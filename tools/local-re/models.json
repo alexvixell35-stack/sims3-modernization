@@ -1,0 +1,13 @@
+{
+  "_note": "GUIDANCE, NOT MEASURED except the 30b-a3b row on the 8 GB laptop (docs/871). Pick by total VRAM in GB (largest GPU, or sum with --multi-gpu). Edit freely; real Ollama tags. approx_gb = download size.",
+  "tiers": [
+    { "min_vram_gb": 0,  "max_vram_gb": 11.99, "model": "qwen3:14b",       "approx_gb": 9,  "quant": "Q4_K_M" },
+    { "min_vram_gb": 12, "max_vram_gb": 23.99, "model": "qwen3:30b-a3b",   "approx_gb": 19, "quant": "Q4_K_M" },
+    { "min_vram_gb": 24, "max_vram_gb": 47.99, "model": "qwen3:32b",       "approx_gb": 20, "quant": "Q4_K_M", "alt": ["qwen2.5-coder:32b-instruct-q5_K_M (23 GB)", "qwen3:32b-q8_0 (35 GB, needs ~40 GB)"] },
+    { "min_vram_gb": 48, "max_vram_gb": 9999,  "model": "qwen2.5:72b",     "approx_gb": 47, "quant": "Q4_K_M", "alt": ["llama3.3:70b (43 GB)", "qwen3:235b-a22b (142 GB, needs ~160 GB)"] }
+  ],
+  "no_gpu": [
+    { "min_ram_gb": 0,  "model": "qwen3:14b" },
+    { "min_ram_gb": 32, "model": "qwen3:30b-a3b" }
+  ]
+}

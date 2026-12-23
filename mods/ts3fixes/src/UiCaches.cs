@@ -36,7 +36,6 @@ namespace Ts3Fixes
 
         static void ApplyUiCaches()
         {
-            const BindingFlags inst = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
             Type panel = typeof(SimDisplay).Assembly.GetType("Sims3.UI.Hud.MotivesPanel");
             Type bar = panel != null ? panel.GetNestedType("MotiveBar", BindingFlags.NonPublic) : null;
             if (bar == null) AppliedLog().Add("MotiveBar: type not found, skipped");
@@ -45,7 +44,7 @@ namespace Ts3Fixes
                 MotiveBarHook.sFields = new FieldInfo[kBarFields.Length];
                 bool fields = true;
                 for (int i = 0; i < kBarFields.Length; i++)
-                    if ((MotiveBarHook.sFields[i] = bar.GetField(kBarFields[i], inst)) == null) fields = false;
+                    if ((MotiveBarHook.sFields[i] = bar.GetField(kBarFields[i], kInstAll)) == null) fields = false;
                 MotiveBarHook.sBgKeys = panel.GetField("sMotiveMoodletBGImageKeys", BindingFlags.Static | BindingFlags.NonPublic);
                 bool arrow = fields && MotiveBarHook.sBgKeys != null && CopyStub(bar, "SetArrowState", typeof(MotiveBarHook), "ArrowOrig");
                 // all or nothing: without the range or teardown hook the cached state could go stale
@@ -70,6 +69,8 @@ namespace Ts3Fixes
                 MethodInfo t = target.GetMethod(method, all);
                 if (Marshal.ReadInt32(new IntPtr(t.MethodHandle.Value.ToInt32() + 0x14)) != 0) throw new InvalidOperationException("already compiled");
                 MethodInfo s = hook.GetMethod(stub, all);
+                string nb = NoBody(t) ?? NoBody(s);  // body-less side: transform reads a NULL IL header (Fixes.Patch)
+                if (nb != null) throw new InvalidOperationException(nb);
                 SwapMethod(s, t);
                 StubDirect(s);
                 return true;
@@ -188,6 +189,48 @@ namespace Ts3Fixes
             static readonly List<BuffCell> sSnap = new List<BuffCell>();
 
             public void PopulateHook(SimInfo info)
+            {
+                if (!sBuffGridReady || !ShortcutOn("buffgrid"))
+                {
+                    sSnapGrid = null;
+                    sSnap.Clear();
+                    PopulateOrig(info);
+                    return;
+                }
+                int[] c = PatchCounters();
+                ItemGrid grid = sGrid.GetValue(this) as ItemGrid;
+                List<ItemGridCellItem> items = grid != null && grid == sSnapGrid && info != null && info.mBuffs.Count > 0 ? grid.Items : null;
+                if (items != null && Same(items, info.mBuffs))
+                {
+                    c[76]++;
+                    TimeoutsOrig();
+                    return;
+                }
+                c[77]++;
+                // buffgridreuse (BuffGridReuse.cs): keep the cells of moodlets that stay; false = the game's rebuild below
+                uint tr = SrcNowUs();  // buffgridreuse timing (BuffGridReuse.cs sBgrUs)
+                bool reused = grid != null && grid == sSnapGrid && info != null && info.mBuffs.Count > 0 && ShortcutOn("buffgridreuse")
+                    && BuffGridReuse(grid, info, sSnap);
+                sSnapGrid = null;
+                sSnap.Clear();
+                if (reused) TimeoutsOrig();
+                else PopulateOrig(info);
+                sBgrUs[reused ? 3 : 4] += unchecked(SrcNowUs() - tr); sBgrUs[reused ? 5 : 6]++;
+                if (grid == null || info == null || info.mBuffs.Count == 0) return;
+                foreach (ItemGridCellItem it in grid.Items)
+                {
+                    IBuff b = it.mTag as IBuff;
+                    if (b == null) { sSnap.Clear(); return; } // not a grid the game's rebuild made: no snapshot
+                    BuffCell cell;
+                    cell.Buff = b; cell.Polarity = b.UIBuffPolarity; cell.Thumb = b.ThumbKey;
+                    sSnap.Add(cell);
+                }
+                sSnapGrid = grid;
+            }
+
+            // BuffGridHook.PopulateHook as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public void PopulateHook_v034(SimInfo info)
             {
                 if (!sBuffGridReady || !ShortcutOn("buffgrid"))
                 {

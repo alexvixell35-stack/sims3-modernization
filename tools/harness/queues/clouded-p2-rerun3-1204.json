@@ -1,0 +1,249 @@
+{
+  "note": "clouded-p2-rerun3-1204 (rerun2 marked 0: the new-game lot source is PackedStream 0x00FFD790, path +0x1C/+0x20, refused 5 on all 92 lots; ClSource now takes it, V-660-8). clouded-p2-rerun2-1204 (rerun after marks 0 in rerun1: lot+0x3A8 is the world database DBPF subclass 0x01048DA0, not 0xFB2600, so every lot was refused 5; ClSource now takes both DBPF classes, and a lot whose source is not a .world file (a save load: script objects pair by save index, docs/51 V-660-5) is never skipped, refusal 11; bugfix/clouded-born-mark-1204; NOT RUN, correctness only, Bin state apex): docs/370 P2 born-paged world load on Sunset Valley and Bridgeport. Requires marks > 0, a page-in with census=ok, the mid-fill save and reload (manifest-written / manifest-read: the reload is a save load, its lots are never skipped, the saved-empty lots page in) and the round-trip gate (every skip-listed lot equals its vanilla count + class census, none pending). Est ~70 min with loads. Vacant move-in forced repro: read the npcpick line. World-file-changed refill: MANUAL.",
+  "stopQueueOnFail": false,
+  "agentPackage": "game-copy/ts3agent.package.m1203n",
+  "regexCases": {
+    "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCastFill, kCloudedBorn, kCloudedVacant",
+        "ts3fixes: settings on: kCloudedBorn"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedBornX"
+      ]
+    },
+    "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": {
+      "match": [
+        "ts3fixes: settings on: kCloudedBorn, kCloudedVacant"
+      ],
+      "noMatch": [
+        "ts3fixes: settings on: kCloudedVacantX, kCloudedBorn"
+      ]
+    },
+    "^OK   clouded: born version 1 Born=1 ": {
+      "match": [
+        "OK   clouded: born version 1 Born=1 Verbose=0: lot vtable +0x24 slot 0x0106528C 0x00C70320 -> born thunk, read back ok"
+      ],
+      "noMatch": [
+        "SKIP clouded: born version 1 Born=0 Verbose=0: off (Born=0)"
+      ]
+    },
+    "clouded: born mark-written lots=[1-9]": {
+      "match": [
+        "clouded: born mark-written lots=12 lw/clouded/skip/x.txt"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=0 x",
+        "clouded: born mark-fail lots=3 x"
+      ]
+    },
+    "clouded: born list .* lots=[1-9]": {
+      "match": [
+        "clouded: born list lw/clouded/skip/x.txt lots=12"
+      ],
+      "noMatch": [
+        "clouded: born list lw/clouded/skip/x.txt lots=0 (no list file)"
+      ]
+    },
+    "clouded: born pagein-native lot=0x[0-9A-F]{16} rc=0 .* census=ok": {
+      "match": [
+        "clouded: born pagein-native lot=0x00000000ABCDEF01 rc=0 objects=40 vanilla=40 census=ok left=3"
+      ],
+      "noMatch": [
+        "clouded: born pagein-native lot=0x00000000ABCDEF01 rc=-4 objects=0 vanilla=40 census=differs left=3"
+      ]
+    },
+    "clouded: born manifest-written lots=[1-9]": {
+      "match": [
+        "clouded: born manifest-written lots=5 result=0 clock=00000000000a"
+      ],
+      "noMatch": [
+        "clouded: born manifest-fail lots=-1 result=0 clock=0"
+      ]
+    },
+    "clouded: born manifest-read lots=": {
+      "match": [
+        "clouded: born manifest-read lots=4 of 4 (not empty 0, not found 0) x"
+      ],
+      "noMatch": [
+        "clouded: born manifest-written lots=4"
+      ]
+    },
+    "cloudedborn: npcpick lot ": {
+      "match": [
+        "[t] cloudedborn: npcpick lot 0x00000000ABCDEF01 forced 2 left 7"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    },
+    "clouded: born pagein-native .* census=differs": {
+      "match": [
+        "clouded: born pagein-native lot=0x1 rc=0 objects=3 vanilla=4 census=differs left=1"
+      ],
+      "noMatch": [
+        "clouded: born pagein-native lot=0x1 rc=0 objects=4 vanilla=4 census=ok left=1"
+      ]
+    },
+    "clouded: native fault": {
+      "match": [
+        "clouded: native fault 0xC0000005 at 0x00000000, step 'x'."
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "clouded: fault in": {
+      "match": [
+        "clouded: fault in teardown (0x00AB5130)"
+      ],
+      "noMatch": [
+        "clouded: born list x lots=1"
+      ]
+    },
+    "cloudedborn: .* threw": {
+      "match": [
+        "cloudedborn: step threw NullReferenceException: x"
+      ],
+      "noMatch": [
+        "cloudedborn: status left 0"
+      ]
+    },
+    "clouded: born manifest-fail": {
+      "match": [
+        "clouded: born manifest-fail lots=-1 result=0 clock=0"
+      ],
+      "noMatch": [
+        "clouded: born manifest-written lots=1"
+      ]
+    },
+    "clouded: born mark-fail": {
+      "match": [
+        "clouded: born mark-fail lots=3 x"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=3 x"
+      ]
+    },
+    "cloudedborn: roundtrip listed [1-9][0-9]* equal [1-9][0-9]* differs 0 pending 0": {
+      "match": [
+        "[t] cloudedborn: roundtrip listed 31 equal 31 differs 0 pending 0"
+      ],
+      "noMatch": [
+        "cloudedborn: roundtrip listed 0 equal 0 differs 0 pending 0",
+        "cloudedborn: roundtrip listed 31 equal 30 differs 1 pending 0 [0x1 objects 3/4 census 0/0]",
+        "cloudedborn: roundtrip listed 31 equal 29 differs 0 pending 2"
+      ]
+    },
+    "cloudedborn: roundtrip .* differs [1-9]": {
+      "match": [
+        "cloudedborn: roundtrip listed 31 equal 30 differs 1 pending 0 [x]"
+      ],
+      "noMatch": [
+        "cloudedborn: roundtrip listed 31 equal 31 differs 0 pending 0"
+      ]
+    },
+    "clouded: born mark-refused": {
+      "match": [
+        "clouded: born mark-refused lot=0x6C11001BA64BDAF0 found=1 source=0 .world=0 src vt 0x00FFD790 (only a first-visit .world load is marked)"
+      ],
+      "noMatch": [
+        "clouded: born mark-written lots=12 x.txt"
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": "sv-clouded-p2",
+      "note": "CORRECTNESS (Bin state apex, ~35 min): docs/370 P2 born-paged load. Repro clouded-born-sv: two new games from the family picker (PlayFlow -> Play, the player path; queue key run.profile.loadWorld goes straight to live mode with no active household, so rule 2 would page every lot in at once), game 1 marks the skip list, game 2 is born; must-load lots present at load (household home and near lots never skipped), skipped lots fill in from slack (census=ok), save mid-fill and reload (manifest-written, manifest-read; the reload is a save load and never skips a lot), round-trip gate (roundtrip: every skip-listed lot equals its vanilla content, none pending), the NPC move-in pick pages vacant born lots first. Pass: steps, switch read-back, 0 script errors, no census differs, household untouched (household lots are never born: rule order in CloudedCore.Decide, selftest). World-file-changed refill: MANUAL (no queue key swaps a world file; covered by the ClReloadPlan / CloudedCore.ReloadPlan selftests).",
+      "asi": "game-copy/ts3native.asi.clouded-p2e-1204",
+      "iniBase": "game-copy/ts3native.ini.clouded-p2-1204",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-p2d-1204",
+      "pinReason": "native.clouded-p2e-1204 (builds.json, [Clouded] Born default off, set 1 here) + ts3fixes.clouded-p2d-1204 (kCloudedBorn, kCloudedVacant True; branch bugfix/clouded-born-mark-1204)",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "ini": {
+        "Clouded.Born": 1,
+        "Clouded.Verbose": 0
+      },
+      "run": {
+        "repro": "clouded-born-sv"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "clouded: born mark-written lots=[1-9]": 1,
+        "clouded: born list .* lots=[1-9]": 1,
+        "clouded: born pagein-native lot=0x[0-9A-F]{16} rc=0 .* census=ok": 1,
+        "clouded: born manifest-written lots=[1-9]": 1,
+        "clouded: born manifest-read lots=": 1,
+        "cloudedborn: npcpick lot ": 1,
+        "cloudedborn: roundtrip listed [1-9][0-9]* equal [1-9][0-9]* differs 0 pending 0": 1
+      },
+      "logForbid": {
+        "clouded: born pagein-native .* census=differs": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0
+      }
+    },
+    {
+      "id": "bp-clouded-p2",
+      "note": "CORRECTNESS (Bin state apex, ~35 min): docs/370 P2 born-paged load. Repro clouded-born-bp: two new games from the family picker (PlayFlow -> Play, the player path; queue key run.profile.loadWorld goes straight to live mode with no active household, so rule 2 would page every lot in at once), game 1 marks the skip list, game 2 is born; must-load lots present at load (household home and near lots never skipped), skipped lots fill in from slack (census=ok), save mid-fill and reload (manifest-written, manifest-read; the reload is a save load and never skips a lot), round-trip gate (roundtrip: every skip-listed lot equals its vanilla content, none pending), the NPC move-in pick pages vacant born lots first. Pass: steps, switch read-back, 0 script errors, no census differs, household untouched (household lots are never born: rule order in CloudedCore.Decide, selftest). World-file-changed refill: MANUAL (no queue key swaps a world file; covered by the ClReloadPlan / CloudedCore.ReloadPlan selftests).",
+      "asi": "game-copy/ts3native.asi.clouded-p2e-1204",
+      "iniBase": "game-copy/ts3native.ini.clouded-p2-1204",
+      "fixesPackage": "game-copy/ts3fixes.package.clouded-p2d-1204",
+      "pinReason": "native.clouded-p2e-1204 (builds.json, [Clouded] Born default off, set 1 here) + ts3fixes.clouded-p2d-1204 (kCloudedBorn, kCloudedVacant True; branch bugfix/clouded-born-mark-1204)",
+      "releaseDefaults": true,
+      "noiseCheck": false,
+      "save": "menu",
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "timeoutMin": 60,
+      "ini": {
+        "Clouded.Born": 1,
+        "Clouded.Verbose": 0
+      },
+      "run": {
+        "repro": "clouded-born-bp"
+      },
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCloudedBorn(, |$)": 1,
+        "^ts3fixes: settings on: (.*, )?kCloudedVacant(, |$)": 1,
+        "^OK   clouded: born version 1 Born=1 ": 1,
+        "clouded: born mark-written lots=[1-9]": 1,
+        "clouded: born list .* lots=[1-9]": 1,
+        "clouded: born pagein-native lot=0x[0-9A-F]{16} rc=0 .* census=ok": 1,
+        "clouded: born manifest-written lots=[1-9]": 1,
+        "clouded: born manifest-read lots=": 1,
+        "cloudedborn: npcpick lot ": 1,
+        "cloudedborn: roundtrip listed [1-9][0-9]* equal [1-9][0-9]* differs 0 pending 0": 1
+      },
+      "logForbid": {
+        "clouded: born pagein-native .* census=differs": 0,
+        "clouded: native fault": 0,
+        "clouded: fault in": 0,
+        "cloudedborn: .* threw": 0,
+        "clouded: born manifest-fail": 0,
+        "clouded: born mark-fail": 0,
+        "[/]Users[/][^<]": 0,
+        "cloudedborn: roundtrip .* differs [1-9]": 0,
+        "clouded: born mark-refused": 0
+      }
+    }
+  ]
+}

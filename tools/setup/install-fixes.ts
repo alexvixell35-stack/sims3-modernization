@@ -17,6 +17,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync,
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { ensureVramSidecar, S3MM_RE } from '../harness/game-exe.ts';
 
 type FileSpec = string | { from: string; to: string };
 type Fix = {
@@ -101,7 +102,7 @@ function unpack(f: Fix, file: string): string {
   const dir = join(HOME, 'unpacked', f.id);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  execFileSync(TAR, ['-xf', file, '-C', dir]);
+  execFileSync(TAR, ['-xf', file, '-C', dir], { windowsHide: true });
   return dir;
 }
 
@@ -128,6 +129,7 @@ function targetPath(f: Fix, rel: string): string {
 }
 
 function place(f: Fix, rec: Installed, dest: string, write: () => void) {
+  if (S3MM_RE.test(basename(dest))) throw new Error(`${f.id}: refusing ${dest}: we never install Sims3MonoModder (S3MM), docs/291`);
   let backup: string | null = null;
   if (existsSync(dest) && !rec.files.some(x => x.path === dest)) {
     backup = join(HOME, 'backup', f.id, basename(dest) + '.' + Date.now());
@@ -202,40 +204,41 @@ function generated(f: Fix, rec: Installed): boolean {
       return true;
     }
     case 'nointro': {
-      execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'nointro.ts')], { stdio: ['ignore', 'ignore', 'inherit'] });
+      execFileSync(process.execPath, [join(ROOT, 'tools', 'harness', 'nointro.ts')], { windowsHide: true, stdio: ['ignore', 'ignore', 'inherit'] });
       const p = join(USER, 'Mods', 'Packages', 'ts3-nointro.package');
       place(f, rec, p, () => copyFileSync(join(ROOT, 'build', 'ts3-nointro.package'), p));
       return true;
     }
     case 'overwatch-no-stuckcheck': {
-      execFileSync(process.execPath, [join(ROOT, 'tools', 'setup', 'build-overwatch-tuning.ts')], { stdio: ['ignore', 'ignore', 'inherit'] });
+      execFileSync(process.execPath, [join(ROOT, 'tools', 'setup', 'build-overwatch-tuning.ts')], { windowsHide: true, stdio: ['ignore', 'ignore', 'inherit'] });
       const p = join(USER, 'Mods', 'Packages', 'ts3-overwatch-nostuckcheck.package');
       place(f, rec, p, () => copyFileSync(join(ROOT, 'build', 'ts3-overwatch-nostuckcheck.package'), p));
       return true;
     }
     case 'overwatch-no-invcleanup': {
-      execFileSync(process.execPath, [join(ROOT, 'tools', 'setup', 'build-overwatch-tuning.ts'), 'inventory'], { stdio: ['ignore', 'ignore', 'inherit'] });
+      execFileSync(process.execPath, [join(ROOT, 'tools', 'setup', 'build-overwatch-tuning.ts'), 'inventory'], { windowsHide: true, stdio: ['ignore', 'ignore', 'inherit'] });
       const p = join(USER, 'Mods', 'Packages', 'ts3-overwatch-noinvcleanup.package');
       place(f, rec, p, () => copyFileSync(join(ROOT, 'build', 'ts3-overwatch-noinvcleanup.package'), p));
       return true;
     }
     case 'native-patches': {
-      execFileSync('cmd', ['/c', join(ROOT, 'native', 'ts3native', 'build.cmd')], { stdio: 'ignore' });
+      execFileSync('cmd', ['/c', join(ROOT, 'native', 'ts3native', 'build.cmd')], { windowsHide: true, stdio: 'ignore' });
       for (const name of ['ts3native.asi', 'ts3native.ini']) {
         const p = join(BIN, name);
         place(f, rec, p, () => copyFileSync(join(ROOT, 'native', 'ts3native', 'out', name), p));
       }
+      console.log(ensureVramSidecar(BIN));  // docs/284: [Startup] DxDiagCache sidecar, once per machine key (not a placed file: a cache, kept on uninstall)
       return true;
     }
     case 'stutter-fixes': {
-      execFileSync(process.execPath, [join(ROOT, 'tools', 'setup', 'build-fixes.ts')], { stdio: ['ignore', 'ignore', 'inherit'] });
+      execFileSync(process.execPath, [join(ROOT, 'tools', 'setup', 'build-fixes.ts')], { windowsHide: true, stdio: ['ignore', 'ignore', 'inherit'] });
       const p = join(USER, 'Mods', 'Packages', 'ts3fixes.package');
       place(f, rec, p, () => copyFileSync(join(ROOT, 'build', 'ts3fixes.package'), p));
       return true;
     }
     case 'portalplan-typepatch-test': {
       // test only (docs/94 §20 job 17); build-fixes.ts builds it once monopatcher (a requires, installed first) is unpacked
-      execFileSync(process.execPath, [join(ROOT, 'tools', 'setup', 'build-fixes.ts')], { stdio: ['ignore', 'ignore', 'inherit'] });
+      execFileSync(process.execPath, [join(ROOT, 'tools', 'setup', 'build-fixes.ts')], { windowsHide: true, stdio: ['ignore', 'ignore', 'inherit'] });
       const built = join(ROOT, 'build', 'ts3-portalplan-test.package');
       if (!existsSync(built)) throw new Error('portalplan-typepatch-test: build/ts3-portalplan-test.package not built (needs the monopatcher download)');
       const p = join(USER, 'Mods', 'Packages', 'ts3-portalplan-test.package');
@@ -392,7 +395,7 @@ function uninstall(ids: string[]) {
 function contentHealth() {
   try {
     const out = execFileSync(process.execPath, [join(import.meta.dirname, 'content-health.ts'), '--json', '--user', USER],
-      { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+      { windowsHide: true, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
     const { warnings } = JSON.parse(out) as { warnings: string[] };
     console.log(warnings.length ? `\ncontent health: ${warnings.length} warning(s) (details: node tools/setup/content-health.ts)` : '\ncontent health: OK');
     for (const w of warnings) console.log(`  warn: ${w}`);

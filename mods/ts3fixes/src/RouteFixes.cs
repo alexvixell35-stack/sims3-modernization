@@ -14,7 +14,9 @@ namespace Ts3Fixes
     // replans switched off, [30] route-fail walks skipped, [31] stuck Sims reset or faded by the watchdog, [32] station
     // detours skipped. Watchdog home kinds: [33] none or virtual (faded), [34] shell apartment, [35] house; [36] second
     // resets in one sim-day. Watchdog idle cases (switch watchdogidle): [46] unroutable spot, [47] hidden room, [48] stationary,
-    // [49] route plans failing, [50] routability verdicts asked, [51] route-fail Sims tracked.
+    // [49] route plans failing, [50] routability verdicts asked, [51] route-fail Sims tracked. Switch watchdogocean: [4036] Sims
+    // in EA's ocean play loop not route-checked / [4037] seen with the switch off. Switch watchdogfailcap: [4038] rule-49 resets
+    // refused after 2 with no successful plan since / [4039] seen with the switch off.
     public static partial class Fixes
     {
         static void ApplyRouteFixes()
@@ -68,7 +70,12 @@ namespace Ts3Fixes
                     Simulator.Sleep(uint.MaxValue);
                     return true;
                 }
-                return RunOrig();
+                // vhomewalk (docs/608 §4, WalkStyleLeak77.cs): EA's Run requests SimWalkStyle on the Sim and never takes it back
+                Sim.WalkStyle ws = SimWalkStyle;
+                int wsBefore = ws != Sim.WalkStyle.AutoSelect ? WsCount(Actor, ws) : -1;
+                bool vfw = VfwEnter(Actor, Target);  // vhomefadewalk (VhomeFadeWalk.cs, docs/783): a seen Sim walks off before EA's route-fail fade
+                try { return RunOrig(); }
+                finally { VfwLeave(vfw); if (wsBefore >= 0) VhRelease(Actor, ws, wsBefore, ShortcutOn("vhomewalk")); }
             }
             public bool RunOrig() { return false; } // receives GoToVirtualHomeInternal.Run's original header
         }
@@ -87,6 +94,7 @@ namespace Ts3Fixes
                     r.SetOption(Route.RouteOption.ReplanToFindObstacleWhenPathPlanFails, false);
                     PatchCounters()[29]++;
                 }
+                PrxRoute(OwnerSim, r);  // petrelax (PetRelax.cs, docs/686 §11), off by default: lying pets' floor jigs are not obstacles
             }
             public void SetRouteOptionsOrig(Route r, uint ageGenderFlags) { } // receives SetRouteOptions' original header
 
@@ -116,12 +124,23 @@ namespace Ts3Fixes
         // Route plans that failed per Sim (object id) while it stayed within 1 m: the watchdog's "route plans failing" case
         // (Overwatch's Route.PostPlanCallback part). Fed by RouteBackoffHook.PlanHook for every plan; our own routability
         // checks (SpotVerdict, the Overwatch hook) are not counted. A successful plan clears the Sim's count.
-        struct RouteFails { public Vector3 Pos; public long First; public int Count; }
+        // Last / Memo (diagnostic, af7 2026-11-18: 221 resets on 46 Sims, mostly "in nothing" at venues): the last failed plan's
+        // interaction and result, and how many of the failures were hbfailmemo answers; written after the reset's moved line.
+        struct RouteFails { public Vector3 Pos; public long First; public int Count, Memo; public string Last; }
         static readonly Dictionary<ulong, RouteFails> sRouteFails = new Dictionary<ulong, RouteFails>();
+        // watchdogfailcap [4038-4039]: "route plans failing" resets per Sim (object id) with no successful plan since the first of them.
+        // Appaloosa Plains: a townie horse was reset 2 times every sim-day (9-10 resets a run) and failed the same way after each
+        // reset. A third such reset is refused (the Sim stays where it is; [48] still applies). In memory only, capped at 1024.
+        // Successes in the first kFailResetGrace after a reset do not count: the reset's own placement plans from the Sim's new
+        // spot succeed and would clear the entry every time (H4Core.WdFailResetClears).
+        struct FailReset { public int Count; public long At; }
+        static readonly Dictionary<ulong, FailReset> sFailResets = new Dictionary<ulong, FailReset>();
+        static readonly long kFailResetGrace = SimClock.ConvertToTicks(5f, TimeUnit.Minutes);
         // per task (the shape of PR #306's flag): this check's plan can sleep on its route job, and another Sim's result must still reach
-        // NotePlanResult. shortcut: one slot, a second check sleeping beside it ends the first's cover early; a list if that ever shows up
-        static bool sOwnCheckOn;
-        static ulong sOwnCheckTask;
+        // NotePlanResult. docs/616: a set of tasks, not one slot: with spotasync several Sims' SafeSpot checks can sleep at once, and
+        // one slot let the second check's end clear the first's cover (its later plans counted as the Sim's own route fails and
+        // lost the spot tag and the async START). Kept small: a task is added for one check and removed in its finally.
+        static readonly System.Collections.Generic.List<ulong> sOwnCheckTasks = new System.Collections.Generic.List<ulong>(4);
         // docs/250: inside the watchdog's idle check (CheckIdle's SpotVerdict), same per-task rule as sInOwnCheck
         static bool sWdCheckOn;
         static ulong sWdCheckTask;
@@ -146,8 +165,13 @@ namespace Ts3Fixes
         }
         static bool sInOwnCheck
         {
-            get { return sOwnCheckOn && sOwnCheckTask == Simulator.CurrentTask.Value; }
-            set { sOwnCheckOn = value; sOwnCheckTask = value ? Simulator.CurrentTask.Value : 0; }
+            get { return sOwnCheckTasks.Count > 0 && sOwnCheckTasks.Contains(Simulator.CurrentTask.Value); }
+            set
+            {
+                ulong t = Simulator.CurrentTask.Value;
+                if (!value) { sOwnCheckTasks.Remove(t); return; }
+                if (!sOwnCheckTasks.Contains(t)) { if (sOwnCheckTasks.Count >= 64) sOwnCheckTasks.Clear(); sOwnCheckTasks.Add(t); }  // bounded: a task killed mid-check never removes itself
+            }
         }
         // docs/250 §7.1 A1: the task whose idle check CheckIdle sent as an async job (0 = none); RouteBackoff.cs OwnerTaskSlot 872
         static ulong sWdA1Task;
@@ -156,12 +180,29 @@ namespace Ts3Fixes
         // recorded with routesrc (V7) or idlememo on.
         static readonly PlanOkMemo sPlanOk = new PlanOkMemo();
 
-        static void NotePlanResult(IScriptProxy follower, bool ok, ScriptCore.Route route)
+        // routefailflagfix: is this plan a turn in place (goal under 1 m from the Sim)? An unknown goal is not one.
+        static bool RffTurn(Sim s, ScriptCore.Route route)
+        {
+            if (s == null || route == null) return false;
+            Vector3 goal = route.GetApproximateOriginalDestination();
+            return RouteFailFlagCore.Turn(goal != Vector3.Invalid && goal != Vector3.Origin, (goal - s.Position).Length());
+        }
+
+        static void NotePlanResult(IScriptProxy follower, bool ok, ScriptCore.Route route) { NotePlanResult(follower, ok, route, false); }
+        static void NotePlanResult(IScriptProxy follower, bool ok, ScriptCore.Route route, bool memo)
         {
             if (follower == null || sInOwnCheck) return;
             if (ok)
             {
-                if (sRouteFails.Count > 0) sRouteFails.Remove(follower.ObjectId.Value);
+                // routefailflagfix (RouteFailFlagCore.cs): EA's route-fail turn in place is a successful plan too; on, it keeps the count
+                bool rff = sRouteFails.Count > 0 && ShortcutOn("routefailflagfix");
+                if (sRouteFails.Count > 0 && RouteFailFlagCore.OkClears(rff, rff && RffTurn(follower.Target as Sim, route))) sRouteFails.Remove(follower.ObjectId.Value);
+                if (sFailResets.Count > 0)
+                {
+                    FailReset fr = new FailReset();
+                    if (sFailResets.TryGetValue(follower.ObjectId.Value, out fr) && H4Core.WdFailResetClears(SimClock.CurrentTicks, fr.At, kFailResetGrace))
+                        sFailResets.Remove(follower.ObjectId.Value);
+                }
                 if (ShortcutOn("idlememo") || ShortcutOn("routesrc"))
                 {
                     Sim s = follower.Target as Sim;
@@ -174,6 +215,11 @@ namespace Ts3Fixes
             if (!ShortcutOn("watchdog") || !ShortcutOn("watchdogidle")) return;
             Sim sim = follower.Target as Sim;
             if (sim == null) return;
+            InteractionInstance ci = sim.CurrentInteraction;
+            // [2788] a bouncer's VelvetRopes+WatchDoor loop re-routes to its rope slot every 5 s, and the slot is often 1-1.6 m out
+            // of reach (bouncermemo note, RouteSources.cs): the bouncer stays at its post, it is not stuck (af9 2026-11-18: 2-5
+            // bouncers a run were reset here, "last WatchDoor").
+            if (ci != null && sBrWatch != null && ci.GetType() == sBrWatch) { PatchCounters()[2788]++; return; }
             ulong id = follower.ObjectId.Value;
             long now = SimClock.CurrentTicks;
             RouteFails f;
@@ -184,6 +230,8 @@ namespace Ts3Fixes
                 PatchCounters()[51]++;
             }
             f.Count++;
+            if (memo) f.Memo++;
+            f.Last = (ci != null ? ci.GetType().Name : "none") + " " + (memo ? "memo" : route != null ? route.PlanResult.mType.ToString() : "?");
             sRouteFails[id] = f;
         }
 
@@ -192,10 +240,25 @@ namespace Ts3Fixes
             Simulator.AddObject(new StuckWatchdog());
         }
 
+        // watchdogactors (docs/960 §4.2, off): EA's LotManager.Actors (every Sim placed in the world, dropped when destroyed;
+        // LotManager.AddObjectToLot / RemoveObjectFromLot) instead of Queries.GetObjects<Sim>(), a native walk over every object
+        // of the world (~3 ms a pass on Isla Paradiso, s1400). Same Sims for every case the passes act on (a Sim never placed is
+        // not routing, has no lot and is skipped by CheckIdle's InWorld test); the order differs (placement, not object table),
+        // which only decides which still NPCs get CheckIdle's 16 route checks first. Household Sims are skipped by both passes.
+        static Sim[] WatchdogSims()
+        {
+            if (!ShortcutOn("watchdogactors")) return Sims3.Gameplay.Queries.GetObjects<Sim>();
+            PatchCounters()[5732]++;
+            IList<Sim> a = LotManager.Actors;
+            Sim[] r = new Sim[a.Count];
+            a.CopyTo(r, 0);
+            return r;
+        }
+
         class StuckWatchdog : Task
         {
             struct Seen { public Vector3 Pos; public long Since; }
-            readonly Dictionary<ulong, Seen> mSeen = new Dictionary<ulong, Seen>();
+            Dictionary<ulong, Seen> mSeen = new Dictionary<ulong, Seen>(), mSeenSpare = new Dictionary<ulong, Seen>();
             struct Reset { public long At; public Vector3 Pos; public int Count; }
             readonly Dictionary<ulong, Reset> mLastReset = new Dictionary<ulong, Reset>();
 
@@ -204,8 +267,24 @@ namespace Ts3Fixes
                 uint wait = (uint)SimClock.ConvertToTicks(kWatchMinutes, TimeUnit.Minutes);
                 while (true)
                 {
-                    try { if (ShortcutOn("watchdog")) Check(); } catch (Exception) { mSeen.Clear(); }
-                    try { if (ShortcutOn("watchdog") && ShortcutOn("watchdogidle")) CheckIdle(); } catch (Exception) { mStill.Clear(); }
+                    // docs/205 §2.3c: no scan while paused, clock stopped or out of live mode (the first wake after a load, Edit Town)
+                    if (SimFrozenOrNotLive()) { PatchCounters()[1735]++; Simulator.Sleep(0); continue; }
+                    // docs/622 §4 stuckwatchscan: both passes walk one world scan (Check resets or fades, it destroys nothing, and
+                    // no yield runs between the two; destroyed Sims are skipped in the shared one) and reuse their dictionaries.
+                    bool shared = ShortcutOn("stuckwatchscan");
+                    Sim[] sims = null;
+                    try { if (ShortcutOn("watchdog")) { sims = WatchdogSims(); Check(sims, shared); } } catch (Exception) { mSeen.Clear(); }
+                    try
+                    {
+                        if (ShortcutOn("watchdog") && ShortcutOn("watchdogidle"))
+                        {
+                            bool reuse = shared && sims != null;
+                            CheckIdle(reuse ? sims : WatchdogSims(), reuse, shared);
+                            PatchCounters()[reuse ? 3499 : 3500]++;
+                        }
+                    }
+                    catch (Exception) { mStill.Clear(); }
+                    sims = null;  // no world's Sims held over the sleep
                     Simulator.Sleep(wait);
                 }
             }
@@ -238,8 +317,11 @@ namespace Ts3Fixes
             //       cache (Fixes.SpotVerdict); a cached "not routable" is re-checked before acting. At most one full check
             //       per sim tick (budget shared with SafeSpot), a yield after each, at most kIdleChecksPerPass per pass.
             //  [47] Hidden room: same stillness rule, in a room the lot marks hidden (Lot.IsRoomHidden): no route check.
+            //  Stillness restarts whenever the Sim's interaction changes or its queue empties (an interaction ended), so a
+            //  Sim busy in place is never still; only position plus no activity counts.
             //  [48] Stationary: any non-selectable Sim in the same spot and interaction for a whole sim-day (Overwatch's
-            //       "Stationary"; Sims in a rabbit hole, in a bed, vehicle or other parent are skipped).
+            //       "Stationary"; Sims in a rabbit hole, in a bed, vehicle or other parent are skipped, and a horse on the
+            //       world lot's open terrain: H4Core.WdStationaryResets).
             //  [49] Route plans failing: any Sim but the active household (docs/249; [2066] counts those left alone), whose route plans
             //       failed at least 10 times over more than 30 sim-minutes while it stayed within 1 m (RouteBackoff's plan
             //       hook counts them via NotePlanResult; a successful plan clears the count; our own routability checks do
@@ -254,18 +336,47 @@ namespace Ts3Fixes
             // Cur is weak: a strong ref kept the old world's interaction (and through it a Sim) alive after travel until the next pass.
             struct Still { public Vector3 Pos; public WeakReference Cur; public long Since, OkAt; }
             static bool SameCur(WeakReference w, InteractionInstance i) { return w == null ? i == null : i != null && object.ReferenceEquals(w.Target, i); }
-            readonly Dictionary<ulong, Still> mStill = new Dictionary<ulong, Still>();
 
-            void CheckIdle()
+            // watchdogocean [4036-4037]: EA's ocean play stands the Sim in the surf for its whole loop, a spot the routability check
+            // calls unroutable (Isla Paradiso runs: 5-13 [46] "idle on unroutable spot" resets a run in GoAndPlayInOcean at the
+            // beach) [measured]. GoAndPlayInOcean runs PlayInOcean nested (RunInteraction), so the current interaction stays the same for the
+            // route in and the loop. PlayInOcean.Run adds the private Terrain.JoinOcean pair to the Sim right after StandardEntry and
+            // PlayInOcean.Cleanup removes it [verified, decompiled], so the pair is the exact "in its play loop" test. Such a Sim is
+            // not route-checked; a stuck one still meets [48] after a sim-day.
+            static InteractionDefinition sJoinOcean;
+            static bool sJoinOceanLooked;
+            static bool InOceanPlay(Sim s)
+            {
+                InteractionInstance cur = s.CurrentInteraction;
+                if (!(cur is Terrain.GoAndPlayInOcean || cur is Terrain.PlayInOcean)) return false;
+                if (!sJoinOceanLooked)
+                {
+                    sJoinOceanLooked = true;
+                    Type t = typeof(Terrain).GetNestedType("JoinOcean", System.Reflection.BindingFlags.NonPublic);
+                    System.Reflection.FieldInfo f = t == null ? null : t.GetField("Singleton", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                    sJoinOcean = f == null ? null : f.GetValue(null) as InteractionDefinition;
+                }
+                if (sJoinOcean == null || s.Interactions == null) return false;
+                foreach (Sims3.Gameplay.Autonomy.InteractionObjectPair iop in s.Interactions)
+                    if (iop != null && object.ReferenceEquals(iop.InteractionDefinition, sJoinOcean)) return true;
+                return false;
+            }
+            Dictionary<ulong, Still> mStill = new Dictionary<ulong, Still>(), mStillSpare = new Dictionary<ulong, Still>();
+            readonly List<Sim> mQueue = new List<Sim>();
+
+            // sims: the round's world scan (reused: shared with Check, destroyed Sims skipped); spare: reuse the dictionaries
+            void CheckIdle(Sim[] sims, bool reused, bool spare)
             {
                 long now = SimClock.CurrentTicks;
                 long idle = SimClock.ConvertToTicks(kIdleMinutes, TimeUnit.Minutes), failSpan = SimClock.ConvertToTicks(kRouteFailMinutes, TimeUnit.Minutes);
                 int[] c = PatchCounters();
-                List<Sim> queue = new List<Sim>();
-                Dictionary<ulong, Still> keep = new Dictionary<ulong, Still>();
-                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                List<Sim> queue = spare ? mQueue : new List<Sim>();
+                queue.Clear();
+                Dictionary<ulong, Still> keep = spare ? mStillSpare : new Dictionary<ulong, Still>();
+                keep.Clear();
+                foreach (Sim s in sims)
                 {
-                    if (s == null || s.SimDescription == null || !s.InWorld) continue;
+                    if (s == null || (reused && s.HasBeenDestroyed) || s.SimDescription == null || !s.InWorld) continue;
                     if (UfInTransit(s)) continue;  // docs/202 §3.7: a D walk-time hold (unseenfbpre) stands still by design
                     ulong id = s.ObjectId.Value;
                     RouteFails f;
@@ -275,24 +386,62 @@ namespace Ts3Fixes
                     {
                         sRouteFails.Remove(id);
                         if (household) { c[2066]++; DiagLine("watchdog: household Sim " + s.FullName + " route plans failing " + f.Count + ", no reset"); continue; }
-                        if (Act(s, now, 49, "reset (route plans failing)")) continue;
+                        FailReset fr = new FailReset();
+                        sFailResets.TryGetValue(id, out fr);
+                        bool capped = H4Core.WdFailCapRefuses(fr.Count);
+                        if (capped && ShortcutOn("watchdogfailcap"))
+                        {
+                            if (++c[4038] <= 10)
+                                DiagLine("watchdog: " + s.FullName + " route plans failing again after " + fr.Count + " resets with no successful plan since, no reset (last "
+                                    + f.Last + ", " + f.Count + " fails)");
+                        }
+                        else
+                        {
+                            if (capped) c[4039]++;
+                            if (Act(s, now, 49, "reset (route plans failing)"))
+                            {
+                                if (sFailResets.Count >= 1024) sFailResets.Clear();
+                                sFailResets[id] = new FailReset { Count = fr.Count + 1, At = now };
+                                MovedSims()[s.FullName] = MovedSims()[s.FullName] + " | last " + f.Last + ", memo " + f.Memo + "/" + f.Count;
+                                continue;
+                            }
+                        }
                     }
                     if (household || s.Parent != null || s.SimInRabbitHolePosture) continue;
                     InteractionInstance cur = s.CurrentInteraction;
                     Still st;
                     if (!mStill.TryGetValue(id, out st) || (s.Position - st.Pos).Length() > 1f || !SameCur(st.Cur, cur) || st.Since > now)
                         st = new Still { Pos = s.Position, Cur = cur == null ? null : new WeakReference(cur), Since = now };
+                    // An interaction that ended between passes (queue emptied after Since: a pet at its bowl or bed, a Sim at a
+                    // desk) is activity, not stillness: the record restarts there (H4Core.WdStillSince). Without this a Sim seen
+                    // with nothing to do at both passes counted as still however many interactions it finished in place.
+                    long emptied = s.Autonomy == null ? 0 : now - SimClock.ConvertToTicks(s.Autonomy.TimeSinceInteractionQueueBecameEmpty, TimeUnit.Minutes);
+                    st.Since = H4Core.WdStillSince(st.Since, emptied, now);
                     keep[id] = st;
                     long still = now - st.Since;
-                    if (still >= kDayTicks) { if (Act(s, now, 48, "reset (stationary a sim-day)")) keep.Remove(id); continue; }
-                    bool unseen = TownieUnseen(s, null, true);  // docs/267 F2: a hidden-room NPC keeps the unseen idle timer (its rescue below)
                     Lot lot = s.LotCurrent;
+                    if (still >= kDayTicks)
+                    {
+                        // A horse standing on open terrain (the world lot) is grazing, not stuck: the reset's placement would
+                        // move it off the terrain to its home's front door (an apartment floor tile in phase 1335).
+                        if (H4Core.WdStationaryResets(s.IsHorse, lot == null || lot.IsWorldLot) && Act(s, now, 48, "reset (stationary a sim-day)")) keep.Remove(id);
+                        continue;
+                    }
+                    bool unseen = TownieUnseen(s, null, true);  // docs/267 F2: a hidden-room NPC keeps the unseen idle timer (its rescue below)
                     if (still < (unseen ? idle : kDayTicks) || s.IsRouting || lot == null || lot.IsWorldLot) continue;
                     if (lot.IsRoomHidden(s.RoomId)) { if (Act(s, now, 47, "reset (hidden room)")) keep.Remove(id); continue; }
-                    if (s.Posture == s.Standing && (st.OkAt == 0 || now - st.OkAt > kDayTicks)) queue.Add(s);
+                    if (s.Posture == s.Standing && (st.OkAt == 0 || now - st.OkAt > kDayTicks))
+                    {
+                        if (InOceanPlay(s)) { if (ShortcutOn("watchdogocean")) { c[4036]++; continue; } c[4037]++; }
+                        queue.Add(s);
+                    }
                 }
-                mStill.Clear();
-                foreach (KeyValuePair<ulong, Still> kv in keep) mStill[kv.Key] = kv.Value;
+                if (spare) { mStillSpare = mStill; mStill = keep; mStillSpare.Clear(); }  // same contents as the copy below
+                else
+                {
+                    mStill.Clear();
+                    foreach (KeyValuePair<ulong, Still> kv in keep) mStill[kv.Key] = kv.Value;
+                }
                 if (mLastReset.Count > 1024) mLastReset.Clear();
 
                 // the route checks: one full plan per tick at most, re-validated after every yield
@@ -317,15 +466,13 @@ namespace Ts3Fixes
                         }
                         Lot lot = s.LotCurrent;
                         int before = c[39];
-                        SpotVerdicts vs = Verdicts(lot);
-                        RouteProfile prof = ProfileOf(s);
+                        bool cached;
+                        long sh = SpvHoldFor(s, lot, out cached);  // G4: the frame sleeps below, so it holds the SaveHold number, not SpotVerdicts / RouteProfile
                         // watchdoglockskip (docs/247 §12.4, the 477 ms CheckIdle hitch: rtLock 312 + rtPlanWait 157), in docs/250 §7.4's
                         // order (H4Core.WdRoute): (1) the verdict cache answers first (SpotVerdict's c[37] hit, no plan); (2) a job holds
                         // +0x918 and watchdoglockskip is on: skip the Sim this pass (it keeps its Still record, the next pass checks it);
                         // (3) the async check A1 (watchdogasync) if on and ts3native would start it; (4) else the sync check. The queue
                         // has no household or selected Sim (filtered above). Older ts3native and the game answer q 8 false: no skip.
-                        bool cachedOk;
-                        bool cached = prof.Ok && vs.Cells.TryGetValue(KeyOf(prof, s.Position), out cachedOk) && cachedOk;
                         // A1 (watchdogasync, docs/250 §7.1): the same check sent as an own-task job; this task sleeps until READY,
                         // so the verdict is the same planner's, one or more ticks later. Before acting on it, H4Core.WdFresh must
                         // hold (same Sim state as checked), else the verdict is dropped (watchdogasync_stale) and the next pass checks again.
@@ -335,7 +482,7 @@ namespace Ts3Fixes
                         bool eligible = !cached && a1On && !household;
                         int route = H4Core.WdRoute(cached, held, a1On, eligible && WdA1Would(), lockSkip, household);
                         if (eligible && route != H4Core.kWdA1) c[874]++;  // watchdogasync_refused
-                        if (route == H4Core.kWdSkip) { c[871]++; break; }  // wdLockSkip
+                        if (route == H4Core.kWdSkip) { SaveHold.Drop(sh); c[871]++; break; }  // wdLockSkip
                         Vector3 at = s.Position;
                         InteractionInstance cur0 = s.CurrentInteraction;
                         long t0 = SimClock.CurrentTicks;
@@ -343,8 +490,8 @@ namespace Ts3Fixes
                         bool stale = false;
                         if (route == H4Core.kWdA1) sWdA1Task = Simulator.CurrentTask.Value;
                         sInWdCheck = true;  // docs/250 §7.0: gvattr's watchdog class
-                        try { ok = SpotVerdict(s, lot, vs, prof, at, true, true, false); }
-                        finally { sWdA1Task = 0; sInWdCheck = false; }
+                        try { ok = SpotVerdictH(s, lot, sh, at, true, true, false); }  // record gone after a load: no verdict, the next pass checks again
+                        finally { sWdA1Task = 0; sInWdCheck = false; SaveHold.Drop(sh); }
                         if (route == H4Core.kWdA1)
                         {
                             c[875] += (int)(SimClock.CurrentTicks - t0);  // watchdogasync_ticks (started or not)
@@ -380,7 +527,7 @@ namespace Ts3Fixes
             // A START still refused later (queue full) runs the check sync: c[872] - c[873]. q 9 (ts3native 0.36.239): the check's
             // PlanFromPoint START passes ts3native's kind gate ([RouteAsync] WatchdogKind2 or Kinds bit 2); older ts3native and
             // the game answer false, so A1 is not chosen there (counted watchdogasync_refused) and the check runs sync.
-            static bool WdA1Would()
+            internal static bool WdA1Would()
             {
                 return RouteBackoffHook.ForeignEligible() && HcWould(sYieldProbe, 1) && HcWould(sYieldProbe, 5) && HcWould(sYieldProbe, 7)
                     && HcWould(sYieldProbe, 9);
@@ -419,12 +566,13 @@ namespace Ts3Fixes
                 return true;
             }
 
-            void Check()
+            void Check(Sim[] sims, bool spare)
             {
                 long now = SimClock.CurrentTicks;
                 long goHome = SimClock.ConvertToTicks(kStuckGoHomeMinutes, TimeUnit.Minutes), routing = SimClock.ConvertToTicks(kStuckRoutingMinutes, TimeUnit.Minutes);
-                Dictionary<ulong, Seen> keep = new Dictionary<ulong, Seen>();
-                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                Dictionary<ulong, Seen> keep = spare ? mSeenSpare : new Dictionary<ulong, Seen>();
+                keep.Clear();
+                foreach (Sim s in sims)
                 {
                     InteractionInstance cur = s.CurrentInteraction;
                     if (cur == null) continue;
@@ -457,8 +605,12 @@ namespace Ts3Fixes
                     }
                     keep[id] = seen;
                 }
-                mSeen.Clear();
-                foreach (KeyValuePair<ulong, Seen> kv in keep) mSeen[kv.Key] = kv.Value;
+                if (spare) { mSeenSpare = mSeen; mSeen = keep; mSeenSpare.Clear(); }  // same contents as the copy below
+                else
+                {
+                    mSeen.Clear();
+                    foreach (KeyValuePair<ulong, Seen> kv in keep) mSeen[kv.Key] = kv.Value;
+                }
                 if (mLastReset.Count > 1024) mLastReset.Clear();
             }
         }

@@ -15,7 +15,7 @@ namespace Ts3Fixes
         // a townie's Replan made while its current route action is exactly that class carries a tag (RouteBackoff.cs AsyncKindStart,
         // probe channel bits 10 + 11, a label only) and ts3native runs it as a job; the Sim, already stopped, sleeps a tick at a time
         // (AsyncWait). Household, selected and no-household Sims, other action classes (a mod's own subclass) and every route whose
-        // scope ts3native does not know as non-household keep EA's sync replan. Counters [3440] tags sent, [3441] started, [3442] refused.
+        // scope ts3native does not know as non-household keep EA's sync replan. Counters [22053] tags sent, [22054] started, [22055] refused.
         //
         // ---- interruptasync (default off, townies only; same ts3native key) ----
         // The same tag for EA's three other route interrupt actions that replan their interrupted route from DoRoute's loop:
@@ -24,7 +24,7 @@ namespace Ts3Fixes
         // mInterruptedPath.Replan() on the Sim's own task while the Sim stands: the shape of the obstacle wait. ts3native still refuses
         // a route being followed (Active), a nested native call (NoYield) and an unknown or household scope. ChangeDestination switches
         // the Sim's footprint on for its replan, so during the sleep other plans see the standing Sim, as during EA's sync replan.
-        // Exact types only. Counters [3443] tags sent, [3444] started, [3445] refused.
+        // Exact types only. Counters [22056] tags sent, [22057] started, [22058] refused.
         // Cleanup: no loop or retry; a failed type lookup leaves the switch without effect.
         static readonly Type sOerType = typeof(RouteInterruptAction).Assembly.GetType("Sims3.Gameplay.Routing.ObstacleEncounteredRouteInterruptAction");
         static readonly Type[] sIraTypes = IraTypes();

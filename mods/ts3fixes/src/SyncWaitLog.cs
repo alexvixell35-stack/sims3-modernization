@@ -34,13 +34,24 @@ namespace Ts3Fixes
         {
             bool ok = PatchSyncWaitCore();  // wait + receive hooks, shared with socialreceivefail (SocialReceiveFail.cs)
             ok &= Patch(typeof(SocialInteractionA.Definition), "CanSocializeWithSyncCheck", new Type[] { typeof(string), typeof(Sim), typeof(Sim), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType(), typeof(bool), typeof(bool) }, typeof(SwCheckHook), "CheckHook", "CheckOrig");
-            // which step of ReceiveSocialInteraction a receiver is in (shown on failed waits as "partner step")
+            ok &= PatchSwSteps();  // receiver steps, shared with socialreplanlog (SocialReplanLog.cs)
+            return ok;
+        }
+
+        // which step of ReceiveSocialInteraction a receiver is in (shown on failed waits as "partner step", and as the route
+        // builder on socialreplanlog lines); installed once, by whichever of synctime / socialreplanlog comes first
+        static bool sSwStepsPatched;
+        static bool PatchSwSteps()
+        {
+            if (sSwStepsPatched) return true;
+            bool ok = true;
             Type si = typeof(SocialInteraction);
             Type[] three = { typeof(Sim), typeof(Sim), si };
             ok &= Patch(si, "SimsNeedToRoute", new Type[] { typeof(Sim), typeof(Sim) }, typeof(SwStepHook), "NeedHook", "NeedOrig");
             ok &= Patch(si, "SetupTwoPersonSocial", three, typeof(SwStepHook), "TwoHook", "TwoOrig");
             ok &= Patch(si, "SetupGroupSocial", three, typeof(SwStepHook), "GroupHook", "GroupOrig");
             ok &= Patch(si, "PlaceSocial", three, typeof(SwStepHook), "PlaceHook", "PlaceOrig");
+            sSwStepsPatched = ok;
             return ok;
         }
 
@@ -54,9 +65,10 @@ namespace Ts3Fixes
         {
             try
             {
-                if (!ShortcutOn("synctime")) return;
                 Sim a = ((InteractionInstance)ii).InstanceActor;
                 if (a == null) return;
+                SrlStep(a, ii, step);  // socialreplanlog (SocialReplanLog.cs); returns at once when it is off
+                if (!ShortcutOn("synctime")) return;
                 int at = -1;
                 for (int i = 0; i < sStSims.Count; i++) if (object.ReferenceEquals(sStSims[i], a)) { at = i; break; }
                 if (at < 0) { if (sStSims.Count >= 200) { sStSims.RemoveAt(0); sStStep.RemoveAt(0); sStT0.RemoveAt(0); } sStSims.Add(a); sStStep.Add(step); sStT0.Add(SimClock.CurrentTicks); }
@@ -88,6 +100,18 @@ namespace Ts3Fixes
         {
             public static InteractionTestResult CheckHook(string social, Sim actor, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback, bool bAllowOnToddlers, bool interactionHasAlreadyStarted)
             {
+                long h = SwCheckBegin(actor);  // the stat sits in SaveHold: the sleeping frame keeps only the token (docs/1016 §20)
+                if (h == 0) return CheckOrig(social, actor, target, isAutonomous, ref greyedOutTooltipCallback, bAllowOnToddlers, interactionHasAlreadyStarted);
+                uint t0 = SrcNowUs();
+                InteractionTestResult r;
+                try { r = CheckOrig(social, actor, target, isAutonomous, ref greyedOutTooltipCallback, bAllowOnToddlers, interactionHasAlreadyStarted); }
+                catch (Exception) { SaveHold.Drop(h); throw; }
+                SwCheckEnd(h, t0);  // a token lost over a load: this one check is not counted
+                return r;
+            }
+
+            public static InteractionTestResult CheckHook_v035(string social, Sim actor, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback, bool bAllowOnToddlers, bool interactionHasAlreadyStarted)
+            {
                 int at = actor != null ? SwFind(actor) : -1;
                 if (at < 0) return CheckOrig(social, actor, target, isAutonomous, ref greyedOutTooltipCallback, bAllowOnToddlers, interactionHasAlreadyStarted);
                 SwStat st = sSwStats[at];
@@ -96,44 +120,56 @@ namespace Ts3Fixes
                 st.Checks++; st.CheckUs += unchecked(SrcNowUs() - t0);
                 return r;
             }
+            static long SwCheckBegin(Sim actor)
+            {
+                int at = actor != null ? SwFind(actor) : -1;
+                return at < 0 ? 0 : SaveHold.Put(sSwStats[at]);
+            }
+            static void SwCheckEnd(long h, uint t0)
+            {
+                SwStat st = SaveHold.Get<SwStat>(h); SaveHold.Drop(h);
+                if (st != null) { st.Checks++; st.CheckUs += unchecked(SrcNowUs() - t0); }
+            }
             public static InteractionTestResult CheckOrig(string social, Sim actor, Sim target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback, bool bAllowOnToddlers, bool interactionHasAlreadyStarted) { return InteractionTestResult.GenericUnknown; }
         }
 
         // ---- wait timing, called from SyncWaitHook (SocialReceiveFail.cs) ----
 
-        // Starts timing a wait; null when synctime is off or this Sim is already inside a timed wait (nested).
-        static SwStat SwBegin(Sim me, Sim target, Sim.SyncLevel level)
+        // Starts timing a wait; 0 when synctime is off or this Sim is already inside a timed wait (nested).
+        static long SwBegin(Sim me, Sim target, Sim.SyncLevel level)
         {
-            if (!ShortcutOn("synctime")) return null;
+            if (!ShortcutOn("synctime")) return 0;
             try
             {
                 int calls = ++sSwCalls;
                 if (calls % 500 == 0) HcLine("syncwait heartbeat: " + calls + " waits, " + sSwLines + " logged, " + sSwSims.Count + " in progress, " + sSwErrors + " errors");
                 for (int i = sSwStats.Count - 1; i >= 0; i--) if (calls - sSwStats[i].Call > 2000) { sSwSims.RemoveAt(i); sSwStats.RemoveAt(i); }
-                if (SwFind(me) >= 0) return null;
+                if (SwFind(me) >= 0) return 0;
                 SwStat st = new SwStat();
                 st.Call = calls; st.Level = level; st.Target = target; st.T0 = SimClock.CurrentTicks;
                 st.In = me.CurrentInteraction != null ? me.CurrentInteraction.GetType().Name : "none";
                 sSwSims.Add(me); sSwStats.Add(st);
-                return st;
+                return SaveHold.Put(st);  // token only in the sleeping frame (docs/1016 §20)
             }
-            catch (Exception) { sSwErrors++; return null; }
+            catch (Exception) { sSwErrors++; return 0; }
         }
 
         // Ends a timed wait: drops it from the in-progress list and logs it if it took >= 1 sim minute or failed.
-        static void SwFinish(Sim me, Sim target, Sim.SyncLevel level, float giveupTime, bool r, SwStat st)
+        static void SwFinish(Sim me, Sim target, Sim.SyncLevel level, float giveupTime, bool r, long h)
         {
             try
             {
+                SwStat st = SaveHold.Get<SwStat>(h); SaveHold.Drop(h);
                 int at = SwFind(me);
                 if (at >= 0) { sSwSims.RemoveAt(at); sSwStats.RemoveAt(at); }
+                if (st == null) return;  // token lost over a load: no timing line, the wait itself is unaffected
                 float min = SimClock.ConvertFromTicks(SimClock.CurrentTicks - st.T0, TimeUnit.Minutes);
                 if (!r && min >= giveupTime) SwCountTimeout(me, target, level, min);
                 if ((min < 1f && r) || sSwLines >= 3000) return;
                 sSwLines++;
                 string res = r ? "ok" : (min >= giveupTime ? "timeout" : (me.HasExitReason(ExitReason.SynchronizationFailed) ? "failed" : "exit"));
                 HcLine("syncwait: " + SwWho(me) + " -> " + SwWho(target) + ", " + level + ", " + res + ", " + min.ToString("0.0") + "/" + giveupTime.ToString("0") + " min, checks " + st.Checks + " " + (st.CheckUs / 1000) + " ms, in "
-                    + SwIn(me) + ", partner in " + SwPartner(me, target) + (r ? "" : SwSyncState(me, target)) + ", " + HcSimTime());
+                    + SwIn(me) + ", partner in " + SwPartner(me, target) + (r ? "" : SwSyncState(me, target) + SwExits(me, target)) + ", " + HcSimTime());
             }
             catch (Exception) { sSwErrors++; }
         }
@@ -160,6 +196,14 @@ namespace Ts3Fixes
         static void SwLogEndedEarly(Sim me, Sim target, Sim.SyncLevel level)
         {
             if (ShortcutOn("synctime")) HcLine("socialreceivefail: " + SwWho(me) + " -> " + SwWho(target) + ", " + level + ", ended at once (partner's receive failed), in " + SwIn(me) + ", " + HcSimTime());
+        }
+
+        // Failed waits only (docs/580 §8): a wait that fails at 0.0 min with no checks ended on an exit reason that was
+        // already set when it began (EA's final HasExitReason test), not on the partner: show both Sims' exit reasons.
+        static string SwExits(Sim me, Sim p)
+        {
+            try { return ", own exit " + me.ExitReason + (p != null ? ", partner exit " + p.ExitReason : ""); }
+            catch (Exception) { return ""; }
         }
 
         static string SwIn(Sim s) { return s.CurrentInteraction != null ? s.CurrentInteraction.GetType().Name : "none"; }

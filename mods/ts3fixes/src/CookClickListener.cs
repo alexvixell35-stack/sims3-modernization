@@ -47,11 +47,10 @@ namespace Ts3Fixes
 
         static void ApplyCookClickListener()
         {
-            const BindingFlags inst = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
             Type cp = typeof(CookingProcess);
-            sCcListener = cp.GetField("mStateChangedListener", inst);
-            sCcClear = cp.GetMethod("ClearObjectListeners", inst, null, Type.EmptyTypes, null);
-            sCcOnDisposed = cp.GetMethod("ObjectClickedOnDestroyed", inst, null, new Type[] { typeof(GameObject) }, null);
+            sCcListener = cp.GetField("mStateChangedListener", kInstAll);
+            sCcClear = cp.GetMethod("ClearObjectListeners", kInstAll, null, Type.EmptyTypes, null);
+            sCcOnDisposed = cp.GetMethod("ObjectClickedOnDestroyed", kInstAll, null, new Type[] { typeof(GameObject) }, null);
             if (sCcListener == null || sCcClear == null || sCcOnDisposed == null) { AppliedLog().Add("cookclicklistener: CookingProcess members not found, not patched"); return; }
             Patch(cp, "AddObjectListeners", typeof(CcHook), "AddHook", "AddOrig");
             Patch(cp, "ClearObjectListeners", typeof(CcHook), "ClearHook", "ClearOrig");
@@ -85,6 +84,7 @@ namespace Ts3Fixes
                 e = new CcEntry();
                 e.P = p;
                 sCcNoted.Add(e);
+                CapHw(kCCookHw, sCcNoted.Count);  // docs/321 lane 0
             }
             e.Hooked = hooked;
             e.DeadSince = 0;
@@ -125,7 +125,7 @@ namespace Ts3Fixes
         static void CcUnhookDisposed(CcEntry e)
         {
             if (e.Hooked == null || ReferenceEquals(e.Hooked, e.P.ObjectClickedOn)) return;
-            e.Hooked.ObjectDisposed -= (GameObject.ObjectDisposedEvent)Delegate.CreateDelegate(typeof(GameObject.ObjectDisposedEvent), e.P, sCcOnDisposed);
+            e.Hooked.ObjectDisposed -= (GameObject.ObjectDisposedEvent)Fixes.Bind(typeof(GameObject.ObjectDisposedEvent), e.P, sCcOnDisposed);
             e.Hooked = null;
             PatchCounters()[2413]++;
         }
@@ -204,7 +204,7 @@ namespace Ts3Fixes
         delegate void CcClearFn();
         internal static void CcClear(CookingProcess p)
         {
-            ((CcClearFn)Delegate.CreateDelegate(typeof(CcClearFn), p, sCcClear))();
+            ((CcClearFn)Fixes.Bind(typeof(CcClearFn), p, sCcClear))();
         }
 
         internal static bool CcHasStateListener(CookingProcess p)

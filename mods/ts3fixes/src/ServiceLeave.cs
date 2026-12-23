@@ -9,7 +9,7 @@ using Sims3.SimIFace;
 
 namespace Ts3Fixes
 {
-    // serviceleave (tuning kServiceLeave, off by default; docs/564 §1). EA bug fixes for service NPCs (never household
+    // serviceleave (tuning kServiceLeave, on since the docs/564 import: code default and package tuning both true; docs/564 §1). EA bug fixes for service NPCs (never household
     // Sims: only a ServiceSituation's own Worker is touched).
     //
     // (a) [verified, decompiled] Service states arm their one-shot timeouts as AlarmType.DeleteOnReset alarms owned by
@@ -40,14 +40,16 @@ namespace Ts3Fixes
     // Counters: [2522] babysitter periodic checks re-armed, [2523] repo-man no-op states left,
     // [2517] wait / leave timeouts re-armed, [2518] work-limit timeouts re-armed, [2519] repo man left with no
     // mailbox, [2520] states with no delay found, [2521] errors. Check: ServiceLeaveChecks.cs.
+    // A timeout the reset left live is not re-armed ([1832]; docs/357 §4, I-621-6: our own bug, fixed under this switch).
     public static partial class Fixes
     {
-        const BindingFlags kSlAll = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-        static readonly MethodInfo sSlRepoOut = typeof(RepomanSituation.Leave).GetMethod("OnRouteOutOfHouse", kSlAll);
+        static readonly MethodInfo sSlRepoOut = typeof(RepomanSituation.Leave).GetMethod("OnRouteOutOfHouse", kInstAll);
 
         static void ApplyServiceLeave()
         {
-            Patch(typeof(Situation), "OnReset", typeof(SlResetHook), "ResetHook", "ResetOrig");
+            // docs/293 §8: Situation.OnReset (EA: empty) is inlined at its call sites, so its swap is REFUSED (shape 1) and
+            // this part never ran from 2026-11-19 to 12-11. Its one caller, SituationComponent.OnReset (a loop), is hooked instead.
+            Patch(typeof(SituationComponent), "OnReset", Type.EmptyTypes, typeof(SlResetHook), "ResetHook", "ResetOrig");
             if (sSlRepoOut != null) Patch(typeof(RepomanSituation.Leave), "Init", typeof(SlRepoHook), "InitHook", "InitOrig");
             else AppliedLog().Add("serviceleave: RepomanSituation.Leave.OnRouteOutOfHouse not found, repo man part not patched");
             Patch(typeof(RepomanSituation.RepoWhileRoutingThrough), "Init", typeof(SlRepoThroughHook), "InitHook", "InitOrig");
@@ -66,6 +68,8 @@ namespace Ts3Fixes
             if ((field == "mParentsLeaveAlarm" && method == "CheckForParentsLeave") || (field == "mParentsReturnAlarm" && method == "CheckForParentsReturn")) return 3;
             return 0;
         }
+        // (a) a timeout the reset left live (worker on a normal lot, docs/352 §1) keeps EA's own timer and time
+        internal static bool SlSkipLive(bool on, bool live) { return on && live; }
         // (a) the maid's finish timeout belongs to her working states only (EA never clears the handle after it fires)
         internal static bool SlMaidWorking(string childState)
         {
@@ -86,7 +90,7 @@ namespace Ts3Fixes
         {
             for (; t != null; t = t.BaseType)
             {
-                FieldInfo f = t.GetField(name, kSlAll | BindingFlags.DeclaredOnly);
+                FieldInfo f = t.GetField(name, kInstAll | BindingFlags.DeclaredOnly);
                 if (f != null) return f;
             }
             return null;
@@ -95,7 +99,7 @@ namespace Ts3Fixes
         {
             for (; t != null; t = t.BaseType)
             {
-                MethodInfo m = t.GetMethod(name, kSlAll | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
+                MethodInfo m = t.GetMethod(name, kInstAll | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
                 if (m != null) return m;
             }
             return null;
@@ -107,7 +111,7 @@ namespace Ts3Fixes
             object tuning = tf == null ? null : tf.GetValue(state);
             if (tuning != null)
             {
-                FieldInfo d = tuning.GetType().GetField(prop, kSlAll);
+                FieldInfo d = tuning.GetType().GetField(prop, kInstAll);
                 if (d != null && d.FieldType == typeof(float)) return (float)d.GetValue(tuning);
             }
             for (Type t = svc == null ? null : svc.GetType(); t != null; t = t.BaseType)
@@ -129,6 +133,8 @@ namespace Ts3Fixes
             if (kind == 0) return 0;
             AlarmHandle h = (AlarmHandle)f.GetValue(state);
             if (h == AlarmHandle.kInvalidHandle) return 0;  // EA had not armed it (or already cleared it)
+            // docs/357 §4 (I-621-6): a reset on a normal lot leaves the timer live (docs/352 §1); re-arming it would restart EA's delay from zero
+            if (SlSkipLive(true, SraLive(h))) { PatchCounters()[1832]++; return 0; }
             float hours;
             string name = state.GetType().Name;
             if (method == "TimeToFinish")
@@ -148,7 +154,7 @@ namespace Ts3Fixes
             else hours = SlDelay(state, svc.Service, name.StartsWith("WaitToRoute", StringComparison.Ordinal) ? "DelayBeforeArriving" : "DelayBeforeLeaving");
             if (hours < 0f) { PatchCounters()[2520]++; return 0; }
             AlarmManager.Global.RemoveAlarm(h);
-            AlarmTimerCallback cb = (AlarmTimerCallback)Delegate.CreateDelegate(typeof(AlarmTimerCallback), state, m);
+            AlarmTimerCallback cb = (AlarmTimerCallback)Fixes.Bind(typeof(AlarmTimerCallback), state, m);
             if (kind == 3)
                 f.SetValue(state, AlarmManager.Global.AddAlarmRepeating(3f, TimeUnit.Minutes, cb, 3f, TimeUnit.Minutes, "Babysitter check (re-armed after reset)", AlarmType.DeleteOnReset, svc.Worker));
             else
@@ -156,35 +162,46 @@ namespace Ts3Fixes
             return kind;
         }
 
+        static readonly FieldInfo sSlActor = typeof(SituationComponent).GetField("mActor", kInstAll);
+
+        // Runs after EA's loop (every situation's own OnReset, the repo man's re-arm and the firefighter's state change
+        // included), so a timeout one of them armed again is live and left alone ([1832]).
         public class SlResetHook
         {
-            public void ResetHook(Sim s)
+            public void ResetHook()
             {
-                ResetOrig(s);
+                ResetOrig();
                 if (!ShortcutOn("serviceleave")) return;  // fast path: switch off
                 try
                 {
-                    ServiceSituation svc = (object)this as ServiceSituation;
-                    if (svc == null || s == null || s != svc.Worker || svc.SituationExited) return;
-                    object[] states = new object[] { svc, svc.Child };
-                    foreach (object st in states)
-                    {
-                        if (st == null) continue;
-                        foreach (string[] fm in new string[][] { new string[] { "mAlarmHandle", "TimeToRoute" }, new string[] { "mAlarmHandle", "TimeToGo" },
-                                                                 new string[] { "mTimeUpHandle", "TimeUp" }, new string[] { "mTimeToFinishHandle", "TimeToFinish" },
-                                                                 new string[] { "mBabysitterShouldLeaveAlarm", "TimeToLeave" }, new string[] { "mBabysitterShouldHunkerDown", "TimeToHunkerDown" },
-                                                                 new string[] { "mParentsLeaveAlarm", "CheckForParentsLeave" }, new string[] { "mParentsReturnAlarm", "CheckForParentsReturn" } })
-                        {
-                            int k = SlRearm(svc, st, fm[0], fm[1]);
-                            if (k == 1) PatchCounters()[2517]++;
-                            else if (k == 2) PatchCounters()[2518]++;
-                            else if (k == 3) PatchCounters()[2522]++;
-                        }
-                    }
+                    SituationComponent comp = (object)this as SituationComponent;
+                    Sim s = comp != null && sSlActor != null ? sSlActor.GetValue(comp) as Sim : null;
+                    if (s == null || comp.Situations == null) return;
+                    foreach (Situation sit in comp.Situations.ToArray()) SlResetWorker(sit as ServiceSituation, s);
                 }
                 catch (Exception) { PatchCounters()[2521]++; }
             }
-            public void ResetOrig(Sim s) { } // receives Situation.OnReset's original body
+            public void ResetOrig() { } // receives SituationComponent.OnReset's original body
+        }
+
+        static void SlResetWorker(ServiceSituation svc, Sim s)
+        {
+            if (svc == null || s != svc.Worker || svc.SituationExited) return;
+            object[] states = new object[] { svc, svc.Child };
+            foreach (object st in states)
+            {
+                if (st == null) continue;
+                foreach (string[] fm in new string[][] { new string[] { "mAlarmHandle", "TimeToRoute" }, new string[] { "mAlarmHandle", "TimeToGo" },
+                                                         new string[] { "mTimeUpHandle", "TimeUp" }, new string[] { "mTimeToFinishHandle", "TimeToFinish" },
+                                                         new string[] { "mBabysitterShouldLeaveAlarm", "TimeToLeave" }, new string[] { "mBabysitterShouldHunkerDown", "TimeToHunkerDown" },
+                                                         new string[] { "mParentsLeaveAlarm", "CheckForParentsLeave" }, new string[] { "mParentsReturnAlarm", "CheckForParentsReturn" } })
+                {
+                    int k = SlRearm(svc, st, fm[0], fm[1]);
+                    if (k == 1) PatchCounters()[2517]++;
+                    else if (k == 2) PatchCounters()[2518]++;
+                    else if (k == 3) PatchCounters()[2522]++;
+                }
+            }
         }
 
         public class SlRepoHook

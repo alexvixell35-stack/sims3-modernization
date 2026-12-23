@@ -47,8 +47,14 @@ static bool UfOn() {
 
 static u8 UfMsg(DWORD handle, DWORD lo) {
     Ts3nCounters& k = ts3native_counters;
+    if (lo == 4) {  // VIEW? (KdCutCamRecheck=2), asked after CUT? answered 1: the cut came with the Sim in view or no fresh camera
+        const bool v = handle && g_ufCutViewH == handle;
+        g_ufCutViewH = 0;
+        return v ? 1 : 0;
+    }
     if (lo == 2) {  // CUT?
         const bool cut = handle && g_ufCutH == handle;
+        if (!cut) g_ufCutViewH = 0;
         if (g_ufH == handle) g_ufH = 0;
         g_ufCutH = 0;
         if (cut) InterlockedIncrement(&k.ufCutAsks);
@@ -120,10 +126,14 @@ static u8 GvuMsg(DWORD handle, DWORD kind) {
     }
     if (!e) {
         e = &g_gvu[0];
+        LONG used = 0;
+        for (int i = 0; i < GVU_SLOTS; i++) used += g_gvu[i].h != 0;
         for (int i = 0; i < GVU_SLOTS; i++) {
             if (!g_gvu[i].h) { e = &g_gvu[i]; break; }
             if (now - g_gvu[i].last > now - e->last) e = &g_gvu[i];
         }
+        if (e->h && now - e->last < maxMs) CapFull(CAP_GVU);  // docs/321 lane 0: a live streak evicted
+        CapSee(CAP_GVU, used + !e->h, GVU_SLOTS);
         e->h = handle, e->t0 = now;
     }
     e->last = now;
@@ -134,6 +144,7 @@ static u8 GvuMsg(DWORD handle, DWORD kind) {
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
     g_ufH = 0;          // the mark is used up: no IC follows
     g_ufCutH = handle;  // CUT? answers 1: UfPlanBody's recovery
+    g_ufCutViewH = 0;   // a deferral is not a camera cut
     InterlockedIncrement(&k.gvuN);
     InterlockedIncrement(&k.gvuKind[kind]);
     if (InterlockedIncrement(&g_gvuLines) <= 40)
@@ -224,6 +235,7 @@ static void UfSyncEnd(DWORD handle, const u8* out, LONG us) {
     if (cut) {
         InterlockedIncrement(&k.ufSyncCut);
         g_ufCutH = handle;
+        g_ufCutViewH = t_kdCamView ? handle : 0;
     }
     UfNote(us);
 }
@@ -236,6 +248,7 @@ static void UfJobEnd(AsyncJob* j, bool capped, LONG us, LONG lateUs, unsigned ma
     UfOverNote(1, mask, lateUs);
     const bool cut = capped && *(const DWORD*)j->result != 1;
     j->ufCut = cut ? 1 : 0;
+    j->ufCutView = cut && t_kdCamView ? 1 : 0;
     if (cut) InterlockedIncrement(&k.ufJobCut);
     UfNote(us);
 }
@@ -291,6 +304,7 @@ static u8 UfSphereUnseen(const float* s) {
 }
 static u8 UfcListMsg(int code, DWORD lo);
 static u8 UfcC4LogMsg(DWORD lo);
+static u8 UfcFrozenMsg(DWORD lo);  // unseenfbc.cpp: code 27, docs/205 §2.3e pause gate
 static u8 UfwMsg(int code, DWORD lo);  // unseenfbc.cpp: codes 7-10, the unseen-Sim list for the C1-C4 sites (docs/202 §3.4)
 // docs/202 §3.5 (1): the game's flood colours of the world graph R near a point, for D's same-component test (ts3fixes UfPre).
 // R = world+0x54 (world = the RoutingWorld_Get slot 0x11D9128): w, h, chunk offsets +0x08, records +0x0C, size +0x10, colours
@@ -368,6 +382,7 @@ static u8 UfCamMsg(DWORD lo, DWORD hi) {
     if (code >= 7 && code <= 10) return UfcListMsg(code, lo);
     if (code == 14) return UfcC4LogMsg(lo);  // docs/202 §5.6: the last Sim C4 answered "not free"
     if (code >= 15 && code <= 20) return UfwMsg(code, lo);  // docs/202 §3.4.2 FinishWalk (unseenfbc.cpp)
+    if (code == 27) return UfcFrozenMsg(lo);  // docs/205 §2.3e: live mode paused / clock stopped (1) or running again (0)
     float f;
     memcpy(&f, &lo, 4);
     if (code >= 3 && code <= 5) {

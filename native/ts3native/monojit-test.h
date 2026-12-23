@@ -3,7 +3,7 @@
 // leave is the state an exit hands the interpreter (edi = ip, eax = op, esi, arena). The verify test adds a one-opcode
 // interpreter (JitTestLdc) for pass 2. Not covered: EA's real opcode numbers and handlers (the monohost corpus has those).
 
-enum { JT_LDC2 = 1, JT_LDC3, JT_ADD, JT_STLOC, JT_LDLOC, JT_RET, JT_BRS, JT_BRTRUE, JT_LDFLD, JT_STFLD, JT_LDELEM, JT_LDFLDR4, JT_LDLOCVT, JT_LDCS, JT_MYSTERY, JT_INITOBJ, JT_ISINST, JT_SHRUN8, JT_LDCR4, JT_LDCR8, JT_LDLOCR4, JT_LDLOCR8, JT_STLOCR4, JT_STLOCR8, JT_CEQR8, JT_BLTR8S, JT_LDTHIS, JT_LDIND, JT_LDLEN, JT_ADDR8, JT_CONVU4R8, JT_CONVI8R8, JT_CONVR4R8, JT_LDINDR8, JT_STINDR4, JT_LDSTR, JT_LDTOKEN, JT_CASTCLASS, JT_LEAVES = 0x9C, JT_SWITCH = 0xE8 };
+enum { JT_LDC2 = 1, JT_LDC3, JT_ADD, JT_STLOC, JT_LDLOC, JT_RET, JT_BRS, JT_BRTRUE, JT_LDFLD, JT_STFLD, JT_LDELEM, JT_LDFLDR4, JT_LDLOCVT, JT_LDCS, JT_MYSTERY, JT_INITOBJ, JT_ISINST, JT_SHRUN8, JT_LDCR4, JT_LDCR8, JT_LDLOCR4, JT_LDLOCR8, JT_STLOCR4, JT_STLOCR8, JT_CEQR8, JT_BLTR8S, JT_LDTHIS, JT_LDIND, JT_LDLEN, JT_ADDR8, JT_CONVU4R8, JT_CONVI8R8, JT_CONVR4R8, JT_LDINDR8, JT_STINDR4, JT_LDSTR, JT_LDTOKEN, JT_CASTCLASS, JT_RETVT, JT_LEAVES = 0x9C, JT_SWITCH = 0xE8 };
 static const char* g_jtNames[0x1A9];
 static BYTE g_jtLen[0x1C1];
 static DWORD g_jtTable[0x1C1];
@@ -215,7 +215,7 @@ static void TestMonoJitInline() {
 // [MonoJit] Wide (docs/537 §10): group 512 stays out of Groups' default; its templates give EA's bits, a null or failed cast leaves through EA's handler
 static void TestMonoJitWide() {
     assert(g_opInfo[JT_ADDR8].kind == K_EXIT && g_opInfo[JT_LDSTR].kind == K_EXIT);  // the 511 of the test above
-    assert(JitTemplates(1023) == 38 && g_opInfo[JT_ADDR8].kind == K_FARITH && g_opInfo[JT_CASTCLASS].kind == K_CASTCLASS);
+    assert(JitTemplates(1023) == 39 && g_opInfo[JT_ADDR8].kind == K_FARITH && g_opInfo[JT_CASTCLASS].kind == K_CASTCLASS);
     static BYTE sse2 = 1;
     const BYTE* sse2Was = g_jitSse2;
     g_jitSse2 = &sse2, g_jitSse3 = true, g_jitMode = 1, g_jitVerifyOn = 0;
@@ -304,9 +304,9 @@ static void TestMonoJitVtOps() {
     const bool lazy0 = g_jitLazy;
     g_jitLazy = false, g_jitMode = 1, g_jitVerifyOn = 0;
     memset(g_opInfo, 0, sizeof(g_opInfo));
-    assert(JitTemplates(1023) == 38 && g_opInfo[OP_STFLDVT].kind == K_EXIT && g_opInfo[OP_LDOBJ].kind == K_EXIT);
+    assert(JitTemplates(1023) == 39 && g_opInfo[OP_STFLDVT].kind == K_EXIT && g_opInfo[OP_LDOBJ].kind == K_EXIT);
     memset(g_opInfo, 0, sizeof(g_opInfo));
-    assert(JitTemplates(2047) == 43 && g_opInfo[OP_STFLDVT].kind == K_STFLDVT && g_opInfo[OP_STOBJVT].kind == K_STOBJVT);
+    assert(JitTemplates(2047) == 44 && g_opInfo[OP_STFLDVT].kind == K_STFLDVT && g_opInfo[OP_STOBJVT].kind == K_STOBJVT);
     const DWORD vt = (DWORD)(uintptr_t)g_jtVt;
     static DWORD obj[8], arr[12], dst[4];
     static const DWORD src3[3] = {0x11, 0x22, 0x33};
@@ -812,6 +812,23 @@ static void TestMonoJitCount() {
     u0 = g_jitCodeUsed;
     JtMake(mZ1, z1, 3, 0);
     assert(g_jitCodeUsed - u0 > off);
+    {  // the exit-site table past capacity: the last slot fills, later sites are dropped and counted, the compile still succeeds
+        static unsigned short y[8][3];
+        static JtMeth mY[8];
+        for (int k = 0; k < 8; k++) y[k][0] = JT_LDC2, y[k][1] = JT_MYSTERY, y[k][2] = JT_RET;  // one fresh method per compile
+        // grow across chunks: a site in chunk 0 keeps its address while chunks 1-3 are committed; then the cap drops and counts
+        const int keepN = g_jcn->siteN, keepCap = g_jcnChunkCap, keepM = g_jitMethN;
+        const LONG drop0 = ts3native_counters.jcsDrop, chunks0 = ts3native_counters.jcsChunks;
+        JcnSite* const first = &JcnSiteAt(g_jcn, 0);
+        g_jcnChunkCap = 4;
+        for (int c = 1; c < 4; c++) { g_jcn->siteN = c * JCN_CHUNK - 1; JtMake(mY[2 * c - 2], y[2 * c - 2], 3, 0); JtMake(mY[2 * c - 1], y[2 * c - 1], 3, 0); assert(g_jcn->chunk[c]); }
+        assert(&JcnSiteAt(g_jcn, 0) == first && ts3native_counters.jcsChunks >= chunks0 && ts3native_counters.jcsKB >= 4 * 512);
+        g_jcn->siteN = 4 * JCN_CHUNK - 1;
+        JtMake(mY[6], y[6], 3, 0);
+        JtMake(mY[7], y[7], 3, 0);
+        assert(g_jcn->siteN == 4 * JCN_CHUNK && ts3native_counters.jcsDrop - drop0 >= 2 && g_jitMethN == keepM + 8);
+        g_jcn->siteN = keepN, g_jcnChunkCap = keepCap;
+    }
     // a callee with no lazy body, called twice: the bail and the exit at the call count 2
     static unsigned short g[] = {JT_MYSTERY, JT_RET}, f[] = {0xEA, 0, JT_RET};
     static JtMeth mG, mF;
@@ -880,6 +897,22 @@ static void TestMonoJitCount() {
     assert(JtcFind("jitmat 1 ", " 0 Ns.S.ctor"));
     sprintf_s(want, "jitnew %d 0 1 0 1C Ns.S.ctor", nem);
     assert(JtcFind(want));
+    {  // docs/537 §31: a YRows method gets its uncapped summary line, only with YRows=1 (own name: the test methods share one)
+        static const JitRow yr = {"Ns.Cls.YRow", 1, {0}};
+        char keep[96];
+        strcpy_s(keep, g_jitMeth[fm].name), strcpy_s(g_jitMeth[fm].name, "Ns.Cls.YRow");
+        const JitRow* yp0 = g_jitYRowP;
+        const int yn0 = g_jitYRowCnt;
+        g_jitYRowP = &yr, g_jitYRowCnt = 1;
+        g_jtcN = 0;
+        JcnReportTo("test", JtcSink);
+        assert(!JtcFind("jitcount yrow "));
+        g_jitYRows = true, g_jtcN = 0;
+        JcnReportTo("test", JtcSink);
+        assert(JtcFind("jitcount yrow Ns.Cls.YRow: entries 2, ret exits 0, other exits 2, exit sites taken 1, call-exit sites taken 1"));
+        g_jitYRows = false, g_jitYRowP = yp0, g_jitYRowCnt = yn0;
+        strcpy_s(g_jitMeth[fm].name, keep);
+    }
 
     VirtualFree(g_jcn, 0, MEM_RELEASE), g_jcn = NULL;
     g_jtLen[0xF4] = 1;
@@ -911,7 +944,7 @@ static void TestMonoJitClauseLazy() {
     static JtMeth m0, m1, mF, mP, mE;
     const LONG bodies0 = C.jitLazyBodies;
     static_assert(offsetof(Ts3nCounters, clOn) == 0x62A8 && offsetof(Ts3nCounters, clVerRuns) == 0x62BC && offsetof(Ts3nCounters, clSpare) == 0x62C0 &&
-                      sizeof(Ts3nCounters) == 6478 * 4, "counters v195 layout after v194 (docs/registry.md)");
+                      sizeof(Ts3nCounters) == 6902 * 4, "counters v195 layout after v194 (docs/registry.md)");
     g_jitClauseOk = true;  // JitOne's allow-list answer (tested below)
     g_jitClauseLazy = false;
     assert(make(m0, c0, 4, cl, 1) && C.jitLazyBodies == bodies0);  // ClauseLazy=0: as before
@@ -1247,20 +1280,23 @@ static void __cdecl JtE525C0(DWORD frame, DWORD ctx) {  // EA's 0xE525C0 without
 }
 static void TestMonoJitBoundCall() {
     Ts3nCounters& C = ts3native_counters;
-    {   // count mode's target rows: one row a target, the fifth target onto the last row, 0 = the site's target
+    {   // count mode's target rows (bail census, docs/537 §23): one row a target, 0 = the site's target, targets past JCN_TGT on tOther
         static JitGuardSite s;
-        const u8* t[5] = {(const u8*)1, (const u8*)2, (const u8*)3, (const u8*)4, (const u8*)5};
+        const u8* t[JCN_TGT + 2];
+        for (int i = 0; i < JCN_TGT + 2; i++) t[i] = (const u8*)(uintptr_t)(i + 1);
         JcnGuardBail(&s, t[0]), JcnGuardBail(&s, t[0]), JcnGuardBail(&s, t[1]);
         s.rm = t[1], JcnGuardBail(&s, NULL);
-        JcnGuardBail(&s, t[2]), JcnGuardBail(&s, t[3]), JcnGuardBail(&s, t[4]);
+        for (int i = 2; i < JCN_TGT + 2; i++) JcnGuardBail(&s, t[i]);
+        JcnGuardBail(&s, t[JCN_TGT + 1]), JcnGuardBail(&s, t[3]);
         assert(s.tRm[0] == t[0] && s.tNoLazy[0] == 2 && s.tRm[1] == t[1] && s.tNoLazy[1] == 2 && s.tRm[3] == t[3] && s.tNoLazy[3] == 2);
+        assert(s.tRm[JCN_TGT - 1] == t[JCN_TGT - 1] && s.tNoLazy[JCN_TGT - 1] == 1 && s.tOther == 3);  // t[JCN_TGT] once, t[JCN_TGT + 1] twice
     }
     g_jitMode = 1, g_jitVerifyOn = 0, g_jitLazy = true, g_jitLeafOnly = false;  // guards need DirectLeaf=0
     g_jitForceJit = &g_jtForceByte, g_jitProxyClassP = (const void* const*)&g_jtProxy;
     g_jtLen[0xEC] = 4;
     g_jitBc = (JitBoundStats*)&C.bcOn;
     static_assert(offsetof(Ts3nCounters, bcOn) == 0x6278 && offsetof(Ts3nCounters, bcSpare) == 0x62A0 && sizeof(JitBoundStats) == 12 * 4 &&
-                      sizeof(Ts3nCounters) == 6478 * 4, "counters v194 layout after the v193 hold (docs/registry.md)");
+                      sizeof(Ts3nCounters) == 6902 * 4, "counters v194 layout after the v193 hold (docs/registry.md)");
     const JitBoundEntryFn entry0 = g_jitBoundEntry;
     g_jitBoundEntry = JtE525C0, g_jitBoundInv[0] = (DWORD)(uintptr_t)JtBoundInv, g_jitBoundInv[1] = 0, C.bcOn = 1, g_jitBoundMask = 1;
     // the cache's class and target: a transformed instance method with an EA native body, no lazy body, one int result
@@ -1431,11 +1467,24 @@ static void TestMonoJitFaultRecover() {
     mb.dead = false, JitPatchMeth(mb, true);
     u8* w = NULL;
     for (u8* q = mb.native0 + 6; q < mb.native0 + mb.bytes && !w; q++) if (JitFrRetAddr(mb, q)) w = q;
-    if (w) {  // only a body with a call (or bytes that read like one) has a return address to find
-        stk[1] = (DWORD)(uintptr_t)w;
-        er.ExceptionCode = EXCEPTION_ACCESS_VIOLATION, cx.Eip = (DWORD)(uintptr_t)fake, cx.Esp = (DWORD)(uintptr_t)stk;
-        assert(JitFrVeh(&xp) == EXCEPTION_CONTINUE_SEARCH && C.frPassed == 3 && mb.dead);
-    }
+    // no call in the body: an E8 rel32 written over 5 of its last 6 bytes (the body does not run again; bytes restored) gives a return address
+    u8 save5[5];
+    u8* const tail = mb.native0 + mb.bytes - 6;  // w = tail + 5 stays inside the body
+    DWORD op = 0;
+    const bool wrote = !w && VirtualProtect(tail, 5, PAGE_EXECUTE_READWRITE, &op);
+    if (wrote) memcpy(save5, tail, 5), tail[0] = 0xE8, memset(tail + 1, 0, 4), w = tail + 5;
+    assert(w && JitFrMethAt((DWORD)(uintptr_t)w) == &mb);
+    stk[1] = (DWORD)(uintptr_t)w;
+    er.ExceptionCode = EXCEPTION_ACCESS_VIOLATION, cx.Eip = (DWORD)(uintptr_t)fake, cx.Esp = (DWORD)(uintptr_t)stk;
+    // docs/537 §29a: eip in another module (no own image range set): untouched, the method stays on, counted
+    memset(g_jitFrImg, 0, sizeof(g_jitFrImg)), g_jitFrForeignN = 0;
+    assert(JitFrVeh(&xp) == EXCEPTION_CONTINUE_SEARCH && C.frPassed == 2 && !mb.dead && g_jitFrForeignN == 1 && g_jitFrForeignEip == (LONG)cx.Eip);
+    // eip in an own image (the test exe stands in for TS3W.exe): a helper fault, passed on, the method off
+    JitFrImgRange(GetModuleHandleW(NULL), g_jitFrImg[0]);
+    assert(JitFrOwnImage(cx.Eip) && !JitFrOwnImage(0x10));
+    assert(JitFrVeh(&xp) == EXCEPTION_CONTINUE_SEARCH && C.frPassed == 3 && mb.dead && g_jitFrForeignN == 1);
+    if (wrote) memcpy(tail, save5, 5), VirtualProtect(tail, 5, op, &op);
+    memset(g_jitFrImg, 0, sizeof(g_jitFrImg)), g_jitFrForeignN = 0, g_jitFrForeignEip = 0;
     // the lazy body: passed on
     g_jitLazy = true, g_jitLeafOnly = true, g_jitForceJit = &g_jtForceByte, g_jitProxyClassP = (const void* const*)&g_jtProxy;
     static unsigned short l[] = {JT_LDC3, JT_RET};
@@ -1446,7 +1495,7 @@ static void TestMonoJitFaultRecover() {
     const LONG passed0 = C.frPassed;
     er.ExceptionCode = EXCEPTION_ACCESS_VIOLATION, cx.Eip = (DWORD)(uintptr_t)lc->entry;
     assert(JitFrVeh(&xp) == EXCEPTION_CONTINUE_SEARCH && C.frPassed == passed0 + 1 && g_jitMeth[g_jitMethN - 1].dead && !JitLazyCellFor(mL.rm)->entry);
-    printf("monojit: FaultRecover: a real fault resumed at word 0; %ld recovered, %ld passed on%s\n", C.frRecovered, C.frPassed, w ? ", return-address case run" : "");
+    printf("monojit: FaultRecover: a real fault resumed at word 0; %ld recovered, %ld passed on%s\n", C.frRecovered, C.frPassed, ", return-address case run (own image and foreign)");
     RemoveVectoredExceptionHandler(g_jitFrVeh);
     g_jitFrVeh = NULL, g_jitFrOn = false, g_jitFrTestN = 0, g_jitFrTestRm = NULL, g_jitFrBadN = 0, g_jitFrLogN = 0, g_jitLazy = false;
     C.frRecovered = C.frPassed = C.frTestCalls = 0;
@@ -1482,6 +1531,97 @@ static void TestMonoJitCellHash() {
     printf("monojit: CellHash = linear on 20000 lookups (%d NULL at the cap)\n", nulls);
 }
 
+// stinarg.r4 in a lazy body (BP 11-29 jit-lrv-correct: KeyValuePair`2..ctor with a float arg under NewVt, 4 MISMATCH get_Current):
+// the arg comes from the call site's B_ARGS, not from [ebp-8]'s stack_args (the outer written frame's, a stale or foreign value)
+static void TestMonoJitLazyStinargFp() {
+    enum { OP_STINARGR4 = 0x1A0 };
+    g_jtNames[OP_STINARGR4] = "stinarg.r4", g_jtLen[OP_STINARGR4] = 2;
+    memset(g_opInfo, 0, sizeof(g_opInfo));
+    JitTemplates(511);
+    g_jitMode = 1, g_jitVerifyOn = 0, g_jitLazy = true, g_jitLeafOnly = true, g_jitCallExit = false;
+    g_jitForceJit = &g_jtForceByte, g_jitProxyClassP = (const void* const*)&g_jtProxy;
+    g_jtLen[0xEA] = 2;
+    static const DWORD argOff[1] = {8};
+    static unsigned short e[] = {OP_STINARGR4, 0, JT_LDC2, JT_RET};
+    static JtMeth m;
+    JtInit(m, e, 4);
+    *(DWORD*)(m.rm + 0x44) = 0x100;  // transformed, returns a value
+    *(WORD*)(m.rm + 0x38) = 256, *(WORD*)(m.rm + 0x34) = 64, *(WORD*)(m.rm + 0x36) = 8, *(WORD*)(m.rm + 0x3E) = 32;
+    *(const DWORD**)(m.rm + 0x1C) = argOff, m.rm[0x40] = 1;  // one float param at arena +8
+    const LONG bodies0 = ts3native_counters.jitLazyBodies;
+    assert(JitCompile(m.rm) == NULL && ts3native_counters.jitLazyBodies == bodies0 + 1);
+    static DWORD items[1];
+    items[0] = (DWORD)(uintptr_t)m.rm;
+    static unsigned short f[] = {0xEA, 0, JT_RET};
+    static JtMeth mF;
+    JtMake(mF, f, 3, 0, items);
+    JtLazyFrame();
+    static double decoy[1] = {99.0};
+    *(double**)(g_jtInvs[0] + 0x14) = decoy;  // the outer frame's stack_args: what the old code read
+    *(double*)g_jtArena = 0.6;               // the call site's arg slot (an r4 travels as a double)
+    const LONG calls0 = ts3native_counters.jitLazyCalls;
+    JtLazyGo(f, 2);
+    float got;
+    memcpy(&got, (const BYTE*)g_jtChunkWords + 8, 4);
+    assert(g_jtEax == JT_RET && ts3native_counters.jitLazyCalls == calls0 + 1 && got == 0.6f);
+    g_jtNames[OP_STINARGR4] = NULL, g_jtLen[OP_STINARGR4] = 1;
+    memset(g_opInfo, 0, sizeof(g_opInfo));
+    JitTemplates(511);
+    printf("mono jit lazy stinarg.r4: the arg from B_ARGS, not the outer frame's stack_args: ok\n");
+}
+#include "monojit-ybi-test.h"  // docs/537 §39
+// [MonoJit] LazyRetVt (docs/537 §35): a lazy body's ret.vt copies the value to the caller's vt cursor (EA's 0xE5923E memcpy into
+// retval->data.p), pops the arena and returns natively; the call site pushes the cursor as EA's frame return does. Off: no lazy
+// body (ret.vt keeps the K_RET rule). Extra values on the eval stack: the exit, frame written (EA's ret.vt logs them).
+static void TestMonoJitLazyRetVt() {
+    Ts3nCounters& C = ts3native_counters;
+    g_jitMode = 1, g_jitVerifyOn = 0, g_jitLazy = true, g_jitLeafOnly = true, g_jitCallExit = false;
+    g_jitForceJit = &g_jtForceByte, g_jitProxyClassP = (const void* const*)&g_jtProxy;
+    g_jtLen[0xEA] = 2;
+    static BYTE src[12] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12};
+    const DWORD locW = (32 + 64 + 8) / 4;  // the callee's locals: arena base (= chunk start) + w3E + w34 + w36
+    // off: a ret.vt body gets no lazy body
+    g_jitLazyRetVt = false;
+    static unsigned short e0[] = {JT_LDLOC, 0, JT_RETVT, 12, 0};
+    static JtMeth m0;
+    const LONG bodies0 = C.jitLazyBodies;
+    JtMake(m0, e0, 5, 0);
+    assert(C.jitLazyBodies == bodies0);
+    // on: the leaf's ret.vt is native
+    g_jitLazyRetVt = true;
+    static unsigned short e1[] = {JT_LDLOC, 0, JT_RETVT, 12, 0};
+    static JtMeth m1;
+    JtMake(m1, e1, 5, 0);
+    assert(C.jitLazyBodies == bodies0 + 1);
+    static DWORD items[1];
+    items[0] = (DWORD)(uintptr_t)m1.rm;
+    static unsigned short f[] = {0xEA, 0, JT_RET};
+    static JtMeth mF;
+    JtMake(mF, f, 3, 0, items);
+    JtLazyFrame();
+    g_jtChunkWords[locW] = (DWORD)(uintptr_t)src;
+    const LONG calls0 = C.jitLazyCalls, mats0 = C.jitLazyMats;
+    JtLazyGo(f);
+    assert(g_jtEax == JT_RET && g_jtEdi == (DWORD)(uintptr_t)(f + 2) && C.jitLazyCalls == calls0 + 1 && C.jitLazyMats == mats0);
+    assert(!memcmp(g_jtVt, src, sizeof(src)));                                   // the value at the caller's cursor
+    assert(g_jtArena[0] == (DWORD)(uintptr_t)g_jtVt && g_jtEsi == (DWORD)(uintptr_t)(g_jtArena + 2));  // the cursor pushed
+    assert(g_jtChunk[0] == (DWORD)(uintptr_t)g_jtChunkWords && *(DWORD*)(g_jtState + 0x140) == 0);   // arena popped, no frame
+    // a value left below the returned one: EA's ret.vt runs on a written frame
+    static unsigned short e2[] = {JT_LDC2, JT_LDLOC, 0, JT_RETVT, 12, 0};
+    static JtMeth m2;
+    JtMake(m2, e2, 6, 0);
+    assert(C.jitLazyBodies == bodies0 + 2);
+    items[0] = (DWORD)(uintptr_t)m2.rm;
+    static JtMeth mF2;
+    static unsigned short f2[] = {0xEA, 0, JT_RET};
+    JtMake(mF2, f2, 3, 0, items);
+    JtLazyFrame();
+    g_jtChunkWords[locW] = (DWORD)(uintptr_t)src;
+    JtLazyGo(f2);
+    assert(g_jtEax == JT_RETVT && g_jtEdi == (DWORD)(uintptr_t)(e2 + 3) && C.jitLazyMats == mats0 + 1);
+    g_jitLazyRetVt = false;
+    printf("mono jit LazyRetVt (docs/537 §35): off = no lazy body, native ret.vt copy + cursor push + arena pop, extra value = exit: ok\n");
+}
 static void TestMonoJit() {
     Ts3nCounters& C = ts3native_counters;
     // default: nothing installed without the switch, and the switch alone does nothing on another exe
@@ -1504,7 +1644,7 @@ static void TestMonoJit() {
         {JT_LDLOCR4, "ldloc.r4", 2}, {JT_LDLOCR8, "ldloc.r8", 2}, {JT_STLOCR4, "stloc.r4", 2}, {JT_STLOCR8, "stloc.r8", 2}, {JT_CEQR8, "ceq.r8", 1}, {JT_BLTR8S, "blt.r8.s", 2},
         {JT_LDTHIS, "ldthis", 1}, {JT_LDIND, "ldind.i4", 1}, {JT_LDLEN, "ldlen", 1},
         {JT_ADDR8, "add.r8", 1}, {JT_CONVU4R8, "conv.u4.r8", 1}, {JT_CONVI8R8, "conv.i8.r8", 1}, {JT_CONVR4R8, "conv.r4.r8", 1}, {JT_LDINDR8, "ldind.r8", 1}, {JT_STINDR4, "stind.r4", 1},
-        {JT_LDSTR, "ldstr", 2}, {JT_LDTOKEN, "ldtoken", 2}, {JT_CASTCLASS, "castclass", 2}};
+        {JT_LDSTR, "ldstr", 2}, {JT_LDTOKEN, "ldtoken", 2}, {JT_CASTCLASS, "castclass", 2}, {JT_RETVT, "ret.vt", 3}};
     for (const auto& o : kOps) g_jtNames[o.op] = o.name, g_jtLen[o.op] = (BYTE)o.len;
     g_jitTableP = g_jtTable, g_jitOpNames = g_jtNames, g_jitOpLen = g_jtLen, g_jitMemcpy = (DWORD)(uintptr_t)JtMemcpy;
     g_jitMemset = (DWORD)(uintptr_t)JtMemset, g_jitAullshr = (DWORD)(uintptr_t)JtAullshr, g_jitIfaceOff = (DWORD)(uintptr_t)JtIfaceOff;
@@ -1529,14 +1669,14 @@ static void TestMonoJit() {
         assert(!cold[0] && !cold[1] && cold[2] && cold[3] && cold[4] && !cold[5] && !cold[6]);
         g_jtNames[0x190] = g_jtNames[0x191] = g_jtNames[0x192] = NULL;
     }
-    assert(JitTemplates(255) == 18);  // every row above but "mystery" and leave.s
+    assert(JitTemplates(255) == 19 && g_jitRetVtOp == JT_RETVT);  // every row above but "mystery" and leave.s
     memset(g_opInfo, 0, sizeof(g_opInfo));
-    assert(JitTemplates(255 & ~1) == 17 && g_opInfo[JT_LDFLDR4].kind == K_EXIT);  // Groups: group 1 left out
+    assert(JitTemplates(255 & ~1) == 18 && g_opInfo[JT_LDFLDR4].kind == K_EXIT);  // Groups: group 1 left out
     memset(g_opInfo, 0, sizeof(g_opInfo));
-    assert(JitTemplates(511) == 29);  // Groups bit 256: the nine C5 rows above and two float compares
+    assert(JitTemplates(511) == 30);  // Groups bit 256: the nine C5 rows above and two float compares
     assert(g_opInfo[JT_RET].kind == K_RET && g_opInfo[JT_MYSTERY].kind == K_EXIT);
     {  // T4096 (docs/537 §26): MaxMethods clamp, the fallback to 2048 / 4096 KB when the asked region does not fit, and the counters' place
-        static_assert(offsetof(Ts3nCounters, jitTableFull) == 0x62CC && offsetof(Ts3nCounters, jitMethCap) == 0x62D0 && sizeof(Ts3nCounters) == 6478 * 4,
+        static_assert(offsetof(Ts3nCounters, jitTableFull) == 0x62CC && offsetof(Ts3nCounters, jitMethCap) == 0x62D0 && sizeof(Ts3nCounters) == 6902 * 4,
                       "counters v196 layout after the v189-v195 / v918 gap (docs/registry.md)");
         assert(JitMaxMethods(0) == 512 && JitMaxMethods(3000) == 3000 && JitMaxMethods(1 << 20) == JIT_METH_MAX);
         const size_t code0 = g_jitCodeBytes;
@@ -1546,9 +1686,9 @@ static void TestMonoJit() {
         VirtualFree(g_jitTab, 0, MEM_RELEASE);
         g_jitAllocFail = 2;
         assert(!JitAllocOrFallback(JIT_METH_MAX) && g_jitAllocFail == 0);
-        printf("monojit: T4096 address space: R1 %u KB (2048 methods, ip table 2^16, 4096 KB code), now %u KB (%d methods, ip table 2^18, 16384 KB code), fallback %u KB\n",
+        printf("monojit: T4096 address space: R1 %u KB (2048 methods, ip table 2^16, 4096 KB code), now %u KB (%d methods, ip table 2^19, 24576 KB code), fallback %u KB\n",
                (unsigned)((((sizeof(JitEnt) * (65536 + 4096) + sizeof(JitMeth) * 2048 + 4 * 49152 + sizeof(JitLazyCell) * 2048 + sizeof(JitGuardSite) * 1024 + sizeof(JitScratch) + 0xFFF) & ~(size_t)0xFFF) + (4u << 20)) >> 10),
-               (unsigned)((JitDataBytes(JIT_METH_MAX) + (16u << 20)) >> 10), JIT_METH_MAX, (unsigned)((JitDataBytes(JIT_METH_OLD) + (4u << 20)) >> 10));
+               (unsigned)((JitDataBytes(JIT_METH_MAX) + (24u << 20)) >> 10), JIT_METH_MAX, (unsigned)((JitDataBytes(JIT_METH_OLD) + (4u << 20)) >> 10));
         g_jitCodeBytes = code0;
     }
     assert(JitAlloc() && g_jitMethCap == JIT_METH_MAX && g_jitPosCap == JIT_METH_MAX * JIT_POS_PER && g_jitGuardCap == JIT_METH_MAX / 2);
@@ -1791,6 +1931,38 @@ static void TestMonoJit() {
     *(unsigned short**)mX.rm = y;
     const int methN = g_jitMethN;
     assert(JitCompile(mX.rm) != NULL && g_jitMethN == methN && y[0] == JT_BRS);
+    {   // docs/323 L2: every position the tests above compiled stayed under the per-position room the budget check uses
+        printf("monojit: largest position %d bytes (room %u)\n", g_jitPosMaxBytes, (unsigned)kJitPosRoom);
+        assert(g_jitPosMaxBytes > 0 && g_jitPosMaxBytes < (int)kJitPosRoom);
+        // docs/323 L1: 4 switches of 999 cases (3996 fixes, each under the switch's own 4000 check), then 100 br.s: the
+        // pushes past fix[]'s 4064 used to run into wordToPos[]; now the compile is refused and nothing is published
+        static unsigned short big[4 * 2003 + 100 * 2 + 1];
+        int wi = 0;
+        for (int sw = 0; sw < 4; sw++) {
+            big[wi++] = JT_LDCS, big[wi++] = 0, big[wi++] = JT_SWITCH, big[wi++] = 999, big[wi++] = 0;
+            for (int c = 0; c < 999; c++) big[wi++] = 0, big[wi++] = 0;  // every case: the next instruction
+        }
+        for (int q = 0; q < 100; q++) big[wi++] = JT_BRS, big[wi++] = 2;
+        big[wi++] = JT_RET;
+        assert(wi == (int)(sizeof(big) / sizeof(big[0])));
+        static JtMeth mBig;
+        JtInit(mBig, big, wi);
+        const int methB = g_jitMethN;
+        const size_t used0 = g_jitCodeUsed;
+        const char* why = JitCompile(mBig.rm);
+        assert(why && !strcmp(why, "branch fix table full") && g_jitMethN == methB && g_jitCodeUsed == used0 && big[0] == JT_LDCS);
+        // control: the same shape with 60 br.s (4056 fixes, under the table) compiles
+        static unsigned short ok2[4 * 2003 + 60 * 2 + 1];
+        memcpy(ok2, big, 4 * 2003 * sizeof(unsigned short));
+        wi = 4 * 2003;
+        for (int q = 0; q < 60; q++) ok2[wi++] = JT_BRS, ok2[wi++] = 2;
+        ok2[wi++] = JT_RET;
+        static JtMeth mOk2;
+        JtInit(mOk2, ok2, wi);
+        why = JitCompile(mOk2.rm);
+        if (why) printf("monojit: 4056-fix control: %s\n", why);
+        assert(!why && g_jitMethN == methB + 1);
+    }
 
     // the post-pass: the list, the hash, the gates; the header holds the body the game loaded
     BYTE il[8] = {1, 2, 3, 4, 5, 6, 7, 8}, sha[32];
@@ -1873,7 +2045,7 @@ static void TestMonoJit() {
         g_jitCodeUsed = used0;
         JitPostPass(mFull.rm, &domain);  // room again: compiled
         assert(C.jitRefused == refused && g_jitMethN == compiled + 2 && pF[0] == JIT_OP);
-        assert(JitCodeBytes(0) == 1024u << 10 && JitCodeBytes(4096) == 4096u << 10 && JitCodeBytes(1 << 20) == 16384u << 10);
+        assert(JitCodeBytes(0) == 1024u << 10 && JitCodeBytes(4096) == 4096u << 10 && JitCodeBytes(1 << 20) == 24576u << 10);
         JitRefSummary("selftest");
         // T4096: a full method table refuses with its own reason and counts jitTableFull; nothing is patched
         const int methN0 = g_jitMethN;
@@ -1885,12 +2057,210 @@ static void TestMonoJit() {
         JitPostPass(mT4.rm, &domain);
         assert(C.jitTableFull == tf0 + 1 && nOf("method table full") == tfR0 + 1 && C.jitRefused == ++refused && pT[0] == JT_LDC2);
         g_jitMethN = methN0;
+        // docs/537 §32 HotReserve: with a Y key pending, a general body leaves the reserve's room (code, method slot); the Y body
+        // may use it; "another thread" does not settle the key; once it compiled, the room is the general bodies' again
+        static JitRow hrow = {"Cls.Hot", 8, {0}};
+        memcpy(hrow.sha, sha, 32);
+        const JitRow* hyp0 = g_jitYRowP;
+        const int hyn0 = g_jitYRowCnt;
+        g_jitYRowP = &hrow, g_jitYRowCnt = 1, g_jitYRows = false;
+        JitHotInit(L"C:\\ts3native-selftest-no-such.ini");
+        assert(!g_jitHotPend && !g_jitHotBytes && !C.jitHotKB);  // YRows=0: no reserve
+        g_jitYRows = true;
+        JitHotInit(L"C:\\ts3native-selftest-no-such.ini");  // HotReserve defaults to 1
+        assert(g_jitHotPend == 1 && g_jitHotBytes >= 456u << 10 && g_jitHotBytes <= g_jitCodeBytes / 2 && C.jitHotKB == (LONG)(g_jitHotBytes >> 10));
+        const size_t hUsed0 = g_jitCodeUsed;
+        const LONG held0 = C.jitHotHeld, hfR0 = nOf("code region full (HotReserve)");
+        g_jitCodeUsed = (g_jitCodeBytes - g_jitHotBytes - 256) & ~(size_t)15;
+        static unsigned short pG[] = {JT_LDC2, JT_RET}, pH[] = {JT_LDC2, JT_RET};
+        static JtMeth mG, mH;
+        JtInit(mG, pG, 2);
+        JtInit(mH, pH, 2, "Hot");
+        JitPostPass(mG.rm, &domain);  // general: fits the region, not region minus the reserve
+        assert(C.jitHotHeld == held0 + 1 && nOf("code region full (HotReserve)") == hfR0 + 1 && C.jitRefused == ++refused && pG[0] == JT_LDC2);
+        g_jitMethN = g_jitMethCap - 1;  // the last slot is the Y key's
+        JitPostPass(mG.rm, &domain);
+        assert(C.jitHotHeld == held0 + 2 && nOf("method table full (HotReserve)") == 1 && C.jitRefused == ++refused && pG[0] == JT_LDC2);
+        g_jitMethN = methN0;
+        JitHotSettle("Ns.Cls.Hot", "another thread");
+        JitHotSettle("Ns.Cls.Other", NULL);
+        assert(g_jitHotPend == 1 && g_jitHotBytes);
+        JitPostPass(mH.rm, &domain);  // the Y body takes the reserve's room: compiled, reserve released
+        assert(pH[0] == JIT_OP && g_jitMethN == methN0 + 1 && !g_jitHotPend && !g_jitHotBytes && !C.jitHotKB && C.jitRefused == refused);
+        JitPostPass(mG.rm, &domain);  // general again
+        assert(pG[0] == JIT_OP && g_jitMethN == methN0 + 2 && C.jitHotHeld == held0 + 2 && C.jitRefused == refused);
+        compiled += 2;
+        // deadline: a Y key that never transforms holds the room only JIT_HOT_DEADLINE_MS after the first held compile
+        JitHotInit(L"C:\\ts3native-selftest-no-such.ini");
+        assert(g_jitHotPend == 1 && !g_jitHotT0);
+        static unsigned short pD[] = {JT_LDC2, JT_RET};
+        static JtMeth mD;
+        JtInit(mD, pD, 2);
+        g_jitCodeUsed = (g_jitCodeBytes - g_jitHotBytes - 256) & ~(size_t)15;
+        JitPostPass(mD.rm, &domain);
+        assert(pD[0] == JT_LDC2 && g_jitHotT0 && g_jitHotPend == 1 && C.jitHotKB && C.jitRefused == ++refused);
+        g_jitHotT0 = GetTickCount() - JIT_HOT_DEADLINE_MS - 1000;
+        JitPostPass(mD.rm, &domain);  // past the deadline: released, the general body compiles
+        assert(pD[0] == JIT_OP && !g_jitHotPend && !g_jitHotBytes && !C.jitHotKB && C.jitRefused == refused);
+        compiled++;
+        g_jitCodeUsed = hUsed0;  // the two bodies sit at the region end; the rest of the selftest stays far below them
+        g_jitYRows = false, g_jitYRowP = hyp0, g_jitYRowCnt = hyn0;
+        // docs/537 §36 YieldBodies: off = not listed; on = listed with the hash, its own reserve; a clause body is refused; the body
+        // compiles as region code (the sleep opcode and the ret are exits, never verified); the resume position is an entry; the
+        // count lines and counters; a ts3fixes swap stub's name matches its key on the same class only
+        static JitRow ybrow = {"Cls.Yb", 8, {0}};
+        memcpy(ybrow.sha, sha, 32);
+        const JitRow* ybp0 = g_jitYbRowP;
+        const int ybn0 = g_jitYbRowCnt;
+        g_jitYbRowP = &ybrow, g_jitYbRowCnt = 1, g_jitYb = false;
+        static unsigned short pY[] = {JT_LDC2, 0x1A6, JT_RET};
+        static JtMeth mY;
+        JtInit(mY, pY, 3, "Yb");
+        g_jtNames[0x1A6] = "sim_sleep";
+        assert(!JitListed("Ns.Cls.Yb") && !JitYbKey("Ns.Cls.Yb") && !JitHashKnown("Ns.Cls.Yb", "Yb", 8, sha));
+        JitPostPass(mY.rm, &domain);  // YieldBodies=0: not listed, silent
+        assert(pY[0] == JT_LDC2 && C.jitRefused == refused);
+        JitHotInit(L"C:\\ts3native-selftest-no-such.ini");
+        assert(!g_jitHotPend && !g_jitHotBytes);
+        g_jitYb = true;
+        assert(JitListed("Ns.Cls.Yb") && !JitListed("Ns.Other.Yb") && JitHashKnown("Ns.Cls.Yb", "Yb", 8, sha) && !JitHashKnown("Ns.Cls.Yb", "Yb", 9, sha));
+        assert(JitYEnds("N.Sim.DoOrig", "Sim.DoInteraction") && JitYEnds("N.Sim.WaitOrig", "Sim.WaitForExitReason") && !JitYEnds("N.WpSimHook.DoOrig", "Sim.DoInteraction"));
+        const bool wide0 = g_jitWide;
+        g_jitWide = true, mY.rm[0x41] = 1;
+        JitPostPass(mY.rm, &domain);  // a clause body stays interpreted
+        assert(pY[0] == JT_LDC2 && C.jitRefused == ++refused && nOf("a yield body with exception clauses") == 1 && !g_jitYbNow);
+        g_jitWide = wide0, mY.rm[0x41] = 0;
+        JitHotInit(L"C:\\ts3native-selftest-no-such.ini");  // YieldBodies alone holds the yield bodies' room
+        assert(g_jitHotPend == 1 && g_jitHotPos == JIT_YB_POS && g_jitHotBytes >= 256u * JIT_YB_POS && C.jitHotKB);
+        assert(JcnOn());
+        const LONG ybM0 = C.jitYbMeth, ybX0 = C.jitExits;
+        JitPostPass(mY.rm, &domain);
+        JitMeth& Y = g_jitMeth[g_jitMethN - 1];
+        assert(pY[0] == JIT_OP && pY[1] == JIT_OP && pY[2] == JIT_OP && C.jitRefused == refused && C.jitYbMeth == ybM0 + 1 && !g_jitYbNow);
+        assert(Y.yld && !Y.verifyOk && Y.nativeOps == 1 && Y.exitOps == 2 && !JitLazyCellFor(mY.rm)->entry && !g_jitHotPend && !C.jitHotKB);
+        compiled++;
+        JtFrame();
+        JtGo(pY, 8);  // ldc compiled, then the sleep opcode is EA's handler, ip at its word
+        assert(g_jtEax == 0x1A6 && g_jtEdi == (DWORD)(uintptr_t)(pY + 1) && g_jtArena[8] == 2 && C.jitExits == ybX0 + 1);
+        JtGo(pY + 2, 10);  // the resume dispatches the word after the sleep: an entry of its own
+        assert(g_jtEax == JT_RET && g_jtEdi == (DWORD)(uintptr_t)(pY + 2));
+        assert(C.jitYbEntries == 1 && C.jitYbPos == 3 && C.jitYbExits == 2 && C.jitYbYieldExits == 1);
+        g_jtcN = 0;
+        JcnReportTo("test", JtcSink);
+        assert(*JtcFind("jitcount ybrow Ns.Cls.Yb: entries 1, positions run 3, ret exits 1, other exits 1, yield exits 1, exits per position 0.667"));
+        VirtualFree(g_jcn, 0, MEM_RELEASE), g_jcn = NULL;
+        C.jitYbEntries = C.jitYbPos = C.jitYbExits = C.jitYbYieldExits = 0;
+        static unsigned short pN[] = {0x1A6, JT_RET};  // a yield opcode in any other body: compiled as before, never verified
+        static JtMeth mYn;
+        JtInit(mYn, pN, 2);
+        assert(JitCompile(mYn.rm) == NULL && g_jitMeth[g_jitMethN - 1].yld && !g_jitMeth[g_jitMethN - 1].verifyOk && C.jitYbMeth == ybM0 + 1);
+        compiled++;
+        g_jtNames[0x1A6] = NULL;
+        {  // docs/537 §37 YieldBodiesClauses: a clause yield body compiles only with the sub-switch (no Wide needed); handler positions
+            // keep EA's words and have no entry; a native run ends at a clause boundary and re-enters through JitEnter with the ip
+            // stored; a native arrival at a handler word is an exit; filter clauses and boundaries inside an instruction are refused
+            static_assert(offsetof(Ts3nCounters, jitYbcOn) == 0x69E8 && offsetof(Ts3nCounters, jitYbcRefused) == 0x6A00 && sizeof(Ts3nCounters) == 6902 * 4, "counters v218 layout (docs/registry.md)");
+            // word 0 ldc | try 1..3: ldc, add, (leave stand-in: an exit) | finally 4..5: ldc, (endfinally stand-in) | 6 ret
+            static unsigned short pC[] = {JT_LDC2, JT_LDC3, JT_ADD, JT_MYSTERY, JT_LDC2, JT_MYSTERY, JT_RET};
+            static DWORD clC[6] = {2, 1, 3, 4, 2, 0};
+            static JtMeth mC;
+            JtInit(mC, pC, 7, "Yb");
+            assert(g_jtLen[JT_MYSTERY] == 1);
+            *(DWORD**)(mC.rm + 0x18) = clC, mC.rm[0x41] = 1;
+            const bool wideC = g_jitWide;
+            g_jitWide = false;
+            assert(!g_jitYbc);
+            JitPostPass(mC.rm, &domain);  // the sub-switch off: refused before the hash (Wide=0), as every clause body
+            assert(pC[0] == JT_LDC2 && C.jitRefused == ++refused && !C.jitYbcMeth);
+            g_jitWide = true;
+            JitPostPass(mC.rm, &domain);  // Wide=1, sub-switch off: §34's refusal
+            assert(pC[0] == JT_LDC2 && C.jitRefused == ++refused && nOf("a yield body with exception clauses") == 2);
+            g_jitWide = false, g_jitYbc = true;
+            JitHotInit(L"C:\\ts3native-selftest-no-such.ini");  // the reserve holds the clause keys' positions too
+            assert(g_jitHotPend == 1 && g_jitHotPos == JIT_YB_POS + JIT_YBC_POS);
+            clC[0] = 1;
+            JitPostPass(mC.rm, &domain);  // a filter clause
+            assert(pC[0] == JT_LDC2 && C.jitRefused == ++refused && nOf("a yield body clause that is not a catch or a finally") == 1 && C.jitYbcRefused == 1);
+            clC[0] = 2, clC[2] = 9;
+            JitPostPass(mC.rm, &domain);  // a range past the code
+            assert(pC[0] == JT_LDC2 && C.jitRefused == ++refused && nOf("a yield body clause range past the code") == 1 && C.jitYbcRefused == 2);
+            clC[2] = 3;
+            static unsigned short pCb[] = {JT_LDC2, JT_BRS, 2, JT_RET};  // a try start at a branch's operand word
+            static DWORD clB[6] = {2, 2, 1, 3, 1, 0};
+            static JtMeth mCb;
+            JtInit(mCb, pCb, 4, "Yb");
+            *(DWORD**)(mCb.rm + 0x18) = clB, mCb.rm[0x41] = 1;
+            JitPostPass(mCb.rm, &domain);
+            assert(pCb[0] == JT_LDC2 && C.jitRefused == ++refused && nOf("a clause boundary that is not an instruction start") == 1 && C.jitYbcRefused == 3);
+            const LONG sp0 = C.jitYbcSplitRuns, mth0 = C.jitYbMeth;
+            JitPostPass(mC.rm, &domain);
+            JitMeth& Yc = g_jitMeth[g_jitMethN - 1];
+            assert(C.jitRefused == refused && C.jitYbcMeth == 1 && C.jitYbcHnd == 2 && C.jitYbcSplits == 2 && C.jitYbMeth == mth0 + 1);
+            assert(pC[0] == JIT_OP && pC[1] == JIT_OP && pC[2] == JIT_OP && pC[3] == JIT_OP && pC[4] == JT_LDC2 && pC[5] == JT_MYSTERY && pC[6] == JIT_OP);
+            assert(Yc.yb && Yc.yld && !Yc.verifyOk && Yc.posN - Yc.pos0 == 5 && !JitFind((DWORD)(uintptr_t)(pC + 4)) && !JitFind((DWORD)(uintptr_t)(pC + 5)));
+            assert(!JitLazyCellFor(mC.rm) || !JitLazyCellFor(mC.rm)->entry);
+            compiled++;
+            JtFrame();
+            JtGo(pC);  // ldc compiled; at the try start the run ends (ip stored, JitEnter again); ldc + add compiled; the leave is EA's
+            assert(g_jtEax == JT_MYSTERY && g_jtEdi == (DWORD)(uintptr_t)(pC + 3) && g_jtEbp[-1] == (DWORD)(uintptr_t)(pC + 3) && g_jtArena[0] == 5);
+            assert(C.jitYbcSplitRuns == sp0 + 1 && g_jtEsi == (DWORD)(uintptr_t)(g_jtArena + 2));
+            JtFrame();
+            g_jtArena[0] = 10;
+            JtGo(pC + 1, 2);  // the dispatcher (a resume, a leave target) enters at the try start: the word's own entry, no split
+            assert(g_jtEax == JT_MYSTERY && g_jtArena[0] == 13 && C.jitYbcSplitRuns == sp0 + 1);
+            JtFrame();
+            JtGo(pC + 6);  // the handler's end: an entry of its own
+            assert(g_jtEax == JT_RET && g_jtEdi == (DWORD)(uintptr_t)(pC + 6) && C.jitYbcSplitRuns == sp0 + 1);
+            // not legal IL, but never native: a compiled word that falls into a handler word hands it to EA's handler
+            static unsigned short pCf[] = {JT_LDC2, JT_LDC3, JT_RET};
+            static DWORD clF[6] = {0, 0, 1, 1, 1, 0};
+            static JtMeth mCf;
+            JtInit(mCf, pCf, 3, "Yb");
+            *(DWORD**)(mCf.rm + 0x18) = clF, mCf.rm[0x41] = 1;
+            JitPostPass(mCf.rm, &domain);
+            assert(C.jitRefused == refused && C.jitYbcMeth == 2 && pCf[0] == JIT_OP && pCf[1] == JT_LDC3 && pCf[2] == JIT_OP && C.jitYbcHnd == 3);
+            compiled++;
+            JtFrame();
+            JtGo(pCf);
+            assert(g_jtEax == JT_LDC3 && g_jtEdi == (DWORD)(uintptr_t)(pCf + 1) && g_jtEbp[-1] == (DWORD)(uintptr_t)(pCf + 1) && g_jtArena[0] == 2);
+            // the run-time arm (YieldBodies') takes the clause bodies' words back too; the handler words never changed
+            g_jitYbRun = false;
+            JitPatchMeth(Yc, true);
+            assert(pC[0] == JT_LDC2 && pC[1] == JT_LDC3 && pC[3] == JT_MYSTERY && pC[4] == JT_LDC2 && pC[6] == JT_RET);
+            g_jitYbRun = true;
+            JitPatchMeth(Yc, true);
+            assert(pC[0] == JIT_OP && pC[4] == JT_LDC2 && pC[6] == JIT_OP);
+            g_jitYbc = false, g_jitWide = wideC;
+            C.jitYbcMeth = C.jitYbcHnd = C.jitYbcSplits = C.jitYbcSplitRuns = C.jitYbcRefused = 0;
+            JitHotInit(L"C:\\ts3native-selftest-no-such.ini");
+            g_jitHotPend = 0, g_jitHotBytes = 0, g_jitHotPos = 0, C.jitHotKB = 0;
+        }
+        g_jitYb = false, g_jitYbRowP = ybp0, g_jitYbRowCnt = ybn0;
     }
     g_jitUserN = 1, g_jitUser[0] = "Other.Thing";  // List= narrows
     assert(!JitListed("Ns.Cls.Meth") && JitListed("Ns.Other.Thing") == false);
     g_jitUser[0] = "Cls.Meth";
     assert(JitListed("Ns.Cls.Meth") && !JitListed("NsCls.Meth"));
     g_jitUserN = 0;
+    // docs/537 §31 YRows: the hand-checked Y rows are listed and their hash known only with [MonoJit] YRows=1 (default 0)
+    {
+        static JitRow yrow = {"Motive.UpdateMotiveWithDecay", 8, {0}};
+        memcpy(yrow.sha, sha, 32);
+        const JitRow* yp0 = g_jitYRowP;
+        const int yn0 = g_jitYRowCnt;
+        assert(!g_jitYRows && yn0 >= 1 && !strcmp(kJitYRows[0].key, "Motive.UpdateMotiveWithDecay") && kJitYRows[0].size == 5132);
+        g_jitYRowP = &yrow, g_jitYRowCnt = 1;
+        const char* full = "Sims3.Gameplay.Autonomy.Motive.UpdateMotiveWithDecay";
+        assert(!JitListed(full) && !JitHashKnown(full, "UpdateMotiveWithDecay", 8, sha));
+        g_jitYRows = true;
+        assert(JitListed(full) && JitHashKnown(full, "UpdateMotiveWithDecay", 8, sha) && !JitHashKnown(full, "UpdateMotiveWithDecay", 9, sha));
+        assert(!JitListed("Sims3.Gameplay.Autonomy.Motive.Update") && !JitListed("XMotive.UpdateMotiveWithDecay"));
+        // ts3fixes motivemultonce's swap: EA's body runs as Motive.DecayOrig; same key, same hash check, other classes' stubs not
+        const char* stub = "Sims3.Gameplay.Autonomy.Motive.DecayOrig";
+        assert(JitListed(stub) && JitHashKnown(stub, "DecayOrig", 8, sha) && !JitHashKnown(stub, "DecayOrig", 9, sha));
+        assert(JitHotKey(stub) == yrow.key && JitHotKey(full) == yrow.key && !JitListed("Ns.BMmHook.DecayOrig") && !JitHotKey("X.Other.DecayOrig"));
+        g_jitYRows = false, g_jitYRowP = yp0, g_jitYRowCnt = yn0;
+    }
     // an [IlPatch] spec's patched form counts as known, under that method's name only
     assert(JitHashKnown("X.Y.Z", kIlpSpecs[0].name, 1, kIlpSpecs[0].builds[0].patched) && !JitHashKnown("X.Y.Z", "NotThatName", 1, kIlpSpecs[0].builds[0].patched));
     *(BYTE**)(mP.rm + 8) = (BYTE*)16;  // a fault in the compiler: counted, no more compiles, the session goes on
@@ -1947,6 +2317,38 @@ static void TestMonoJit() {
     JitTick();
     assert(q[0] == JT_LDC2 && a[0] == JIT_OP);  // a dead method stays off across the runtime byte
     g_jtTable[JT_LDC2] = (DWORD)(uintptr_t)JitTestStop;
+    {  // docs/537 §36 R-2 (Mode=2): a yield body starts no pass; reaching it ends every pass of this activation (none of another)
+        static unsigned short pV[] = {JT_LDC2, 0x1A6, JT_RET};
+        static JtMeth mYv;
+        JtInit(mYv, pV, 3);
+        g_jitYbNow = true;
+        assert(JitCompile(mYv.rm) == NULL);
+        g_jitYbNow = false;
+        JitMeth& V = g_jitMeth[g_jitMethN - 1];
+        assert(V.yld && !V.verifyOk);
+        const LONG ver0 = C.jitVerified, ab0 = C.jitAbandoned, mis0 = C.jitMismatch;
+        JtFrame();
+        JtGo(pV, 8);
+        assert(g_jtEax == 0x1A6 && g_jtEdi == (DWORD)(uintptr_t)(pV + 1) && g_jtArena[8] == 2 && !g_jitV[0].active && C.jitAbandoned == ab0 && !C.jitYbAbandon);
+        g_jitV[0].active = true, g_jitV[0].phase = 1, g_jitV[0].ebp = (DWORD)(uintptr_t)g_jtEbp;
+        g_jitV[3].active = true, g_jitV[3].phase = 2, g_jitV[3].ebp = (DWORD)(uintptr_t)g_jtEbp;
+        g_jitV[1].active = true, g_jitV[1].phase = 1, g_jitV[1].ebp = (DWORD)(uintptr_t)g_jtEbp + 0x1000;  // another interpreter activation
+        JtFrame();
+        JtGo(pV, 8);  // a verified caller reached the body: its passes end, the body runs once
+        assert(g_jtEax == 0x1A6 && g_jtArena[8] == 2 && !g_jitV[0].active && !g_jitV[3].active && g_jitV[1].active && C.jitAbandoned == ab0 + 2 && C.jitYbAbandon == 2);
+        g_jitV[1].active = false;
+        JtGo(pV + 2, 10);  // the compiled ret (the verifier's exit stub): EA's ret, no pass
+        assert(g_jtEax == JT_RET && g_jtEdi == (DWORD)(uintptr_t)(pV + 2) && C.jitVerified == ver0 && C.jitMismatch == mis0 && C.jitAbandoned == ab0 + 2);
+        // the run-time arm (--ab yieldbodies): off = the yield bodies' words are EA's again, every other body stays compiled
+        g_jitYb = true, C.jitYbOn = 0;
+        JitTick();
+        assert(pV[0] == JT_LDC2 && pV[1] == 0x1A6 && pV[2] == JT_RET && a[0] == JIT_OP && !g_jitYbRun);
+        C.jitYbOn = 1;
+        JitTick();
+        assert(pV[0] == JIT_OP && pV[1] == JIT_OP && pV[2] == JIT_OP && g_jitYbRun);
+        g_jitYb = false, C.jitYbOn = 0;
+        C.jitYbAbandon = 0, C.jitYbMeth = 0;
+    }
 
     TestMonoJitInline();
     TestMonoJitWide();
@@ -1955,6 +2357,8 @@ static void TestMonoJit() {
     TestMonoJitCapture();
     TestMonoJitCallExit();
     TestMonoJitNewVt();
+    TestMonoJitLazyStinargFp();
+    TestMonoJitLazyRetVt();
     TestMonoJitCount();
     TestMonoJitFastCopy();
     TestMonoJitBoundCall();
@@ -1962,6 +2366,7 @@ static void TestMonoJit() {
     TestMonoJitRetTeardown();
     TestMonoJitFaultRecover();
     TestMonoJitCellHash();
+    TestMonoJitI8Ybi();
 
     // the region: code pages are not writable once a method is done
     MEMORY_BASIC_INFORMATION mbi;

@@ -35,17 +35,15 @@ namespace Ts3Fixes
 
         static void ApplyCasRowLeak()
         {
-            const BindingFlags st = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-            const BindingFlags inst = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-            sCrlDict = typeof(UIManager).GetField("mCustomControlInstanceDict", st);
-            sCrlDeregister = typeof(UIManager).GetMethod("DeRegisterAllEvents", st, null, new Type[] { typeof(WindowBase) }, null);
+            sCrlDict = typeof(UIManager).GetField("mCustomControlInstanceDict", kStaticAll);
+            sCrlDeregister = typeof(UIManager).GetMethod("DeRegisterAllEvents", kStaticAll, null, new Type[] { typeof(WindowBase) }, null);
             sCrlGridWins = typeof(Sims3.UI.CAS.CASClothingRow).GetField("mGridWindows", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
             // WindowBase.Dispose(bool), bound as a delegate (not MethodInfo.Invoke: tools/selftest/swapinvoke). Only when no
             // class between CASClothingRow and WindowBase overrides it, so the bound call is exactly EA's base step.
             MethodInfo bd = typeof(Sims3.UI.CAS.CASClothingRow).GetMethod("Dispose", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, new Type[] { typeof(bool) }, null);
             sCrlBaseDispose = bd != null && bd.DeclaringType == typeof(WindowBase) ? bd : null;
             if (sCrlBaseDispose == null) AppliedLog().Add("casrowleak: WindowBase.Dispose(bool) not found or overridden, rows never shown are left as before");
-            sCrlHandle = typeof(WindowBase).GetProperty("WinHandle", inst);
+            sCrlHandle = typeof(WindowBase).GetProperty("WinHandle", kInstAll);
             if (sCrlDict == null || sCrlDeregister == null || sCrlHandle == null)
             {
                 AppliedLog().Add("casrowleak: members not found (dict " + (sCrlDict != null) + ", deregister " + (sCrlDeregister != null)
@@ -82,7 +80,16 @@ namespace Ts3Fixes
                 bool r;
                 try { r = AddOrig(grid, current, itemKey, context); }
                 finally { sCrlDepth--; }
-                WindowBase row = sCrlEmpty; // set by CrlRowHook while AddOrig ran
+                CrlAfterAdd();
+                return r;
+            }
+            public bool AddOrig(ItemGrid grid, object current, ResourceKey itemKey, object context) { return false; } // receives CASClothingCategory.AddGridItem's original header
+        }
+
+        // after an AddGridItem (EA's, or NRaas MasterController's copy: CompatResolve.cs CrCa0): dispose the empty row it left
+        static void CrlAfterAdd()
+        {
+                WindowBase row = sCrlEmpty; // set by CrlRowHook / CrCr0 while the AddGridItem ran
                 sCrlEmpty = null;
                 if (row != null && row.Parent == null)
                 {
@@ -111,7 +118,7 @@ namespace Ts3Fixes
                                     // what the override ends with after its unhooking.
                                     Array gw = sCrlGridWins != null ? sCrlGridWins.GetValue(row) as Array : null;
                                     if (gw != null && gw.Length > 0 && gw.GetValue(0) == null && sCrlBaseDispose != null)
-                                        ((Action<bool>)Delegate.CreateDelegate(typeof(Action<bool>), row, sCrlBaseDispose))(false);
+                                        ((Action<bool>)Fixes.Bind(typeof(Action<bool>), row, sCrlBaseDispose))(false);
                                     else row.Dispose();
                                     c[2221]++;
                                 }
@@ -134,9 +141,6 @@ namespace Ts3Fixes
                         }
                     }
                 }
-                return r;
-            }
-            public bool AddOrig(ItemGrid grid, object current, ResourceKey itemKey, object context) { return false; } // receives CASClothingCategory.AddGridItem's original header
         }
     }
 }

@@ -1072,7 +1072,18 @@ static void TestAutShadowRun() {
     assert(g_mtOnEnter == AsSimEnter && g_mtOnLeave == AsSimLeaveLoop && g_mtJobHook == AsJobHook && g_asMode == 0 && g_sppN == 0);
     // ICs register at the first Simulate entry; Begin refuses until the methods are set
     AsSimEnter();
-    assert(g_t5Ics == 36 && k.icRegistered == 36 && AsIcConfig(35) == 1 && AsIcConfig(37) == 1 && AsIcVersion() == 11 && AsIcConfig(1) == 4 && AsIcConfig(2) == 20);
+    assert(g_t5Ics == 39 && k.icRegistered == 39 && AsIcConfig(35) == 1 && AsIcConfig(37) == 1 && AsIcConfig(38) == 1 && AsIcVersion() == 11 && AsIcConfig(1) == 4 && AsIcConfig(2) == 20);
+    {   // docs/362 IsSimThread: 1 only on the thread in the game's sim thread id slot, 0 while the slot is empty
+        static DWORD st;
+        const DWORD* savedSt = g_rtSimTidSlot;
+        g_rtSimTidSlot = &st;
+        assert(!AsIcIsSimThread());
+        st = GetCurrentThreadId();
+        assert(AsIcIsSimThread() == 1);
+        st++;
+        assert(!AsIcIsSimThread());
+        g_rtSimTidSlot = savedSt;
+    }
     {   // ImageSha (docs/218 §5): a fake MonoImage {.., raw_data +8, raw_data_len +0xC} over "MZ" + 510 zero bytes
         static u8 img[0x200] = { 'M', 'Z' };
         DWORD mi[16] = {}, arr[4 + 8] = {}, small[4 + 8] = {};
@@ -1086,6 +1097,34 @@ static void TestAutShadowRun() {
         assert(AsIcImageSha((const u8*)mi, (u8*)arr) == 0);  // no "MZ": not an image
         img[0] = 'M';
         assert(AsIcImageSha(nullptr, (u8*)arr) == 0);
+        // docs/712 ImageShaAsync: pending (0) while the worker hashes, then the same bytes and hash as ImageSha; a second
+        // image in parallel; a bad image fails (-1) on the worker; a short array is refused at once
+        static u8 img2[0x400] = { 'M', 'Z', 1 };
+        static u8 bad[0x200] = { 'X', 'Z' };
+        DWORD mi2[16] = {}, mib[16] = {}, arr2[4 + 8] = {}, want2[4 + 8] = {};
+        mi2[2] = (DWORD)(uintptr_t)img2; mi2[3] = sizeof(img2);
+        mib[2] = (DWORD)(uintptr_t)bad; mib[3] = sizeof(bad);
+        arr2[2] = 32; want2[2] = 32;
+        assert(AsIcImageSha((const u8*)mi2, (u8*)want2) == 0x400);
+        memset(arr, 0, sizeof(arr)); arr[2] = 32;
+        assert(AsIcConfig(38) == 1);
+        assert(AsIcImageShaAsync((const u8*)mi, (u8*)small) == -1);
+        int r1 = AsIcImageShaAsync((const u8*)mi, (u8*)arr), r2 = AsIcImageShaAsync((const u8*)mi2, (u8*)arr2), rb = AsIcImageShaAsync((const u8*)mib, (u8*)arr2);
+        assert(r1 == 0 && r2 == 0 && rb == 0);  // queued
+        for (int w = 0; w < 500 && (r1 == 0 || r2 == 0 || rb == 0); w++) {
+            Sleep(10);
+            if (r1 == 0) r1 = AsIcImageShaAsync((const u8*)mi, (u8*)arr);
+            if (r2 == 0) r2 = AsIcImageShaAsync((const u8*)mi2, (u8*)arr2);
+            if (rb == 0) rb = AsIcImageShaAsync((const u8*)mib, (u8*)arr2);  // a failed image never writes the array
+        }
+        assert(r1 == 0x200 && memcmp((const u8*)arr + 16, want, 32) == 0);
+        assert(r2 == 0x400 && memcmp((const u8*)arr2 + 16, (const u8*)want2 + 16, 32) == 0);
+        assert(rb == -1);
+        assert(AsIcImageShaAsync((const u8*)mi, (u8*)arr) == 0x200);  // answered again from its slot
+        assert(AsIcImageShaAsync(nullptr, (u8*)arr) == -1);
+        for (int w = 0; w < 500 && g_asShaRunning; w++) Sleep(10);
+        assert(!g_asShaRunning);  // the worker exits when none is queued
+        memset(g_asShaSlot, 0, sizeof(g_asShaSlot));
     }
     // docs/124 §17.10 cost-guard keys: marker, then the counters as they stand
     assert(AsIcConfig(24) == 1 && AsIcConfig(25) == k.cutUs && AsIcConfig(26) == k.cuts && AsIcConfig(29) == k.refUs && AsIcConfig(30) == k.refRuns);
@@ -1100,7 +1139,7 @@ static void TestAutShadowRun() {
     g_mtInvoke = AfT5Invoke;
     AfT5Request(40);
     AsSimLeave();
-    assert(g_t5Ics == 36 && g_t5Roots == 4 && (k.rooted & 3) == 3 && g_asRefsRooted);
+    assert(g_t5Ics == 39 && g_t5Roots == 4 && (k.rooted & 3) == 3 && g_asRefsRooted);
     assert(k.cutReq == 1 && k.refRuns == 0 && k.noWorker == 1 && g_t5Finish == 1 && g_t5Last == AS_LAST_NOWORKER && g_asRun == AS_RUN_IDLE);
     assert(k.batchReqs == 1 && k.batchCuts == 0 && k.simTicks == 1);
     {  // shared cut (docs/122 §14.18): requests posted before the cut join it, one cut and one finish; a full batch is busy
@@ -3466,6 +3505,40 @@ static void TestAutShadowLive() {
            k.alStaleQ, k.alStaleHit, k.alWatchResets);
 }
 
+// docs/321 M2 lane C: the object-lot map's own table (the test's rows only, the run's table is put back)
+static void TestAsOlGrow() {
+    assert(AsAlloc());
+    AsOl* const ol0 = g_as->ol;
+    const LONG cap0 = g_as->olCap, n0 = g_as->olN, t0 = g_as->touchN;
+    static int touch0[AS_TOUCH];
+    memcpy(touch0, g_as->touch, sizeof(touch0));
+    g_as->ol = (AsOl*)VirtualAlloc(NULL, sizeof(AsOl) * AS_OL, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    g_as->olCap = AS_OL, g_as->olN = 0, g_as->touchN = 0;
+    const LONG full0 = ts3native_caps.r[CAP_ASOL].full;
+    auto id = [](LONG i) { return (AsU64)i * 0x100000001ull + 77; };
+    // under the cap: the 65,536-row table, 49,152 rows usable, then full (the old path)
+    for (LONG i = 1; i <= 49152; i++) { AsOl* o = AsOlSlot(id(i), true); assert(o); o->lot = (AsU64)i; if (i % 997 == 0) o->touched = 1, g_as->touch[g_as->touchN++] = (int)(o - g_as->ol); }
+    assert(g_as->olCap == AS_OL && !AsOlSlot(id(49153), true) && ts3native_caps.r[CAP_ASOL].full == full0 + 1);
+    // compaction keeps the size: destroyed untouched rows go, touched ones stay with their touch
+    for (LONG i = 1; i <= 1000; i++) AsOlSlot(id(i), false)->gone = 1;
+    AsOlCompact();
+    assert(g_as->olCap == AS_OL && g_as->olN == 49152 - 1000 + 1 && AsOlSlot(id(997), false) && !AsOlSlot(id(998), false));
+    // grow: every row and touch kept, room for more
+    const LONG tn = g_as->touchN;
+    assert(AsOlGrow() && g_as->olCap == 2 * AS_OL && g_as->olN == 48153 && g_as->touchN == tn);
+    for (LONG i = 0; i < g_as->touchN; i++) assert(g_as->ol[g_as->touch[i]].touched && g_as->ol[g_as->touch[i]].lot % 997 == 0);
+    for (LONG i = 1001; i <= 49152; i++) { const AsOl* o = AsOlSlot(id(i), false); assert(o && o->lot == (AsU64)i); }
+    for (LONG i = 49153; i <= 90000; i++) assert(AsOlSlot(id(i), true));
+    // ceiling
+    g_asOlCeil = 2 * AS_OL;
+    assert(!AsOlGrow() && g_as->olCap == 2 * AS_OL);
+    g_asOlCeil = AS_OL_CEIL;
+    VirtualFree(g_as->ol, 0, MEM_RELEASE);
+    g_as->ol = ol0, g_as->olCap = cap0, g_as->olN = n0, g_as->touchN = t0;
+    memcpy(g_as->touch, touch0, sizeof(touch0));
+    printf("AutShadow object-lot map (docs/321 M2): 49,152 rows then full under the 65,536 table, compaction in place, "
+           "grow x2 keeps rows + touches, ceiling ok\n");
+}
 static void TestAutShadow() {
     Ts3nAutShadow& k = ts3native_autshadow;
     assert(offsetof(Ts3nAutShadow, abort) == 0x7C && offsetof(Ts3nAutShadow, mode) == 0xCC && offsetof(Ts3nAutShadow, lgOn) == 0x13C);

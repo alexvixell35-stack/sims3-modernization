@@ -20,6 +20,7 @@ static bool StOnCi() { return GetEnvironmentVariableA("GITHUB_ACTIONS", NULL, 0)
 #include "savecompress-fake.h"
 #include "snap-fake.h"
 #include "replay-fake.h"
+#include "heapcall-test.h"  // TestHeapCall ([Crash] HeapCall, docs/51 §948)
 
 static int __cdecl Hook() { return 7; }
 
@@ -375,7 +376,7 @@ static void TestRouteBudget() {
 
 // --- async route plan: START/READY/CANCEL handshake, collect, drop, refuse, lock pump, plans queued behind a job ---
 static CRITICAL_SECTION g_fakeLock;  // stands in for the routing lock world+0x918
-static volatile LONG g_icHoldLock, g_icLockTaken, g_icInvoke, g_icSleepMs;
+static volatile LONG g_icHoldLock, g_icLockTaken, g_icInvoke, g_icSleepMs, g_icEntered;  // g_icEntered: FakeIc bodies started (after the worker's claim and epoch check)
 static volatile LONG g_icInClose;  // CE-1 (docs/154): IC bodies run while rtClosing is set (a world close already drained)
 static LONG __fastcall FakeLockAcquire(void* lock, void*, const DWORD* deadline) {
     if (*deadline == 0xFFFFFFFF) { EnterCriticalSection((CRITICAL_SECTION*)lock); return 1; }
@@ -388,6 +389,7 @@ static u8* __cdecl FakeIc(u8* out, DWORD handle) {
     *(DWORD*)out = 1;  // Succeeded
     *(DWORD*)(out + 4) = handle;
     *(DWORD*)(out + 0x40) = GetCurrentThreadId();
+    InterlockedIncrement(&g_icEntered);
     if (ts3native_counters.rtClosing) InterlockedIncrement(&g_icInClose);
     if (g_icHoldLock) { EnterCriticalSection(&g_fakeLock); g_icLockTaken = 1; }
     if (g_icInvoke) {  // the portal-lock query: runs on the owner even though it is not waiting for us
@@ -663,7 +665,7 @@ static void __fastcall TpPassChecked(void* self, void* edx, float dt) {
 }
 static void TestH2Threaded() {
     static_assert(offsetof(Ts3nCounters, h2Released) == 0x364C && offsetof(Ts3nCounters, h2PassLockN) == 0x3650 &&
-                  offsetof(Ts3nCounters, h2PassLockUs) == 0x3658 && offsetof(Ts3nCounters, h2ReleaseMaxUs) == 0x3660 && sizeof(Ts3nCounters) == 6478 * 4, "v85 layout after v84 (docs/registry.md)");
+                  offsetof(Ts3nCounters, h2PassLockUs) == 0x3658 && offsetof(Ts3nCounters, h2ReleaseMaxUs) == 0x3660 && sizeof(Ts3nCounters) == 6902 * 4, "v85 layout after v84 (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     const LONG wd0 = k.watchdogs;
     QueryPerformanceFrequency(&g_qpf);
@@ -768,6 +770,7 @@ static u8* __cdecl ArFakePt3D(u8* out, DWORD h, float x, float y, float z) { g_a
 
 #include "h2ic-test.h"  // TestH2Ic (docs/177 §4, H2 IC window)
 #include "rcguard-test.h"  // TestRcGuard (docs/177 §7, refcount guard)
+#include "interpdepth-test.h"  // TestInterpDepth (docs/873, [Interp] Depth128 site table)
 #include "jobyield-test.h"  // TestJobYield (docs/183, JOBBUSY step-aside + sim job waits by site)
 #include "rwait-test.h"  // TestRouteWorkerWait (docs/203 §6, [RouteAsync] WorkerWait)
 static void TestA10() {
@@ -934,6 +937,174 @@ static void TestA10() {
         memset(&k.discReady, 0, offsetof(Ts3nCounters, discOverflow) + 4 - offsetof(Ts3nCounters, discReady));
     }
 
+    // 11a2. [RouteAsync] ClosestWpsCut (contributor 2026-11-13): CowFindSkip, no wait's ask, cuts only past the deadline of a job
+    // whose route is known unseen, counts only in mode 0; never seen NPC / household / unknown scope, before the deadline or
+    // without one; a KD kind with FbJobDeadline's mode off takes it too (the bg5-tbpro job's shape), no deadline owner never
+    {
+        ClosestWpsCounters& cw = ts3native_closestwps;
+        const LONGLONG dl0 = t_fbDeadline;
+        const LONG sc0 = t_kdJobScope, fm0 = k.fbjdMode, w0 = cw.would, c0 = cw.cuts;
+        assert(!CowAsked() && !t_kdCam);
+        t_fbDeadline = 1;
+        t_kdJobScope = 2;
+        k.fbjdMode = 1;
+        cw.mode = 0;
+        assert(!CowFindSkip() && cw.would == w0 + 1 && cw.cuts == c0);
+        cw.mode = 1;
+        assert(CowFindSkip() == 1 && cw.cuts == c0 + 1);
+        t_kdJobScope = 3;
+        assert(!CowFindSkip());  // seen NPC, no ask: never
+        t_kdJobScope = 1;
+        assert(!CowFindSkip());  // household side: never
+        t_kdJobScope = 0;
+        assert(!CowFindSkip());  // unknown scope counts as household
+        t_kdJobScope = 2;
+        t_fbDeadline = PdNow() + g_qpf.QuadPart;
+        assert(!CowFindSkip());  // before the deadline
+        t_fbDeadline = 0;
+        assert(!CowFindSkip());  // no deadline
+        {
+            const int kk0 = t_kdKind;
+            const LONG sp0 = t_scProbe, uj0 = t_ufJob;
+            k.fbjdMode = 0, t_scProbe = 0, t_ufJob = 0;
+            t_kdKind = 5;  // a KD kind + 1
+            t_fbDeadline = 1;
+            assert(CowFindSkip() == 1 && cw.cuts == c0 + 2);
+            t_kdKind = 0;
+            assert(!CowFindSkip());  // no KD kind, no FbJobDeadline mode, no probe or unseen-fallback job
+            t_kdKind = kk0, t_scProbe = sp0, t_ufJob = uj0;
+        }
+        t_fbDeadline = dl0;
+        t_kdJobScope = sc0;
+        k.fbjdMode = fm0;
+        cw.mode = cw.cuts = cw.would = 0;
+    }
+
+    // 11b. [RouteAsync] CutOnWait (docs/850): scope gate at the job's start (unseen and seen NPC only), one ask per job by site,
+    // the deadline moves to start + the scope's minimum run and never later than it was, the asked job's ClosestWaypoints_Find
+    // exit (asked jobs only), stale asks, counters. This thread plays the worker slot and the sim thread in turn.
+    {
+        const LONGLONG dlS = t_fbDeadline;
+        const auto scS = t_kdJobScope;
+        const LONG fmS = k.fbjdMode, exS = t_kdExemptUs, stS = g_async.state, ownS = g_jobOwn, decS = g_cowDecided;
+        const DWORD wkS = g_pdWkTid, seqS = g_asyncSeq, owS = g_async.owner, me = GetCurrentThreadId();
+        const LONG unS = g_cowUnseenUs, npS = g_cowNpcUs, lkS = g_cowLock;
+        const LONGLONG q = g_qpf.QuadPart;
+        assert(q > 0 && !t_pd.open && !t_kdCam);
+        static AsyncJob j;
+        memset(&j, 0, sizeof(j));
+        InterlockedExchange((volatile LONG*)&g_pdWkTid, (LONG)me);
+        g_async.owner = me, g_async.state = A_RUNNING, g_jobOwn = 0;
+        k.fbjdMode = 1, k.cowMode = 0, k.cowAsks = k.cowCut = k.cowNpcCut = 0;
+        g_cowUnseenUs = 200000, g_cowNpcUs = 500000, g_cowLock = 1, g_cowReq = 0;
+        DWORD seq = 9000;
+        LONGLONG t0 = 0;
+        // a job of `scope` that started ranMs ago with its deadline dlMs after its start
+        auto begin = [&](LONG scope, LONG ranMs, LONG dlMs) {
+            CowJobEnd(false);
+            j.seq = ++seq, g_asyncSeq = seq;
+            t0 = PdNow() - (LONGLONG)ranMs * q / 1000;
+            t_kdJobScope = scope, t_kdExemptUs = scope == 2 ? 0 : 2000000;
+            t_fbDeadline = dlMs ? t0 + (LONGLONG)dlMs * q / 1000 : 0;
+            CowJobBegin(&j, t0);
+        };
+        CowWait w = {};
+        // switch off: nothing is published, nothing asks, no poll, no exit
+        begin(2, 250, 400);
+        CowAsk(SW_DISC, &w);
+        assert(!t_cowSeq && !g_cowOk && !k.cowAsks && !w.seq && !CowPoll() && !CowAsked() && !CowFindSkip());
+        k.cowMode = 1;
+        assert(CowPoll());  // the running job was not looked at with the switch on: the wait looks again
+        // household-or-seen (1, household and selected Sims) and unknown (0): never, whatever waits
+        for (LONG sc = 0; sc <= 1; sc++) {
+            begin(sc, 900, 2000);
+            for (int s = 0; s <= SW_LOCK; s++) CowAsk(s, &w);
+            const LONGLONG dl = t_fbDeadline;
+            PdCowApply(&t_fbDeadline);
+            assert(!t_cowSeq && !g_cowOk && !k.cowAsks && !w.seq && !CowPoll() && t_fbDeadline == dl && !CowFindSkip());
+        }
+        // unseen, 50 ms old, deadline 400: asked once, the deadline becomes start + 200 ms, so no cut yet
+        begin(2, 50, 400);
+        assert(t_cowSeq == (LONG)seq && g_cowOk == (LONG)seq && !CowAsked() && !CowPoll());
+        CowAsk(SW_COLLECT, &w), CowAsk(SW_DROP, &w), CowAsk(SW_OTHER, &w);  // waits for a result or a drop never ask
+        g_jobOwn = 1;
+        CowAsk(SW_RUNPLAN, &w);  // a plan behind an own job: no
+        g_jobOwn = 0, g_cowLock = 0;
+        CowAsk(SW_LOCK, &w);     // CutOnWaitLock=0
+        g_cowLock = 1;
+        assert(!k.cowAsks && !CowAsked());
+        CowAsk(SW_DISC, &w);
+        CowAsk(SW_RTWAIT, &w);  // one ask per job
+        assert(k.cowAsks == 1 && w.seq == (LONG)seq && w.scope == 2 && w.site == SW_DISC && CowAsked());
+        assert(!CowFindSkip() && t_fbDeadline == t0 + 200 * q / 1000 && t_fbDeadline == t_cowDl);
+        CowDone(&w);
+        assert(!w.seq);
+        // unseen, 250 ms old, deadline 400: a lock wait asks, the job is past start + 200 ms: the candidate exit answers none
+        begin(2, 250, 400);
+        assert(!CowFindSkip());  // not asked, before its deadline
+        CowAsk(SW_LOCK, &w);
+        assert(k.cowAsks == 2 && w.site == SW_LOCK && CowFindSkip() == 1 && t_fbDeadline == t_cowDl);
+        CowJobEnd(true);
+        assert(k.cowCut == 1 && !k.cowNpcCut && !g_cowOk && !t_cowSeq && g_cowCapSeq == (LONG)seq);
+        // unseen, past its own deadline but not asked: the game's ClosestWaypoints_Find (no exit of its own)
+        begin(2, 900, 400);
+        assert(!CowAsked() && !CowFindSkip());
+        // a deadline earlier than the minimum run is never moved later
+        begin(2, 10, 100);
+        CowAsk(SW_RTWAIT, &w);
+        LONGLONG bdl = t_fbDeadline;
+        PdCowApply(&bdl);
+        assert(k.cowAsks == 3 && t_fbDeadline == t0 + 100 * q / 1000 && bdl == t_fbDeadline);
+        // seen NPC under its 2 s ceiling: 300 ms old no cut (start + 500 ms), 600 ms old cut; a Budget's copy of the deadline follows
+        begin(3, 300, 2000);
+        CowAsk(SW_RUNPLAN, &w);  // a plan behind a foreign job asks
+        bdl = t_fbDeadline;
+        PdCowApply(&bdl);
+        assert(k.cowAsks == 4 && w.scope == 3 && bdl == t0 + 500 * q / 1000 && t_fbDeadline == bdl && !CowFindSkip());
+        begin(3, 600, 2000);
+        CowAsk(SW_DISC, &w);
+        assert(CowFindSkip() == 1 && PdWorkerSkip(0) == 1);
+        t_fbjdCut[1] = 0;
+        CowJobEnd(true);
+        assert(k.cowCut == 2 && k.cowNpcCut == 1);
+        // not capped at its end (it finished first): not counted as cut
+        begin(3, 10, 2000);
+        CowAsk(SW_DISC, &w);
+        CowJobEnd(false);
+        assert(k.cowAsks == 6 && k.cowCut == 2 && g_cowCapSeq != (LONG)seq);
+        // an ask for the job before reaches no later job
+        begin(3, 900, 2000);
+        assert(!CowAsked() && !CowFindSkip() && t_fbDeadline == t0 + 2000 * q / 1000);
+        // CutOnWaitNpcMs=0: seen NPCs never; probes, stuck-check rounds, no deadline, not the worker slot: never
+        g_cowNpcUs = 0;
+        begin(3, 900, 2000);
+        assert(!t_cowSeq && !g_cowOk);
+        g_cowNpcUs = 500000;
+        j.probe = 1;
+        begin(2, 900, 2000);
+        assert(!t_cowSeq);
+        j.probe = 0, j.sc = 1;
+        begin(2, 900, 2000);
+        assert(!t_cowSeq);
+        j.sc = 0;
+        begin(2, 900, 0);
+        assert(!t_cowSeq);
+        InterlockedExchange((volatile LONG*)&g_pdWkTid, 0);
+        begin(2, 900, 2000);
+        assert(!t_cowSeq && g_cowDecided == (LONG)seq);
+        CowDone(&w), CowAsk(SW_DISC, &w);
+        assert(k.cowAsks == 6 && !w.seq);
+        CowDone(&w);
+        CowJobEnd(false);
+        InterlockedExchange((volatile LONG*)&g_pdWkTid, (LONG)wkS);
+        g_async.owner = owS, g_async.state = stS, g_jobOwn = ownS, g_asyncSeq = seqS, g_cowDecided = decS, g_cowReq = 0, g_cowCapSeq = 0;
+        g_cowUnseenUs = unS, g_cowNpcUs = npS, g_cowLock = lkS;
+        t_fbDeadline = dlS, t_kdJobScope = scS, t_kdExemptUs = exS, t_jobCapAt = 0;
+        k.fbjdMode = fmS, k.cowMode = k.cowAsks = k.cowCut = k.cowNpcCut = k.cowLateMaxUs = 0;
+        printf("CutOnWait (docs/850): scope gate (household / unknown never), sites, one ask per job, deadline = start + min run and never later, "
+               "ClosestWaypoints_Find exit for asked jobs only, stale ask, probe / stuck-check / no deadline / no worker slot never ok\n");
+    }
+
     // 12. random order over 4 routes and all kinds (incl. Route.Plan): START / READY / IC / CANCEL; every collected result
     // is its own route's and kind's, nothing is left at the end
     {
@@ -1032,6 +1203,7 @@ static void TestA10() {
                 assert(ArWould(kH1, 11));
                 g_arOwnKinds = ok0;
                 assert(ArWould(kH1, 12) == ((k.arReady & 1) != 0) && !ArWould(kH1, 14) && k.afActive[i] == act);
+                assert(!ArWould(kH1, 15)); g_ipOn = 1; assert(ArWould(kH1, 15)); g_ipOn = 0;  // docs/325 [InstProbe] Enabled
             }
             FakeTask(kNested, 7);
             assert(!ArWould(kH1, 5));
@@ -1112,7 +1284,6 @@ static void TestA10() {
         k.arWdPass = 0;
         assert(!AsyncBusy() && g_async.state == A_IDLE);
     }
-
     // 14b. [RouteAsync] ObstacleKind1 (local 2026-11-14, release shape Kinds=0): an own Replan START starts only with the switch
     // on, the obstacle tag (ScProbeMark bits 10 + 11) on its route and a scope answer of unseen (2) or seen NPC (3) for that
     // route; household (1), no answer, another route's answer and the plain watchdog tag stay refused. Every other Replan call
@@ -1177,6 +1348,55 @@ static void TestA10() {
         g_arObKind1 = 0;
         g_arOwnKinds = ownKinds;
         OB_ACCEPT = OB_REFUSE = OB_PASS = 0;
+        assert(!AsyncBusy() && g_async.state == A_IDLE);
+    }
+
+    // 15. docs/288 §4: the own Kinds gate. Mode 1 needs H2Ic (7 slots, Mode 1) + RefcountGuard (Mode 1); any scope
+    // starts (no scope part since 12-17); KindsMode 0 (shadow) needs no guards
+    {
+        const LONG hxR = k.hxReady, hxM = k.hxMode, rcR = k.rcReady, rcM = k.rcMode, arM = k.arMode;
+        const LONG sc0 = k.arScopeRefused, pr0 = k.arPrereqRefused, st0 = k.arStarted[0], sh0 = k.arShadow[0];
+        auto refused = [&](DWORD h) {
+            const bool r = !ArStart(h, 1, NULL) && !JobFor(h);
+            assert(ArCollect(1, out, h, NULL) == out && ArSync(out, 1));
+            return r;
+        };
+        auto started = [&](DWORD h) {
+            if (!ArStart(h, 1, NULL) || !JobFor(h)) return false;
+            WaitReady(h);
+            const bool r = ArCollect(1, out, h, NULL) == out && ArFromJob(out, h, 1, NULL);
+            Cancel(h);
+            return r;
+        };
+        g_arOwnGate = 1;
+        k.arMode = 1;
+        k.hxReady = 6, k.hxMode = 1, k.rcReady = 1, k.rcMode = 1;
+        KdScopeSet(kH1, 2);
+        assert(refused(kH1) && k.arPrereqRefused == pr0 + 1 && k.arScopeRefused == sc0);  // one H2Ic slot missing
+        k.hxReady = 7, k.rcMode = 0;
+        KdScopeSet(kH1, 2);
+        assert(refused(kH1) && k.arPrereqRefused == pr0 + 2);  // RefcountGuard counting only
+        k.rcMode = 1;
+        // no scope part (Rodney 12-17, docs/1024): household, seen NPC, unknown and another route's answer start too
+        KdScopeSet(kH1, 1);
+        assert(started(kH1) && k.arStarted[0] == st0 + 1);  // household
+        KdScopeSet(kH1, 3);
+        assert(started(kH1) && k.arStarted[0] == st0 + 2);  // seen NPC
+        KdScopeClear(kH1);
+        assert(started(kH1) && k.arStarted[0] == st0 + 3);  // no answer = unknown
+        KdScopeSet(kH1, 2);
+        assert(started(kH1) && k.arStarted[0] == st0 + 4 && k.arPrereqRefused == pr0 + 2 && k.arScopeRefused == sc0);
+        k.hxMode = 0;
+        assert(refused(kH1) && k.arPrereqRefused == pr0 + 3);  // the guards stay
+        k.arMode = 0, k.hxReady = 0;  // shadow: no guards needed
+        KdScopeSet(kH1, 2);
+        assert(refused(kH1) && k.arShadow[0] == sh0 + 1 && k.arPrereqRefused == pr0 + 3);
+        KdScopeSet(kH1, 1);
+        assert(refused(kH1) && k.arShadow[0] == sh0 + 2 && k.arScopeRefused == sc0);
+        KdScopeClear(kH1);
+        g_arOwnGate = 0;
+        k.hxReady = hxR, k.hxMode = hxM, k.rcReady = rcR, k.rcMode = rcM, k.arMode = arM;
+        k.arScopeRefused = sc0, k.arPrereqRefused = pr0;
         assert(!AsyncBusy() && g_async.state == A_IDLE);
     }
     assert(k.watchdogs == wd0);
@@ -1403,6 +1623,24 @@ static void TestFallback() {
         WaitReady(kH1);
         assert(IcPlanHook(out, kH1) == out && *(DWORD*)(out + 0x40) == g_workerTid);
         Cancel(kH1);
+        // docs/631 PlayerFirst: off = oldest first; on = a marked job before an older unmarked one, oldest first within each
+        assert(PfBefore(0, 0, 1, 1, 2) && !PfBefore(0, 1, 2, 0, 1) && PfBefore(1, 1, 2, 0, 1) && !PfBefore(1, 0, 1, 1, 2));
+        assert(PfBefore(1, 1, 1, 1, 2) && PfBefore(1, 0, 1, 0, 2) && PfBefore(1, 1, 0xFFFFFFFF, 1, 0));  // seq wraps
+        PfSet(kH1);
+        assert(PfTake(kH1 + 1) == 0 && PfTake(kH1) == 0);  // used up by any START, its own or not
+        PfSet(kH1);
+        assert(PfTake(kH1) == 1 && PfTake(kH1) == 0);
+        // docs/631 §5 (playerfirst-core.h; the order cases are playerfirst-host-test.cpp): the bound and the repeat rule
+        assert(PfFirst(1, 0, kPfMaxPassed - 1) == 0 && PfFirst(1, 0, kPfMaxPassed) == 1 && PfFirst(2, 0, kPfMaxPassed) == 0 && PfFirst(0, 1, 0) == 0);
+        {
+            PfRetryTab t = {};
+            assert(!PfRepeat<PfAtomic>(t, 1, 1, kH1));
+            PfRetryNote<PfAtomic>(t, kH1, true);
+            assert(PfRepeat<PfAtomic>(t, 1, 1, kH1) && PfRepeat<PfAtomic>(t, 1, 3, kH1) && !PfRepeat<PfAtomic>(t, 1, 0, kH1) && !PfRepeat<PfAtomic>(t, 1, 2, kH1));
+            assert(!PfRepeat<PfAtomic>(t, 2, 1, kH1) && !PfRepeat<PfAtomic>(t, 1, 1, kH1 + 1));
+            PfRetryNote<PfAtomic>(t, kH1, false);
+            assert(!PfRepeat<PfAtomic>(t, 1, 1, kH1));
+        }
         // J_PEND audit: household and unknown scope park, known unseen queues; CANCEL frees; a world closing and a Plan without READY plan here
         g_discDraining = true;
         rec = DiscRec{};
@@ -1602,7 +1840,7 @@ static void TestFallback() {
         Cancel(kH1);
         assert(GetOptionHook(kH1, 0x20000 | 0x100, kProbeHi, 1) == 0 && g_scTagH == 0);  // other optLo forms: not this channel
         // docs/250 §7.1 bit 10: the watchdog's idle check; a label only (no probe even with the cut bit, no sync mark), job time in v179
-        static_assert(offsetof(Ts3nCounters, wdJobN) == 0x5F18 && offsetof(Ts3nCounters, wdJobLong) == 0x5F24 && sizeof(Ts3nCounters) == 6478 * 4,
+        static_assert(offsetof(Ts3nCounters, wdJobN) == 0x5F18 && offsetof(Ts3nCounters, wdJobLong) == 0x5F24 && sizeof(Ts3nCounters) == 6902 * 4,
                       "counters v179 after the v913 gap (docs/registry.md)");
         const LONG wdN0 = k.wdJobN;
         assert(GetOptionHook(kH1, 0x10000 | 0x400 | 0x100, kProbeHi, 1) == 0);
@@ -1629,7 +1867,7 @@ static void TestFallback() {
     // docs/202 [UnseenFallback]: a MARK makes the route's next START a job under ufUs (worker deadline slot open); one START
     // per mark, a mark on another route or with ufMode 0 marks nothing; CUT? answers once; sync deadline choice; job end
     {
-        static_assert(offsetof(Ts3nCounters, ufMode) == 0x5360 && offsetof(Ts3nCounters, ufCutAsks) == 0x538C && sizeof(Ts3nCounters) == 6478 * 4,
+        static_assert(offsetof(Ts3nCounters, ufMode) == 0x5360 && offsetof(Ts3nCounters, ufCutAsks) == 0x538C && sizeof(Ts3nCounters) == 6902 * 4,
                       "counters v138 layout after v137 (docs/registry.md)");
         const LONG um0 = k.ufMode, uu0 = k.ufUs, ur0 = k.ufReady, pr0 = k.pdReady;
         // the 0.36.91 miss (sv-ufb-farcrowd-loop: a marked 402 ms sync plan, "world A* capped 0"): [UnseenFallback] alone,
@@ -1710,7 +1948,7 @@ static void TestFallback() {
     // 4c. docs/134 §11: the job cap is a deadline from the job's start, read every 4th cost call of either kind
     {
         static_assert(offsetof(Ts3nCounters, fbjcCapAtMaxUs) == 0x3604 && offsetof(Ts3nCounters, fbjcWaitHist) == 0x3634 &&
-                          sizeof(Ts3nCounters) == 6478 * 4, "counters v84 layout after v83 (docs/registry.md)");
+                          sizeof(Ts3nCounters) == 6902 * 4, "counters v84 layout after v83 (docs/registry.md)");
         const PlanLockedFn planSave = g_planOrig;
         const LONG readySave = k.budgetReady;
         g_planOrig = FbSlowSearch;
@@ -1929,6 +2167,34 @@ static void TestRouteAsync() {
     // the counts below continue from the single-slot test: dropped 3, collected 2 (relative checks keep them readable)
     ts3native_counters.asyncDropped = 3;
     ts3native_counters.asyncCollected = 2;
+
+    // docs/205 §2.3e pause gate: a Build/Buy exit / lot rebuild (routing epoch) after START. A finished result is not handed out
+    // (planned again on this thread, pgEpochStale); a job the worker claims after the bump is skipped (J_SKIPPED, sync plan)
+    {
+        const LONG ep0 = g_rtEpoch, drop0 = c.asyncDropped, coll0 = c.asyncCollected, skip0 = c.asyncSkipped, st0 = c.pgEpochStale;
+        g_icSleepMs = 0;
+        assert(Start(kH1));
+        WaitReady(kH1);
+        RtEpochBump();
+        assert(IcPlanHook(out, kH1) == out && *(DWORD*)(out + 0x40) == me && c.pgEpochStale == st0 + 1 && c.asyncCollected == coll0 && !JobFor(kH1));
+        g_icSleepMs = 50;
+        const LONG in0 = g_icEntered;
+        assert(Start(kH1) && Start(kH2));  // kH1 runs, kH2 waits in the queue
+        // the worker sets J_RUNNING before it checks the epoch, so state alone races the bump: wait until kH1's body has started
+        while (g_icEntered == in0) Sleep(0);  // the bump lands after the worker claimed kH1 in the old epoch (its 50 ms body is running)
+        RtEpochBump();
+        WaitReady(kH1);
+        WaitReady(kH2);
+        assert(IcPlanHook(out, kH1) == out && *(DWORD*)(out + 0x40) == me && c.pgEpochStale == st0 + 3 && c.asyncSkipped == skip0 + 1);
+        assert(IcPlanHook(out, kH2) == out && *(DWORD*)(out + 0x40) == me && c.asyncCollected == coll0 && !AsyncBusy());
+        // same epoch: collected as before
+        g_icSleepMs = 0;
+        assert(Start(kH2));
+        WaitReady(kH2);
+        assert(IcPlanHook(out, kH2) == out && *(DWORD*)(out + 0x40) == g_workerTid && c.asyncCollected == coll0 + 1 && c.pgEpochStale == st0 + 3);
+        g_rtEpoch = ep0, ts3native_counters.asyncDropped = drop0, ts3native_counters.asyncCollected = coll0, ts3native_counters.asyncSkipped = skip0;
+        printf("pause gate route epoch: stale results and claims planned again, same-epoch results collected\n");
+    }
 
     // lock pump: the job holds the routing lock and makes a managed call; the owner, blocked on that lock, runs it meanwhile
     g_icHoldLock = g_icInvoke = 1;
@@ -3337,6 +3603,8 @@ static DWORD __fastcall LsFakeScore(void*, void*, DWORD a, DWORD, DWORD, DWORD d
 static DWORD __fastcall LsFakeSync(void*, void*, DWORD, DWORD) { LsSpin(1); return 1; }
 static DWORD __fastcall LsFakeObj(u8*, void*, DWORD a, DWORD, DWORD) { LsSpin(2); return a + 1; }
 static DWORD WINAPI LsOtherThread(void*) { g_lsPumpNest = 0; return LsPumpHook(NULL, NULL, 1, 2, 3); }
+static DWORD __fastcall LsFakeThumb(void*, void*, DWORD a, DWORD, DWORD, DWORD, DWORD e) { LsSpin(2); return a + e; }
+static DWORD WINAPI LsThumbOtherThread(void*) { return LsThumbHook(NULL, NULL, 1, 0, 0, 0, 2); }
 
 static void TestLotStream() {
     Ts3nCounters& k = ts3native_counters;
@@ -3427,6 +3695,17 @@ static void TestLotStream() {
     LsObjHook(g_lsLot, NULL, 0xABCD, 0, 0);
     assert(k.objScenes == 2 && k.lsLogDropped == 0);
 
+    // thumbnail texture (Thumb=1): timed on the sim thread, only counted elsewhere, pass-through in mode 0, args kept
+    g_lsThumbOrig = LsFakeThumb;
+    assert(LsThumbHook(NULL, NULL, 5, 0, 0, 0, 7) == 12 && k.thumbCalls == 1 && k.thumbUs >= 1500 && k.thumbMaxUs == k.thumbUs);
+    HANDLE th = CreateThread(NULL, 0, LsThumbOtherThread, NULL, 0, NULL);
+    WaitForSingleObject(th, INFINITE);
+    CloseHandle(th);
+    assert(k.thumbCalls == 1 && k.thumbOffSim == 1);
+    k.lsMode = 0;
+    assert(LsThumbHook(NULL, NULL, 1, 0, 0, 0, 1) == 2 && k.thumbCalls == 1 && k.thumbOffSim == 1);
+    k.lsMode = 1;
+
     // event file: add (no pass), add + remove (in the pass), add + remove (other thread's pass, untimed), obj
     CloseHandle(g_lsLog);
     g_lsLog = INVALID_HANDLE_VALUE;
@@ -3450,6 +3729,91 @@ static void TestLotStream() {
     WritePrivateProfileStringW(L"LotStream", L"Enabled", L"1", ini);
     assert(!ApplyLotStream(ini) && k.lsReady == 0 && g_lsLog == INVALID_HANDLE_VALUE);
     DeleteFileW(ini);
+    memset(&k.lsReady, 0, (offsetof(Ts3nCounters, lsLogDropped) - offsetof(Ts3nCounters, lsReady) + 4));
+}
+
+// --- CP-1 lot hub (docs/321 §8): generation counter + events through the real hooks, both [LotStream] modes ---
+struct LhSeen { int n, kind; const u8* lot; LONG gen; void* ctx; };
+static void LhFakeSub(int kind, const u8* lot, LONG gen, void* ctx) {
+    LhSeen* s = (LhSeen*)ctx;
+    s->n++, s->kind = kind, s->lot = lot, s->gen = gen, s->ctx = ctx;
+}
+#include "lanea-test.h"  // docs/321 §10 [LaneA]
+static void TestLotHub() {
+    Ts3nCounters& k = ts3native_counters;
+    memset(&k.lhReady, 0, offsetof(Ts3nCounters, lhFired) - offsetof(Ts3nCounters, lhReady) + 4);
+    g_lhSubN = 0;
+    g_lsAddOrig = g_lsRemoveOrig = LsFakeExec;
+    static LhSeen a, b;
+    assert(LotHubSubscribe(LhFakeSub, &a) && LotHubSubscribe(LhFakeSub, &b) && g_lhSubN == 2);
+
+    // [LotStream] off (Mode 0): the game's call runs first, then the hub; return value kept
+    k.lsMode = 0;
+    const int e0 = g_lsFakeExecs;
+    assert(LsAddHook(g_lsCallAdd, NULL) == 0x55 && g_lsFakeExecs == e0 + 1);
+    assert(k.lhAdds == 1 && k.lhRemoves == 0 && k.lhLotGen == 1 && k.lhWorldGen == 0 && k.lhFired == 2);
+    assert(a.n == 1 && a.kind == LH_ADD && a.lot == g_lsLot && a.gen == 1 && a.ctx == &a && b.n == 1 && b.ctx == &b);
+    assert(k.lotAdds == 0);  // no [LotStream] measurement in mode 0
+    // another fn on the execute is not a lot event
+    assert(LsAddHook(g_lsCallOther, NULL) == 0x55 && k.lhLotGen == 1 && a.n == 1);
+    assert(LsRemoveHook(g_lsCallAdd, NULL) == 0x55 && k.lhLotGen == 1 && k.lhRemoves == 0);  // add fn on the remove execute
+    assert(LsRemoveHook(g_lsCallRemove, NULL) == 0x55 && k.lhRemoves == 1 && k.lhLotGen == 2 && a.kind == LH_REMOVE && a.gen == 2);
+
+    // [LotStream] measuring (Mode 1): one hub event per call too, after the measurement
+    k.lsMode = 1;
+    assert(LsAddHook(g_lsCallAdd, NULL) == 0x55 && k.lotAdds == 1 && k.lhAdds == 2 && k.lhLotGen == 3 && a.n == 3 && b.n == 3);
+    assert(LsAddHook(g_lsCallOther, NULL) == 0x55 && k.lhLotGen == 3);
+    k.lsMode = 0;
+
+    // world events: both generations move, lot NULL, gen = the lot generation
+    LotHubFire(LH_WORLD_LOAD, NULL);
+    assert(k.lhWorldGen == 1 && k.lhLotGen == 4 && a.kind == LH_WORLD_LOAD && a.lot == NULL && a.gen == 4 && k.lhAdds == 2);
+    LotHubFire(LH_WORLD_QUIT, NULL);
+    assert(k.lhWorldGen == 2 && k.lhLotGen == 5 && a.kind == LH_WORLD_QUIT && k.lhFired == 10);
+
+    // no subscribers: counters still move
+    g_lhSubN = 0;
+    LsAddHook(g_lsCallAdd, NULL);
+    assert(k.lhLotGen == 6 && k.lhFired == 10 && a.n == 5);
+    // table full: refused, logged, nothing overwritten
+    // duplicate subscribe (re-init) keeps one row
+    assert(LotHubSubscribe(LhFakeSub, &b) && LotHubSubscribe(LhFakeSub, &b) && g_lhSubN == 1);
+    g_lhSubN = 0;
+    static LhSeen many[kLhSubsMax];
+    for (int i = 0; i < kLhSubsMax; i++) assert(LotHubSubscribe(LhFakeSub, &many[i]));
+    assert(!LotHubSubscribe(LhFakeSub, &a) && g_lhSubN == kLhSubsMax);
+    g_lhSubN = 0;
+
+    // CP-2 op 49 queue: unarmed = nothing kept; armed by the first pop; FIFO with kind and id bits; world event clears it;
+    // a full queue hands out one overflow event first and drops the rest
+    assert(g_lhQN == 0 && !g_lhQArmed);  // the events above came before any pop
+    assert(LhOp(4) == 0);  // lhReady 0 here
+    assert(LhOp(0) == 0 && g_lhQArmed);
+    *(DWORD*)(g_lsLot + 0x48) = 0x80000005;
+    LsAddHook(g_lsCallAdd, NULL);
+    *(DWORD*)(g_lsLot + 0x48) = 7;
+    LsRemoveHook(g_lsCallRemove, NULL);
+    assert(LhOp(0) == 1 && LhOp(2) == 0 && LhOp(3) == 0 && LhOp(1 | 0 << 8) == 1 && LhOp(1 | 1 << 8) == 0 && LhOp(1 | 2 << 8) == 1 && LhOp(1 | 31 << 8) == 1);
+    assert(LhOp(0) == 1 && LhOp(2) == 1 && LhOp(1 | 1 << 8) == 1 && LhOp(1 | 31 << 8) == 0);
+    assert(LhOp(0) == 0);
+    LsAddHook(g_lsCallAdd, NULL);
+    LotHubFire(LH_WORLD_LOAD, NULL);
+    assert(g_lhQN == 0 && LhOp(0) == 0);
+    for (int i = 0; i < kLhQ + 3; i++) LsAddHook(g_lsCallAdd, NULL);
+    assert(g_lhQN == kLhQ && g_lhQOver);
+    assert(LhOp(0) == 1 && LhOp(3) == 1 && LhOp(2) == 0 && g_lhQN == 0 && !g_lhQOver && LhOp(0) == 0);
+    *(DWORD*)(g_lsLot + 0x48) = 1;
+    g_lhQArmed = false;
+
+    // install: kill switch, then refused without the game's prologues (both checked before either is written)
+    wchar_t tmp[MAX_PATH], ini[MAX_PATH];
+    GetTempPathW(MAX_PATH, tmp);
+    swprintf_s(ini, L"%sts3n-selftest-lothub-%lu.ini", tmp, GetCurrentProcessId());
+    WritePrivateProfileStringW(L"LotHub", L"Enabled", L"0", ini);
+    assert(!ApplyLotHub(ini) && k.lhReady == 0);
+    DeleteFileW(ini);  // no file = default Enabled=1
+    assert(!ApplyLotHub(ini) && k.lhReady == 0 && g_lsAddOrig == LsFakeExec);
+    memset(&k.lhReady, 0, offsetof(Ts3nCounters, lhFired) - offsetof(Ts3nCounters, lhReady) + 4);
     memset(&k.lsReady, 0, (offsetof(Ts3nCounters, lsLogDropped) - offsetof(Ts3nCounters, lsReady) + 4));
 }
 
@@ -4155,7 +4519,7 @@ static void TestRouteSites() {
     reset();
     // gate site 16 (index 15, IC_World_FindPlacesOnShoreline, crash K) counts in v108, not in the v25 arrays
     static_assert(offsetof(Ts3nCounters, rgUnlocked3) == 0x45C4 && offsetof(Ts3nCounters, rgJob3) == 0x45C8 &&
-                  sizeof(Ts3nCounters) == 6478 * 4, "counters v108 layout after v107 (docs/registry.md)");
+                  sizeof(Ts3nCounters) == 6902 * 4, "counters v108 layout after v107 (docs/registry.md)");
     assert(kRgSites[15].addr == 0x0078C440 && kRgSites[15].len == 6);
     k.rgUnlocked3 = k.rgJob3 = 0;
     RgEnter(15, &stack[20]);
@@ -4993,7 +5357,7 @@ static u8 __fastcall FakeUsfShould(void*, void*, void* obj) { assert(obj); retur
 static void TestFootprintDefer() {
     static_assert(offsetof(Ts3nCounters, usfReady) == 0x3174 && offsetof(Ts3nCounters, usfMode) == 0x3178 &&
                   offsetof(Ts3nCounters, usfApplied) == 0x31A4 && offsetof(Ts3nCounters, usfApplyInJob) == 0x31C4 &&
-                  sizeof(Ts3nCounters) == 6478 * 4, "v74 layout (without v52, v58)");
+                  sizeof(Ts3nCounters) == 6902 * 4, "v74 layout (without v52, v58)");
     Ts3nCounters& k = ts3native_counters;
     memset(&k.discReady, 0, offsetof(Ts3nCounters, discOverflow) + 4 - offsetof(Ts3nCounters, discReady));
     memset((void*)&k.discDestroyMode, 0, offsetof(Ts3nCounters, discIdMismatch) + 4 - offsetof(Ts3nCounters, discDestroyMode));
@@ -5229,7 +5593,7 @@ static DWORD WINAPI F2JobEnd(void*) {  // the running job ends a little later (a
 static void TestFootprintDefer2() {
     static_assert(offsetof(Ts3nCounters, fp2Mode) == 0x3FB4 && offsetof(Ts3nCounters, fp2Deferred) == 0x3FBC &&
                   offsetof(Ts3nCounters, fp2Forced) == 0x3FDC && offsetof(Ts3nCounters, fp2ApplyInJob) == 0x3FE8 &&
-                  sizeof(Ts3nCounters) == 6478 * 4, "counters v94 layout after v92 (docs/registry.md)");
+                  sizeof(Ts3nCounters) == 6902 * 4, "counters v94 layout after v92 (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     memset(&k.discReady, 0, offsetof(Ts3nCounters, discOverflow) + 4 - offsetof(Ts3nCounters, discReady));
     memset((void*)&k.discDestroyMode, 0, offsetof(Ts3nCounters, discIdMismatch) + 4 - offsetof(Ts3nCounters, discDestroyMode));
@@ -5526,7 +5890,7 @@ static void TestUolCalls() {
 static void TestFp2LostRemoval() {
     static_assert(offsetof(Ts3nCounters, fp2lrMode) == 0x5DE8 && offsetof(Ts3nCounters, fp2lrOrderMiss) == 0x5E08 &&
                   offsetof(Ts3nCounters, fpgMode) == 0x5E0C && offsetof(Ts3nCounters, fpgHeld) == 0x5E34 &&
-                  sizeof(Ts3nCounters) == 6478 * 4, "counters v172 layout (docs/registry.md)");
+                  sizeof(Ts3nCounters) == 6902 * 4, "counters v172 layout (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     memset(&k.discReady, 0, offsetof(Ts3nCounters, discOverflow) + 4 - offsetof(Ts3nCounters, discReady));
     memset((void*)&k.discDestroyMode, 0, offsetof(Ts3nCounters, discIdMismatch) + 4 - offsetof(Ts3nCounters, discDestroyMode));
@@ -5690,6 +6054,47 @@ static void TestFp2LostRemoval() {
     DiscPoll();
     assert(g_discCount == 0 && k.fp2ApplyInJob == 0 && k.rgOwnerTid == 0);
 
+    // UofDefer (docs/852): a lot move during a job queues remove, remove, insert with no wait; the drain after the job
+    // leaves vanilla's map. Then a lone insert during a job, applied at the drain; and gone at apply: dropped.
+    g_udMode = 1;
+    g_udQueued = g_udApplied = g_udDropped = g_udFull = 0;
+    const LONG flush0 = k.fp2lrFlush, flushUs0 = k.fp2lrFlushUs;
+    place(1);
+    g_async.state = A_RUNNING;
+    lotMove(2);
+    assert(g_discCount == 3 && g_udQueued == 1 && k.fp2lrFlush == flush0 && k.fp2lrFlushUs == flushUs0 && g_lrMap[0] == 1u << 1);
+    assert(g_disc[(g_discHead + 2) % kDiscCap].fp2 == 3);
+    DiscPoll();  // records younger than kDiscMaxAgeMs and a job runs: nothing applied
+    assert(g_discCount == 3);
+    g_async.state = A_IDLE;
+    DiscPoll();
+    assert(g_lrMap[0] == vanillaMove && g_discCount == 0 && g_udApplied == 1 && settled());
+    place(1);
+    g_async.state = A_RUNNING;
+    UofSite(world, NULL, A);
+    assert(g_discCount == 1 && g_lrMap[0] == 1u << 1);
+    g_lrLot[0] = 3;  // the lot it holds at apply: 0x833680 reads it then, as vanilla's call would now
+    g_async.state = A_IDLE;
+    DiscPoll();
+    assert(g_lrMap[0] == ((1u << 1) | (1u << 3)) && g_udApplied == 2 && g_discCount == 0);
+    place(1);
+    g_async.state = A_RUNNING;
+    UofSite(world, NULL, A);
+    g_xLive[0] = NULL;
+    g_async.state = A_IDLE;
+    DiscPoll();
+    assert(g_lrMap[0] == 1u << 1 && g_udDropped == 1 && g_discCount == 0);
+    g_xLive[0] = A;
+    // no job: today's path (no record, no wait), and the flush of a queued insert keeps the order
+    UofSite(world, NULL, A);
+    assert(g_discCount == 0 && g_udQueued == 3);
+    g_async.state = A_RUNNING;
+    UofSite(world, NULL, A);
+    g_async.state = A_IDLE;
+    place(1);
+    UofSite(world, NULL, A);  // flushes the queued insert first (no job: no wait), then inserts now
+    assert(g_discCount == 0 && g_udApplied == 3 && g_udQueued == 4);
+
     assert(DiscDue() == 0);  // DISCDUE: jyMode 0
     // GhostSweep, a fake footprint map holding every kind of entry
     const DWORD G = 0x1D3272D0, GH = 0x38B400F5, L = 0x1D327130, P = 0x1D328EB0;
@@ -5808,7 +6213,7 @@ static unsigned __int64 __cdecl FakePfKey(int kind, int type, DWORD idLo, DWORD 
 
 static void TestPrivateFpDefer() {
     static_assert(offsetof(Ts3nCounters, pfReady) == 0x473C && offsetof(Ts3nCounters, pfMode) == 0x4740 &&
-                  offsetof(Ts3nCounters, pfApplyInJob) == 0x476C && sizeof(Ts3nCounters) == 6478 * 4,
+                  offsetof(Ts3nCounters, pfApplyInJob) == 0x476C && sizeof(Ts3nCounters) == 6902 * 4,
                   "counters v113 layout after v112 (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     memset(&k.discReady, 0, offsetof(Ts3nCounters, discOverflow) + 4 - offsetof(Ts3nCounters, discReady));
@@ -6029,7 +6434,7 @@ static u8 __fastcall PdFakePlan(void* world, void*, int*, int*, int*, DWORD, DWO
 static void TestPlanDrain() {
     static_assert(offsetof(Ts3nCounters, sdReady) == 0x4588 && offsetof(Ts3nCounters, sdMode) == 0x458C &&
                   offsetof(Ts3nCounters, sdSkip) == 0x45A8 && offsetof(Ts3nCounters, sdFail) == 0x45BC &&
-                  sizeof(Ts3nCounters) == 6478 * 4, "counters v107 layout after v106 (docs/registry.md)");
+                  sizeof(Ts3nCounters) == 6902 * 4, "counters v107 layout after v106 (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     memset(&k.discReady, 0, offsetof(Ts3nCounters, discOverflow) + 4 - offsetof(Ts3nCounters, discReady));
     memset((void*)&k.discDestroyMode, 0, offsetof(Ts3nCounters, discIdMismatch) + 4 - offsetof(Ts3nCounters, discDestroyMode));
@@ -6281,7 +6686,7 @@ static void TestXformGuard() {
 static void TestDestroyPark() {
     static_assert(offsetof(Ts3nCounters, dpReady) == 0x31DC && offsetof(Ts3nCounters, dpMode) == 0x31E0 &&
                   offsetof(Ts3nCounters, dpParked) == 0x31E4 && offsetof(Ts3nCounters, dpKeptWait) == 0x31E8 &&
-                  sizeof(Ts3nCounters) == 6478 * 4, "v76 layout after v75 (docs/registry.md)");
+                  sizeof(Ts3nCounters) == 6902 * 4, "v76 layout after v75 (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     k.dpReady = k.dpMode = k.dpParked = k.dpKeptWait = 0;
     k.vfRtDestroyWaitUs = 0;
@@ -6952,6 +7357,7 @@ static void TestSteerRO() {
         memset((void*)&k.srrMode, 0, offsetof(Ts3nCounters, srrMaxUs) + 4 - offsetof(Ts3nCounters, srrMode));  // v175 only (v176+ follow it)
         int runs = 0;
         g_srPhase = 0;
+        g_srRetryWindowUs = 5000000;  // rerun counts, not the 1 ms window: preemption under load must not end the loop early
         assert(SrRetry(SR_FB_TRY, [&]() { return ++runs == 1 ? SR_FB_TRY : SR_OK; }) == SR_OK && runs == 2 && k.srrN[0] == 1 &&
                k.srrOk[0] == 1 && k.srrFb[0] == 0);
         runs = 0, g_srPhase = 1;
@@ -6976,6 +7382,7 @@ static void TestSteerRO() {
         k.steerFb[SR_FB_DIRTY - 1]--;  // the dirty-index case below counts from its own zero
         g_srLocoCalls--;
         k.srrMode = 0;
+        g_srRetryWindowUs = 1000;
     }
     // QL free, no lot anywhere: the read-only answer is "nothing to add" without the game's call
     const LONG taken0 = k.steerTaken;
@@ -8241,7 +8648,7 @@ static void TestAvoidRO() {
                       offsetof(Ts3nCounters, avShadow) == 0x31F4 && offsetof(Ts3nCounters, avSiteSkip) == 0x3204 &&
                       offsetof(Ts3nCounters, avFb) == 0x3208 && offsetof(Ts3nCounters, avUs) == 0x3230 &&
                       offsetof(Ts3nCounters, avTwSite) == 0x323C && offsetof(Ts3nCounters, avShadowRuns) == 0x3244 &&
-                      offsetof(Ts3nCounters, avSimWriteInRo) == 0x325C && sizeof(Ts3nCounters) == 6478 * 4,
+                      offsetof(Ts3nCounters, avSimWriteInRo) == 0x325C && sizeof(Ts3nCounters) == 6902 * 4,
                   "counters v74 layout (docs/registry.md)");
     using namespace av;
     Ts3nCounters& k = ts3native_counters;
@@ -8808,7 +9215,7 @@ static void TestProbeSnap() {
 static void TestCallSites() {
     static_assert(offsetof(Ts3nCounters, cpOn) == 0x517C && offsetof(Ts3nCounters, cpTrapUs) == 0x518C &&
                   offsetof(Ts3nCounters, cpLateMin) == 0x51A4 && offsetof(Ts3nCounters, plChunkMB) == 0x51CC &&
-                  offsetof(Ts3nCounters, rpSlimSpare) == 0x51F8 && sizeof(Ts3nCounters) == 0x6538 && offsetof(Ts3nCounters, luOn) == 0x51FC, "v130 + v131 + v132 + v133 layout");
+                  offsetof(Ts3nCounters, rpSlimSpare) == 0x51F8 && sizeof(Ts3nCounters) == 0x6BD8 && offsetof(Ts3nCounters, luOn) == 0x51FC, "v130 + v131 + v132 + v133 layout");
     static_assert(sizeof(kVcCovSites) / sizeof(kVcCovSites[0]) == 2115, "coverage table = vcallsites5.h");
     Ts3nCounters& k = ts3native_counters;
     memset(&k.vcReady, 0, 10 * sizeof(LONG));
@@ -9208,7 +9615,10 @@ static void TestLoadProf() {
     assert(k.lpRtUs[1] >= k.lpSite[LP_WORLDINIT][1][1]);
     // a new LoadWorld zeroes the rows and opens a new window
     stk[1] = 0x1111;  // the thunk puts the real return address back; here the test does
+    k.prReady = 0x5A;  // the first field after the lp block: a LoadWorld entry must not zero other sections' counters
     LpEnter(LP_LOADWORLD1, &stk[1]);
+    assert(k.prReady == 0x5A);
+    k.prReady = 0;
     assert(k.lpLoads == 2 && k.lpEv7 == 1 && k.lpSite[LP_QTINS][1][0] == 0 && k.lpRtUs[1] == 0 && g_lpOpen == 1);
     assert(LpLeave(&stk[1]) == 0x1111 && k.lpSite[LP_LOADWORLD1][0][0] == 1);
     g_lpOpen = 0;
@@ -9657,6 +10067,41 @@ static void TestSnapImages() {
     assert(!msg(SDM_Q_HI, 3) && k.spDoor[3] >= 1);
     // through the GetOption hook (GetOption2 only; GetOption with the same bits is not ours)
     assert(GetOptionHook(0, 0, 0x84000000 | SDM_INV_ALL << 16, 1) == 1);
+    // [DoorFast] extras (docs/548; tools/selftest/doormirror replays this too): rule-b ids and the lot flags end the door being
+    // described; actors need no open lot, a second push of one replaces its record, invalidate-all drops them
+    assert(msg(SDM_LOT_LO, 0x123) && msg(SDM_LOT_HI, 3) && msg(SDM_OBJ_LO, 0xA1) && msg(SDM_OBJ_HI, 0) && msg(SDM_KIND, 1));
+    assert(msg(SDM_B_LO, 0xB1) && msg(SDM_B_HI, 0) && !msg(SDM_KIND, 1));
+    assert(msg(SDM_LOT_LO, 0x123) && msg(SDM_LOT_HI, 3) && msg(SDM_OBJ_LO, 0xA1) && msg(SDM_OBJ_HI, 0) && msg(SDM_LOCK, 3));
+    assert(msg(SDM_B_LO, 0xB1) && msg(SDM_B_HI, 0) && msg(SDM_B_LO, 0xB2) && msg(SDM_B_HI, 1) && msg(SDM_LOT_FLAGS, 3) && msg(SDM_END, 1));
+    dl = SpDoorLotFor(lot, false);
+    assert(dl->valid && dl->n == 1 && dl->d[0].lock == 3 && dl->nB == 2 && dl->b[0] == 0xB1 && dl->b[1] == 0x1000000B2ull && dl->flags == 3);
+    assert(!msg(SDM_B_LO, 0xB3) && !msg(SDM_LOT_FLAGS, 1));  // outside BEGIN .. END
+    assert(!msg(SDM_ACT_FLAGS, 7) && msg(SDM_ACT_LO, 0) && !msg(SDM_ACT_HI, 0));  // no actor id; id 0
+    assert(msg(SDM_ACT_LO, 0x51) && msg(SDM_ACT_HI, 2) && msg(SDM_ACT_FLAGS, 7) && msg(SDM_ACT_LO, 0x51) && msg(SDM_ACT_HI, 2) && msg(SDM_ACT_FLAGS, 15));
+    const DWORD tk = GetTickCount();
+    int nAct = 0;
+    for (int i = 0; i < kSpActors; i++) nAct += g_spActors[i].id == 0x200000051ull;
+    assert(nAct == 1 && SpActorFind(0x200000051ull, tk, 10000)->flags == 15 && !SpActorFind(0x51, tk, 10000) && !SpActorFind(0x200000051ull, tk + 20000, 10000));
+    assert(msg(SDM_LOT_LO, 0x123) && msg(SDM_LOT_HI, 3) && msg(SDM_END, 0) && SpDoorLotFor(lot, false)->nB == 0 && SpDoorLotFor(lot, false)->flags == 0);
+    // v919: invalidate-all over the channel keeps the actors (only a world change drops them)
+    assert(msg(SDM_INV_ALL, 0) && SpActorFind(0x200000051ull, tk, 10000));
+    // [DoorFast] coverage (v919, docs/548): CAPS; typed owners (sticky kind, then lo / hi) and hidden room ids inside an open lot,
+    // after its doors; a typed id before any kind, a kind past kSpTypes, either outside a lot: errors; an empty missed-lot ring
+    memset(g_spMiss, 0, sizeof(g_spMiss));
+    const LONG e1 = k.spDoor[4];
+    assert(msg(SDM_CAPS, 0) && !msg(SDM_MISS_NEXT, 0) && !msg(SDM_MISS_BIT, 5) && !msg(SDM_MISS_BIT, 64));
+    assert(msg(SDM_LOT_LO, 0x123) && msg(SDM_LOT_HI, 3) && msg(SDM_OBJ_LO, 0xA1) && msg(SDM_OBJ_HI, 0) && msg(SDM_KIND, 1));
+    assert(msg(SDM_T_KIND, 0) && msg(SDM_T_LO, 0xD0) && msg(SDM_T_HI, 0) && msg(SDM_T_LO, 0xD1) && msg(SDM_T_HI, 1));
+    assert(msg(SDM_T_KIND, 9) && msg(SDM_T_LO, 0xD9) && msg(SDM_T_HI, 0) && msg(SDM_HIDDEN, 3) && msg(SDM_HIDDEN, 0xFFFF8FFF));
+    assert(msg(SDM_LOT_FLAGS, 1) && msg(SDM_END, 1));
+    dl = SpDoorLotFor(lot, false);
+    assert(dl->valid && dl->n == 1 && dl->nT == 3 && dl->t[0].id == 0xD0 && dl->t[0].kind == 0 && dl->t[1].id == 0x1000000D1ull && dl->t[1].kind == 0);
+    assert(dl->t[2].id == 0xD9 && dl->t[2].kind == 9 && dl->nH == 2 && dl->h[0] == 3 && dl->h[1] == -28673 && dl->flags == 1);
+    assert(SpRoomHidden(dl, 3) && SpRoomHidden(dl, 0x8FFF) && !SpRoomHidden(dl, 4) && k.spDoor[4] == e1 + 1);
+    assert(msg(SDM_LOT_LO, 0x123) && msg(SDM_LOT_HI, 3) && !msg(SDM_T_HI, 0));  // reopened: no kind yet
+    assert(msg(SDM_LOT_LO, 0x123) && msg(SDM_LOT_HI, 3) && !msg(SDM_T_KIND, 10));
+    assert(!msg(SDM_T_KIND, 0) && !msg(SDM_HIDDEN, 1) && k.spDoor[4] == e1 + 5);  // outside BEGIN .. END
+    assert(msg(SDM_LOT_LO, 0x123) && msg(SDM_LOT_HI, 3) && msg(SDM_END, 0) && SpDoorLotFor(lot, false)->nT == 0 && SpDoorLotFor(lot, false)->nH == 0);
     printf("snap: K1 %ld cuts over %ld writes (3 seeds), audit 0 mismatches and incremental == full at each; negative control "
            "found; K2 lazy state not imaged; K5 held version kept its images, references back to 0; lazy Gtiles (built only for a reader, carried == live); lot strategy none: world audit only; door channel ok\n", cuts, writes);
     g_spEpoch = 0;
@@ -11939,7 +12384,7 @@ static void TestP4DoorDump() {
 // the same ids is bit 2 only; a clone leaf without the entry is "only live"; box mode dumps a matched plan, outside it not
 static void TestP4LotDump() {
     static_assert(offsetof(Ts3nCounters, ldDumps) == 0x4B3C && offsetof(Ts3nCounters, ldObL) == 0x4B60 &&
-                      offsetof(Ts3nCounters, ldSpare) == 0x4B64 && sizeof(Ts3nCounters) == 6478 * 4,
+                      offsetof(Ts3nCounters, ldSpare) == 0x4B64 && sizeof(Ts3nCounters) == 6902 * 4,
                   "counters v121 layout after v120 (docs/registry.md)");
     assert(ts3native_counters.version == 912);
     struct Side {
@@ -12596,6 +13041,7 @@ static void TestP4() {
         assert(!XcptLateNew(0x2000) && !XcptLateNew(0x1001));
         g_xcptLateN = lateN;
     }
+    TestHeapCall();
     // door miss: refused, NoListeners answered, no managed call
     rec = P4RunJob(4, list, s, g, opts);
     assert(strstr(rec, "\"refused\":\"door-miss\"") && strstr(rec, "\"copy\":null"));
@@ -12833,10 +13279,10 @@ static void TestP5() {
     static_assert(offsetof(Ts3nCounters, m2Ready) == 0x2F70 && offsetof(Ts3nCounters, m2Take) == 0x2F74 &&
                   offsetof(Ts3nCounters, m2Fb) == 0x2F90 && offsetof(Ts3nCounters, m2VerM) == 0x2FDC &&
                   offsetof(Ts3nCounters, m2DoorHist) == 0x3000 && offsetof(Ts3nCounters, m2Guard) == 0x3024 &&
-                  sizeof(Ts3nCounters) == 6478 * 4, "counters v61 layout + v62 + v63 + v65 + v66 (docs/registry.md)");
+                  sizeof(Ts3nCounters) == 6902 * 4, "counters v61 layout + v62 + v63 + v65 + v66 (docs/registry.md)");
     static_assert(offsetof(Ts3nCounters, p4QCut) == 0x30EC && offsetof(Ts3nCounters, p4QCutMiss) == 0x30F0 &&
                   offsetof(Ts3nCounters, p4WaitExt) == 0x30F4 && offsetof(Ts3nCounters, oiClone) == 0x30F8 &&
-                  offsetof(Ts3nCounters, rpHard) == 0x30FC && sizeof(Ts3nCounters) == 6478 * 4,
+                  offsetof(Ts3nCounters, rpHard) == 0x30FC && sizeof(Ts3nCounters) == 6902 * 4,
                   "counters v67 layout (docs/registry.md)");
     static_assert(offsetof(Ts3nCounters, rpOldAsk) == 0x310C && offsetof(Ts3nCounters, p4AcqBad) == 0x3110, "counters v68 layout (docs/registry.md)");
     static_assert(offsetof(Ts3nCounters, p4Obst) == 0x3114 && offsetof(Ts3nCounters, p4ObstBusy) == 0x3118,
@@ -13053,10 +13499,18 @@ static void TestP5() {
 #include "p5b-test.h"  // TestP5b (P5b, docs/94 §22.9)
 #include "hitchattr-test.h"  // TestHitchAttr ([HitchAttr], docs/96 §9)
 #include "unseen-test.h"  // TestUnseen ([UnseenProbe], docs/143)
+#include "unseenband-test.h"  // TestUnseenBand ([UnseenProbe] Bands, docs/322)
 #include "ghost-test.h"   // TestUnseenGhost ([UnseenGhost], docs/202 §3.9.5)
 #include "thumbstall-test.h"  // TestThumbLod ([ThumbStall] Actions 3 and 4, thumbstall.cpp)
+#include "outfitfirst-test.h"  // TestOutfitFirstCore ([OutfitFirst], docs/684 §9)
 #include "unseenanim-test.h"  // TestUnseenAnim ([UnseenAnim], docs/144 §3.4)
 #include "stallwatch-test.h"  // TestStallWatch ([StallWatch], docs/67 §25)
+#include "clouded-test.h"  // TestClouded ([Clouded] Born, docs/370 P2)
+#include "modtime-test.h"  // TestModTime ([Diag] ModTime, docs/298)
+#include "watergrid-test.h"  // TestWaterGrid ([WaterGrid] Prof, docs/100 §13)
+#include "pccheck-test.h"  // TestPcCheck ([PcCheck], docs/299)
+#include "adaptdiag-test.h"  // TestAdaptDiag ([AdaptDiag], docs/316)
+#include "hitchsum-test.h"    // TestStallWatchDeep, TestHitchSum (docs/666 §5)
 #include "unseenrm-test.h"  // TestUnseenRootMotion, TestUnseenRootMotion2 ([UnseenRootMotion] Mode 1 / Mode 2, docs/228)
 #include "unseentable-test.h"  // TestUnseenTable ([UnseenTable], docs/227 §6)
 #include "unseencost-test.h"  // TestUnseenCost ([UnseenCost] probe, docs/227)
@@ -13068,14 +13522,21 @@ static void TestP5() {
 #include "ilpatch-test.h"  // TestIlPatch ([IlPatch], docs/506 §2, docs/526)
 #include "mintcall-test.h"  // TestMintCall ([MonoFast] CallPath, docs/139 §8)
 #include "monojit-test.h"  // TestMonoJit ([MonoJit], docs/527 step 1)
+#include "monojit-norm-test.h"  // TestJitNorm, the --jitnorm row tool ([MonoJit] CoreModMatch, docs/537 §34)
 #include "mintfuse-test.h"  // TestMintFuse ([MintFuse] Sub, docs/139 §4)
 #include "autshadow-test.h"  // TestAutShadow ([AutShadow] part 1, docs/122 §13: T1, T2, T4)
 #include "autraces-test.h"  // TestAutRaces ([AutShadow] Races: R1b pre-warm, R2b/R3a witness, docs/data/races-handoff.md)
 #include "threadstack-test.h"  // TestThreadStack ([ThreadStack], docs/66 §6)
 #include "userdiag-test.h"  // TestUserDiag ([UserDiag], docs/188)
+#include "swarmguard-test.h"   // TestSwarmGuardCore, TestSwarmGuardStub ([SwarmGuard], docs/678)
+#include "dirwatch-test.h"   // TestDirWatchGuard ([DirWatchGuard], docs/890)
 #include "played-test.h"    // TestPlayed (played.cpp, docs/14 section 8.6)
 #include "memdiag-test.h"   // TestMemDiag ([MemDiag], docs/190 phase 1, docs/191)
 #include "memaccess-test.h"  // TestMemAccess ([MemDiag] Access, docs/190 phase 2)
+#include "dxdiagcache-test.h"  // TestDxDiagCache ([Startup] DxDiagCache, docs/284)
+#include "gcgate-test.h"    // TestGcIdleGate ([GC] IdleGate, docs/281 §8)
+#include "gcmark-test.h"    // TestGcMarkHelpers ([GC] MarkHelpers P2 helper pool, docs/287 §6)
+#include "gcgen-toy-test.h"  // TestGenGcToyHeap ([GC] Generational: sticky-mark model of EA's sweep / finalize, docs/290 §8.8)
 #include "memexp-test.h"    // TestMemExp ([MemDiag] TypeGrowth, [GC] SqrtHeapLimit, docs/199)
 #include "gcgrow-test.h"    // TestGcGrowLog ([GcGrowLog], [GC] BlackListCapKB, docs/232 Run 8l/8n)
 #include "allocsites-test.h"  // TestAllocSites ([MemDiag] AllocSites, docs/201)
@@ -13083,6 +13544,10 @@ static void TestP5() {
 #include "watchpt-test.h"  // TestWatchpoint ([Watchpoint], docs/157 §8)
 #include "crashfx-test.h"  // TestCrashForensics ([CrashForensics], docs/157 §11.7)
 #include "apex-test.h"  // TestApex ([Compat] ApexStandDown, docs/148 §7)
+#include "retired-test.h"  // TestRetired ([Cleanup] RetiredModules, docs/1025)
+#include "saveframes-test.h"  // TestSavedFrames ([EaCrashFixes] SavedFrameGuard, docs/293)
+#include "s3mm-test.h"  // TestS3mm ([Compat] S3mmStandDown, Satb act refusal, docs/291 §6)
+#include "overflow-test.h"  // TestOverflow* (docs/323 overflow audit fixes)
 #include "compaction-test.h"  // TestCompaction ([Compaction], docs/204)
 #include "saveslim-test.h"  // TestSaveSlim ([SaveSlim], docs/15 phase 11)
 #include "rctrim-test.h"  // TestRcTrim ([ResourceCache] TrimAfterCleanup, docs/198 §6)
@@ -13093,7 +13558,10 @@ static void TestP5() {
 #include "float5free-test.h"  // TestFloat5Free ([Float5Free], docs/539 §19)
 #include "f5watch-test.h"  // TestFloat5Watch ([Float5Sticky], [Float5Watch], [UafCheck] TravelHold, docs/539 §21)
 #include "c2diag-test.h"      // TestCrash2Diag ([Crash2Diag], docs/259 §9)
+#include "yieldrefuse-test.h"  // TestYieldRefuseDiag ([YieldRefuseDiag], docs/537 §40)
 #include "monosig-test.h"     // TestMonoSigGuard ([MonoSigGuard], docs/539 §20)
+#include "hostmapiter-test.h"  // TestHostMapIterFix ([HostMapIterFix], docs/67 §43)
+#include "exithooks-test.h"  // TestExitHooks ([Fixes] ExitStaleHooks / ExitHookDiag, docs/67 §47)
 #include "bindertd-test.h"    // TestBinderTypeHandle ([Binder] TypeHandleDirect, docs/537 §20.3)
 #include "equalsfast-test.h"  // TestEqualsFast ([EqualsFast], docs/258 option C)
 #include "mintpairs-test.h"  // TestMintPairs ([MonoFast] PairCount, docs/139 §3)
@@ -13101,6 +13569,8 @@ static void TestP5() {
 #include "pkglock-test.h"  // TestPkgLock ([PkgLock], docs/539 §13.9)
 #include "pkgprobe-test.h"  // TestPkgProbe ([PkgProbe], docs/549 §4)
 #include "audiodup-test.h"  // TestAudioStateDup ([AudioStateDup], docs/549 §5)
+#include "cullrace-test.h"  // TestCullRace ([CrashForensics] CullRaceWatch + [EaCrashFixes] CullDrainWait, docs/338)
+#include "keepopts-test.h"  // TestKeepOptions ([EaCrashFixes] KeepOptionsOnGpuChange, docs/37 §12)
 #include "eafix-test.h"   // TestEaCrashFixes ([EaCrashFixes] ConformActor + ThumbPose, docs/67 §26.4 / §27.5)
 #include "imgguard-test.h"  // TestImageGuard ([ImageGuard], docs/232 Run 8d, EA port)
 #include "wastar-test.h"  // TestWorldAStarRefs ([EaCrashFixes] WorldAStarRefs, docs/67 §30)
@@ -13110,16 +13580,33 @@ static void TestP5() {
 #include "fgrender-test.h"     // TestForegroundRender ([Harness] ForegroundRender, docs/162 §7)
 #include "syncphases-test.h"   // TestSyncPhases ([RouteJobPhases] SyncPlans, docs/164)
 #include "hostcalls-test.h"    // TestHostCalls (HostSplit + DoorMemo, docs/159)
+#include "doorfast-test.h"     // TestDoorFast ([DoorFast], docs/548)
 #include "asklent-test.h"      // TestAskLent ([RouteSnap] AskLent + DoorMemoX, docs/189 phase 3)
 #include "tailunlock-test.h"  // TestTailUnlock ([RouteAsync] TailUnlock, docs/150 §11)
 #include "cellmemo-test.h"  // TestCellMemoProbe ([CellMemoProbe], docs/150 §12)
+#include "boatprobe-test.h"  // TestBoatProbe ([BoatProbe], ts3fixes boatplace / boattrip)
 #include "replandedupe-test.h"  // TestReplanDedupe ([RouteAsync] ReplanDedupe, docs/150 §13)
 #include "plandeadline-test.h"  // TestPlanDeadline ([RouteAsync] PlanDeadlineMs / FailMemo, docs/164 §7)
+#include "taskserve-test.h"  // TestTaskServe ([RouteAsync] TaskServe, docs/637)
+#include "taskseam-test.h"  // TestTaskSeam ([Diag] TaskSeam, docs/308)
+#include "nonsim-test.h"    // TestNonSimSplit ([Diag] NonSimSplit, docs/329)
+#include "routespeed-test.h"  // TestRouteSpeed ([RouteSpeed] NeighbourMemo, docs/663)
+#include "workerhold-test.h"  // TestWorkerHold ([RouteJobPhases] HoldProbe, docs/673)
+#include "worldpre-test.h"    // TestWorldPre ([WorldPrecompute], docs/676)
+#include "placero-test.h"   // TestPlaceCore, TestPlaceTestRO ([PlaceTestRO], docs/670)
+#include "fglprof-test.h"   // TestFglProfCore ([FglProf], docs/671)
+#include "fglprof-stub-test.h"   // TestFglProfStubs: the trampolines against cdecl and ret-4 fakes
+#include "epro-test.h"      // TestEditPathRO ([EditPathRO], docs/670 §8)
+#include "connro-test.h"    // TestConnRoomsRO ([ConnRoomsRO], docs/670 §15)
+#include "doorshare-test.h"   // TestDoorShare ([RouteSnap] DoorShare, docs/674)
+#include "smoothcut-test.h"   // TestSmoothCut ([WorldPrecompute] SmoothCut, docs/676 §15)
+#include "plancand-test.h"  // TestPlanCand ([RouteAsync] CandidateCut / WaterGoalCheck, CandidateSplit, docs/644)
 #include "gate0ro-test.h"     // TestGate0Ro ([Gate0RO], docs/152 §G1)
 #include "rtotail-test.h"  // TestRouteToObjTail ([RouteToObjRO] Tail); its stubs serve rtoro-test.h
 #include "rtoro-test.h"  // TestRouteToObjRO ([RouteToObjRO], docs/140 §12)
 #include "fgro-test.h"   // TestPlacementRO ([PlacementRO], docs/174)
 #include "gvro-test.h"   // TestGoalValidRO ([GoalValidRO], docs/178 §7 T6)
+#include "gvhits-test.h" // TestGoalHitsRO ([GoalValidRO] Hits, docs/670 §11; uses gvro-test.h fakes)
 #include "fsro-test.h"
 #include "idlero-test.h"  // TestIdleCheckRO ([IdleCheckRO], docs/178 §8)
 #include "icc-test.h"     // TestIdleCheckC ([IdleCheckRO] SiteC, docs/195 §4 C1; uses gvro-test.h fakes)
@@ -13181,7 +13668,7 @@ static void P6eUseFree() {  // nothing keeps g_rpUse: the consumer can drain
 static void TestP6Early(int* list, int* s, int* g, u8* opts, DWORD& seq) {
     static_assert(offsetof(Ts3nCounters, p6Early) == 0x4B7C && offsetof(Ts3nCounters, p6eRel) == 0x4B8C &&
                   offsetof(Ts3nCounters, p6eSkip) == 0x4B98 && offsetof(Ts3nCounters, p6eCopyUs) == 0x4BA8 &&
-                  offsetof(Ts3nCounters, p6eSpare) == 0x4BAC && sizeof(Ts3nCounters) == 6478 * 4,
+                  offsetof(Ts3nCounters, p6eSpare) == 0x4BAC && sizeof(Ts3nCounters) == 6902 * 4,
                   "counters v122 layout after v121 (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     k.p6Plan = 1, k.p6Share = 1, k.p6Early = 1;
@@ -13288,7 +13775,7 @@ static void TestP6Kinds(int* list, int* s, int* g, u8* opts, DWORD& seq) {
     static_assert(offsetof(Ts3nCounters, p6All) == 0x503C && offsetof(Ts3nCounters, pkArmed) == 0x5040 &&
                   offsetof(Ts3nCounters, pkVerify) == 0x5080 && offsetof(Ts3nCounters, pkUntaken) == 0x50C0 &&
                   offsetof(Ts3nCounters, pkAfSkip) == 0x50D0 && offsetof(Ts3nCounters, pkSpare) == 0x50D8 &&
-                  sizeof(Ts3nCounters) == 6478 * 4, "counters v127 layout after the v123-v126 reservations (docs/registry.md)");
+                  sizeof(Ts3nCounters) == 6902 * 4, "counters v127 layout after the v123-v126 reservations (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     const LONG early = k.p6Early, share = k.p6Share;
     k.p6Early = 0, k.p6Share = 1;
@@ -13353,7 +13840,7 @@ static void TestP6Kinds(int* list, int* s, int* g, u8* opts, DWORD& seq) {
 // a deadline; past the deadline BudgetStep walls the edges and the job counts as capped
 static void TestP6Foreign(int* list, int* s, int* g, u8* opts, DWORD& seq) {
     static_assert(offsetof(Ts3nCounters, p6fbOn) == 0x50DC && offsetof(Ts3nCounters, p6fbCloneCapped) == 0x50F0 &&
-                  offsetof(Ts3nCounters, p6fbSpare) == 0x50F4 && sizeof(Ts3nCounters) == 6478 * 4,
+                  offsetof(Ts3nCounters, p6fbSpare) == 0x50F4 && sizeof(Ts3nCounters) == 6902 * 4,
                   "counters v128 layout after the v123-v127 pad (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     const LONG verify0 = g_p5Verify, ready0 = k.budgetReady, n0 = (LONG)g_p5N;
@@ -13429,7 +13916,7 @@ static void TestP6(int* list, int* s, int* g, u8* opts, DWORD& seq) {
                   offsetof(Ts3nCounters, p6BorrowMiss) == 0x4688 && offsetof(Ts3nCounters, p6ReAcqUs) == 0x46AC &&
                   offsetof(Ts3nCounters, p6jN) == 0x46B0 && offsetof(Ts3nCounters, p6jOut) == 0x4728 &&
                   offsetof(Ts3nCounters, p6jLines) == 0x4738 &&
-                  sizeof(Ts3nCounters) == 6478 * 4, "counters v112 layout after v111 (docs/registry.md)");
+                  sizeof(Ts3nCounters) == 6902 * 4, "counters v112 layout after v111 (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     assert(k.version == 912);
     // (f1) TakeKinds 8 (default): a Route.Plan START is not armed; 9: it is, and its answer is the clone's
@@ -13922,7 +14409,7 @@ static void TestInsFreeInPlace() {
 static void TestRecsUnlocked() {
     Ts3nCounters& k = ts3native_counters;
     static_assert(offsetof(Ts3nCounters, ulMode) == 0x4548 && offsetof(Ts3nCounters, ulFaults) == 0x4564 &&
-                  sizeof(Ts3nCounters) == 6478 * 4, "counters v105 layout after v104 (docs/registry.md)");
+                  sizeof(Ts3nCounters) == 6902 * 4, "counters v105 layout after v104 (docs/registry.md)");
     static DWORD simTid;
     const DWORD* savedSim = g_rtSimTidSlot;
     simTid = GetCurrentThreadId();
@@ -14263,7 +14750,7 @@ static void TestRemPatch() {
 // TestRemPatch's level-box / child stand-ins
 static void TestP5Covers() {
     static_assert(offsetof(Ts3nCounters, rpLockKeyForce) == 0x4568 && offsetof(Ts3nCounters, p5bWdEscalate) == 0x4578 &&
-                  offsetof(Ts3nCounters, p5StormRunMax) == 0x4584 && sizeof(Ts3nCounters) == 6478 * 4,
+                  offsetof(Ts3nCounters, p5StormRunMax) == 0x4584 && sizeof(Ts3nCounters) == 6902 * 4,
                   "counters v106 layout after v105 (docs/registry.md)");
     Ts3nCounters& k = ts3native_counters;
     // the fake replay worlds above (TestSnapReplay .. TestInsFreeInPlace) ran with InsCheck 1: their inserts' differences
@@ -14416,17 +14903,37 @@ static void TestLauncherFix() {
     VirtualFree(m, 0, MEM_RELEASE);
 }
 
-// host build guard (HostBuildOk, docs/230): Steam 1.67 stamp + SizeOfImage pass; retail 1.67 (other layout) or either field off fails
+// host build guard (HostBuildOk, docs/230): Steam 1.67 stamp + SizeOfImage pass; a section appended after EA's image
+// (an import adder's `.addImp`) passes; retail 1.67 (an EA section past the Steam size), no EA section in the last page,
+// a smaller image or another stamp fail
 static void TestHostBuild() {
-    static u8 img[0x200];
+    static u8 img[0x400];
+    memset(img, 0, sizeof(img));
     ((IMAGE_DOS_HEADER*)img)->e_lfanew = 0x80;
     IMAGE_NT_HEADERS* nt = (IMAGE_NT_HEADERS*)(img + 0x80);
-    nt->FileHeader.TimeDateStamp = TS3A_HOST_PE, nt->OptionalHeader.SizeOfImage = TS3A_HOST_SIZE;
+    nt->FileHeader.SizeOfOptionalHeader = sizeof(IMAGE_OPTIONAL_HEADER);
+    IMAGE_SECTION_HEADER* s = IMAGE_FIRST_SECTION(nt);
+    const DWORD host = TS3A_HOST_SIZE;
+    s[0].VirtualAddress = 0x1000, s[0].Misc.VirtualSize = host - 0x3000;  // EA's code
+    s[1].VirtualAddress = host - 0x1000, s[1].Misc.VirtualSize = 0x468;   // EA's last section, in the last page
+    s[2].VirtualAddress = host, s[2].Misc.VirtualSize = 0x1B2000;         // appended (.addImp)
+    nt->FileHeader.TimeDateStamp = TS3A_HOST_PE, nt->OptionalHeader.SizeOfImage = host, nt->FileHeader.NumberOfSections = 2;
     assert(HostBuildOk(img));
-    nt->OptionalHeader.SizeOfImage = TS3A_HOST_SIZE + 0x1000;
-    assert(!HostBuildOk(img));
-    nt->OptionalHeader.SizeOfImage = TS3A_HOST_SIZE, nt->FileHeader.TimeDateStamp = TS3A_HOST_PE + 1;
-    assert(!HostBuildOk(img));
+    nt->OptionalHeader.SizeOfImage = host + 0x1B2000, nt->FileHeader.NumberOfSections = 3;
+    assert(HostBuildOk(img));                                             // appended section: same addresses
+    s[1].Misc.VirtualSize = 0x1468;
+    assert(!HostBuildOk(img));                                            // EA's section runs past the Steam size (retail)
+    memcpy(s[1].Name, ".ooa", 5);
+    assert(HostBuildOk(img));                                             // EA's DRM stub grown by a rewrap (EA 0xEB7000)
+    memcpy(s[1].Name, ".ooax", 6);
+    assert(!HostBuildOk(img));                                            // only the exact name .ooa may run past
+    memset(s[1].Name, 0, sizeof(s[1].Name));
+    s[1].Misc.VirtualSize = 0x468, s[1].VirtualAddress = host - 0x3000;
+    assert(!HostBuildOk(img));                                            // nothing of EA's in the last page
+    s[1].VirtualAddress = host - 0x1000, nt->OptionalHeader.SizeOfImage = host - 0x1000;
+    assert(!HostBuildOk(img));                                            // smaller image
+    nt->OptionalHeader.SizeOfImage = host + 0x1B2000, nt->FileHeader.TimeDateStamp = TS3A_HOST_PE + 1;
+    assert(!HostBuildOk(img));                                            // another stamp
 }
 
 // docs/270 §32: the combase keepalive pattern. Synthetic buffers (0, 1, 2 copies, wildcards free), then the system
@@ -14473,16 +14980,22 @@ static void TestCombasePattern() {
     assert(PatScan(text, len, want, &at) == 1);
     puts("combase keepalive: applied in this process (both 30000 -> 0xFFFFFFFF), file untouched");
 }
-int main() {
+int main(int argc, char** argv) {
     setvbuf(stdout, NULL, _IONBF, 0);  // a crash keeps what was printed
+    if (argc > 1 && !strcmp(argv[1], "--jitnorm")) return JnCli(argc, argv);
+    if (argc > 1 && !strcmp(argv[1], "--clouded")) return TestClouded(), 0;  // docs/370 P2: the clouded checks alone (no timing asserts)  // docs/537 §34: the CoreModMatch rows (tools/jit-hot.ts)
     SetUnhandledExceptionFilter([](EXCEPTION_POINTERS* e) -> LONG {
-        printf("selftest: unhandled exception %08lX at %p\n", e->ExceptionRecord->ExceptionCode, e->ExceptionRecord->ExceptionAddress);
+        char at[160];
+        CrFrame((DWORD)(uintptr_t)e->ExceptionRecord->ExceptionAddress, at, sizeof(at));
+        printf("selftest: unhandled exception %08lX at %p (%s) thread %lu\n", e->ExceptionRecord->ExceptionCode,
+               e->ExceptionRecord->ExceptionAddress, at, GetCurrentThreadId());
         return EXCEPTION_EXECUTE_HANDLER;
     });
     static DWORD noSimTid;  // the game global 0x11D8A8C does not exist here
     g_rtSimTidSlot = &noSimTid;
     // PatchImm32: all sites match -> written; one differs -> nothing written.
-    static u8 buf[16] = {0x3D, 0x00, 0x08, 0x00, 0x00, 0x76, 0x2C, 0xB8, 0x00, 0x08, 0x00, 0x00, 0x50};
+    // 16-aligned: never across a page boundary (Readable takes one region; the pages of .data split by write history)
+    alignas(16) static u8 buf[16] = {0x3D, 0x00, 0x08, 0x00, 0x00, 0x76, 0x2C, 0xB8, 0x00, 0x08, 0x00, 0x00, 0x50};
     Site ok[] = {{(DWORD)(uintptr_t)buf, {0x3D, 0x00, 0x08, 0x00, 0x00, 0x76, 0x2C}, 7, 1},
                  {(DWORD)(uintptr_t)(buf + 7), {0xB8, 0x00, 0x08, 0x00, 0x00, 0x50}, 6, 1}};
     Site bad[] = {ok[0], {(DWORD)(uintptr_t)(buf + 7), {0xB8, 0x00, 0x09, 0x00, 0x00, 0x50}, 6, 1}};
@@ -14526,6 +15039,10 @@ int main() {
     TestGcRoots();  // docs/67 §22.4
     TestArenaTail();  // docs/67 §22.7
     TestLotStream();
+    TestLotHub();  // CP-1 (docs/321 §8)
+    TestLaneA();  // CP-3/CP-4 (docs/321 §10)
+    TestGsLot();  // L3 GhostSweepLot + the game-state gate (docs/321 §11)
+    TestGsLot();  // L3 GhostSweepLot + the game-state gate (docs/321 §11)
     TestVerify();
     TestRouteSites();
     TestRouteEnforce();
@@ -14584,10 +15101,18 @@ int main() {
     TestHitchAttr();
     TestLockFastPath();
     TestUnseen();
+    TestUnseenBand();
     TestUnseenGhost();
     TestUnseenAnim();
     TestAnimPhase();
     TestStallWatch();
+    TestModTime();
+    TestClouded();
+    TestWaterGrid();
+    TestPcCheck();
+    TestAdaptDiag();
+    TestStallWatchDeep();
+    TestHitchSum();
     TestUnseenRootMotion();
     TestUnseenRootMotion2();
     TestUnseenTable();
@@ -14602,15 +15127,23 @@ int main() {
     TestMintCall();
     TestMintFuse();
     TestAutShadow();
+    TestAsOlGrow();
     TestAutRaces();
     TestAutRacesR2c();
     TestThreadStack();
     TestCrashReport();
     TestUserDiag();
+    TestSwarmGuardCore();   // docs/678
+    TestSwarmGuardStub();
+    TestDirWatchGuard();    // docs/890
     TestPlayed();
     TestMemDiag();
     TestMemAccess();
     TestMemExp();
+    TestGcIdleGate();
+    TestGcMarkHelpers();
+    TestGenGcToyHeap();
+    TestDxDiagCache();
     TestGcGrowLog();
     TestAllocSites();
     TestWatchpoint();
@@ -14619,6 +15152,12 @@ int main() {
     TestCrashForensicsFx();    // docs/186 §9
     TestCrashForensicsObjRes();  // docs/186 §10
     TestApex();
+    TestRetired();
+    TestS3mm();
+    TestOverflowPaths();  // docs/323 lane A
+    TestOverflowCalls();  // docs/323 lane B
+    TestOverflowSmall();  // docs/323 lane F (L9)
+    TestSavedFrames();
     TestCompaction();
     TestRcTrim();
     TestLotPoolTrim();
@@ -14635,7 +15174,10 @@ int main() {
     TestFloat5Free();  // docs/539 §19
     TestFloat5Watch();  // docs/539 §21
     TestCrash2Diag();  // docs/259 §9
+    TestYieldRefuseDiag();  // docs/537 §40
     TestMonoSigGuard();  // docs/539 §20
+    TestHostMapIterFix();  // docs/67 §43
+    TestExitHooks();  // docs/67 §47
     TestBinderTypeHandle();  // docs/537 §20.3 E1
     TestEqualsFast();  // docs/258 option C
     TestMintPairs();  // docs/139 §3 pair census
@@ -14646,9 +15188,12 @@ int main() {
     TestPkgLock();
     TestPkgProbe();  // docs/549 §4
     TestAudioStateDup();  // docs/549 §5
+    TestCullRace();  // docs/338
+    TestKeepOptions();  // docs/37 §12
     TestWorldAStarRefs();
     TestIlPatch();
     TestMonoJit();
+    TestJitNorm();
     TestEarlyOut();
     TestRouteJobPhases();
     TestGoalGen();
@@ -14657,16 +15202,36 @@ int main() {
     TestSyncPhases();
     TestForegroundRender();
     TestHostCalls();
+    TestDoorFast();
     TestAskLent();
+    TestDoorMemoXGrow();
     TestTailUnlock();
     TestCellMemoProbe();
+    TestBoatProbe();
     TestReplanDedupe();
     TestPlanDeadline();
+    TestTaskServe();  // docs/637
+    TestTaskSeam();   // docs/308
+    TestNonSimSplit();  // docs/329
+    TestRouteSpeed();  // docs/663
+    TestWorkerHold();  // docs/673
+    TestWorldPre();    // docs/676
+    TestPlaceCore();   // docs/670
+    TestPlaceTestRO();
+    TestFglProfCore();   // docs/671
+    TestFglProfStubs();
+    TestFglFacing();   // docs/671 §10
+    TestEditPathRO();  // docs/670 §8
+    TestConnRoomsRO();  // docs/670 §15
+    TestDoorShare();   // docs/674
+    TestSmoothCut();   // docs/676 §15
+    TestPlanCand();   // docs/644
     TestUncutCeil();   // docs/264: [RouteAsync] KdUncutCeilMs
     TestGate0Ro();
     TestRouteToObjRO();
     TestPlacementRO();
     TestGoalValidRO();
+    TestGoalHitsRO();  // docs/670 §11
     TestGvAttr();
     TestGvAttrNoLater();  // docs/250 §13.3, §12.3 (v189)
     TestGvUnseen();       // docs/250 §7.3 B2 (v189)
@@ -14676,9 +15241,13 @@ int main() {
     TestIdleCheckC();
     TestMovedWaits();
     TestP6Waits();
+    TestInterpDepth();
     TestLauncherFix();
     TestHostBuild();
     TestThumbLod();
+    TestOutfitFirstCore();   // docs/684 §9
+    TestOutfitFirstPick();
+    TestTsCallBytes();       // per-build rel32 in the pick / outfit-swap check bytes
     TestCombasePattern();
     puts("selftest ok");
     return 0;

@@ -29,9 +29,19 @@ namespace Ts3Fixes
         [MethodImpl(MethodImplOptions.InternalCall)] public static extern int Version();
         // contract 11 (docs/218 §5): SHA-256 of a loaded module's bytes into sha (byte[32]); returns the bytes hashed, 0 = no hash
         [MethodImpl(MethodImplOptions.InternalCall)] public static extern int ImageSha(IntPtr monoImage, byte[] sha);
+        // docs/712 (Config(38) == 1): the same hash on a ts3native worker; 0 = still hashing (queued at the first call),
+        // > 0 = bytes hashed with sha filled, -1 = no hash
+        [MethodImpl(MethodImplOptions.InternalCall)] public static extern int ImageShaAsync(IntPtr monoImage, byte[] sha);
         // 0 Mode (-1 off/no cut hook, 0 count only, 1 R, 2 W), 1 Sample, 2 WarmIn, 3 DumpOnMismatch, 4 worker ready 1/0
         [MethodImpl(MethodImplOptions.InternalCall)] public static extern int Config(int key);
         [MethodImpl(MethodImplOptions.InternalCall)] public static extern bool IsWorker();
+        // docs/362 (ts3native 0.36.306-simhc1 or later; no contract bump, an older ts3native throws MissingMethodException): true only on the
+        // game's sim thread; false on any other thread and while the game has not set its sim thread id. Call it through Fixes.OnSimThread().
+        [MethodImpl(MethodImplOptions.InternalCall)] public static extern bool IsSimThread();
+        // docs/362 main-heap core reader: 0 = read now under the heap lock (1 ok, 0 no answer; at most one walk a second, never per frame),
+        // then the last answer: 1 flags, 2 cores, 3 committed KB, 4 reserved KB, 5 free chunk KB, 6 uncommitted tail KB, 7 largest free run KB,
+        // 8 free chunks, 9 walk us
+        [MethodImpl(MethodImplOptions.InternalCall)] public static extern int MainHeap(int field);
         [MethodImpl(MethodImplOptions.InternalCall)] public static extern void Abort(int reason);
         [MethodImpl(MethodImplOptions.InternalCall)] public static extern int Aborted();
         [MethodImpl(MethodImplOptions.InternalCall)] public static extern void ResetAbort();
@@ -117,6 +127,10 @@ namespace Ts3Fixes
         public sealed class Request
         {
             public int Id = -1, Mode, Objs, Pairs;
+            // docs/321 H1: an object or pair past kMaxObjs / kMaxPairs was left out, so the worker would score a subset of what
+            // the game scores; a go-live search drops such a request to the game's own search (AutLive.cs LiveMeta)
+            public bool CapObjs, CapPairs;
+            public bool Capped { get { return CapObjs || CapPairs; } }
             public Sim Actor;
             public bool Hh = true;  // household, selected or unknown actor (sim thread, at the post): the P6 row's gate
             public AutonomyT Aut;
@@ -155,6 +169,19 @@ namespace Ts3Fixes
             public Door T2Door;
             public int T2DoorState = -1;
             public bool T2CallPet;  // tier-2 P3 switch (T2P2Fill)
+            // docs/276 rank 5 piece 3 (AutShadowLocal.cs): a local-phase request (B9 replay, no meta objects: Objs = Pairs = 0).
+            // Filled on the sim thread right after the game's B9: the lot B9 picked, the other Sims B9 walked, the generic
+            // commodity order, the situation pairs (generic only), the source mask and the actor's C0 of this search.
+            public bool Local;
+            public Lot LLot;
+            public int LSrc, LKindN;
+            public readonly int[] LKinds = new int[kMaxLocalKinds];
+            public readonly List<Sim> LSims = new List<Sim>();
+            public readonly List<InteractionObjectPair> LSit = new List<InteractionObjectPair>();
+            public readonly LocalC0 LC0 = new LocalC0();
+            // piece 5: the game's own C2 calls of this search's B9 (pair, score) in call order, for the Mode R game report
+            public readonly List<InteractionObjectPair> LGame = new List<InteractionObjectPair>();
+            public readonly List<float> LGameS = new List<float>();
         }
 
         public sealed class Result
@@ -177,6 +204,10 @@ namespace Ts3Fixes
             // tier-2 P2 (worker-written, summed into counters 938-943 at the finish; AutShadowCore.kT2P2* order)
             public readonly int[] T2P2 = new int[AutShadowCore.kT2P2N];
             public int T2CallPet;  // tier-2 P3: CallPet self Tests run on the worker with the shared list put back (counter 944)
+            // local request (AutShadowLocal.cs): pairs in walk order (first occurrence; Score/Code/Reason share the index),
+            // duplicates and pairs past the cap, H8 local no-ops and cache aborts
+            public int LN, LDup, LCap, LNoop, LCacheAb;
+            public readonly InteractionObjectPair[] LPair = new InteractionObjectPair[kMaxPairs];
         }
 
         // Rooted requests and results (docs/122 §4.2), allocated at startup on the sim thread and reused. A shared cut (docs/122
@@ -253,6 +284,11 @@ namespace Ts3Fixes
         static int sMvidSet = -1;            // accepted pair this session
         // docs/218 §5: every game module hashed (else the MVID gate decides, as before); modules not accepted by content
         static bool sModulesChecked, sContentOk;
+        // docs/712 imageshaasync: the module hashes run on a ts3native worker; until all are in, GuardSweep answers "not yet"
+        // (sModulesPending) and AutShadow waits, instead of the sim thread hashing ~1.2 s in one frame (docs/698 §3)
+        static bool sModulesPending;
+        static int sModulesSince;  // System.Environment.TickCount of the first queue
+        const int kShaWaitMs = 30000;  // past this the hashes count as unreadable: the MVID gate, as when ImageSha fails
         static readonly Dictionary<Assembly, bool> sUnknownMods = new Dictionary<Assembly, bool>();
         static FieldInfo sModuleImpl;
         static readonly Dictionary<IntPtr, Type> sPatched = new Dictionary<IntPtr, Type>();  // our own swaps (Fixes.Patch), by MonoMethod*
@@ -319,18 +355,17 @@ namespace Ts3Fixes
 
         static void ApplyAutShadow()
         {
-            const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
             try
             {
-                fLotsKnown = typeof(AutonomyT).GetField("mLotsKnownAbout", all);
-                fAllowedRooms = typeof(Sim).GetField("mAllowedRooms", all);
-                fRoomCallbacks = typeof(Lot).GetField("mRoomRestrictionCheckCallbacks", all);
-                fDatingRecords = typeof(OnlineDatingManager).GetField("mActiveRecords", all);
+                fLotsKnown = typeof(AutonomyT).GetField("mLotsKnownAbout", kAnyAll);
+                fAllowedRooms = typeof(Sim).GetField("mAllowedRooms", kAnyAll);
+                fRoomCallbacks = typeof(Lot).GetField("mRoomRestrictionCheckCallbacks", kAnyAll);
+                fDatingRecords = typeof(OnlineDatingManager).GetField("mActiveRecords", kAnyAll);
                 Type rec = typeof(OnlineDatingManager).GetNestedType("OnlineDatingRecord", BindingFlags.NonPublic);
-                fAcceptedDates = rec != null ? rec.GetField("mAcceptedDates", all) : null;
-                mCanAnyMeta = typeof(AutonomyT).GetMethod("CanRunAnyMetaAutonomy", all);
-                mCanFullMeta = typeof(AutonomyT).GetMethod("CanRunFullMetaAutonomy", all);
-                fPostureList = typeof(Sims3.Gameplay.ActorSystems.Posture).GetField("mInteractions", all);
+                fAcceptedDates = rec != null ? rec.GetField("mAcceptedDates", kAnyAll) : null;
+                mCanAnyMeta = typeof(AutonomyT).GetMethod("CanRunAnyMetaAutonomy", kAnyAll);
+                mCanFullMeta = typeof(AutonomyT).GetMethod("CanRunFullMetaAutonomy", kAnyAll);
+                fPostureList = typeof(Sims3.Gameplay.ActorSystems.Posture).GetField("mInteractions", kAnyAll);
                 sNoPostureList = new List<InteractionObjectPair>();
                 if (fLotsKnown == null || fAllowedRooms == null || fRoomCallbacks == null || fDatingRecords == null
                     || fAcceptedDates == null || mCanAnyMeta == null || mCanFullMeta == null || fPostureList == null)
@@ -378,7 +413,8 @@ namespace Ts3Fixes
         // docs/218 §5 (round 7 task 2): game modules accepted by content. Every module hashed: none turns the session off;
         // a module not on the list is checked per definition by G-M6 (closure methods and their class-hierarchy overrides,
         // ClosureSweep). A module that cannot be hashed (no ImageSha, an unreadable image): the MVID gate as before.
-        static void ModuleCheck()
+        // Returns false only while imageshaasync hashes are still running (GuardSweep asks again later).
+        static bool ModuleCheck()
         {
             int[] c = PatchCounters();
             sUnknownMods.Clear();
@@ -386,17 +422,36 @@ namespace Ts3Fixes
             List<Assembly> mods = new List<Assembly>();
             List<string> names = new List<string>(), shas = new List<string>();
             string why = null;
+            bool async = UseAsyncSha(), pending = false;
+            if (async && !sModulesPending) { sModulesSince = System.Environment.TickCount; c[8130]++; }
             foreach (string n in kGameModules)
             {
                 if (n == "mscorlib" || n == "System" || n == "System.Xml") continue;  // not in a closure list (G-M4 leaves BCL out)
                 Assembly a = GameAssembly(n);
                 if (a == null) continue;
                 string sha = null;
-                try { sha = ModuleSha(a); }
+                int st = 1;
+                try { sha = async ? ModuleShaAsync(a, out st) : ModuleSha(a); }
                 catch (Exception e) { if (why == null) why = n + ": " + e.GetType().Name + " " + e.Message; }
+                if (st == 0) { pending = true; continue; }
                 if (sha == null && why == null) why = n + ": image not readable";
                 mods.Add(a); names.Add(n); shas.Add(sha);
             }
+            int waited = unchecked(System.Environment.TickCount - sModulesSince);
+            int wait = AutShadowCore.ShaWait(pending, waited, kShaWaitMs);
+            if (wait == 1) { sModulesPending = true; c[8131]++; return false; }
+            if (wait == 2)
+            {
+                c[8133]++;
+                if (why == null) why = "module hash still running after " + waited + " ms";
+            }
+            if (sModulesPending)
+            {
+                c[8132]++;
+                c[8134] = unchecked(System.Environment.TickCount - sModulesSince);
+                AppliedLog().Add("AutShadow: module hashes on the ts3native worker took " + c[8134] + " ms (" + c[8131] + " sweeps waited; docs/712)");
+            }
+            sModulesPending = false;
             int set = -1;
             bool[] acc = why == null ? AutShadowCore.ContentAccepted(names.ToArray(), shas.ToArray(), kShaSets, kShaOther, out set) : null;
             if (acc == null)
@@ -404,7 +459,7 @@ namespace Ts3Fixes
                 c[2022] = -1;
                 AppliedLog().Add("AutShadow: module content not checked (" + (why ?? "no game modules") + "): MVID gate");
                 MvidCheck();
-                return;
+                return true;
             }
             sContentOk = true;
             sMvidSet = set;
@@ -416,17 +471,44 @@ namespace Ts3Fixes
             if (unk.Count > 0)
                 AppliedLog().Add("AutShadow: game modules not on the content accept list: " + string.Join(", ", unk.ToArray())
                     + ": G-M6 checks their closure and hierarchy methods per definition (docs/218 §5)");
+            return true;
         }
 
         // MonoImage* of a loaded module: Mono's Module._impl [inferred, Mono 2.x layout]; ImageSha checks "MZ" at its raw data
-        static string ModuleSha(Assembly a)
+        static IntPtr ModuleImage(Assembly a)
         {
             if (sModuleImpl == null) sModuleImpl = typeof(Module).GetField("_impl", BindingFlags.Instance | BindingFlags.NonPublic);
-            if (sModuleImpl == null) return null;
+            if (sModuleImpl == null) return IntPtr.Zero;
             object v = sModuleImpl.GetValue(a.ManifestModule);
-            if (!(v is IntPtr) || (IntPtr)v == IntPtr.Zero) return null;
+            return v is IntPtr ? (IntPtr)v : IntPtr.Zero;
+        }
+        static string ModuleSha(Assembly a)
+        {
+            IntPtr img = ModuleImage(a);
+            if (img == IntPtr.Zero) return null;
             byte[] sha = new byte[32];
-            return AutShadowNative.ImageSha((IntPtr)v, sha) > 0 ? AutShadowCore.Hex(sha) : null;
+            return AutShadowNative.ImageSha(img, sha) > 0 ? AutShadowCore.Hex(sha) : null;
+        }
+        // docs/712: state 0 = still hashing; the hash or null (state 1) as ModuleSha. Its own method: with an older ts3native
+        // (no ImageShaAsync) only this one fails to compile, and UseAsyncSha keeps it from being called.
+        static string ModuleShaAsync(Assembly a, out int state)
+        {
+            state = 1;
+            IntPtr img = ModuleImage(a);
+            if (img == IntPtr.Zero) return null;
+            byte[] sha = new byte[32];
+            int r = AutShadowNative.ImageShaAsync(img, sha);
+            if (r == 0) { state = 0; return null; }
+            return r > 0 ? AutShadowCore.Hex(sha) : null;
+        }
+        // switch imageshaasync and a ts3native that has the call (Config(38) == 1; older builds answer 0)
+        static bool UseAsyncSha()
+        {
+            if (!ShortcutOn("imageshaasync")) return false;
+            try { if (AutShadowNative.Config(38) == 1) return true; }
+            catch (Exception) { }
+            PatchCounters()[8135]++;
+            return false;
         }
 
         // docs/122 §4.1 step 4: game script assemblies must be the ones the allow-list was built from, else off for the session.
@@ -560,10 +642,17 @@ namespace Ts3Fixes
             if (v != 11) { AppliedLog().Add("AutShadow: ts3native contract version " + v + ", want 11 (off)"); return false; }
             try
             {
-                if (!sSweptAtLoad && !GuardSweep()) return false;
+                if (!sSweptAtLoad && !GuardSweep())
+                {
+                    if (sModulesPending && !sSessionOff) sProbe = 0;  // docs/712: the module hashes are not in yet, probe again later
+                    return false;
+                }
                 // Warm-up: nothing is pending, so each returns at once; it transforms them on the sim thread first.
                 AutFinish(); AutReference(); AutWork();
                 ColdWarm();
+                // docs/362: the read-back, and the first call on the sim thread (a call first made on the worker is a cold transform there)
+                bool onSim = OnSimThread();
+                DiagLine("simthread: IsSimThread " + (onSim ? 1 : 0) + " on the sim thread, call " + (sNoSimThreadIc ? "missing" : "there") + " (docs/362)");
                 sSample = Math.Max(1, AutShadowNative.Config(1));
                 sFreshEvery = AutShadowNative.Config(11);
                 sKeepPartial = AutShadowNative.Config(12) != 0;
@@ -677,7 +766,11 @@ namespace Ts3Fixes
         // swapped are skipped; the shared C2 callees hit = every definition skipped. L2 bytes are logged only (docs/68 M2-3).
         static bool GuardSweep()
         {
-            if (!sModulesChecked) { sModulesChecked = true; ModuleCheck(); }
+            if (!sModulesChecked)
+            {
+                if (!ModuleCheck()) return false;  // imageshaasync: hashes still running (sModulesPending), asked again later
+                sModulesChecked = true;
+            }
             if (sSessionOff) return false;
             const BindingFlags st = BindingFlags.Static | BindingFlags.NonPublic;
             bool ownOk = L3Ok(typeof(Fixes).GetMethod("AutFinish", st));
@@ -712,6 +805,7 @@ namespace Ts3Fixes
             Census();
             ApplyIlOwners();
             sImplVerdict.Clear();
+            MetaRowsNewGen();  // docs/622 §1: every kept AddObj row was computed under the old guard state
             return true;
         }
 
@@ -929,10 +1023,10 @@ namespace Ts3Fixes
             if (!join) sReqN = 0;
             int at = sReqN;
             Request q = sReq = sReqs[at];
-            q.Live = L;
-            q.Id = ++sNextId; q.Mode = mode; q.Actor = actor; q.Aut = a; q.C = c; q.Hh = HouseholdExempt(actor);  // docs/271: IsPlayerSim unless [Experimental] HouseholdToo=1
+            q.Live = L; q.Local = false;
+            q.Id = ++sNextId; q.Mode = mode; q.Actor = actor; q.Aut = a; q.C = c; q.Hh = false;  // docs/1024: worker answers for household Sims too
             q.SearchType = a.CurrentSearchType; q.Flags = a.GetInteractionFlagsForCurrentSearch(); q.Hours = SimClock.HoursPassedOfDay;
-            q.Objs = q.Pairs = 0;
+            q.Objs = q.Pairs = 0; q.CapObjs = q.CapPairs = false;
             sRefs[at].Id = sWorks[at].Id = -1;
             q.PairIndex.Clear(); q.Lots.Clear(); q.BakeSales.Clear();
             Array.Clear(q.GameHas, 0, q.GameHas.Length);
@@ -944,6 +1038,7 @@ namespace Ts3Fixes
                 // Mode R reads it again at the cut (AutReference, docs/122 §14.18); this read serves Mode W.
                 sGardening = Sim.NumSimsDoingGardening;
                 AutShadowNative.AddRow(actor.ObjectId.Value, 1);
+                sMetaRowsOn = SwOn(kSwMetaRows);  // docs/622 §1 autmetarows
                 if ((bool)mCanFullMeta.Invoke(a, null))
                 {
                     foreach (IMetaObject m in AutonomyT.PublicMetaObjects) AddObj(q, m);
@@ -967,6 +1062,8 @@ namespace Ts3Fixes
             ClassifyListTypes();
             ClassifyObjects();
             q.Start[q.Objs] = q.Pairs;
+            CapHw(kCCapObjsHw, q.Objs); CapHw(kCCapPairsHw, q.Pairs);  // docs/321 lane 0
+            if (q.Capped) { cnt[kCCapAny]++; if (q.CapObjs) cnt[kCCapObjs]++; if (q.CapPairs) cnt[kCCapPairs]++; }
             ShelterFill(q);
             if (L != null) LiveFill(L, q);
             sPosted = true;
@@ -1027,11 +1124,13 @@ namespace Ts3Fixes
 
         static void AddObj(Request q, IMetaObject m)
         {
-            if (m == null || m.HasBeenDestroyed || q.Objs >= kMaxObjs) return;
+            if (m == null || m.HasBeenDestroyed) return;
+            if (!AutShadowCore.CapRoom(q.Objs, kMaxObjs, ref q.CapObjs)) return;  // docs/321 H1
             int o = q.Objs++;
             q.Obj[o] = m;
             q.Start[o] = q.Pairs;
-            q.ObjImpl[o] = ImplVerdict(m.GetType());
+            MetaRow row = sMetaRowsOn ? MetaRowGet(m) : null;  // docs/622 §1: same verdicts, kept per object and ad index
+            q.ObjImpl[o] = row != null ? row.Impl : ImplVerdict(m.GetType());
             AutShadowNative.AddRow(m.ObjectId.Value, 0);
             Lot lot = m as Lot ?? m.LotCurrent;
             if (lot != null)
@@ -1044,18 +1143,28 @@ namespace Ts3Fixes
             if (m is BakeSaleTable) q.BakeSales.Add(m.Position);
             ArrayList ads = m.MetaAds;
             if (ads == null) return;
-            for (int i = 0; i < ads.Count && q.Pairs < kMaxPairs; i++)
+            int[] c = row != null ? PatchCounters() : null;
+            for (int i = 0; i < ads.Count; i++)
             {
                 InteractionObjectPair iop = ads[i] as InteractionObjectPair;
                 if (iop == null) continue;
-                int p = q.Pairs++, k;
+                if (!AutShadowCore.CapRoom(q.Pairs, kMaxPairs, ref q.CapPairs)) break;  // docs/321 H1: the rest of the ads left out
+                int p = q.Pairs++;
                 q.Pair[p] = iop;
                 q.PairObj[p] = o;
-                q.Def[p] = iop.InteractionDefinition != null && sDefIndex.TryGetValue(iop.InteractionDefinition.GetType(), out k) ? (sDefGuardHit[k] ? -2 : k) : -1;
+                InteractionDefinition def = iop.InteractionDefinition;
+                if (row != null)
+                {
+                    bool hit;
+                    q.Def[p] = MetaRowDef(row, i, def, out hit);
+                    c[hit ? 3490 : 3491]++;
+                }
+                else q.Def[p] = MetaDefVerdict(def);
                 // G-M2 (docs/128 §4): the tuning's scoring function, read here on the sim thread (only LoadTuning writes it)
                 InteractionTuning tun = iop.Tuning;
                 q.Acb[p] = tun != null && tun.AlwaysChooseBest;
-                if (q.Def[p] >= 0 && tun != null && tun.ScoringFunction != null && !SfAllowed(tun.ScoringFunction)) { q.Def[p] = -3; PatchCounters()[122]++; }
+                if (q.Def[p] >= 0 && tun != null && tun.ScoringFunction != null && !(row != null ? MetaRowSf(row, i, tun.ScoringFunction) : SfAllowed(tun.ScoringFunction)))
+                { q.Def[p] = -3; PatchCounters()[122]++; }
                 q.PairIndex[iop] = p;
             }
         }
@@ -1117,7 +1226,7 @@ namespace Ts3Fixes
             if (sReqs[0].Mode == 1 || sReqs[0].Mode == 3) sGardening = Sim.NumSimsDoingGardening;  // Mode 3: verify cuts only
             for (int i = 0; i < sReqN; i++) ShelterFill(sReqs[i]);  // H11: the bit at the cut, the instant the reference reads
             sInRef = true;
-            try { for (int i = 0; i < sReqN; i++) { sReq = sReqs[i]; sRef = sRefs[i]; ScoreMeta(sReq, sRef); } OffScore(false); }
+            try { for (int i = 0; i < sReqN; i++) { sReq = sReqs[i]; sRef = sRefs[i]; if (sReq.Local) ScoreLocal(sReq, sRef, sLocSetRef); else ScoreMeta(sReq, sRef); } OffScore(false); }
             finally { sInRef = false; }
         }
 
@@ -1134,7 +1243,7 @@ namespace Ts3Fixes
                     sWorks[i].Id = -1; sWorks[i].Done = false;
                     if (i > 0 && AutShadowNative.Stopped()) continue;
                     sReq = sReqs[i]; sWork = sWorks[i];
-                    ScoreMeta(sReq, sWork);
+                    if (sReq.Local) ScoreLocal(sReq, sWork, sLocSetWork); else ScoreMeta(sReq, sWork);
                 }
                 if (sActorScope) AutShadowNative.ActorScope(sReqN > 0 && !sReqs[0].Hh ? 0 : 1);  // the offload items ride request 0
                 OffScore(true);  // docs/208 (AutOffload.cs)
@@ -1154,12 +1263,13 @@ namespace Ts3Fixes
             for (int k = 0; k < n; k++)  // each request against its own rows and its own reference (docs/122 §14.18)
             {
                 sReq = sReqs[k]; sRef = sRefs[k]; sWork = sWorks[k];
-                c[121] += (sRef.Id == sReq.Id ? sRef.Exceptions : 0) + (sWork.Id == sReq.Id ? sWork.Exceptions : 0);
+                if (!sReq.Local) c[121] += (sRef.Id == sReq.Id ? sRef.Exceptions : 0) + (sWork.Id == sReq.Id ? sWork.Exceptions : 0);  // local: 1177 / 1180
                 if (sWork.Id == sReq.Id) for (int w = 0; w < 4; w++) c[kCRainWhy + w] += sWork.RainWhy[w];  // fixes-607
                 if (sWork.Id == sReq.Id) for (int w = 0; w < AutShadowCore.kT2N; w++) c[kCT2Ab + w] += sWork.T2Ab[w];  // fixes-884
                 if (sWork.Id == sReq.Id) for (int w = 0; w < AutShadowCore.kT2HN; w++) c[kCT2H + w] += sWork.T2H[w];  // fixes-898
                 if (sWork.Id == sReq.Id) for (int w = 0; w < AutShadowCore.kT2P2N; w++) c[kCT2P2 + w] += sWork.T2P2[w];  // fixes-938
                 if (sWork.Id == sReq.Id) c[kCT2CallPet] += sWork.T2CallPet;  // fixes-944
+                if (sReq.Local) { LocalFinish(c, lr); continue; }  // docs/276 rank 5 pieces 3 + 5 (AutShadowLocal.cs): counters, Mode R compare, game report
                 // KeepPartial (docs/122 §14.21): an overrun (LastRun 1) whose worker result says Done kept the objects it
                 // finished before the stop; those are compared, the rest are A4 `stop`. An epoch drop (2) stays dropped.
                 bool partial = lr == 1 && sKeepPartial && sWork.Done && sWork.Partial && sWork.Id == sReq.Id;
@@ -1444,8 +1554,9 @@ namespace Ts3Fixes
         {
             score = 0f;
             Tradeoff t = iop.Tradeoff;
-            if (t == null) return AutShadowCore.kFiltered;
-            bool want = q.C == CommodityKind.None || t.SatisfiesCommodity(q.C);
+            if (t == null && !q.Local) return AutShadowCore.kFiltered;
+            // a local request has no commodity filter here: the map list it walked is the filter (B12), as C2 itself
+            bool want = q.Local || q.C == CommodityKind.None || t.SatisfiesCommodity(q.C);
             if (!want)
             {
                 IMetaInteractionDefinition md = iop.InteractionDefinition as IMetaInteractionDefinition;
@@ -1460,6 +1571,7 @@ namespace Ts3Fixes
             bool rain = false;
             if (OnWorker() && RainShelterBranch(q, iop))
             {
+                if (q.Local) { RainWhy(0); AutShadowNative.Abort(kReasonRain); return AutShadowCore.kAbort; }  // no shelter bit per local target (piece 4 rows)
                 if (!RainArmPair(q, o, iop)) { RainWhy(sRainArmRet == -1 ? 1 : 0); AutShadowNative.Abort(kReasonRain); return AutShadowCore.kAbort; }
                 rain = true;
             }
@@ -1472,6 +1584,15 @@ namespace Ts3Fixes
         }
 
         static bool OnWorker() { return sInWork && AutShadowNative.IsWorker(); }
+        // docs/362: the game's mscorlib has no Thread class, so ts3native names the thread. False = not the sim thread, not known yet, or a
+        // ts3native without the call: the caller then takes the game's own path.
+        static bool sNoSimThreadIc;
+        public static bool OnSimThread()
+        {
+            if (sNoSimThreadIc) return false;
+            try { return AutShadowNative.IsSimThread(); }
+            catch (Exception) { sNoSimThreadIc = true; return false; }
+        }
 
         // H11 (docs/127 §4): Autonomy.CalculateScoreForObjectInteraction, with Seasons on, rain or hail, an autonomy search
         // and an outdoor non-Sim target, creates a throwaway InteractionInstance (InteractionInstance.sNextId++, a static
@@ -1633,6 +1754,7 @@ namespace Ts3Fixes
             {
                 AutonomyT a = (AutonomyT)(object)this;
                 L0Close(a);  // tier-2 L0: B9 is over when B13 starts (AutLocalProbe.cs)
+                LocalAfterB9(a);  // autt2local: the local request of this search (AutShadowLocal.cs)
                 bool mine = false;
                 if (!sSessionOff && ShortcutOn("autshadow"))
                 {
@@ -1673,7 +1795,21 @@ namespace Ts3Fixes
                     if (L != sLiveCur) LiveStat(kSC2Rehomed);
                     float ls = ScoreOrig(iop);
                     LiveScored(L, iop, ls);
+                    if (sL0Cov && sL0Aut != null && (object)this == (object)sL0Aut) PatchCounters()[AutLocalProbeCore.kCovLive]++;
                     return ls;
+                }
+                if (sLocRec && sLocB7 != null && (object)this == (object)sLocB7 && !sL0Cov && !OnWorker())  // autt2local piece 5: the game's own local C2, same score (AutShadowLocal.cs)
+                {
+                    float gs = ScoreOrig(iop);
+                    LocalGameScored(iop, gs);
+                    return gs;
+                }
+                if (sL0Cov && sL0Aut != null && (object)this == (object)sL0Aut)  // autt2lcov (AutLocalProbe.cs): time + file, same score
+                {
+                    uint ct0 = sL0Sw.GetElapsedTime();
+                    float cs = ScoreOrig(iop);
+                    L0CovAdd(iop, ct0);
+                    return cs;
                 }
                 if (sGameAut == null || (object)this != sGameAut) return ScoreOrig(iop);
                 int t0 = AutShadowNative.PairT0();
@@ -1883,7 +2019,6 @@ namespace Ts3Fixes
 
         static void T2P1Hooks(List<string> failed)
         {
-            const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
             Type[] tt = new Type[AutShadowCore.kT2InUseTypes.Length];
             int present = 0;
             for (int i = 0; i < tt.Length; i++)
@@ -1900,10 +2035,10 @@ namespace Ts3Fixes
                 & (cone == null || Hook(failed, cone, "get_InUse", null, typeof(AutInUseHook), "ConeHook", "ConeOrig"))
                 & (prop == null || Hook(failed, prop, "get_InUse", null, typeof(AutInUseHook), "PropHook", "PropOrig"));
             sT2InUseHooked = allIn && present > 0;  // one unpatched present override = the switch stays off
-            fFires = typeof(Sims3.Gameplay.Controllers.FireManager).GetField("mFires", all);
+            fFires = typeof(Sims3.Gameplay.Controllers.FireManager).GetField("mFires", kAnyAll);
             if (fFires == null) failed.Add("FireManager.mFires");
             else sT2FireHooked = Hook(failed, typeof(Sims3.Gameplay.Controllers.FireManager), "HasOnlyLeafPileFires", null, typeof(AutFireHook), "FireHook", "FireOrig");
-            fDragSingleton = typeof(Sims3.Gameplay.UI.LiveDragHelperModel).GetField("gSingleton", all);
+            fDragSingleton = typeof(Sims3.Gameplay.UI.LiveDragHelperModel).GetField("gSingleton", kAnyAll);
             if (fDragSingleton == null) failed.Add("LiveDragHelperModel.gSingleton");
         }
 
@@ -1913,7 +2048,7 @@ namespace Ts3Fixes
             q.T2Hh = true; q.T2InUse = q.T2Fire = false;
             try
             {
-                q.T2Hh = HouseholdExempt(actor);  // household rule (PlayerSims.cs; docs/271 HouseholdToo); AutShadowCore.T2Household is its offline model
+                q.T2Hh = false;  // docs/1024: worker answers for household Sims too (true above stays the fail-safe)
                 q.T2InUse = sT2InUseHooked && ShortcutOn("autt2inuse");
                 q.T2Fire = sT2FireHooked && ShortcutOn("autt2fire");
                 // a UI model with no Sim state (docs/126 §3 pre-warm): made for any actor's request, as the game's first read would
@@ -1985,17 +2120,16 @@ namespace Ts3Fixes
         // every H7-H10 site takes an explicit abort branch for it first (uncounted). H8 and H10 answer only for the
         // request's own autonomy, whose actor is that NPC; any other Sim's autonomy aborts.
         static bool sT2DragHooked, sT2CacheHooked, sT2TuningHooked, sT2LodHooked;
-        static FieldInfo fDragCached, fDragCache, fUseCached, fHighLod, fLodTick, fReqTuning, fTuning, fTargetType, fTuningMember;
+        static FieldInfo fDragCached, fDragCache, fUseCached, fHighLod, fLodTick, fReqTuning, fTargetType, fTuningMember;
 
         static void T2HHooks(List<string> failed)
         {
-            const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
             Type drag = typeof(Sims3.Gameplay.UI.LiveDragHelperModel), iop = typeof(InteractionObjectPair);
-            fDragCached = drag.GetField("sTopDraggedObjectCached", all); fDragCache = drag.GetField("sTopDraggedObjectCache", all);
-            fUseCached = typeof(AutonomyT).GetField("mUseCachedValues", all);
-            fHighLod = typeof(AutonomyT).GetField("mbHighLOD", all); fLodTick = typeof(AutonomyT).GetField("mLODCheckTick", all);
-            fReqTuning = iop.GetField("sRequiresTuningCache", all); fTargetType = iop.GetField("mTargetType", all);
-            fTuningMember = iop.GetField("mTuning", all);
+            fDragCached = drag.GetField("sTopDraggedObjectCached", kAnyAll); fDragCache = drag.GetField("sTopDraggedObjectCache", kAnyAll);
+            fUseCached = typeof(AutonomyT).GetField("mUseCachedValues", kAnyAll);
+            fHighLod = typeof(AutonomyT).GetField("mbHighLOD", kAnyAll); fLodTick = typeof(AutonomyT).GetField("mLODCheckTick", kAnyAll);
+            fReqTuning = iop.GetField("sRequiresTuningCache", kAnyAll); fTargetType = iop.GetField("mTargetType", kAnyAll);
+            fTuningMember = iop.GetField("mTuning", kAnyAll);
             if (fDragCached == null || fDragCache == null) failed.Add("LiveDragHelperModel.sTopDraggedObjectCache*");
             else sT2DragHooked = Hook(failed, drag, "get_CachedTopDraggedObject", null, typeof(AutDragHook), "CachedHook", "CachedOrig")
                 & Hook(failed, drag, "get_TopDraggedObject", null, typeof(AutDragHook), "TopHook", "TopOrig");
@@ -2066,6 +2200,7 @@ namespace Ts3Fixes
         {
             public void CacheHook(IGameObject obj)
             {
+                if (sInLocal && (sInRef || OnWorker())) { LocalCache(this); return; }  // docs/276 rank 5 L1 (AutShadowLocal.cs), both sides
                 if (!OnWorker() || !sReq.T2Cache) { CacheOrig(obj); return; }
                 if (sReq.T2Hh) { T2HAbort(true, -1); return; }
                 if (AutShadowCore.T2CacheNoop((object)this == (object)sReq.Aut, sReq.T2CacheActive)) return;
@@ -2132,16 +2267,15 @@ namespace Ts3Fixes
 
         static void T2P2Hooks(List<string> failed)
         {
-            const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
             Type ce = typeof(Sims3.Gameplay.TimeTravel.CauseEffectService);
-            fCeData = ce.GetField("sPersistableData", all);
+            fCeData = ce.GetField("sPersistableData", kAnyAll);
             if (fCeData == null) failed.Add("CauseEffectService.sPersistableData");
             else sT2CeHooked = Hook(failed, ce, "IfNecessaryAllocatePersistableData", null, typeof(AutCeHook), "CeHook", "CeOrig");
             sT2DoorHooked = Hook(failed, typeof(Lot), "FindFrontDoor", null, typeof(AutFrontDoorHook), "DoorHook", "DoorOrig");
             Type cab = typeof(Sims3.Gameplay.Objects.Counters.Cabinetry), swing = typeof(Sims3.Gameplay.Objects.Environment.SwingSet),
                 stall = typeof(Sims3.Gameplay.Objects.Pets.BoxStall), sect = typeof(Sims3.Gameplay.Objects.Seating.ChairSectional);
-            fCabSuite = cab.GetField("mBuildBuySuite", all); fSwingSuite = swing.GetField("mBuyModeSuite", all);
-            fStallSuite = stall.GetField("mBuyModeSuite", all); fSectSuite = sect.GetField("mBuildBuySuite", all);
+            fCabSuite = cab.GetField("mBuildBuySuite", kAnyAll); fSwingSuite = swing.GetField("mBuyModeSuite", kAnyAll);
+            fStallSuite = stall.GetField("mBuyModeSuite", kAnyAll); fSectSuite = sect.GetField("mBuildBuySuite", kAnyAll);
             if (fCabSuite == null || fSwingSuite == null || fStallSuite == null || fSectSuite == null) failed.Add("BuyModeSuite fields");
             else sT2SuiteHooked = Hook(failed, cab, "get_BuyModeSuite", null, typeof(AutSuiteHook), "CabHook", "CabOrig")
                 & Hook(failed, swing, "get_BuyModeSuite", null, typeof(AutSuiteHook), "SwingHook", "SwingOrig")
@@ -2274,9 +2408,8 @@ namespace Ts3Fixes
 
         static void T2P3Hooks(List<string> failed)
         {
-            const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-            Type cp = typeof(Sim.CallPet).GetNestedType("Definition", all);
-            fPickerList = cp != null ? cp.GetField("mSimPickerList", all) : null;
+            Type cp = typeof(Sim.CallPet).GetNestedType("Definition", kAnyAll);
+            fPickerList = cp != null ? cp.GetField("mSimPickerList", kAnyAll) : null;
             if (fPickerList == null) { failed.Add("Sim+CallPet+Definition.mSimPickerList"); return; }
             sT2CallPetHooked = Hook(failed, cp, "Test", new Type[] { typeof(Sim), typeof(Sim), typeof(bool), typeof(GreyedOutTooltipCallback).MakeByRefType() },
                 typeof(AutCallPetHook), "TestHook", "TestOrig");
