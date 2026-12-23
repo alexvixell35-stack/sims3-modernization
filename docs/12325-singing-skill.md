@@ -47,6 +47,7 @@ all, level 3 1500, level 10 12400 (1240 hours). One song is three segments of 15
 
 - EA's cheat order "Add Skill Or Set Skill Level" on a Sim (`DEBUG_AddSkillOrSetLevel`) lists the skill, in green because it is hidden,
   as "Singer Career". It adds it to any Sim and sets the level; no step asks for the career.
+- That players with cheats on are offered this order in the game was not traced; only the order's own steps were read.
 - Nothing lowers it when the Sim joins or leaves the career, or on load. `AddElement` returns the skill the Sim already has, and
   `PerformanceCareer` reads its level.
 - The level cannot be seen: hidden skills are not in the skill panel. A switch that shows it was left out, because the skill has no
@@ -56,10 +57,12 @@ all, level 3 1500, level 10 12400 (1240 hours). One song is three segments of 15
 
 - A Sim who has the skill is drawn a little more to orders that teach it, and to big show venues, which list it.
 - EA lists the skill among the fairy skills: a fairy gets more points for the same song.
-- No message, sound or wish comes from the skill: EA checks for hidden in each of them.
+- No message or sound comes from the skill: EA checks for hidden in each of them. Wishes were not followed up: EA has wish checks that can
+  include hidden skills (`DreamsAndPromisesDelegateFunctions.cs`, `HaveASkillLevelStartFunctionHidden` at line 6673, and line 7054), so a wish
+  could react to the skill.
 - Saves: the skill is EA's own and stays without the mod.
 
 ## Repros
 
 `karaokeskill-force` (control: a Sim with the singer career gains with the switch off too), `duetskill-force` (with a cancel arm),
-`singcheat-check` (cheat steps to level 3, join the career, leave it). Queues `force-karaokeskill-1223`, `force-duetskill-1223`.
+`singcheat-check` (cheat steps to level 3, join the career, leave it). Queues `force-karaokeskill-1223`, `force-duetskill-1223`, `singcheat-check-1223`.
