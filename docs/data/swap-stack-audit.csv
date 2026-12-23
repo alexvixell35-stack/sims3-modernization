@@ -1789,4 +1789,4 @@ PrcVenueHook.Hook,map,OnMapTagSelect,PriceCheck.cs,Orig,no,not recomputed (no ca
 PrcRoundHook.Hook,roundDef,Test,PriceCheck.cs,Orig,no,not recomputed (no call graph here),roundfunds (docs/12332): the row asks for the money,keep
 PrcToyHook.Hook,bake,Test,PriceCheck.cs,Orig,no,not recomputed (no call graph here),toyovenfunds (docs/12332): the row asks for the money,keep
 PrcBribeHook.Hook,bribe,Test,PriceCheck.cs,Orig,no,not recomputed (no call graph here),bribeexact (docs/12332): offered with exactly the amount,keep
-PrcBoardHook.Hook,BoardingSchool.PhoneCallBoardingSchoolNeedMoney,OnAnswered,PriceCheck.cs,Orig,no,not recomputed (no call graph here),boardingfunds (docs/12332): yes without the money says so,keep
+PrcBoardHook.Hook,BoardingSchool.PhoneCallBoardingSchoolNeedMoney,OnAnswered,PriceCheck.cs,Orig,yes,"by hand: OnAnswered > TwoButtonDialog::Show > ModalDialog::Pause > Simulator::Sleep; modal question, no saving while it is open",boardingfunds (docs/12332): yes without the money says so,keep
