@@ -23,6 +23,8 @@ namespace Ts3Agent
     //   cleanup: DogChaser = null.
     public static partial class Handlers
     {
+        delegate ServiceSituation MdfCreateFn(Lot lot, Sim worker, int cost, ObjectGuid requester);
+        delegate void MdfAddFn(Sim worker, Lot lot, ServiceSituation s);
         static void RegisterForceMailDogChaser() { Dispatcher.Register("maildogchaser_force", ForceMailDogChaser); }
 
         static Lot sMdfLot;
@@ -85,9 +87,9 @@ namespace Ts3Agent
                 if (sd == null) throw new McpException("maildogchaser_force: the mail service gave no carrier");
                 Sim worker = msvc.CreateSim(sMdfLot, sd);
                 if (worker == null) throw new McpException("maildogchaser_force: the carrier was not instantiated");
-                MailCarrierSituation sit = create.Invoke(msvc, new object[] { sMdfLot, worker, msvc.Cost(), ObjectGuid.InvalidObjectGuid }) as MailCarrierSituation;
+                MailCarrierSituation sit = ((MdfCreateFn)Delegate.CreateDelegate(typeof(MdfCreateFn), msvc, create))(sMdfLot, worker, msvc.Cost(), ObjectGuid.InvalidObjectGuid) as MailCarrierSituation;  // bind-ok: concrete; hooked, so Invoke would throw
                 if (sit == null) { worker.Destroy(); throw new McpException("maildogchaser_force: CreateSituation made no MailCarrierSituation"); }
-                add.Invoke(msvc, new object[] { worker, sMdfLot, sit });
+                ((MdfAddFn)Delegate.CreateDelegate(typeof(MdfAddFn), msvc, add))(worker, sMdfLot, sit);  // bind-ok: concrete; hooked, so Invoke would throw
                 mc.DogChaser = sMdfDog;                                   // what Mailbox.PutMail's dog broadcaster stores
                 sit.SetState(new MailCarrierSituation.DogBark(sMdfDog, sit));
                 Situation leaf = sit.GetLeaf();
