@@ -24,6 +24,7 @@ namespace Ts3Fixes
     // Forced repro boatroutenull-force (BoatRouteNullCheck below; queue force-pr959-1221): built 2026-12-21 from code, not yet run.
     public static partial class Fixes
     {
+        delegate bool BrnRouteFn(Sim a, Vector3 pos);
         public class BoatRouteNullHook
         {
             public bool RouteHook(Sim a, Vector3 pos)
@@ -97,8 +98,8 @@ namespace Ts3Fixes
                 sBrnBoat = b;
                 Posture prev = s.Posture;
                 s.Posture = new SittingInBoat(b, s, Slot.None, "");
-                try { sBrnTrig = "returned " + m.Invoke(b, new object[] { s, s.Position }); }
-                catch (TargetInvocationException e) { sBrnTrig = "threw " + (e.InnerException != null ? e.InnerException.GetType().Name : "?"); }
+                try { sBrnTrig = "returned " + ((BrnRouteFn)Bind(typeof(BrnRouteFn), b, m))(s, s.Position); }  // not Invoke: the hook above and #1070 swap it
+                catch (Exception e) { sBrnTrig = "threw " + e.GetType().Name; }
                 if (sBrnTrig.StartsWith("threw") && s.Posture != null && s.Posture.Container == b) s.Posture = prev;  // EA's script error would reset it
                 return "boatroutenull force " + arm + ": " + s.FullName + " seated in a destroyed BoatTaxiBoat; RouteBoatToLandOnWayToPosition " + sBrnTrig + "; read after a few seconds";
             }
