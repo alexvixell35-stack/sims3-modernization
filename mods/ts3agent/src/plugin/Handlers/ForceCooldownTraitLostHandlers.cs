@@ -26,27 +26,27 @@ namespace Ts3Agent
     {
         static void RegisterForceCooldownTraitLost() { Dispatcher.Register("cooldowntraitlost_force", ForceCooldownTraitLost); }
 
-        static Sim sCtfSim;
-        static bool sCtfAdded;
-        static int[] sCtfBase, sCtfAfter;
-        static string sCtfTest = "";
-        const int kCtfKraken = 28624, kCtfUni = 28625, kCtfWould = 28626, kCtfErr = 28627;
+        static Sim sCtfwSim;
+        static bool sCtfwAdded;
+        static int[] sCtfwBase, sCtfwAfter;
+        static string sCtfwTest = "";
+        const int kCtfwKraken = 28624, kCtfwUni = 28625, kCtfwWould = 28626, kCtfwErr = 28627;
 
-        static int[] CtfCounters()
+        static int[] CtfwCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
-            if (c == null || c.Length <= kCtfErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (c == null || c.Length <= kCtfwErr) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
-        delegate bool CtfTestFn(Sim a, Boat target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
+        delegate bool CtfwTestFn(Sim a, Boat target, bool isAutonomous, ref GreyedOutTooltipCallback cb);
         static object ForceCooldownTraitLost(Args a)
         {
             RequireLive();
             string op = a.Str("op", "read");
             if (op == "setup")
             {
-                CtfUndo();
+                CtfwUndo();
                 Sim pick = null;
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 {
@@ -57,15 +57,15 @@ namespace Ts3Agent
                 }
                 if (pick == null) throw new McpException("cooldowntraitlost_force: no NPC Sim in the world");
                 if (!pick.TraitManager.AddElement(TraitNames.KrakenCooldownHiddenTrait, true)) throw new McpException("cooldowntraitlost_force: EA's AddElement refused the hidden trait");
-                sCtfSim = pick; sCtfAdded = true;
-                sCtfBase = (int[])CtfCounters().Clone();
-                sCtfAfter = null; sCtfTest = "";
+                sCtfwSim = pick; sCtfwAdded = true;
+                sCtfwBase = (int[])CtfwCounters().Clone();
+                sCtfwAfter = null; sCtfwTest = "";
                 Dictionary<string, object> r = Util.Obj();
                 r["sim"] = pick.FullName; r["trait_added"] = true;
                 return r;
             }
-            if (op == "undo") { bool had = sCtfAdded; CtfUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
-            if (sCtfSim == null || sCtfBase == null) throw new McpException("cooldowntraitlost_force: run op setup first");
+            if (op == "undo") { bool had = sCtfwAdded; CtfwUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
+            if (sCtfwSim == null || sCtfwBase == null) throw new McpException("cooldowntraitlost_force: run op setup first");
             if (op == "trigger")
             {
                 Type kr = typeof(Boat).GetNestedType("RewardReleaseTheKraken", BindingFlags.Public | BindingFlags.NonPublic);
@@ -78,39 +78,39 @@ namespace Ts3Agent
                 if (test == null || inst == null) throw new McpException("cooldowntraitlost_force: Definition.Test or Singleton not found");
                 Boat boat = null;
                 foreach (Boat b in Sims3.Gameplay.Queries.GetObjects<Boat>()) if (b != null && !b.HasBeenDestroyed) { boat = b; break; }
-                sCtfBase = (int[])CtfCounters().Clone(); // deltas of this one synchronous call only
+                sCtfwBase = (int[])CtfwCounters().Clone(); // deltas of this one synchronous call only
                 try
                 {
                     GreyedOutTooltipCallback cb = null;
-                    CtfTestFn fn = (CtfTestFn)Delegate.CreateDelegate(typeof(CtfTestFn), inst, test);  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
-                    sCtfTest = "Test returned " + fn(sCtfSim, boat, false, ref cb);
+                    CtfwTestFn fn = (CtfwTestFn)Delegate.CreateDelegate(typeof(CtfwTestFn), inst, test);  // bind-ok: the hooked EA method; MethodInfo.Invoke on a swapped body throws TargetException
+                    sCtfwTest = "Test returned " + fn(sCtfwSim, boat, false, ref cb);
                 }
-                catch (Exception e) { sCtfTest = "Test threw " + e.GetType().Name + (boat == null ? " (no boat in the world)" : ""); }
-                sCtfAfter = (int[])CtfCounters().Clone();
+                catch (Exception e) { sCtfwTest = "Test threw " + e.GetType().Name + (boat == null ? " (no boat in the world)" : ""); }
+                sCtfwAfter = (int[])CtfwCounters().Clone();
                 Dictionary<string, object> t = Util.Obj();
-                t["test"] = sCtfTest;
+                t["test"] = sCtfwTest;
                 return t;
             }
             if (op != "read") throw new McpException("cooldowntraitlost_force: op setup|trigger|read|undo");
-            if (sCtfAfter == null) throw new McpException("cooldowntraitlost_force: run op trigger before read");
-            int[] c = sCtfAfter;
-            int would = c[kCtfWould] - sCtfBase[kCtfWould], kraken = c[kCtfKraken] - sCtfBase[kCtfKraken], err = c[kCtfErr] - sCtfBase[kCtfErr];
-            bool has = sCtfSim.TraitManager != null && sCtfSim.TraitManager.HasElement(TraitNames.KrakenCooldownHiddenTrait);
+            if (sCtfwAfter == null) throw new McpException("cooldowntraitlost_force: run op trigger before read");
+            int[] c = sCtfwAfter;
+            int would = c[kCtfwWould] - sCtfwBase[kCtfwWould], kraken = c[kCtfwKraken] - sCtfwBase[kCtfwKraken], err = c[kCtfwErr] - sCtfwBase[kCtfwErr];
+            bool has = sCtfwSim.TraitManager != null && sCtfwSim.TraitManager.HasElement(TraitNames.KrakenCooldownHiddenTrait);
             bool? on = ModOn("cooldowntraitlost");
             string verdict = err > 0 ? "NOBUG" : would > 0 && kraken == 0 && has ? "BROKEN" : kraken > 0 && would == 0 && !has ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "cooldowntraitlost force (switch " + (on == true ? "on" : "off") + "): " + sCtfSim.FullName + ", " + sCtfTest
+            res["line"] = "cooldowntraitlost force (switch " + (on == true ? "on" : "off") + "): " + sCtfwSim.FullName + ", " + sCtfwTest
                 + "; Kraken cooldown trait after: " + (has ? "kept" : "removed") + "; stale kept " + would + ", removed " + kraken + ", errors " + err
                 + "; verdict: " + verdict;
             res["would_28626"] = would; res["fixed_28624"] = kraken; res["errors_28627"] = err;
             return res;
         }
 
-        static void CtfUndo()
+        static void CtfwUndo()
         {
-            if (sCtfAdded && sCtfSim != null && !sCtfSim.HasBeenDestroyed && sCtfSim.TraitManager != null && sCtfSim.TraitManager.HasElement(TraitNames.KrakenCooldownHiddenTrait))
-                sCtfSim.TraitManager.RemoveElement(TraitNames.KrakenCooldownHiddenTrait);
-            sCtfAdded = false;
+            if (sCtfwAdded && sCtfwSim != null && !sCtfwSim.HasBeenDestroyed && sCtfwSim.TraitManager != null && sCtfwSim.TraitManager.HasElement(TraitNames.KrakenCooldownHiddenTrait))
+                sCtfwSim.TraitManager.RemoveElement(TraitNames.KrakenCooldownHiddenTrait);
+            sCtfwAdded = false;
         }
     }
 }
