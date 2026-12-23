@@ -270679,6 +270679,1230 @@
     ]
   },
   {
+    "id": "relicradius-force",
+    "bug": "CollectableRelic.StartBroadcasterInRoom writes the needed radius into the shared tuning object (docs/7604)",
+    "fix": "ts3fixes AdventureSmallFixes.cs: relicradius (default on, EA bug fix), docs/7604",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: ReactionBroadcaster.Init keeps the reference it gets, so BroadcasterParams.PulseRadius is kCompletedCollectionBroadcastParams.PulseRadius. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65100 up). on: 'verdict: FIXED' (fixed 65101 up). errors 65102 = 0.",
+    "switches": [
+      "relicradius"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relicradius": false
+        },
+        "mustMatch": "\"relicradius\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "relicradius_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a relic"
+      },
+      {
+        "cmd": "relicradius_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts the room bonus of a set that needs 300 m"
+      },
+      {
+        "cmd": "relicradius_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelicRadiusCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "relicradius_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relicradius": true
+        },
+        "mustMatch": "\"relicradius\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "relicradius_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a relic"
+      },
+      {
+        "cmd": "relicradius_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts the room bonus of a set that needs 300 m"
+      },
+      {
+        "cmd": "relicradius_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RelicRadiusCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "relicradius_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "relicradius": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "relicradius": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "relicradius_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"relicradius force (switch off): radius for every later relic set 300.0, tuned 10.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"relicradius force (switch on): radius for every later relic set 300.0, tuned 10.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"relicradius force (switch off): radius for every later relic set 300.0, tuned 10.0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"relicradius force (switch on): radius for every later relic set 300.0, tuned 10.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"relicradius force (switch off): radius for every later relic set 300.0, tuned 10.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"relicradius force (switch on): radius for every later relic set 300.0, tuned 10.0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"relicradius\":false": {
+        "match": [
+          "{\"relicradius\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"relicradius\":true}"
+        ]
+      },
+      "\"relicradius\":true": {
+        "match": [
+          "{\"relicradius\":true}"
+        ],
+        "noMatch": [
+          "{\"relicradius\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "relicradius result (switch off): would 65100=1, fixed 65101=0, errors 65102=0"
+        ],
+        "noMatch": [
+          "relicradius result (switch on): would 65100=1, fixed 65101=1, errors 65102=0",
+          "relicradius result (switch off): would 65100=0, fixed 65101=0, errors 65102=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "relicradius result (switch on): would 65100=1, fixed 65101=1, errors 65102=0"
+        ],
+        "noMatch": [
+          "relicradius result (switch off): would 65100=1, fixed 65101=0, errors 65102=0",
+          "relicradius result (switch on): would 65100=1, fixed 65101=1, errors 65102=2",
+          "relicradius result (switch on): would 65100=1, fixed 65101=0, errors 65102=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "karaokewatch-force",
+    "bug": "KaraokeMachine.SetBroadcaster adds the singers' skill to kBroadcasterParams itself (docs/7604)",
+    "fix": "ts3fixes AdventureSmallFixes.cs: karaokewatch (default on, EA bug fix), docs/7604",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The local variable is a reference to the static field, not a copy; += writes through it each time a watch broadcaster is made. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65103 up). on: 'verdict: FIXED' (fixed 65104 up). errors 65105 = 0.",
+    "switches": [
+      "karaokewatch"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "karaokewatch": false
+        },
+        "mustMatch": "\"karaokewatch\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "karaokewatch_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a karaoke machine and a trained singer"
+      },
+      {
+        "cmd": "karaokewatch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sets its broadcaster up"
+      },
+      {
+        "cmd": "karaokewatch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KaraokeWatchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "karaokewatch_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "karaokewatch": true
+        },
+        "mustMatch": "\"karaokewatch\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "karaokewatch_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a karaoke machine and a trained singer"
+      },
+      {
+        "cmd": "karaokewatch_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sets its broadcaster up"
+      },
+      {
+        "cmd": "karaokewatch_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.KaraokeWatchCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "karaokewatch_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "karaokewatch": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "karaokewatch": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "karaokewatch_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"karaokewatch force (switch off): Sims per tick for every later karaoke show 7, tuned 5; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"karaokewatch force (switch on): Sims per tick for every later karaoke show 7, tuned 5; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"karaokewatch force (switch off): Sims per tick for every later karaoke show 7, tuned 5; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"karaokewatch force (switch on): Sims per tick for every later karaoke show 7, tuned 5; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"karaokewatch force (switch off): Sims per tick for every later karaoke show 7, tuned 5; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"karaokewatch force (switch on): Sims per tick for every later karaoke show 7, tuned 5; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"karaokewatch\":false": {
+        "match": [
+          "{\"karaokewatch\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"karaokewatch\":true}"
+        ]
+      },
+      "\"karaokewatch\":true": {
+        "match": [
+          "{\"karaokewatch\":true}"
+        ],
+        "noMatch": [
+          "{\"karaokewatch\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "karaokewatch result (switch off): would 65103=1, fixed 65104=0, errors 65105=0"
+        ],
+        "noMatch": [
+          "karaokewatch result (switch on): would 65103=1, fixed 65104=1, errors 65105=0",
+          "karaokewatch result (switch off): would 65103=0, fixed 65104=0, errors 65105=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "karaokewatch result (switch on): would 65103=1, fixed 65104=1, errors 65105=0"
+        ],
+        "noMatch": [
+          "karaokewatch result (switch off): would 65103=1, fixed 65104=0, errors 65105=0",
+          "karaokewatch result (switch on): would 65103=1, fixed 65104=1, errors 65105=2",
+          "karaokewatch result (switch on): would 65103=1, fixed 65104=0, errors 65105=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "snakepanicend-force",
+    "bug": "SnakeCharmingBasket.Prank.StopPlaying and Cleanup end OMGSnake only when it is the current interaction (docs/7604)",
+    "fix": "ts3fixes AdventureSmallFixes.cs: snakepanicend (default on, EA bug fix), docs/7604",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: StartPlaying adds it with AddNext, high priority, not cancellable by the player, without a link. A busy target keeps it in the queue. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65106 up). on: 'verdict: FIXED' (fixed 65107 up). errors 65108 = 0.",
+    "switches": [
+      "snakepanicend"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snakepanicend": false
+        },
+        "mustMatch": "\"snakepanicend\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "snakepanicend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a snake basket and two idle NPCs"
+      },
+      {
+        "cmd": "snakepanicend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts the prank and ends it while the panic is still in the queue"
+      },
+      {
+        "cmd": "snakepanicend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnakePanicEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "snakepanicend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snakepanicend": true
+        },
+        "mustMatch": "\"snakepanicend\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "snakepanicend_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a snake basket and two idle NPCs"
+      },
+      {
+        "cmd": "snakepanicend_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts the prank and ends it while the panic is still in the queue"
+      },
+      {
+        "cmd": "snakepanicend_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnakePanicEndCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "snakepanicend_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snakepanicend": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "snakepanicend": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "snakepanicend_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"snakepanicend force (switch off): the panic still waits after the prank True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"snakepanicend force (switch on): the panic still waits after the prank True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"snakepanicend force (switch off): the panic still waits after the prank True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"snakepanicend force (switch on): the panic still waits after the prank True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"snakepanicend force (switch off): the panic still waits after the prank True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"snakepanicend force (switch on): the panic still waits after the prank True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"snakepanicend\":false": {
+        "match": [
+          "{\"snakepanicend\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"snakepanicend\":true}"
+        ]
+      },
+      "\"snakepanicend\":true": {
+        "match": [
+          "{\"snakepanicend\":true}"
+        ],
+        "noMatch": [
+          "{\"snakepanicend\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "snakepanicend result (switch off): would 65106=1, fixed 65107=0, errors 65108=0"
+        ],
+        "noMatch": [
+          "snakepanicend result (switch on): would 65106=1, fixed 65107=1, errors 65108=0",
+          "snakepanicend result (switch off): would 65106=0, fixed 65107=0, errors 65108=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "snakepanicend result (switch on): would 65106=1, fixed 65107=1, errors 65108=0"
+        ],
+        "noMatch": [
+          "snakepanicend result (switch off): would 65106=1, fixed 65107=0, errors 65108=0",
+          "snakepanicend result (switch on): would 65106=1, fixed 65107=1, errors 65108=2",
+          "snakepanicend result (switch on): would 65106=1, fixed 65107=0, errors 65108=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "foreignelderdeath-force",
+    "bug": "AgingManager.AgeVacationWorldSims sets AgingYearsSinceLastAgeTransition to 0 and leaves the death to a NeverPersisted alarm (docs/7604)",
+    "fix": "ts3fixes AdventureSmallFixes.cs: foreignelderdeath (default on, EA bug fix), docs/7604",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The alarm comes 12 to 24 hours after midnight. A save and load, or a trip, in that time drops it; the elder then needs the whole minimum age again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65109 up). on: 'verdict: FIXED' (fixed 65110 up). errors 65111 = 0.",
+    "switches": [
+      "foreignelderdeath"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foreignelderdeath": false
+        },
+        "mustMatch": "\"foreignelderdeath\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "foreignelderdeath_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a record of an elder who lives in Al Simhara"
+      },
+      {
+        "cmd": "foreignelderdeath_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets days pass until EA picks him to die"
+      },
+      {
+        "cmd": "foreignelderdeath_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ForeignElderDeathCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "foreignelderdeath_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foreignelderdeath": true
+        },
+        "mustMatch": "\"foreignelderdeath\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "foreignelderdeath_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a record of an elder who lives in Al Simhara"
+      },
+      {
+        "cmd": "foreignelderdeath_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets days pass until EA picks him to die"
+      },
+      {
+        "cmd": "foreignelderdeath_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ForeignElderDeathCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "foreignelderdeath_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foreignelderdeath": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "foreignelderdeath": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "foreignelderdeath_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"foreignelderdeath force (switch off): an elder abroad who is about to die (day 9) starts his old age again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"foreignelderdeath force (switch on): an elder abroad who is about to die (day 9) starts his old age again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"foreignelderdeath force (switch off): an elder abroad who is about to die (day 9) starts his old age again True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"foreignelderdeath force (switch on): an elder abroad who is about to die (day 9) starts his old age again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"foreignelderdeath force (switch off): an elder abroad who is about to die (day 9) starts his old age again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"foreignelderdeath force (switch on): an elder abroad who is about to die (day 9) starts his old age again True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"foreignelderdeath\":false": {
+        "match": [
+          "{\"foreignelderdeath\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"foreignelderdeath\":true}"
+        ]
+      },
+      "\"foreignelderdeath\":true": {
+        "match": [
+          "{\"foreignelderdeath\":true}"
+        ],
+        "noMatch": [
+          "{\"foreignelderdeath\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "foreignelderdeath result (switch off): would 65109=1, fixed 65110=0, errors 65111=0"
+        ],
+        "noMatch": [
+          "foreignelderdeath result (switch on): would 65109=1, fixed 65110=1, errors 65111=0",
+          "foreignelderdeath result (switch off): would 65109=0, fixed 65110=0, errors 65111=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "foreignelderdeath result (switch on): would 65109=1, fixed 65110=1, errors 65111=0"
+        ],
+        "noMatch": [
+          "foreignelderdeath result (switch off): would 65109=1, fixed 65110=0, errors 65111=0",
+          "foreignelderdeath result (switch on): would 65109=1, fixed 65110=1, errors 65111=2",
+          "foreignelderdeath result (switch on): would 65109=1, fixed 65110=0, errors 65111=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bikefadegone-force",
+    "bug": "BikeRack.FadeBikeIn.Callback calls AddToWorld and FadeIn whatever has happened to the bike (docs/7604)",
+    "fix": "ts3fixes AdventureSmallFixes.cs: bikefadegone (default on, EA bug fix), docs/7604",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The alarm is AlwaysPersisted, one Sim minute after parking. AddToWorld sets the in-world flag and shows the object; nothing tests InInventory or HasBeenDestroyed. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65112 up). on: 'verdict: FIXED' (fixed 65113 up). errors 65114 = 0.",
+    "switches": [
+      "bikefadegone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bikefadegone": false
+        },
+        "mustMatch": "\"bikefadegone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bikefadegone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a bike in an NPC's inventory and a rack"
+      },
+      {
+        "cmd": "bikefadegone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the fade-in alarm of the rack for it"
+      },
+      {
+        "cmd": "bikefadegone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BikeFadeGoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bikefadegone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bikefadegone": true
+        },
+        "mustMatch": "\"bikefadegone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bikefadegone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a bike in an NPC's inventory and a rack"
+      },
+      {
+        "cmd": "bikefadegone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the fade-in alarm of the rack for it"
+      },
+      {
+        "cmd": "bikefadegone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BikeFadeGoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bikefadegone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bikefadegone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bikefadegone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bikefadegone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bikefadegone force (switch off): a bike in an inventory is put into the world too True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bikefadegone force (switch on): a bike in an inventory is put into the world too True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bikefadegone force (switch off): a bike in an inventory is put into the world too True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bikefadegone force (switch on): a bike in an inventory is put into the world too True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bikefadegone force (switch off): a bike in an inventory is put into the world too True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bikefadegone force (switch on): a bike in an inventory is put into the world too True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bikefadegone\":false": {
+        "match": [
+          "{\"bikefadegone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bikefadegone\":true}"
+        ]
+      },
+      "\"bikefadegone\":true": {
+        "match": [
+          "{\"bikefadegone\":true}"
+        ],
+        "noMatch": [
+          "{\"bikefadegone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bikefadegone result (switch off): would 65112=1, fixed 65113=0, errors 65114=0"
+        ],
+        "noMatch": [
+          "bikefadegone result (switch on): would 65112=1, fixed 65113=1, errors 65114=0",
+          "bikefadegone result (switch off): would 65112=0, fixed 65113=0, errors 65114=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bikefadegone result (switch on): would 65112=1, fixed 65113=1, errors 65114=0"
+        ],
+        "noMatch": [
+          "bikefadegone result (switch off): would 65112=1, fixed 65113=0, errors 65114=0",
+          "bikefadegone result (switch on): would 65112=1, fixed 65113=1, errors 65114=2",
+          "bikefadegone result (switch on): would 65112=1, fixed 65113=0, errors 65114=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rubblecountonce-force",
+    "bug": "RubblePile.Clear.OnHitRubblePile counts at every hit that leaves the progress at 1 (docs/7604)",
+    "fix": "ts3fixes AdventureSmallFixes.cs: rubblecountonce (default on, EA bug fix), docs/7604",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The handler is persistent. Between AddExitReason(Finished) and the end of the running animation another event 101 can come; UpdateProgress returns 1 again. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 65115 up). on: 'verdict: FIXED' (fixed 65116 up). errors 65117 = 0.",
+    "switches": [
+      "rubblecountonce"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rubblecountonce": false
+        },
+        "mustMatch": "\"rubblecountonce\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "rubblecountonce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a rubble pile that is cleared"
+      },
+      {
+        "cmd": "rubblecountonce_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sends one more hit from the clearing animation"
+      },
+      {
+        "cmd": "rubblecountonce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RubbleCountOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rubblecountonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rubblecountonce": true
+        },
+        "mustMatch": "\"rubblecountonce\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "rubblecountonce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a rubble pile that is cleared"
+      },
+      {
+        "cmd": "rubblecountonce_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sends one more hit from the clearing animation"
+      },
+      {
+        "cmd": "rubblecountonce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RubbleCountOnceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rubblecountonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rubblecountonce": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rubblecountonce": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "rubblecountonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"rubblecountonce force (switch off): a hit on a cleared rubble pile counts 1 more; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rubblecountonce force (switch on): a hit on a cleared rubble pile counts 1 more; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"rubblecountonce force (switch off): a hit on a cleared rubble pile counts 1 more; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"rubblecountonce force (switch on): a hit on a cleared rubble pile counts 1 more; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rubblecountonce force (switch off): a hit on a cleared rubble pile counts 1 more; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"rubblecountonce force (switch on): a hit on a cleared rubble pile counts 1 more; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"rubblecountonce\":false": {
+        "match": [
+          "{\"rubblecountonce\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"rubblecountonce\":true}"
+        ]
+      },
+      "\"rubblecountonce\":true": {
+        "match": [
+          "{\"rubblecountonce\":true}"
+        ],
+        "noMatch": [
+          "{\"rubblecountonce\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rubblecountonce result (switch off): would 65115=1, fixed 65116=0, errors 65117=0"
+        ],
+        "noMatch": [
+          "rubblecountonce result (switch on): would 65115=1, fixed 65116=1, errors 65117=0",
+          "rubblecountonce result (switch off): would 65115=0, fixed 65116=0, errors 65117=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "rubblecountonce result (switch on): would 65115=1, fixed 65116=1, errors 65117=0"
+        ],
+        "noMatch": [
+          "rubblecountonce result (switch off): would 65115=1, fixed 65116=0, errors 65117=0",
+          "rubblecountonce result (switch on): would 65115=1, fixed 65116=1, errors 65117=2",
+          "rubblecountonce result (switch on): would 65115=1, fixed 65116=0, errors 65117=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1229 +275087,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "relicradius-force",
-    "bug": "CollectableRelic.StartBroadcasterInRoom writes the needed radius into the shared tuning object (docs/7604)",
-    "fix": "ts3fixes AdventureSmallFixes.cs: relicradius (default on, EA bug fix), docs/7604",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: ReactionBroadcaster.Init keeps the reference it gets, so BroadcasterParams.PulseRadius is kCompletedCollectionBroadcastParams.PulseRadius. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 65100 up). on: 'verdict: FIXED' (fixed 65101 up). errors 65102 = 0.",
-    "switches": [
-      "relicradius"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "relicradius": false
-        },
-        "mustMatch": "\"relicradius\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "relicradius_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a relic"
-      },
-      {
-        "cmd": "relicradius_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: starts the room bonus of a set that needs 300 m"
-      },
-      {
-        "cmd": "relicradius_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RelicRadiusCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "relicradius_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "relicradius": true
-        },
-        "mustMatch": "\"relicradius\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "relicradius_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a relic"
-      },
-      {
-        "cmd": "relicradius_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: starts the room bonus of a set that needs 300 m"
-      },
-      {
-        "cmd": "relicradius_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RelicRadiusCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "relicradius_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "relicradius": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "relicradius": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "relicradius_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"relicradius force (switch off): radius for every later relic set 300.0, tuned 10.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"relicradius force (switch on): radius for every later relic set 300.0, tuned 10.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"relicradius force (switch off): radius for every later relic set 300.0, tuned 10.0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"relicradius force (switch on): radius for every later relic set 300.0, tuned 10.0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"relicradius force (switch off): radius for every later relic set 300.0, tuned 10.0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"relicradius force (switch on): radius for every later relic set 300.0, tuned 10.0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"relicradius\":false": {
-        "match": [
-          "{\"relicradius\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"relicradius\":true}"
-        ]
-      },
-      "\"relicradius\":true": {
-        "match": [
-          "{\"relicradius\":true}"
-        ],
-        "noMatch": [
-          "{\"relicradius\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "relicradius result (switch off): would 65100=1, fixed 65101=0, errors 65102=0"
-        ],
-        "noMatch": [
-          "relicradius result (switch on): would 65100=1, fixed 65101=1, errors 65102=0",
-          "relicradius result (switch off): would 65100=0, fixed 65101=0, errors 65102=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "relicradius result (switch on): would 65100=1, fixed 65101=1, errors 65102=0"
-        ],
-        "noMatch": [
-          "relicradius result (switch off): would 65100=1, fixed 65101=0, errors 65102=0",
-          "relicradius result (switch on): would 65100=1, fixed 65101=1, errors 65102=2",
-          "relicradius result (switch on): would 65100=1, fixed 65101=0, errors 65102=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "karaokewatch-force",
-    "bug": "KaraokeMachine.SetBroadcaster adds the singers' skill to kBroadcasterParams itself (docs/7604)",
-    "fix": "ts3fixes AdventureSmallFixes.cs: karaokewatch (default on, EA bug fix), docs/7604",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The local variable is a reference to the static field, not a copy; += writes through it each time a watch broadcaster is made. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 65103 up). on: 'verdict: FIXED' (fixed 65104 up). errors 65105 = 0.",
-    "switches": [
-      "karaokewatch"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "karaokewatch": false
-        },
-        "mustMatch": "\"karaokewatch\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "karaokewatch_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a karaoke machine and a trained singer"
-      },
-      {
-        "cmd": "karaokewatch_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: sets its broadcaster up"
-      },
-      {
-        "cmd": "karaokewatch_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.KaraokeWatchCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "karaokewatch_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "karaokewatch": true
-        },
-        "mustMatch": "\"karaokewatch\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "karaokewatch_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a karaoke machine and a trained singer"
-      },
-      {
-        "cmd": "karaokewatch_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: sets its broadcaster up"
-      },
-      {
-        "cmd": "karaokewatch_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.KaraokeWatchCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "karaokewatch_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "karaokewatch": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "karaokewatch": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "karaokewatch_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"karaokewatch force (switch off): Sims per tick for every later karaoke show 7, tuned 5; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"karaokewatch force (switch on): Sims per tick for every later karaoke show 7, tuned 5; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"karaokewatch force (switch off): Sims per tick for every later karaoke show 7, tuned 5; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"karaokewatch force (switch on): Sims per tick for every later karaoke show 7, tuned 5; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"karaokewatch force (switch off): Sims per tick for every later karaoke show 7, tuned 5; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"karaokewatch force (switch on): Sims per tick for every later karaoke show 7, tuned 5; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"karaokewatch\":false": {
-        "match": [
-          "{\"karaokewatch\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"karaokewatch\":true}"
-        ]
-      },
-      "\"karaokewatch\":true": {
-        "match": [
-          "{\"karaokewatch\":true}"
-        ],
-        "noMatch": [
-          "{\"karaokewatch\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "karaokewatch result (switch off): would 65103=1, fixed 65104=0, errors 65105=0"
-        ],
-        "noMatch": [
-          "karaokewatch result (switch on): would 65103=1, fixed 65104=1, errors 65105=0",
-          "karaokewatch result (switch off): would 65103=0, fixed 65104=0, errors 65105=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "karaokewatch result (switch on): would 65103=1, fixed 65104=1, errors 65105=0"
-        ],
-        "noMatch": [
-          "karaokewatch result (switch off): would 65103=1, fixed 65104=0, errors 65105=0",
-          "karaokewatch result (switch on): would 65103=1, fixed 65104=1, errors 65105=2",
-          "karaokewatch result (switch on): would 65103=1, fixed 65104=0, errors 65105=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "snakepanicend-force",
-    "bug": "SnakeCharmingBasket.Prank.StopPlaying and Cleanup end OMGSnake only when it is the current interaction (docs/7604)",
-    "fix": "ts3fixes AdventureSmallFixes.cs: snakepanicend (default on, EA bug fix), docs/7604",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: StartPlaying adds it with AddNext, high priority, not cancellable by the player, without a link. A busy target keeps it in the queue. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 65106 up). on: 'verdict: FIXED' (fixed 65107 up). errors 65108 = 0.",
-    "switches": [
-      "snakepanicend"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "snakepanicend": false
-        },
-        "mustMatch": "\"snakepanicend\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "snakepanicend_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a snake basket and two idle NPCs"
-      },
-      {
-        "cmd": "snakepanicend_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: starts the prank and ends it while the panic is still in the queue"
-      },
-      {
-        "cmd": "snakepanicend_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SnakePanicEndCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "snakepanicend_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "snakepanicend": true
-        },
-        "mustMatch": "\"snakepanicend\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "snakepanicend_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a snake basket and two idle NPCs"
-      },
-      {
-        "cmd": "snakepanicend_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: starts the prank and ends it while the panic is still in the queue"
-      },
-      {
-        "cmd": "snakepanicend_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SnakePanicEndCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "snakepanicend_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "snakepanicend": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "snakepanicend": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "snakepanicend_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"snakepanicend force (switch off): the panic still waits after the prank True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"snakepanicend force (switch on): the panic still waits after the prank True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"snakepanicend force (switch off): the panic still waits after the prank True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"snakepanicend force (switch on): the panic still waits after the prank True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"snakepanicend force (switch off): the panic still waits after the prank True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"snakepanicend force (switch on): the panic still waits after the prank True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"snakepanicend\":false": {
-        "match": [
-          "{\"snakepanicend\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"snakepanicend\":true}"
-        ]
-      },
-      "\"snakepanicend\":true": {
-        "match": [
-          "{\"snakepanicend\":true}"
-        ],
-        "noMatch": [
-          "{\"snakepanicend\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "snakepanicend result (switch off): would 65106=1, fixed 65107=0, errors 65108=0"
-        ],
-        "noMatch": [
-          "snakepanicend result (switch on): would 65106=1, fixed 65107=1, errors 65108=0",
-          "snakepanicend result (switch off): would 65106=0, fixed 65107=0, errors 65108=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "snakepanicend result (switch on): would 65106=1, fixed 65107=1, errors 65108=0"
-        ],
-        "noMatch": [
-          "snakepanicend result (switch off): would 65106=1, fixed 65107=0, errors 65108=0",
-          "snakepanicend result (switch on): would 65106=1, fixed 65107=1, errors 65108=2",
-          "snakepanicend result (switch on): would 65106=1, fixed 65107=0, errors 65108=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "foreignelderdeath-force",
-    "bug": "AgingManager.AgeVacationWorldSims sets AgingYearsSinceLastAgeTransition to 0 and leaves the death to a NeverPersisted alarm (docs/7604)",
-    "fix": "ts3fixes AdventureSmallFixes.cs: foreignelderdeath (default on, EA bug fix), docs/7604",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The alarm comes 12 to 24 hours after midnight. A save and load, or a trip, in that time drops it; the elder then needs the whole minimum age again. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 65109 up). on: 'verdict: FIXED' (fixed 65110 up). errors 65111 = 0.",
-    "switches": [
-      "foreignelderdeath"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "foreignelderdeath": false
-        },
-        "mustMatch": "\"foreignelderdeath\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "foreignelderdeath_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a record of an elder who lives in Al Simhara"
-      },
-      {
-        "cmd": "foreignelderdeath_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets days pass until EA picks him to die"
-      },
-      {
-        "cmd": "foreignelderdeath_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ForeignElderDeathCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "foreignelderdeath_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "foreignelderdeath": true
-        },
-        "mustMatch": "\"foreignelderdeath\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "foreignelderdeath_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a record of an elder who lives in Al Simhara"
-      },
-      {
-        "cmd": "foreignelderdeath_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets days pass until EA picks him to die"
-      },
-      {
-        "cmd": "foreignelderdeath_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ForeignElderDeathCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "foreignelderdeath_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "foreignelderdeath": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "foreignelderdeath": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "foreignelderdeath_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"foreignelderdeath force (switch off): an elder abroad who is about to die (day 9) starts his old age again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"foreignelderdeath force (switch on): an elder abroad who is about to die (day 9) starts his old age again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"foreignelderdeath force (switch off): an elder abroad who is about to die (day 9) starts his old age again True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"foreignelderdeath force (switch on): an elder abroad who is about to die (day 9) starts his old age again True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"foreignelderdeath force (switch off): an elder abroad who is about to die (day 9) starts his old age again True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"foreignelderdeath force (switch on): an elder abroad who is about to die (day 9) starts his old age again True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"foreignelderdeath\":false": {
-        "match": [
-          "{\"foreignelderdeath\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"foreignelderdeath\":true}"
-        ]
-      },
-      "\"foreignelderdeath\":true": {
-        "match": [
-          "{\"foreignelderdeath\":true}"
-        ],
-        "noMatch": [
-          "{\"foreignelderdeath\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "foreignelderdeath result (switch off): would 65109=1, fixed 65110=0, errors 65111=0"
-        ],
-        "noMatch": [
-          "foreignelderdeath result (switch on): would 65109=1, fixed 65110=1, errors 65111=0",
-          "foreignelderdeath result (switch off): would 65109=0, fixed 65110=0, errors 65111=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "foreignelderdeath result (switch on): would 65109=1, fixed 65110=1, errors 65111=0"
-        ],
-        "noMatch": [
-          "foreignelderdeath result (switch off): would 65109=1, fixed 65110=0, errors 65111=0",
-          "foreignelderdeath result (switch on): would 65109=1, fixed 65110=1, errors 65111=2",
-          "foreignelderdeath result (switch on): would 65109=1, fixed 65110=0, errors 65111=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "bikefadegone-force",
-    "bug": "BikeRack.FadeBikeIn.Callback calls AddToWorld and FadeIn whatever has happened to the bike (docs/7604)",
-    "fix": "ts3fixes AdventureSmallFixes.cs: bikefadegone (default on, EA bug fix), docs/7604",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The alarm is AlwaysPersisted, one Sim minute after parking. AddToWorld sets the in-world flag and shows the object; nothing tests InInventory or HasBeenDestroyed. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 65112 up). on: 'verdict: FIXED' (fixed 65113 up). errors 65114 = 0.",
-    "switches": [
-      "bikefadegone"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bikefadegone": false
-        },
-        "mustMatch": "\"bikefadegone\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "bikefadegone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a bike in an NPC's inventory and a rack"
-      },
-      {
-        "cmd": "bikefadegone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs the fade-in alarm of the rack for it"
-      },
-      {
-        "cmd": "bikefadegone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BikeFadeGoneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "bikefadegone_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bikefadegone": true
-        },
-        "mustMatch": "\"bikefadegone\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "bikefadegone_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a bike in an NPC's inventory and a rack"
-      },
-      {
-        "cmd": "bikefadegone_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs the fade-in alarm of the rack for it"
-      },
-      {
-        "cmd": "bikefadegone_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BikeFadeGoneCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "bikefadegone_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bikefadegone": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "bikefadegone": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "bikefadegone_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"bikefadegone force (switch off): a bike in an inventory is put into the world too True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"bikefadegone force (switch on): a bike in an inventory is put into the world too True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"bikefadegone force (switch off): a bike in an inventory is put into the world too True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"bikefadegone force (switch on): a bike in an inventory is put into the world too True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"bikefadegone force (switch off): a bike in an inventory is put into the world too True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"bikefadegone force (switch on): a bike in an inventory is put into the world too True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"bikefadegone\":false": {
-        "match": [
-          "{\"bikefadegone\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"bikefadegone\":true}"
-        ]
-      },
-      "\"bikefadegone\":true": {
-        "match": [
-          "{\"bikefadegone\":true}"
-        ],
-        "noMatch": [
-          "{\"bikefadegone\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "bikefadegone result (switch off): would 65112=1, fixed 65113=0, errors 65114=0"
-        ],
-        "noMatch": [
-          "bikefadegone result (switch on): would 65112=1, fixed 65113=1, errors 65114=0",
-          "bikefadegone result (switch off): would 65112=0, fixed 65113=0, errors 65114=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "bikefadegone result (switch on): would 65112=1, fixed 65113=1, errors 65114=0"
-        ],
-        "noMatch": [
-          "bikefadegone result (switch off): would 65112=1, fixed 65113=0, errors 65114=0",
-          "bikefadegone result (switch on): would 65112=1, fixed 65113=1, errors 65114=2",
-          "bikefadegone result (switch on): would 65112=1, fixed 65113=0, errors 65114=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "rubblecountonce-force",
-    "bug": "RubblePile.Clear.OnHitRubblePile counts at every hit that leaves the progress at 1 (docs/7604)",
-    "fix": "ts3fixes AdventureSmallFixes.cs: rubblecountonce (default on, EA bug fix), docs/7604",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The handler is persistent. Between AddExitReason(Finished) and the end of the running animation another event 101 can come; UpdateProgress returns 1 again. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 65115 up). on: 'verdict: FIXED' (fixed 65116 up). errors 65117 = 0.",
-    "switches": [
-      "rubblecountonce"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "rubblecountonce": false
-        },
-        "mustMatch": "\"rubblecountonce\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "rubblecountonce_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a rubble pile that is cleared"
-      },
-      {
-        "cmd": "rubblecountonce_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: sends one more hit from the clearing animation"
-      },
-      {
-        "cmd": "rubblecountonce_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RubbleCountOnceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "rubblecountonce_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "rubblecountonce": true
-        },
-        "mustMatch": "\"rubblecountonce\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "rubblecountonce_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a rubble pile that is cleared"
-      },
-      {
-        "cmd": "rubblecountonce_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: sends one more hit from the clearing animation"
-      },
-      {
-        "cmd": "rubblecountonce_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RubbleCountOnceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "rubblecountonce_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "rubblecountonce": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "rubblecountonce": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "rubblecountonce_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"rubblecountonce force (switch off): a hit on a cleared rubble pile counts 1 more; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"rubblecountonce force (switch on): a hit on a cleared rubble pile counts 1 more; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"rubblecountonce force (switch off): a hit on a cleared rubble pile counts 1 more; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"rubblecountonce force (switch on): a hit on a cleared rubble pile counts 1 more; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"rubblecountonce force (switch off): a hit on a cleared rubble pile counts 1 more; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"rubblecountonce force (switch on): a hit on a cleared rubble pile counts 1 more; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"rubblecountonce\":false": {
-        "match": [
-          "{\"rubblecountonce\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"rubblecountonce\":true}"
-        ]
-      },
-      "\"rubblecountonce\":true": {
-        "match": [
-          "{\"rubblecountonce\":true}"
-        ],
-        "noMatch": [
-          "{\"rubblecountonce\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "rubblecountonce result (switch off): would 65115=1, fixed 65116=0, errors 65117=0"
-        ],
-        "noMatch": [
-          "rubblecountonce result (switch on): would 65115=1, fixed 65116=1, errors 65117=0",
-          "rubblecountonce result (switch off): would 65115=0, fixed 65116=0, errors 65117=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "rubblecountonce result (switch on): would 65115=1, fixed 65116=1, errors 65117=0"
-        ],
-        "noMatch": [
-          "rubblecountonce result (switch off): would 65115=1, fixed 65116=0, errors 65117=0",
-          "rubblecountonce result (switch on): would 65115=1, fixed 65116=1, errors 65117=2",
-          "rubblecountonce result (switch on): would 65115=1, fixed 65116=0, errors 65117=0"
-        ]
-      }
-    }
   }
 ]
