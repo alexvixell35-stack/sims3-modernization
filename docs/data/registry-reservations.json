@@ -14517,6 +14517,16 @@
       "what": "evictwait 112000-112002, cookwait 112003-112005, cookotherstove 112006-112008, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12110",
+      "kind": "doc",
+      "from": 12110,
+      "to": 12110,
+      "by": "errors-1222",
+      "what": "unseenservice: unseen bar drinks",
+      "at": "2026-12-22T23:50:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -68,11 +68,12 @@ namespace Ts3Fixes
         // override by the game's interpreter: it transforms the abstract method itself, which has no IL header, and the game
         // dies at 0xE6463F (2026-11-18, 3 of 3 BP runs ~2 min after load). So: the override declared on the instance's own
         // class chain, null when there is none.
-        static MethodInfo SvcRunOrderOf(Type t)
+        static MethodInfo SvcRunOrderOf(Type t) { return SvcBodyOf(t, "RunOrderBehavior"); }
+        static MethodInfo SvcBodyOf(Type t, string name)
         {
             for (; t != null; t = t.BaseType)
             {
-                MethodInfo m = t.GetMethod("RunOrderBehavior", kInstAll | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
+                MethodInfo m = t.GetMethod(name, kInstAll | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
                 if (m != null) return m.IsAbstract ? null : m;
             }
             return null;
@@ -90,8 +91,10 @@ namespace Ts3Fixes
         static readonly FieldInfo sSvcMakeDesc = sSvcMakeDrink == null ? null : sSvcMakeDrink.GetField("mDescription", kInstAll);
         static readonly MethodInfo sSvcCreateFood = sSvcMakeFood == null ? null : sSvcMakeFood.GetMethod("CreateFood", kInstAll, null, Type.EmptyTypes, null);
         static string sSvcMissing = "";
-        // customer instance -> its RunBehavior result, for the Run hook (set and taken on the customer's own thread)
-        static readonly Dictionary<object, bool> sSvcDone = new Dictionary<object, bool>();
+        // customer instance -> the served counter of its order, for the Run hook, which then runs its RunBehavior; 0 = the order
+        // failed (set and taken on the customer's own thread)
+        static readonly Dictionary<object, int> sSvcServed = new Dictionary<object, int>();
+        static readonly Dictionary<object, bool> sSvcDone = new Dictionary<object, bool>();   // read by RunHook_v036 only, stays empty
 
         static void ApplyUnseenService()
         {
@@ -230,10 +233,15 @@ namespace Ts3Fixes
 
         static bool SvcRunBehavior(BarAdvanced.BarInteraction ia)
         {
-            return (bool)sSvcRunBehavior.Invoke(ia, null);   // virtual: the order's own RunBehavior
+            // The order's own RunBehavior, through a delegate. It yields (OrderDrink picks the glass up with a state machine),
+            // and a frame started by MethodInfo.Invoke cannot yield: the game throws NotSupportedException in the middle of it,
+            // after the payment (docs/12110). A delegate runs on the task's own stack.
+            MethodInfo run = SvcBodyOf(ia.GetType(), "RunBehavior");
+            if (run == null) throw new InvalidOperationException("no RunBehavior body on " + ia.GetType().Name);
+            return ((SvcRunOrderFn)Fixes.Bind(typeof(SvcRunOrderFn), ia, run))();
         }
 
-        // EA's end steps for one order, no animation, no sync wait. True when served (sSvcDone holds RunBehavior's answer);
+        // EA's end steps for one order, no animation, no sync wait. True when served (sSvcServed; the Run hook then runs RunBehavior);
         // false before any change = EA's hand-off.
         static bool SvcServe(BarAdvanced bar, BarAdvanced.BarInteraction ia, Sim b, int kind, int tier)
         {
@@ -272,7 +280,6 @@ namespace Ts3Fixes
             }
             InteractionInstance mk = ia.CreateBartenderInteractionInstance(b);   // EA's Enqueue: the server's instance, linked
             mk.LinkedInteractionInstance = ia;
-            bool res = false;
             // docs/651 §2: every step is named for the error log; a throw anywhere ends the commodity updates begun and
             // destroys a made object that never reached the destination slot.
             int step = OwnBugsCore.kSvcStepStart;
@@ -348,13 +355,11 @@ namespace Ts3Fixes
                     if (!placed)   // EA: the order fails
                     {
                         SvcErrLog(kind, made == null ? OwnBugsCore.kSvcStepCreate : OwnBugsCore.kSvcStepPlace, made == null ? "nothing made" : "ParentToSlot " + rc, null);
-                        sSvcDone[ia] = false;
+                        sSvcServed[ia] = 0;
                         return true;
                     }
                 }
-                step = OwnBugsCore.kSvcStepBehavior;
-                res = SvcRunBehavior(ia);
-                step = OwnBugsCore.kSvcStepDone;
+                step = OwnBugsCore.kSvcStepDone;   // RunBehavior follows in the Run hook
             }
             catch (ResetException) { throw; }
             catch (Exception e)
@@ -372,11 +377,9 @@ namespace Ts3Fixes
                 {
                     try { if (!made.HasBeenDestroyed) made.Destroy(); PatchCounters()[4112]++; } catch (Exception) { }
                 }
-                ia.LinkedInteractionInstance = null;   // the server's instance never ran
+                if (step != OwnBugsCore.kSvcStepDone) ia.LinkedInteractionInstance = null;   // the server's instance never ran; RunBehavior still asks it for the server
             }
-            sSvcDone[ia] = res;
-            if (!res) PatchCounters()[3609]++;
-            PatchCounters()[(tier == 2 ? 3603 : 3600) + kind - 1]++;
+            sSvcServed[ia] = (tier == 2 ? 3603 : 3600) + kind - 1;
             return true;
         }
 
@@ -458,6 +461,24 @@ namespace Ts3Fixes
         {
             // EA's Run returns false right after a served Enqueue; the served order's answer is its RunBehavior's, as in EA.
             public bool RunHook()
+            {
+                object self = this;
+                bool r = RunOrig();
+                int served;
+                if (sSvcServed.Count == 0 || !sSvcServed.TryGetValue(self, out served)) return r;
+                sSvcServed.Remove(self);
+                if (served == 0) return false;
+                // As the last step of EA's Run, in this frame and with no try block around it: it yields. A throw here is EA's
+                // own throw in EA's own place and ends the interaction as it does there.
+                BarAdvanced.BarInteraction ia = (BarAdvanced.BarInteraction)self;
+                bool res = SvcRunBehavior(ia);
+                ia.LinkedInteractionInstance = null;   // the server's instance never ran
+                if (!res) PatchCounters()[3609]++;
+                PatchCounters()[served]++;
+                return res;
+            }
+            // The body released in v0.3.6, kept for Sims saved asleep in it.
+            public bool RunHook_v036()
             {
                 object self = this;
                 bool r = RunOrig();
