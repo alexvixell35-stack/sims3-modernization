@@ -24,12 +24,12 @@ namespace Ts3Agent
     //                          longer than EA's longest time between lines.
     public static partial class Handlers
     {
-        static readonly string[] kSrfSwitch = { "vaulttriviarank", "rhcancelpay", "caravantns" };
-        const int kSrfFirst = 57000;  // would / fixed / errors, three slots a switch
-        const BindingFlags kSrfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        delegate bool SrfBool();
-        delegate void SrfVoid();
-        delegate int SrfPlace(Sim s);
+        static readonly string[] kSrfqSwitch = { "vaulttriviarank", "rhcancelpay", "caravantns" };
+        const int kSrfqFirst = 57000;  // would / fixed / errors, three slots a switch
+        const BindingFlags kSrfqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        delegate bool SrfqBool();
+        delegate void SrfqVoid();
+        delegate int SrfqPlace(Sim s);
 
         static void RegisterForceSnRabbitHoles()
         {
@@ -38,20 +38,20 @@ namespace Ts3Agent
             Dispatcher.Register("caravantns_force", delegate (Args a) { return ForceSrf(a, 2); });
         }
 
-        static Sim sSrfA, sSrfB;
-        static bool sSrfDone, sSrfBroken, sSrfOk;
-        static string sSrfDetail, sSrfError;
-        static int[] sSrfBase;
-        static List<ObjectGuid> sSrfItems;
+        static Sim sSrfqA, sSrfqB;
+        static bool sSrfqDone, sSrfqBroken, sSrfqOk;
+        static string sSrfqDetail, sSrfqError;
+        static int[] sSrfqBase;
+        static List<ObjectGuid> sSrfqItems;
 
-        static int[] SrfCounters()
+        static int[] SrfqCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 57008) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
-        static Sim SrfPick(Sim not)
+        static Sim SrfqPick(Sim not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && s != not && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.IsHuman && s.SimDescription.YoungAdultOrAbove && !s.IsSelectable
@@ -60,120 +60,120 @@ namespace Ts3Agent
             return null;
         }
 
-        static T SrfMember<T>(T m, string what) where T : class
+        static T SrfqMember<T>(T m, string what) where T : class
         {
             if (m == null) throw new McpException("force: not found: " + what);
             return m;
         }
 
-        static InteractionInstance SrfInstance(Type building, string nested, Sims3.Gameplay.Interfaces.IGameObject target, Sim actor)
+        static InteractionInstance SrfqInstance(Type building, string nested, Sims3.Gameplay.Interfaces.IGameObject target, Sim actor)
         {
-            Type t = SrfMember(building.GetNestedType(nested, kSrfAll), building.Name + "." + nested);
-            InteractionDefinition d = (InteractionDefinition)SrfMember(t.GetField("Singleton", kSrfAll), nested + ".Singleton").GetValue(null);
+            Type t = SrfqMember(building.GetNestedType(nested, kSrfqAll), building.Name + "." + nested);
+            InteractionDefinition d = (InteractionDefinition)SrfqMember(t.GetField("Singleton", kSrfqAll), nested + ".Singleton").GetValue(null);
             return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
         }
 
-        static void SrfTrigger(int part)
+        static void SrfqTrigger(int part)
         {
-            Sim a = sSrfA;
+            Sim a = sSrfqA;
             if (part == 0)
             {
                 VaultOfAntiquity v = new VaultOfAntiquity();
-                object list = SrfMember(typeof(VaultOfAntiquity).GetField("mTriviaContestants", kSrfAll), "mTriviaContestants").GetValue(v);
-                Type c = SrfMember(typeof(VaultOfAntiquity).GetNestedType("Contestant", kSrfAll), "Contestant");
-                ConstructorInfo make = SrfMember(c.GetConstructor(new Type[] { typeof(Sim), typeof(float) }), "Contestant(Sim, float)");
-                MethodInfo add = SrfMember(list.GetType().GetMethod("Add"), "ListSorted.Add");
-                add.Invoke(list, new object[] { make.Invoke(new object[] { sSrfB, 5f }) });
+                object list = SrfqMember(typeof(VaultOfAntiquity).GetField("mTriviaContestants", kSrfqAll), "mTriviaContestants").GetValue(v);
+                Type c = SrfqMember(typeof(VaultOfAntiquity).GetNestedType("Contestant", kSrfqAll), "Contestant");
+                ConstructorInfo make = SrfqMember(c.GetConstructor(new Type[] { typeof(Sim), typeof(float) }), "Contestant(Sim, float)");
+                MethodInfo add = SrfqMember(list.GetType().GetMethod("Add"), "ListSorted.Add");
+                add.Invoke(list, new object[] { make.Invoke(new object[] { sSrfqB, 5f }) });
                 add.Invoke(list, new object[] { make.Invoke(new object[] { a, 50f }) });
-                MethodInfo m = SrfMember(typeof(VaultOfAntiquity).GetMethod("GetCompetitionWinningPlacement", kSrfAll), "GetCompetitionWinningPlacement");
+                MethodInfo m = SrfqMember(typeof(VaultOfAntiquity).GetMethod("GetCompetitionWinningPlacement", kSrfqAll), "GetCompetitionWinningPlacement");
                 // EA's concrete, non-generic method on an instance of its own class (Invoke on a hooked method throws)
-                int place = ((SrfPlace)Delegate.CreateDelegate(typeof(SrfPlace), v, m))(a);  // bind-ok: as above
-                sSrfBroken = place == 2; sSrfOk = place == 1;
-                sSrfDetail = "score 50 against 5 is placed " + place;
-                sSrfDone = true;
+                int place = ((SrfqPlace)Delegate.CreateDelegate(typeof(SrfqPlace), v, m))(a);  // bind-ok: as above
+                sSrfqBroken = place == 2; sSrfqOk = place == 1;
+                sSrfqDetail = "score 50 against 5 is placed " + place;
+                sSrfqDone = true;
             }
             else if (part == 1)
             {
-                InteractionInstance i = SrfInstance(typeof(VaultOfAntiquity), "TakeHistoryLesson", new VaultOfAntiquity(), a);
-                MethodInfo m = SrfMember(i.GetType().GetMethod("InRabbitHole", kSrfAll | BindingFlags.DeclaredOnly), "TakeHistoryLesson.InRabbitHole");
-                SrfBool lesson = (SrfBool)Delegate.CreateDelegate(typeof(SrfBool), i, m);  // bind-ok: as above
+                InteractionInstance i = SrfqInstance(typeof(VaultOfAntiquity), "TakeHistoryLesson", new VaultOfAntiquity(), a);
+                MethodInfo m = SrfqMember(i.GetType().GetMethod("InRabbitHole", kSrfqAll | BindingFlags.DeclaredOnly), "TakeHistoryLesson.InRabbitHole");
+                SrfqBool lesson = (SrfqBool)Delegate.CreateDelegate(typeof(SrfqBool), i, m);  // bind-ok: as above
                 Simulator.AddObject(new OneShotFunctionTask(delegate  // EA's body waits for an exit reason; here it is already set
                 {
                     // Finished: what the NPC's own last action may leave behind; set here so that both arms always start with it
                     try { a.AddExitReason(ExitReason.Finished); a.AddExitReason(ExitReason.UserCanceled); lesson(); }
                     catch (ResetException) { throw; }
-                    catch (Exception e) { sSrfError = e.GetType().Name + ": " + e.Message; }
+                    catch (Exception e) { sSrfqError = e.GetType().Name + ": " + e.Message; }
                     bool paid = a.BuffManager != null && a.BuffManager.HasElement(BuffNames.Historian);
-                    sSrfBroken = paid; sSrfOk = !paid;
-                    sSrfDetail = "history lesson cancelled at once, Historian moodlet " + paid;
-                    sSrfDone = true;
+                    sSrfqBroken = paid; sSrfqOk = !paid;
+                    sSrfqDetail = "history lesson cancelled at once, Historian moodlet " + paid;
+                    sSrfqDone = true;
                 }));
             }
             else
             {
-                InteractionInstance i = SrfInstance(typeof(GypsyCaravan), "HaveFortuneTold", new GypsyCaravan(), a);
-                SrfMember(i.GetType().GetField("TimeUntilItem", kSrfAll), "TimeUntilItem").SetValue(i, 1000f);
-                MethodInfo m = SrfMember(i.GetType().GetMethod("HaveFortuneToldTNSAlarmCallback", kSrfAll), "HaveFortuneToldTNSAlarmCallback");
-                ((SrfVoid)Delegate.CreateDelegate(typeof(SrfVoid), i, m))();  // bind-ok: as above
-                AlarmHandle h = (AlarmHandle)SrfMember(i.GetType().GetField("TNSAlarm", kSrfAll), "TNSAlarm").GetValue(i);
+                InteractionInstance i = SrfqInstance(typeof(GypsyCaravan), "HaveFortuneTold", new GypsyCaravan(), a);
+                SrfqMember(i.GetType().GetField("TimeUntilItem", kSrfqAll), "TimeUntilItem").SetValue(i, 1000f);
+                MethodInfo m = SrfqMember(i.GetType().GetMethod("HaveFortuneToldTNSAlarmCallback", kSrfqAll), "HaveFortuneToldTNSAlarmCallback");
+                ((SrfqVoid)Delegate.CreateDelegate(typeof(SrfqVoid), i, m))();  // bind-ok: as above
+                AlarmHandle h = (AlarmHandle)SrfqMember(i.GetType().GetField("TNSAlarm", kSrfqAll), "TNSAlarm").GetValue(i);
                 float left = AlarmManager.Global.GetTimeLeft(h, TimeUnit.Minutes);
                 AlarmManager.Global.RemoveAlarm(h);
-                float max = (float)SrfMember(typeof(GypsyCaravan).GetField("kMaxTimeBetweenTNS", kSrfAll) ?? i.GetType().GetField("kMaxTimeBetweenTNS", kSrfAll), "kMaxTimeBetweenTNS").GetValue(null);
-                sSrfBroken = left > max + 1f; sSrfOk = left > 0f && !sSrfBroken;
-                sSrfDetail = "next flavour line in " + (int)left + " minutes, EA's longest time " + (int)max;
-                sSrfDone = true;
+                float max = (float)SrfqMember(typeof(GypsyCaravan).GetField("kMaxTimeBetweenTNS", kSrfqAll) ?? i.GetType().GetField("kMaxTimeBetweenTNS", kSrfqAll), "kMaxTimeBetweenTNS").GetValue(null);
+                sSrfqBroken = left > max + 1f; sSrfqOk = left > 0f && !sSrfqBroken;
+                sSrfqDetail = "next flavour line in " + (int)left + " minutes, EA's longest time " + (int)max;
+                sSrfqDone = true;
             }
         }
 
         static object ForceSrf(Args args, int part)
         {
             RequireLive();
-            string sw = kSrfSwitch[part], op = args.Str("op", "read");
+            string sw = kSrfqSwitch[part], op = args.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "undo") { r["undone"] = sSrfA != null; SrfUndo(); return r; }
+            if (op == "undo") { r["undone"] = sSrfqA != null; SrfqUndo(); return r; }
             if (op == "setup")
             {
-                SrfUndo();
-                Sim a = SrfPick(null), b = SrfPick(a);
+                SrfqUndo();
+                Sim a = SrfqPick(null), b = SrfqPick(a);
                 if (a == null || b == null) throw new McpException(sw + "_force: not enough adult NPCs in the world");
-                sSrfA = a; sSrfB = b;
-                sSrfItems = new List<ObjectGuid>();
-                foreach (Book k in a.Inventory.FindAll<Book>(false)) sSrfItems.Add(k.ObjectId);
+                sSrfqA = a; sSrfqB = b;
+                sSrfqItems = new List<ObjectGuid>();
+                foreach (Book k in a.Inventory.FindAll<Book>(false)) sSrfqItems.Add(k.ObjectId);
                 r["sim"] = a.FullName; r["sim2"] = b.FullName;
                 return r;
             }
-            if (sSrfA == null) throw new McpException(sw + "_force: run op setup first");
+            if (sSrfqA == null) throw new McpException(sw + "_force: run op setup first");
             if (op == "trigger")
             {
-                sSrfBase = (int[])SrfCounters().Clone();
-                SrfTrigger(part);
+                sSrfqBase = (int[])SrfqCounters().Clone();
+                SrfqTrigger(part);
                 r["triggered"] = true;
                 return r;
             }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sSrfBase == null) throw new McpException(sw + "_force: run op trigger first");
-            if (sSrfError != null) throw new McpException(sw + "_force: EA's code threw " + sSrfError);
-            if (!sSrfDone) throw new McpException(sw + "_force: EA's code still runs");
-            int[] c = SrfCounters();
-            int ws = kSrfFirst + part * 3;
-            int would = c[ws] - sSrfBase[ws], fixd = c[ws + 1] - sSrfBase[ws + 1], err = c[ws + 2] - sSrfBase[ws + 2];
-            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && sSrfBroken ? "BROKEN" : fixd > 0 && would == 0 && sSrfOk ? "FIXED" : "NOBUG";
-            r["line"] = sw + " force (switch " + (ModOn(sw) == true ? "on" : "off") + "): " + sSrfDetail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            if (sSrfqBase == null) throw new McpException(sw + "_force: run op trigger first");
+            if (sSrfqError != null) throw new McpException(sw + "_force: EA's code threw " + sSrfqError);
+            if (!sSrfqDone) throw new McpException(sw + "_force: EA's code still runs");
+            int[] c = SrfqCounters();
+            int ws = kSrfqFirst + part * 3;
+            int would = c[ws] - sSrfqBase[ws], fixd = c[ws + 1] - sSrfqBase[ws + 1], err = c[ws + 2] - sSrfqBase[ws + 2];
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && sSrfqBroken ? "BROKEN" : fixd > 0 && would == 0 && sSrfqOk ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (ModOn(sw) == true ? "on" : "off") + "): " + sSrfqDetail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
         }
 
-        static void SrfUndo()
+        static void SrfqUndo()
         {
-            Sim a = sSrfA;
-            if (a != null && !a.HasBeenDestroyed && sSrfItems != null)
+            Sim a = sSrfqA;
+            if (a != null && !a.HasBeenDestroyed && sSrfqItems != null)
             {
                 a.BuffManager.RemoveElement(BuffNames.Historian);  // the picked Sim had none
                 foreach (Book k in a.Inventory.FindAll<Book>(false))
-                    if (!sSrfItems.Contains(k.ObjectId)) { a.Inventory.RemoveByForce(k); k.Destroy(); }
+                    if (!sSrfqItems.Contains(k.ObjectId)) { a.Inventory.RemoveByForce(k); k.Destroy(); }
             }
-            sSrfA = null; sSrfB = null; sSrfDone = false; sSrfBroken = false; sSrfOk = false;
-            sSrfDetail = null; sSrfError = null; sSrfBase = null; sSrfItems = null;
+            sSrfqA = null; sSrfqB = null; sSrfqDone = false; sSrfqBroken = false; sSrfqOk = false;
+            sSrfqDetail = null; sSrfqError = null; sSrfqBase = null; sSrfqItems = null;
         }
     }
 }
