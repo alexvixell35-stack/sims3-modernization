@@ -271325,7 +271325,7 @@
     "bug": "MagicalMakeover.Run passes OccultManager.HasAnyOccultType() as the success value (docs/6901)",
     "fix": "ts3fixes SnObjects.cs: mirrormakeover (default on, EA bug fix), docs/6901",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: The shipped tuning has Fun +25 and Social +50 with updateEvenOnFailure False, so a human gets nothing. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: The shipped tuning has Fun +25 and Social +50 with updateEvenOnFailure False, so a human gets nothing. Run of 2026-12-23: no verdict, Social was read a minute later, when the Sim was already at work. Now it is looked at while the makeover runs; not run in this form yet.",
     "expect": "off: 'verdict: BROKEN' (would 58039 up). on: 'verdict: FIXED' (fixed 58040 up). errors 58041 = 0.",
     "switches": [
       "mirrormakeover"
@@ -271392,8 +271392,23 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 60,
-        "note": "off arm: the Sim gets a makeover with Social at -20"
+        "waitS": 1,
+        "note": "off arm: the Sim gets a makeover with Social at -20; waits until it is over",
+        "until": {
+          "cmd": "mirrormakeover_force",
+          "args": {
+            "op": "watched"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240,
+          "hollow": "the makeover was never over"
+        }
       },
       {
         "cmd": "mirrormakeover_force",
@@ -271459,8 +271474,23 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 60,
-        "note": "on arm: the Sim gets a makeover with Social at -20"
+        "waitS": 1,
+        "note": "on arm: the Sim gets a makeover with Social at -20; waits until it is over",
+        "until": {
+          "cmd": "mirrormakeover_force",
+          "args": {
+            "op": "watched"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 240,
+          "hollow": "the makeover was never over"
+        }
       },
       {
         "cmd": "mirrormakeover_force",
@@ -271516,20 +271546,20 @@
     "regexCases": {
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
-          "{\"line\": \"mirrormakeover force (switch off): makeover paid its Social gain true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+          "{\"line\": \"mirrormakeover force (switch off): makeover paid its Social gain False (largest step 0.0 while it ran, Social -20 before, -20 at its end); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"mirrormakeover force (switch on): makeover paid its Social gain true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"mirrormakeover force (switch off): makeover paid its Social gain true; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"mirrormakeover force (switch on): makeover paid its Social gain True (largest step 50.0 while it ran, Social -20 before, 30 at its end); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mirrormakeover force (switch off): makeover paid its Social gain False (largest step 0.0 while it ran, Social -20 before, -20 at its end); would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\\(switch on\\).*verdict: FIXED": {
         "match": [
-          "{\"line\": \"mirrormakeover force (switch on): makeover paid its Social gain true; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+          "{\"line\": \"mirrormakeover force (switch on): makeover paid its Social gain True (largest step 50.0 while it ran, Social -20 before, 30 at its end); would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
         ],
         "noMatch": [
-          "{\"line\": \"mirrormakeover force (switch off): makeover paid its Social gain true; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"mirrormakeover force (switch on): makeover paid its Social gain true; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+          "{\"line\": \"mirrormakeover force (switch off): makeover paid its Social gain False (largest step 0.0 while it ran, Social -20 before, -20 at its end); would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mirrormakeover force (switch on): makeover paid its Social gain True (largest step 50.0 while it ran, Social -20 before, 30 at its end); would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       },
       "\"mirrormakeover\":false": {

@@ -1,6 +1,6 @@
 # 6901. Supernatural objects and their siblings (nine switches, 2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/SnObjects.cs`, checks in `SnObjectsChecks.cs`. Each fix has its own
+Status: built from code, no full in-game proof yet (see below). Source `mods/ts3fixes/src/SnObjects.cs`, checks in `SnObjectsChecks.cs`. Each fix has its own
 switch, all ON (EA bugs, or what EA's own tunable or neighbouring code says). Swaps are installed, with original stubs, only when on at
 load. No tuning value changes. All code claims are [verified, decompiled]; in-game effects are inferred from the code.
 
@@ -83,5 +83,8 @@ Forced repros `<switch>-force`, each with queue `force-<switch>-1222` and agent 
 must read `verdict: BROKEN` with `would` up, on `verdict: FIXED` with `fixed` up, errors 0. `loopsoundreset` (the bull only) and
 `fortuneadded` are judged by their counters. `undo` takes every test change back.
 
-`mirrormakeover` was started in game on 2026-12-23 and stopped at its setup: the Sim was in a conversation. The step now has EA's own order take
-him out of it and waits until he stands (at most 90 s). No verdict yet.
+`mirrormakeover` in game on 2026-12-23, switch off: `would` 1 (clothes changed, EA's success value False), but no verdict. The step read
+Social a minute after the order, and by then the Sim had left the mirror and gone to work, which pays Social too. EA's code and the shipped
+tuning leave no doubt: Fun and Social are paid at once at the end, only on success, and success is "is an occult". The step now looks at Social
+every tick while the makeover runs and takes the largest step (EA pays 50), with the same Sim in both arms. Made by the test: the mirror,
+Social at -20 (put back by `undo`) and the order. This form has not been run yet.

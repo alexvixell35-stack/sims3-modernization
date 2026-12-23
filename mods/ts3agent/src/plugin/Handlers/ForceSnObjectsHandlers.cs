@@ -30,7 +30,8 @@ namespace Ts3Agent
     //   whackreset_force:        EA's PreGameCommon starts a game on the machine, then the machine is reset. BROKEN = its broadcaster is still there.
     //   loopsoundreset_force:    a household Sim rides the mechanical bull and is reset while the loop sound plays. Judged by the counters.
     //   pottygainstop_force:     a lesson's Cleanup while the pupil's test skill still gains. BROKEN = it goes on.
-    //   mirrormakeover_force:    a household Sim without an occult gets a makeover. BROKEN = Social stays low.
+    //   mirrormakeover_force:    a household Sim without an occult gets a makeover. BROKEN = no gain of Social at its end (looked at every tick
+    //                            while it runs: afterwards he goes to work or talks, and that pays Social too).
     //   mirrorgossip_force:      EA's GetGossipAbout as the mirror calls it for an NPC. BROKEN = a text for the player.
     //   fortuneadded_force:      EA's AddUserCreatedFortune. Judged by the counters (the notice is shown on screen).
     //   fortuneexport_force:     a maker with one written fortune is exported and imported into another. BROKEN = it is gone.
@@ -63,6 +64,10 @@ namespace Ts3Agent
         static bool sFsoSkill, sFsoReady, sFsoReset, sFsoText;
         static int sFsoNameless;
         static float sFsoSocial;
+        static ulong sFsoLast;  // mirrormakeover: the Sim of the arm before
+        static float sFsoJump, sFsoAfter, sFsoWas;
+        static bool sFsoMotive;
+        static string sFsoEnd;
         static InteractionInstance sFsoUp;
         static List<IGameObject> sFsoGifts;
         static int[] sFsoBase1671;
@@ -157,7 +162,12 @@ namespace Ts3Agent
             if (op == "setup")
             {
                 FsoUndo();
-                sFsoA = FsoPick(part == 1 || part == 3 || part == 8, null);  // the caravan announces gifts to the player's Sims only
+                if (part == 3 && sFsoLast != 0uL)
+                {
+                    SimDescription last = SimDescription.Find(sFsoLast);  // both arms with the same Sim, when he still can
+                    if (last != null && last.CreatedSim != null && last.CreatedSim.InWorld && last.CreatedSim.IsSelectable && !last.CreatedSim.SimInRabbitHolePosture && !last.CreatedSim.IsSleeping && last.CreatedSim.LotCurrent == last.Household.LotHome) sFsoA = last.CreatedSim;
+                }
+                if (sFsoA == null) sFsoA = FsoPick(part == 1 || part == 3 || part == 8, null);  // the caravan announces gifts to the player's Sims only
                 if (part == 2 || part == 4) sFsoB = FsoPick(false, sFsoA);
                 if (sFsoA == null || ((part == 2 || part == 4) && sFsoB == null)) { sFsoA = null; throw new McpException(sw + "_force: not enough free adults on a lot (human, no occult, not pregnant or tired, " + (part == 1 || part == 3 || part == 8 ? "in the household)" : "not in the household)")); }
                 sFsoBase1671 = (int[])c.Clone();
@@ -174,6 +184,7 @@ namespace Ts3Agent
                 r["ready"] = sFsoReady; r["posture"] = sFsoA.Posture.ToString();
                 return r;
             }
+            if (op == "watched") { r["done"] = sFsoEnd != null; r["doing"] = sFsoA.CurrentInteraction != null ? sFsoA.CurrentInteraction.GetType().Name : "nothing"; return r; }
             if (op == "trigger" && part == 3 && !sFsoReady) throw new McpException(sw + "_force: setup: " + sFsoA.FullName + " does not stand yet (posture " + sFsoA.Posture + "); poll op ready first");
             if (op == "trigger") { sFsoBase1671 = (int[])c.Clone(); FsoTrigger(part); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
@@ -186,7 +197,11 @@ namespace Ts3Agent
                 case 0: broken = ((WhackASupernatural)sFsoObj).mWatchBroadcaster != null; ok = !broken; detail = "watch broadcaster after the reset " + broken; break;
                 case 1: broken = sFsoReset && would > 0; ok = sFsoReset && fixd > 0; detail = "reset while the loop sound played " + sFsoReset + (sFsoReset ? "" : " (the step never saw the sound: " + sFsoA.FullName + " does " + (sFsoA.CurrentInteraction != null ? sFsoA.CurrentInteraction.GetType().Name : "nothing") + ")"); break;
                 case 2: broken = sFsoB.SkillManager.GetElement(SkillNames.PottyTrain).SkillGainRate > 0f; ok = !broken; detail = "skill still gains after the lesson " + broken; break;
-                case 3: float now = sFsoA.Motives.GetValue(CommodityKind.Social); ok = now > sFsoSocial + 25f; broken = !ok; detail = "makeover paid its Social gain " + ok; break;
+                case 3:
+                    if (sFsoEnd != "") throw new McpException("mirrormakeover_force: setup: " + (sFsoEnd ?? "the makeover is not over yet") + " (" + sFsoA.FullName + " does " + (sFsoA.CurrentInteraction != null ? sFsoA.CurrentInteraction.GetType().Name : "nothing") + ")");
+                    ok = sFsoJump > 25f; broken = !ok;  // the shipped tuning pays 50 in one go
+                    detail = "makeover paid its Social gain " + ok + " (largest step " + sFsoJump.ToString("0.0") + " while it ran, Social " + sFsoSocial.ToString("0") + " before, " + sFsoAfter.ToString("0") + " at its end)";
+                    break;
                 case 4: broken = sFsoText; ok = !sFsoText; detail = "gossip text for the player from an NPC's mirror " + sFsoText; break;
                 case 5: broken = would > 0; ok = fixd > 0; detail = "fortune written, notice shown " + ok; break;
                 case 6: ok = ((FortuneCookieMaker)sFsoObj2).GetNumUserCreatedFortunesOfType(FortuneCookieMaker.FortuneType.Good) == 1; broken = !ok; detail = "written fortune after export and import " + ok; break;
@@ -260,9 +275,12 @@ namespace Ts3Agent
                     lesson.Cleanup();
                     break;
                 case 3:
+                    sFsoLast = sFsoA.SimDescription.SimDescriptionId;
+                    sFsoWas = sFsoA.Motives.GetValue(CommodityKind.Social); sFsoMotive = true;
                     sFsoA.Motives.SetValue(CommodityKind.Social, -20f); sFsoSocial = sFsoA.Motives.GetValue(CommodityKind.Social);
                     InteractionDefinition mk = (InteractionDefinition)typeof(MagicMirror).GetNestedType("MagicalMakeover", kFsoAll).GetField("Singleton", kFsoAll).GetValue(null);
                     FsoPush("mirrormakeover", sFsoA, mk.CreateInstance(sFsoObj, sFsoA, user, false, true));
+                    Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(FsoWatchMakeover));
                     break;
                 case 4: sFsoText = Gossip.GetGossipAbout(sFsoA, sFsoA, sFsoB) != null; break;
                 case 5: ((FortuneCookieMaker)sFsoObj).AddUserCreatedFortune(FortuneCookieMaker.FortuneType.Good, "test fortune"); break;
@@ -294,6 +312,32 @@ namespace Ts3Agent
             }
         }
 
+        // Looks at Social every tick while the makeover runs (at most about 100 real seconds to begin). EA pays it at the end in one step,
+        // before the Sim leaves the mirror, so nothing he does afterwards counts.
+        static void FsoWatchMakeover()
+        {
+            Type mk = typeof(MagicMirror).GetNestedType("MagicalMakeover", kFsoAll);
+            float last = 0f;
+            bool seen = false;
+            for (int i = 0; i < 6000; i++)
+            {
+                Simulator.Sleep(0u);
+                if (sFsoA == null || sFsoA.HasBeenDestroyed || !sFsoMotive) return;
+                InteractionInstance now = sFsoA.CurrentInteraction;
+                bool on = now != null && now.GetType() == mk;
+                if (!on && !seen) { if (i > 3000) break; continue; }
+                float v = sFsoA.Motives.GetValue(CommodityKind.Social);
+                if (seen && v - last > sFsoJump) sFsoJump = v - last;
+                last = v; sFsoAfter = v; seen = true;
+                if (on) continue;
+                int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+                int ws = kFsoFirst + 9;
+                sFsoEnd = c[ws] + c[ws + 1] + c[ws + 2] > sFsoBase1671[ws] + sFsoBase1671[ws + 1] + sFsoBase1671[ws + 2] ? "" : "the makeover ended before an outfit was put on";
+                return;
+            }
+            sFsoEnd = seen ? "the makeover did not end" : "the makeover did not start";
+        }
+
         // Resets the rider once EA's loop sound plays (at most about 100 real seconds).
         static void FsoResetOnBull()
         {
@@ -319,6 +363,8 @@ namespace Ts3Agent
             if (sFsoObj != null && !sFsoObj.HasBeenDestroyed && sFsoObj.GetType() == kFsoLamp) kFsoLamp.GetMethod("InitializeLamp", kFsoAll).Invoke(sFsoObj, null);  // not hooked
             if (sFsoObj is FortuneCookieMaker) sFsoObj.Destroy();
             if (sFsoObj2 is FortuneCookieMaker) sFsoObj2.Destroy();
+            if (sFsoMotive && sFsoA != null && !sFsoA.HasBeenDestroyed) sFsoA.Motives.SetValue(CommodityKind.Social, sFsoWas);
+            sFsoMotive = false; sFsoJump = 0f; sFsoAfter = 0f; sFsoWas = 0f; sFsoEnd = null;
             sFsoA = null; sFsoB = null; sFsoObj = null; sFsoObj2 = null; sFsoGifts = null; sFsoBase1671 = null;
             sFsoUp = null; sFsoSkill = false; sFsoReady = false; sFsoReset = false; sFsoText = false; sFsoNameless = 0; sFsoSocial = 0f;
         }
