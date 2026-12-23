@@ -1698,7 +1698,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kNightOwlFun = true;  // ON by default; nightowlfun (docs/12344): Night Owls get EA's late fun bonus also at the console on the TV and on the Store tablet, whose comics give nerd influence
         [Tunable] public static bool kCleanWish = true;  // ON by default; cleanwish (docs/12344): mucking out a horse stall and cleaning a bee box fulfil the wish to clean something
         [Tunable] public static bool kSonicBathWish = true;  // ON by default; sonicbathwish (docs/12344): a whole sonic shower fulfils the wish to bathe
-        [Tunable] public static bool kPiggyEats = true;  // ON by default; piggyeats (docs/12344): food off the floor and out of the litter box fulfils the Piggy pet's wish to eat something
+        [Tunable] public static bool kPiggyEats = true;  // ON by default; piggyeats (docs/12344): food off the floor, out of the litter box and a treat fulfil the Piggy pet's wish to eat something
 
         public const string Version = "0.1.1";
 

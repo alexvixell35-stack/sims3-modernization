@@ -752,7 +752,7 @@ namespace Ts3Fixes
             ApplyAlarmSib1205();  // docs/907 (AlarmSib1205.cs): alarmteardown2 (swaps InteractionInstance.Cleanup, Sprinkler.PlayWithSprinkler.Cleanup), household gate alarmteardown2hh, disposebase3 (PinballMachine / PinballMachineDecades / BBallArcade.Dispose), beehivealarm (BeekeepingBox.ProduceHoney), all off by default
             ApplyMoveApplyGuard();  // docs/2022 (MoveApplyGuard.cs): moveapplyguard (swaps GameplayMovingModel.Apply), OFF in v0.3.6
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
-            ApplySiblings2();  // Siblings2.cs (docs/12344): wallworkout (swaps RockClimbingWall.StopFitness), fertilizehelped (swaps Plant.DoFertilize.Run), nightowlfun (swaps InteractionInstance.BeginCommodityUpdates and Tablet.ReadBookOnTablet.ReadLoop), cleanwish (swaps BoxStall.Clean.DoClean and BeekeepingBox.Clean.Run), sonicbathwish (swaps the Run of both SonicShower orders), piggyeats (swaps the Run of the three orders), all ON, read per call
+            ApplySiblings2();  // Siblings2.cs (docs/12344): wallworkout (swaps RockClimbingWall.StopFitness), fertilizehelped (swaps Plant.DoFertilize.Run), nightowlfun (swaps InteractionInstance.BeginCommodityUpdates and Tablet.ReadBookOnTablet.ReadLoop), cleanwish (swaps BoxStall.Clean.DoClean and BeekeepingBox.Clean.Run), sonicbathwish (swaps the Run of both SonicShower orders), piggyeats (swaps the Run of three orders and SocialCallback.FeedTreatAfterCallback), all ON, read per call
             ApplySimbotWater();   // docs/2025 (SimbotWater.cs): forcedtraitroom, simbotwatergate, hydrophobicwaterplay, mermaidhydrophobic (+ hh)
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: before any save loads, when the tuning turns them on
         }
@@ -3865,7 +3865,7 @@ namespace Ts3Fixes
                 case "nightowlfun": return Instantiator.kNightOwlFun;  // Siblings2.cs (docs/12344): Night Owls get EA's late fun bonus also at the console on the TV and on the Store tablet, whose comics give nerd influence, ON
                 case "cleanwish": return Instantiator.kCleanWish;  // Siblings2.cs (docs/12344): mucking out a horse stall and cleaning a bee box fulfil the wish to clean something, ON
                 case "sonicbathwish": return Instantiator.kSonicBathWish;  // Siblings2.cs (docs/12344): a whole sonic shower fulfils the wish to bathe, ON
-                case "piggyeats": return Instantiator.kPiggyEats;  // Siblings2.cs (docs/12344): food off the floor and out of the litter box fulfils the Piggy pet's wish to eat something, ON
+                case "piggyeats": return Instantiator.kPiggyEats;  // Siblings2.cs (docs/12344): food off the floor, out of the litter box and a treat fulfil the Piggy pet's wish to eat something, ON
                 case "lunacychance": return Instantiator.kLunacyChance;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (DeadTuning.cs, docs/2024)
                 case "lunacychancehh": return Instantiator.kLunacyChanceHh;  // the same for household and selected Sims, on (EA bug, EA's own tunables)
                 case "dancefloorlistguard": return Instantiator.kDanceFloorListGuard;  // EA bug fix, ON in release (Rodney 2026-11-09; DanceFloorDiag.cs, docs/253 §12)

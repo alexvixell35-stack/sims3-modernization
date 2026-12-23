@@ -4,6 +4,7 @@ using System.Reflection;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.EventSystem;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Interfaces;
@@ -14,6 +15,7 @@ using Sims3.Gameplay.Objects.Insect;
 using Sims3.Gameplay.Objects.Pets;
 using Sims3.Gameplay.Objects.Plumbing;
 using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.Socializing;
 using Sims3.Gameplay.TuningValues;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
@@ -29,7 +31,7 @@ namespace Ts3Fixes
     //   nightowlfun    [117797-117799] EA's late fun bonus for Night Owls: console on the TV, Store tablet; nerd influence for its comics
     //   cleanwish      [117800-117802] a mucked out stall and a cleaned bee box count for "Clean something"
     //   sonicbathwish  [117803-117805] a whole sonic shower counts for "Bathe"
-    //   piggyeats      [117806-117808] food off the floor counts for the Piggy pet's wish to eat something
+    //   piggyeats      [117806-117808] food off the floor, out of the litter box and a treat count for the Piggy pet's wish to eat something
     public static partial class Fixes
     {
         const int kSbqvWall = 117791, kSbqvFeed = 117794, kSbqvOwl = 117797, kSbqvClean = 117800, kSbqvBath = 117803, kSbqvPiggy = 117806;
@@ -75,6 +77,7 @@ namespace Ts3Fixes
             SbqvRun(typeof(LitterPile), "EatLitterPile", typeof(SbqvPileHook), "piggyeats");
             SbqvRun(typeof(LitterBox), "EatFromLitterBox", typeof(SbqvBoxHook), "piggyeats");
             SbqvRun(typeof(FoodScrap), "EatOffFloor", typeof(SbqvScrapHook), "piggyeats");
+            Patch(typeof(SocialCallback), "FeedTreatAfterCallback", new Type[] { typeof(Sim), typeof(Sim), typeof(string), typeof(ActiveTopic), typeof(InteractionInstance) }, typeof(SbqvTreatHook), "Hook", "Orig");  // chains with PetFix.cs (docs/2038)
         }
 
         // The Sim of an order that has just ended, or null when he is gone.
@@ -262,11 +265,15 @@ namespace Ts3Fixes
         {
             try
             {
-                Sim s = done ? SbqvActor(order) : null;
-                if (s != null && s.HasTrait(TraitNames.PiggyPet) && SbqvCase("piggyeats", kSbqvPiggy)) EventTracker.SendEvent(EventTypeId.kPiggyPetAteSomething, s);
+                SbqvAteSim(done ? SbqvActor(order) : null);
             }
             catch (ResetException) { throw; }
             catch (Exception e) { SbqvError("piggyeats", kSbqvPiggy, e); }
+        }
+
+        static void SbqvAteSim(Sim s)
+        {
+            if (s != null && !s.HasBeenDestroyed && s.HasTrait(TraitNames.PiggyPet) && SbqvCase("piggyeats", kSbqvPiggy)) EventTracker.SendEvent(EventTypeId.kPiggyPetAteSomething, s);
         }
 
         public class SbqvPileHook
@@ -279,6 +286,18 @@ namespace Ts3Fixes
         {
             protected bool Hook() { bool done = Orig(); SbqvAte(this, done); return done; }
             protected bool Orig() { return false; }
+        }
+
+        public class SbqvTreatHook  // the treat was taken: a refusal has its own callback
+        {
+            public static void Hook(Sim actor, Sim target, string interaction, ActiveTopic topic, InteractionInstance i)
+            {
+                Orig(actor, target, interaction, topic, i);
+                try { SbqvAteSim(target); }
+                catch (ResetException) { throw; }
+                catch (Exception e) { SbqvError("piggyeats", kSbqvPiggy, e); }
+            }
+            public static void Orig(Sim actor, Sim target, string interaction, ActiveTopic topic, InteractionInstance i) { }
         }
 
         public class SbqvScrapHook
