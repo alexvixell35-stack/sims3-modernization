@@ -278886,5 +278886,921 @@
         ]
       }
     }
+  },
+  {
+    "id": "vampgoinside-force",
+    "bug": "BuffHeatingUp.OnAddition calls Sim.MakeSimGoHome for an NPC, and GoHome.Test refuses a Sim whose current lot is its home, so the vampire stays outside and collapses (docs/6603)",
+    "fix": "ts3fixes VampSun.cs: vampgoinside (default on, EA bug fix), docs/6603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the call is made once, when the moodlet starts; SimUpdate keeps HeatingUp on; OnTimeout gives Knocked Out and Too Much Sun. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 55060 up). on: 'verdict: FIXED' (fixed 55061 up). errors 55062 = 0.",
+    "switches": [
+      "vampgoinside"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampgoinside": false
+        },
+        "mustMatch": "\"vampgoinside\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "vampgoinside_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: an adult NPC made a vampire for the test and put outside on its own home lot, by day"
+      },
+      {
+        "cmd": "vampgoinside_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's BuffHeatingUp.OnAddition for it"
+      },
+      {
+        "cmd": "vampgoinside_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VampGoInsideCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vampgoinside_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampgoinside": true
+        },
+        "mustMatch": "\"vampgoinside\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "vampgoinside_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: an adult NPC made a vampire for the test and put outside on its own home lot, by day"
+      },
+      {
+        "cmd": "vampgoinside_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's BuffHeatingUp.OnAddition for it"
+      },
+      {
+        "cmd": "vampgoinside_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VampGoInsideCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vampgoinside_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampgoinside": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vampgoinside": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "vampgoinside_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"vampgoinside force (switch off): vampire heating up in its own yard goes inside False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vampgoinside force (switch on): vampire heating up in its own yard goes inside False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"vampgoinside force (switch off): vampire heating up in its own yard goes inside False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"vampgoinside force (switch on): vampire heating up in its own yard goes inside False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vampgoinside force (switch off): vampire heating up in its own yard goes inside False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"vampgoinside force (switch on): vampire heating up in its own yard goes inside False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"vampgoinside\":false": {
+        "match": [
+          "{\"vampgoinside\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vampgoinside\":true}"
+        ]
+      },
+      "\"vampgoinside\":true": {
+        "match": [
+          "{\"vampgoinside\":true}"
+        ],
+        "noMatch": [
+          "{\"vampgoinside\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vampgoinside result (switch off): would 55060=1, fixed 55061=0, errors 55062=0"
+        ],
+        "noMatch": [
+          "vampgoinside result (switch on): would 55060=1, fixed 55061=1, errors 55062=0",
+          "vampgoinside result (switch off): would 55060=0, fixed 55061=0, errors 55062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vampgoinside result (switch on): would 55060=1, fixed 55061=1, errors 55062=0"
+        ],
+        "noMatch": [
+          "vampgoinside result (switch off): would 55060=1, fixed 55061=0, errors 55062=0",
+          "vampgoinside result (switch on): would 55060=1, fixed 55061=1, errors 55062=2",
+          "vampgoinside result (switch on): would 55060=1, fixed 55061=0, errors 55062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "vampumbrella-force",
+    "bug": "Umbrella.ChanceUseUmbrellaBasedOnWeatherAndTraits has its vampire case under Weather.Sunny only (docs/6603)",
+    "fix": "ts3fixes VampSun.cs: vampumbrella (default on, EA bug fix), docs/6603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: SimUpdate adds HeatingUp to a vampire outside in every daytime weather; BuffHeatingUp.GetDelayTimer only makes the start slower when it is not sunny. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 55063 up). on: 'verdict: FIXED' (fixed 55064 up). errors 55065 = 0.",
+    "switches": [
+      "vampumbrella"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "weather",
+        "args": {
+          "set": "fog",
+          "hours": 12
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "fog through EA's Seasons call",
+        "until": {
+          "cmd": "weather",
+          "args": {
+            "get": true
+          },
+          "all": [
+            {
+              "path": "weather",
+              "equals": "Fog"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 120,
+          "hollow": "the weather never turned to fog"
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampumbrella": false
+        },
+        "mustMatch": "\"vampumbrella\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "vampumbrella_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC made a vampire for the test, fog, by day"
+      },
+      {
+        "cmd": "vampumbrella_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's umbrella chance for it"
+      },
+      {
+        "cmd": "vampumbrella_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VampUmbrellaCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vampumbrella_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampumbrella": true
+        },
+        "mustMatch": "\"vampumbrella\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "vampumbrella_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC made a vampire for the test, fog, by day"
+      },
+      {
+        "cmd": "vampumbrella_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's umbrella chance for it"
+      },
+      {
+        "cmd": "vampumbrella_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VampUmbrellaCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "vampumbrella_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "vampumbrella": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "vampumbrella": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "vampumbrella_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"vampumbrella force (switch off): vampire uses an umbrella in daylight fog False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vampumbrella force (switch on): vampire uses an umbrella in daylight fog False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"vampumbrella force (switch off): vampire uses an umbrella in daylight fog False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"vampumbrella force (switch on): vampire uses an umbrella in daylight fog False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"vampumbrella force (switch off): vampire uses an umbrella in daylight fog False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"vampumbrella force (switch on): vampire uses an umbrella in daylight fog False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"vampumbrella\":false": {
+        "match": [
+          "{\"vampumbrella\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"vampumbrella\":true}"
+        ]
+      },
+      "\"vampumbrella\":true": {
+        "match": [
+          "{\"vampumbrella\":true}"
+        ],
+        "noMatch": [
+          "{\"vampumbrella\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "vampumbrella result (switch off): would 55063=1, fixed 55064=0, errors 55065=0"
+        ],
+        "noMatch": [
+          "vampumbrella result (switch on): would 55063=1, fixed 55064=1, errors 55065=0",
+          "vampumbrella result (switch off): would 55063=0, fixed 55064=0, errors 55065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "vampumbrella result (switch on): would 55063=1, fixed 55064=1, errors 55065=0"
+        ],
+        "noMatch": [
+          "vampumbrella result (switch off): would 55063=1, fixed 55064=0, errors 55065=0",
+          "vampumbrella result (switch on): would 55063=1, fixed 55064=1, errors 55065=2",
+          "vampumbrella result (switch on): would 55063=1, fixed 55064=0, errors 55065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "eclipsefog-force",
+    "bug": "the Weather Stone's Eclipsing Fog is plain heavy fog; SimUpdate reads the weather just before the burn test and does not use it (docs/6603)",
+    "fix": "ts3fixes VampSun.cs: eclipsefog (default off), docs/6603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: AnimateChangeWeatherStoneState requests Weather.Fog; the only effect on vampires is the longer delay of HeatingUp. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 55066 up). on: 'verdict: FIXED' (fixed 55067 up). errors 55068 = 0.",
+    "switches": [
+      "eclipsefog"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "WeatherStone",
+          "free": true,
+          "must_place": true,
+          "max_tries": 4000,
+          "near": "home"
+        },
+        "waitS": 8,
+        "setup": true,
+        "note": "a Weather Stone on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "weather",
+        "args": {
+          "set": "fog",
+          "hours": 12
+        },
+        "setup": true,
+        "waitS": 3,
+        "note": "fog through EA's Seasons call",
+        "until": {
+          "cmd": "weather",
+          "args": {
+            "get": true
+          },
+          "all": [
+            {
+              "path": "weather",
+              "equals": "Fog"
+            }
+          ],
+          "everyS": 3,
+          "maxS": 120,
+          "hollow": "the weather never turned to fog"
+        }
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "eclipsefog": false
+        },
+        "mustMatch": "\"eclipsefog\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "eclipsefog_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an adult NPC made a vampire for the test, fog, by day"
+      },
+      {
+        "cmd": "eclipsefog_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's BuffHeatingUp.ShouldAdd with the stone in the state after a vampire's summon"
+      },
+      {
+        "cmd": "eclipsefog_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EclipseFogCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "eclipsefog_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "eclipsefog": true
+        },
+        "mustMatch": "\"eclipsefog\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "eclipsefog_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an adult NPC made a vampire for the test, fog, by day"
+      },
+      {
+        "cmd": "eclipsefog_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's BuffHeatingUp.ShouldAdd with the stone in the state after a vampire's summon"
+      },
+      {
+        "cmd": "eclipsefog_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.EclipseFogCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "eclipsefog_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "eclipsefog": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "eclipsefog": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "eclipsefog_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"eclipsefog force (switch off): vampire heats up in its Eclipsing Fog True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"eclipsefog force (switch on): vampire heats up in its Eclipsing Fog True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"eclipsefog force (switch off): vampire heats up in its Eclipsing Fog True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"eclipsefog force (switch on): vampire heats up in its Eclipsing Fog True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"eclipsefog force (switch off): vampire heats up in its Eclipsing Fog True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"eclipsefog force (switch on): vampire heats up in its Eclipsing Fog True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"eclipsefog\":false": {
+        "match": [
+          "{\"eclipsefog\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"eclipsefog\":true}"
+        ]
+      },
+      "\"eclipsefog\":true": {
+        "match": [
+          "{\"eclipsefog\":true}"
+        ],
+        "noMatch": [
+          "{\"eclipsefog\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "eclipsefog result (switch off): would 55066=1, fixed 55067=0, errors 55068=0"
+        ],
+        "noMatch": [
+          "eclipsefog result (switch on): would 55066=1, fixed 55067=1, errors 55068=0",
+          "eclipsefog result (switch off): would 55066=0, fixed 55067=0, errors 55068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "eclipsefog result (switch on): would 55066=1, fixed 55067=1, errors 55068=0"
+        ],
+        "noMatch": [
+          "eclipsefog result (switch off): would 55066=1, fixed 55067=0, errors 55068=0",
+          "eclipsefog result (switch on): would 55066=1, fixed 55067=1, errors 55068=2",
+          "eclipsefog result (switch on): would 55066=1, fixed 55067=0, errors 55068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "altarexitwait-force",
+    "bug": "Altar.Sleep.Run waits in 'while (num3 == -1) Simulator.Sleep(10)' until one side is free, without an exit reason or a time limit, while the Sim is still asleep (docs/6603)",
+    "fix": "ts3fixes VampSun.cs: altarexitwait (default on, EA bug fix), docs/6603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: one Sim and no LinkedInteractionInstance, so InteractionQueue.CleanupInteraction ends nothing; Cancel only sets an exit reason that nobody reads; chairs never move. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 55069 up). on: 'verdict: FIXED' (fixed 55070 up). errors 55071 = 0.",
+    "switches": [
+      "altarexitwait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Altar",
+          "free": true,
+          "must_place": true,
+          "max_tries": 4000,
+          "near": "home"
+        },
+        "waitS": 8,
+        "setup": true,
+        "note": "an altar bed on the home lot (class match, docs/267)"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "ChairDining",
+          "free": true,
+          "must_place": true,
+          "near": "home"
+        },
+        "waitS": 4,
+        "setup": true,
+        "note": "first blocker"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "ChairDining",
+          "free": true,
+          "must_place": true,
+          "near": "home"
+        },
+        "waitS": 4,
+        "setup": true,
+        "note": "second blocker"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "altarexitwait": false
+        },
+        "mustMatch": "\"altarexitwait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "altarexitwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 40,
+        "note": "off arm: an adult NPC made a vampire for the test sleeps in the altar bed"
+      },
+      {
+        "cmd": "altarexitwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "off arm: puts a chair on both sides and ends the sleep"
+      },
+      {
+        "cmd": "altarexitwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AltarExitWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "altarexitwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 6,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "altarexitwait": true
+        },
+        "mustMatch": "\"altarexitwait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "altarexitwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 40,
+        "note": "on arm: an adult NPC made a vampire for the test sleeps in the altar bed"
+      },
+      {
+        "cmd": "altarexitwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 25,
+        "note": "on arm: puts a chair on both sides and ends the sleep"
+      },
+      {
+        "cmd": "altarexitwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.AltarExitWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "altarexitwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 6,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "altarexitwait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "altarexitwait": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "altarexitwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"altarexitwait force (switch off): vampire with both sides of its altar bed blocked still lies there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"altarexitwait force (switch on): vampire with both sides of its altar bed blocked still lies there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"altarexitwait force (switch off): vampire with both sides of its altar bed blocked still lies there True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"altarexitwait force (switch on): vampire with both sides of its altar bed blocked still lies there True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"altarexitwait force (switch off): vampire with both sides of its altar bed blocked still lies there True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"altarexitwait force (switch on): vampire with both sides of its altar bed blocked still lies there True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"altarexitwait\":false": {
+        "match": [
+          "{\"altarexitwait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"altarexitwait\":true}"
+        ]
+      },
+      "\"altarexitwait\":true": {
+        "match": [
+          "{\"altarexitwait\":true}"
+        ],
+        "noMatch": [
+          "{\"altarexitwait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "altarexitwait result (switch off): would 55069=1, fixed 55070=0, errors 55071=0"
+        ],
+        "noMatch": [
+          "altarexitwait result (switch on): would 55069=1, fixed 55070=1, errors 55071=0",
+          "altarexitwait result (switch off): would 55069=0, fixed 55070=0, errors 55071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "altarexitwait result (switch on): would 55069=1, fixed 55070=1, errors 55071=0"
+        ],
+        "noMatch": [
+          "altarexitwait result (switch off): would 55069=1, fixed 55070=0, errors 55071=0",
+          "altarexitwait result (switch on): would 55069=1, fixed 55070=1, errors 55071=2",
+          "altarexitwait result (switch on): would 55069=1, fixed 55070=0, errors 55071=0"
+        ]
+      }
+    }
   }
 ]

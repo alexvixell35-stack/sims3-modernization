@@ -32,6 +32,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kRoommatemeal = true;  // ON by default (better logic); roommatemeal (docs/8001): a roommate asked to cook takes a fridge that is free and works
         [Tunable] public static bool kAlarmsurvive = true;  // ON by default (EA bug fix); alarmsurvive (docs/12300): a repeating alarm goes on after an error; it is dropped after three errors in a row (our number)
         [Tunable] public static bool kAgingsteps = true;  // ON by default (EA bug fix); agingsteps (docs/12300): in the daily aging pass an error with one Sim no longer costs the rest of the town the day
+        [Tunable] public static bool kVampGoInside = true;  // ON by default (EA bug fix); vampgoinside (docs/6603): an NPC vampire that heats up in the sun on its own home lot goes inside, where EA only sends it home
+        [Tunable] public static bool kVampUmbrella = true;  // ON by default (EA bug fix); vampumbrella (docs/6603): a vampire uses its umbrella in daylight fog too, where EA burns it as in the sun
+        [Tunable] public static bool kEclipseFog = false;  // off by default; eclipsefog (docs/6603): no vampire heats up while an Eclipsing Fog summoned at the Weather Stone lies
+        [Tunable] public static bool kAltarExitWait = true;  // ON by default (EA bug fix); altarexitwait (docs/6603): a vampire can get up from an altar bed whose two sides are both blocked, after the usual short wait
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

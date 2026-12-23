@@ -14281,6 +14281,26 @@
       "what": "alarmsurvive 110000-110002, agingsteps 110003-110005, the rest spare",
       "at": "2026-12-23T01:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-6603",
+      "kind": "doc",
+      "from": 6603,
+      "to": 6603,
+      "by": "vampire-build-1222",
+      "what": "vampgoinside, vampumbrella, eclipsefog, altarexitwait",
+      "at": "2026-12-22T11:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-55060",
+      "kind": "fixes",
+      "from": 55060,
+      "to": 55079,
+      "by": "vampire-build-1222",
+      "what": "vampgoinside 55060-55062, vampumbrella 55063-55065, eclipsefog 55066-55068, altarexitwait 55069-55071, the rest spare",
+      "at": "2026-12-22T11:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }
