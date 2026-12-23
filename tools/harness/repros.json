@@ -270679,6 +270679,216 @@
     ]
   },
   {
+    "id": "snackbowlfunds-force",
+    "bug": "BarAdvanced+PlaceSnackBowl (professional bars): the Definition's Test has no funds test, Run returns false when the household funds are below SnackBowl.kRefillEmptyCost, so Put out snack bowl is offered, does nothing and shows no tooltip (docs/2141)",
+    "fix": "ts3fixes SnackBowlFunds.cs: snackbowlfunds (default on, restores EA intent), docs/2141",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: the Test only asks for no current snack bowl and the Sim's home lot; Run's first statement is the funds test and returns false, with no later fallback that pays or tells the player. The repro buys a professional bar on the active household's home lot (buy_object by class), the force step sets the household funds below the bowl cost with EA's Household.SetFamilyFunds (put back by undo) and calls the Test of EA's own PlaceSnackBowl definition for that Sim and bar, the call the pie menu makes. The hook counts inside that Test.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28612 up; on fixed 28613 up; errors 28614 = 0.",
+    "switches": [
+      "snackbowlfunds"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, Sims instantiated",
+        "setup": true
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "BarProfessional",
+          "name": "bar",
+          "free": true,
+          "near": "home"
+        },
+        "optional": true,
+        "waitS": 3,
+        "max": 300,
+        "note": "a professional bar on the active household's home lot (class match); the force step fails by name if no such bar is on a home lot",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snackbowlfunds": false
+        },
+        "mustMatch": "\"snackbowlfunds\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "snackbowlfunds_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a professional bar without a snack bowl on a Sim's home lot, household funds set below the bowl cost"
+      },
+      {
+        "cmd": "snackbowlfunds_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the Test of EA's BarAdvanced+PlaceSnackBowl definition for that Sim and bar"
+      },
+      {
+        "cmd": "snackbowlfunds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnackBowlFundsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "snackbowlfunds_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "between the arms: put the household funds back",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snackbowlfunds": true
+        },
+        "mustMatch": "\"snackbowlfunds\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "snackbowlfunds_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a professional bar without a snack bowl on a Sim's home lot, household funds set below the bowl cost"
+      },
+      {
+        "cmd": "snackbowlfunds_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the Test of EA's BarAdvanced+PlaceSnackBowl definition for that Sim and bar"
+      },
+      {
+        "cmd": "snackbowlfunds_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SnackBowlFundsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "snackbowlfunds": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "snackbowlfunds": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "snackbowlfunds_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "put the household funds back"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"snackbowlfunds force (switch off): Put out snack bowl for Ann Lee on a BarProfessionalPub with funds 5 below the bowl cost 9: offered yes, tooltip no; offered without funds 1, greyed out 0, errors 0; verdict: BROKEN\",\"would_28612\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"snackbowlfunds force (switch on): Put out snack bowl for Ann Lee on a BarProfessionalPub with funds 5 below the bowl cost 9: offered no, tooltip yes; offered without funds 0, greyed out 1, errors 0; verdict: FIXED\",\"would_28612\":0}",
+          "{\"line\":\"snackbowlfunds force (switch off): Put out snack bowl for Ann Lee on a BarProfessionalPub with funds 5 below the bowl cost 9: offered yes, tooltip no; offered without funds 1, greyed out 0, errors 0; verdict: NOBUG\",\"would_28612\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"snackbowlfunds force (switch on): Put out snack bowl for Ann Lee on a BarProfessionalPub with funds 5 below the bowl cost 9: offered no, tooltip yes; offered without funds 0, greyed out 1, errors 0; verdict: FIXED\",\"would_28612\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"snackbowlfunds force (switch off): Put out snack bowl for Ann Lee on a BarProfessionalPub with funds 5 below the bowl cost 9: offered yes, tooltip no; offered without funds 1, greyed out 0, errors 0; verdict: BROKEN\",\"would_28612\":1}",
+          "{\"line\":\"snackbowlfunds force (switch on): Put out snack bowl for Ann Lee on a BarProfessionalPub with funds 5 below the bowl cost 9: offered no, tooltip yes; offered without funds 0, greyed out 1, errors 0; verdict: NOBUG\",\"would_28612\":0}"
+        ]
+      },
+      "\"snackbowlfunds\":false": {
+        "match": [
+          "{\"snackbowlfunds\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"snackbowlfunds\":true}"
+        ]
+      },
+      "\"snackbowlfunds\":true": {
+        "match": [
+          "{\"snackbowlfunds\":true}"
+        ],
+        "noMatch": [
+          "{\"snackbowlfunds\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "snackbowlfunds result (switch off): would 28612=1, fixed 28613=0, errors 28614=0"
+        ],
+        "noMatch": [
+          "snackbowlfunds result (switch on): would 28612=1, fixed 28613=1, errors 28614=0",
+          "snackbowlfunds result (switch off): would 28612=0, fixed 28613=0, errors 28614=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "snackbowlfunds result (switch on): would 28612=1, fixed 28613=1, errors 28614=0"
+        ],
+        "noMatch": [
+          "snackbowlfunds result (switch off): would 28612=1, fixed 28613=0, errors 28614=0",
+          "snackbowlfunds result (switch on): would 28612=1, fixed 28613=1, errors 28614=2",
+          "snackbowlfunds result (switch on): would 28612=1, fixed 28613=0, errors 28614=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,215 +274073,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "snackbowlfunds-force",
-    "bug": "BarAdvanced+PlaceSnackBowl (professional bars): the Definition's Test has no funds test, Run returns false when the household funds are below SnackBowl.kRefillEmptyCost, so Put out snack bowl is offered, does nothing and shows no tooltip (docs/2141)",
-    "fix": "ts3fixes SnackBowlFunds.cs: snackbowlfunds (default on, restores EA intent), docs/2141",
-    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
-    "note": "Case trace: the Test only asks for no current snack bowl and the Sim's home lot; Run's first statement is the funds test and returns false, with no later fallback that pays or tells the player. The repro buys a professional bar on the active household's home lot (buy_object by class), the force step sets the household funds below the bowl cost with EA's Household.SetFamilyFunds (put back by undo) and calls the Test of EA's own PlaceSnackBowl definition for that Sim and bar, the call the pie menu makes. The hook counts inside that Test.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28612 up; on fixed 28613 up; errors 28614 = 0.",
-    "switches": [
-      "snackbowlfunds"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime, Sims instantiated",
-        "setup": true
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "BarProfessional",
-          "name": "bar",
-          "free": true,
-          "near": "home"
-        },
-        "optional": true,
-        "waitS": 3,
-        "max": 300,
-        "note": "a professional bar on the active household's home lot (class match); the force step fails by name if no such bar is on a home lot",
-        "setup": true
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "snackbowlfunds": false
-        },
-        "mustMatch": "\"snackbowlfunds\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "snackbowlfunds_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a professional bar without a snack bowl on a Sim's home lot, household funds set below the bowl cost"
-      },
-      {
-        "cmd": "snackbowlfunds_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the Test of EA's BarAdvanced+PlaceSnackBowl definition for that Sim and bar"
-      },
-      {
-        "cmd": "snackbowlfunds_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SnackBowlFundsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "snackbowlfunds_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "between the arms: put the household funds back",
-        "waitS": 2
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "snackbowlfunds": true
-        },
-        "mustMatch": "\"snackbowlfunds\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "snackbowlfunds_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a professional bar without a snack bowl on a Sim's home lot, household funds set below the bowl cost"
-      },
-      {
-        "cmd": "snackbowlfunds_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the Test of EA's BarAdvanced+PlaceSnackBowl definition for that Sim and bar"
-      },
-      {
-        "cmd": "snackbowlfunds_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SnackBowlFundsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "snackbowlfunds": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "snackbowlfunds": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "snackbowlfunds_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "put the household funds back"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"snackbowlfunds force (switch off): Put out snack bowl for Ann Lee on a BarProfessionalPub with funds 5 below the bowl cost 9: offered yes, tooltip no; offered without funds 1, greyed out 0, errors 0; verdict: BROKEN\",\"would_28612\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"snackbowlfunds force (switch on): Put out snack bowl for Ann Lee on a BarProfessionalPub with funds 5 below the bowl cost 9: offered no, tooltip yes; offered without funds 0, greyed out 1, errors 0; verdict: FIXED\",\"would_28612\":0}",
-          "{\"line\":\"snackbowlfunds force (switch off): Put out snack bowl for Ann Lee on a BarProfessionalPub with funds 5 below the bowl cost 9: offered yes, tooltip no; offered without funds 1, greyed out 0, errors 0; verdict: NOBUG\",\"would_28612\":0}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"snackbowlfunds force (switch on): Put out snack bowl for Ann Lee on a BarProfessionalPub with funds 5 below the bowl cost 9: offered no, tooltip yes; offered without funds 0, greyed out 1, errors 0; verdict: FIXED\",\"would_28612\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"snackbowlfunds force (switch off): Put out snack bowl for Ann Lee on a BarProfessionalPub with funds 5 below the bowl cost 9: offered yes, tooltip no; offered without funds 1, greyed out 0, errors 0; verdict: BROKEN\",\"would_28612\":1}",
-          "{\"line\":\"snackbowlfunds force (switch on): Put out snack bowl for Ann Lee on a BarProfessionalPub with funds 5 below the bowl cost 9: offered no, tooltip yes; offered without funds 0, greyed out 1, errors 0; verdict: NOBUG\",\"would_28612\":0}"
-        ]
-      },
-      "\"snackbowlfunds\":false": {
-        "match": [
-          "{\"snackbowlfunds\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"snackbowlfunds\":true}"
-        ]
-      },
-      "\"snackbowlfunds\":true": {
-        "match": [
-          "{\"snackbowlfunds\":true}"
-        ],
-        "noMatch": [
-          "{\"snackbowlfunds\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "snackbowlfunds result (switch off): would 28612=1, fixed 28613=0, errors 28614=0"
-        ],
-        "noMatch": [
-          "snackbowlfunds result (switch on): would 28612=1, fixed 28613=1, errors 28614=0",
-          "snackbowlfunds result (switch off): would 28612=0, fixed 28613=0, errors 28614=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "snackbowlfunds result (switch on): would 28612=1, fixed 28613=1, errors 28614=0"
-        ],
-        "noMatch": [
-          "snackbowlfunds result (switch off): would 28612=1, fixed 28613=0, errors 28614=0",
-          "snackbowlfunds result (switch on): would 28612=1, fixed 28613=1, errors 28614=2",
-          "snackbowlfunds result (switch on): would 28612=1, fixed 28613=0, errors 28614=0"
-        ]
-      }
-    }
   }
 ]
