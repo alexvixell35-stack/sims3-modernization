@@ -270679,6 +270679,1449 @@
     ]
   },
   {
+    "id": "simbotfullhome-force",
+    "bug": "OccultFrankenstein.AdoptFrankenSim gives a SimBot a household when the player says no, but not when the household is full (docs/7202)",
+    "fix": "ts3fixes SimBotFixes.cs: simbotfullhome (default on, EA bug fix), docs/7202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The full branch shows a notice and sends the SimBot home; it stays in Household.NpcHousehold without a family. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 61060 up). on: 'verdict: FIXED' (fixed 61061 up). errors 61062 = 0.",
+    "switches": [
+      "simbotfullhome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbotfullhome": false
+        },
+        "mustMatch": "\"simbotfullhome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "simbotfullhome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a household of eight, made for the test, whose first Sim made a SimBot"
+      },
+      {
+        "cmd": "simbotfullhome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's AdoptFrankenSim for the full household"
+      },
+      {
+        "cmd": "simbotfullhome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimBotFullHomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "simbotfullhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbotfullhome": true
+        },
+        "mustMatch": "\"simbotfullhome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "simbotfullhome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a household of eight, made for the test, whose first Sim made a SimBot"
+      },
+      {
+        "cmd": "simbotfullhome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's AdoptFrankenSim for the full household"
+      },
+      {
+        "cmd": "simbotfullhome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimBotFullHomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "simbotfullhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbotfullhome": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "simbotfullhome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "simbotfullhome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"simbotfullhome force (switch off): SimBot still in the service household True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"simbotfullhome force (switch on): SimBot still in the service household True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"simbotfullhome force (switch off): SimBot still in the service household True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"simbotfullhome force (switch on): SimBot still in the service household True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"simbotfullhome force (switch off): SimBot still in the service household True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"simbotfullhome force (switch on): SimBot still in the service household True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"simbotfullhome\":false": {
+        "match": [
+          "{\"simbotfullhome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"simbotfullhome\":true}"
+        ]
+      },
+      "\"simbotfullhome\":true": {
+        "match": [
+          "{\"simbotfullhome\":true}"
+        ],
+        "noMatch": [
+          "{\"simbotfullhome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "simbotfullhome result (switch off): would 61060=1, fixed 61061=0, errors 61062=0"
+        ],
+        "noMatch": [
+          "simbotfullhome result (switch on): would 61060=1, fixed 61061=1, errors 61062=0",
+          "simbotfullhome result (switch off): would 61060=0, fixed 61061=0, errors 61062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "simbotfullhome result (switch on): would 61060=1, fixed 61061=1, errors 61062=0"
+        ],
+        "noMatch": [
+          "simbotfullhome result (switch off): would 61060=1, fixed 61061=0, errors 61062=0",
+          "simbotfullhome result (switch on): would 61060=1, fixed 61061=1, errors 61062=2",
+          "simbotfullhome result (switch on): would 61060=1, fixed 61061=0, errors 61062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "bestfriendarrive-force",
+    "bug": "CreateLifetimeRewardFrankenStein gives up after one random lot, and only the introduction's Cleanup clears IsNeverSelectable (docs/7202)",
+    "fix": "ts3fixes SimBotFixes.cs: bestfriendarrive (default on, EA bug fix), docs/7202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: HudModel spends the points and says purchased first; the result of the method and of AddNext is not read. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 61063 up). on: 'verdict: FIXED' (fixed 61064 up). errors 61065 = 0.",
+    "switches": [
+      "bestfriendarrive"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bestfriendarrive": false
+        },
+        "mustMatch": "\"bestfriendarrive\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "bestfriendarrive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a hidden SimBot in the active household without an introduction"
+      },
+      {
+        "cmd": "bestfriendarrive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the fix's last step after EA's CreateLifetimeRewardFrankenStein"
+      },
+      {
+        "cmd": "bestfriendarrive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BestFriendArriveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bestfriendarrive_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bestfriendarrive": true
+        },
+        "mustMatch": "\"bestfriendarrive\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "bestfriendarrive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a hidden SimBot in the active household without an introduction"
+      },
+      {
+        "cmd": "bestfriendarrive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the fix's last step after EA's CreateLifetimeRewardFrankenStein"
+      },
+      {
+        "cmd": "bestfriendarrive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BestFriendArriveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "bestfriendarrive_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "bestfriendarrive": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "bestfriendarrive": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "bestfriendarrive_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"bestfriendarrive force (switch off): SimBot of the household cannot be selected True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bestfriendarrive force (switch on): SimBot of the household cannot be selected True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"bestfriendarrive force (switch off): SimBot of the household cannot be selected True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"bestfriendarrive force (switch on): SimBot of the household cannot be selected True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"bestfriendarrive force (switch off): SimBot of the household cannot be selected True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"bestfriendarrive force (switch on): SimBot of the household cannot be selected True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"bestfriendarrive\":false": {
+        "match": [
+          "{\"bestfriendarrive\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"bestfriendarrive\":true}"
+        ]
+      },
+      "\"bestfriendarrive\":true": {
+        "match": [
+          "{\"bestfriendarrive\":true}"
+        ],
+        "noMatch": [
+          "{\"bestfriendarrive\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "bestfriendarrive result (switch off): would 61063=1, fixed 61064=0, errors 61065=0"
+        ],
+        "noMatch": [
+          "bestfriendarrive result (switch on): would 61063=1, fixed 61064=1, errors 61065=0",
+          "bestfriendarrive result (switch off): would 61063=0, fixed 61064=0, errors 61065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "bestfriendarrive result (switch on): would 61063=1, fixed 61064=1, errors 61065=0"
+        ],
+        "noMatch": [
+          "bestfriendarrive result (switch off): would 61063=1, fixed 61064=0, errors 61065=0",
+          "bestfriendarrive result (switch on): would 61063=1, fixed 61064=1, errors 61065=2",
+          "bestfriendarrive result (switch on): would 61063=1, fixed 61064=0, errors 61065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "simbotcurefire-force",
+    "bug": "OccultFrankenstein.OnAddition adds ImmuneToFire and OnRemoval never takes it away (docs/7202)",
+    "fix": "ts3fixes SimBotFixes.cs: simbotcurefire (default on, EA bug fix), docs/7202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: OccultGenie and OccultImaginaryFriend remove the same hidden trait. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 61066 up). on: 'verdict: FIXED' (fixed 61067 up). errors 61068 = 0.",
+    "switches": [
+      "simbotcurefire"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbotcurefire": false
+        },
+        "mustMatch": "\"simbotcurefire\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "simbotcurefire_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a SimBot, made for the test"
+      },
+      {
+        "cmd": "simbotcurefire_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: cures the SimBot"
+      },
+      {
+        "cmd": "simbotcurefire_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimBotCureFireCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "simbotcurefire_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbotcurefire": true
+        },
+        "mustMatch": "\"simbotcurefire\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "simbotcurefire_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a SimBot, made for the test"
+      },
+      {
+        "cmd": "simbotcurefire_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: cures the SimBot"
+      },
+      {
+        "cmd": "simbotcurefire_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimBotCureFireCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "simbotcurefire_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbotcurefire": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "simbotcurefire": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "simbotcurefire_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"simbotcurefire force (switch off): cured SimBot still immune to fire True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"simbotcurefire force (switch on): cured SimBot still immune to fire True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"simbotcurefire force (switch off): cured SimBot still immune to fire True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"simbotcurefire force (switch on): cured SimBot still immune to fire True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"simbotcurefire force (switch off): cured SimBot still immune to fire True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"simbotcurefire force (switch on): cured SimBot still immune to fire True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"simbotcurefire\":false": {
+        "match": [
+          "{\"simbotcurefire\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"simbotcurefire\":true}"
+        ]
+      },
+      "\"simbotcurefire\":true": {
+        "match": [
+          "{\"simbotcurefire\":true}"
+        ],
+        "noMatch": [
+          "{\"simbotcurefire\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "simbotcurefire result (switch off): would 61066=1, fixed 61067=0, errors 61068=0"
+        ],
+        "noMatch": [
+          "simbotcurefire result (switch on): would 61066=1, fixed 61067=1, errors 61068=0",
+          "simbotcurefire result (switch off): would 61066=0, fixed 61067=0, errors 61068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "simbotcurefire result (switch on): would 61066=1, fixed 61067=1, errors 61068=0"
+        ],
+        "noMatch": [
+          "simbotcurefire result (switch off): would 61066=1, fixed 61067=0, errors 61068=0",
+          "simbotcurefire result (switch on): would 61066=1, fixed 61067=1, errors 61068=2",
+          "simbotcurefire result (switch on): would 61066=1, fixed 61067=0, errors 61068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "simbothum-force",
+    "bug": "StartSimBotLoop starts a sound only when OccultManager.LoopingSound is null, and nothing clears it when the Sim object goes (docs/7202)",
+    "fix": "ts3fixes SimBotFixes.cs: simbothum (default on, EA bug fix), docs/7202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: OccultManager belongs to the SimDescription and outlives the Sim object the sound plays on. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 61069 up). on: 'verdict: FIXED' (fixed 61070 up). errors 61071 = 0.",
+    "switches": [
+      "simbothum"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbothum": false
+        },
+        "mustMatch": "\"simbothum\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "simbothum_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a SimBot, made for the test"
+      },
+      {
+        "cmd": "simbothum_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's SetupInstantiatedSim while the old sound is kept"
+      },
+      {
+        "cmd": "simbothum_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimBotHumCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "simbothum_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbothum": true
+        },
+        "mustMatch": "\"simbothum\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "simbothum_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a SimBot, made for the test"
+      },
+      {
+        "cmd": "simbothum_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's SetupInstantiatedSim while the old sound is kept"
+      },
+      {
+        "cmd": "simbothum_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimBotHumCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "simbothum_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbothum": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "simbothum": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "simbothum_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"simbothum force (switch off): the hum of the old Sim object is kept True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"simbothum force (switch on): the hum of the old Sim object is kept True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"simbothum force (switch off): the hum of the old Sim object is kept True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"simbothum force (switch on): the hum of the old Sim object is kept True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"simbothum force (switch off): the hum of the old Sim object is kept True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"simbothum force (switch on): the hum of the old Sim object is kept True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"simbothum\":false": {
+        "match": [
+          "{\"simbothum\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"simbothum\":true}"
+        ]
+      },
+      "\"simbothum\":true": {
+        "match": [
+          "{\"simbothum\":true}"
+        ],
+        "noMatch": [
+          "{\"simbothum\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "simbothum result (switch off): would 61069=1, fixed 61070=0, errors 61071=0"
+        ],
+        "noMatch": [
+          "simbothum result (switch on): would 61069=1, fixed 61070=1, errors 61071=0",
+          "simbothum result (switch off): would 61069=0, fixed 61070=0, errors 61071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "simbothum result (switch on): would 61069=1, fixed 61070=1, errors 61071=0"
+        ],
+        "noMatch": [
+          "simbothum result (switch off): would 61069=1, fixed 61070=0, errors 61071=0",
+          "simbothum result (switch on): would 61069=1, fixed 61070=1, errors 61071=2",
+          "simbothum result (switch on): would 61069=1, fixed 61070=0, errors 61071=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "simbotwalkwater-force",
+    "bug": "SimWalkStyleRules.PostProcessWalkStyle turns every SimBot style that is not a run into FrankenSimWalk (docs/7202)",
+    "fix": "ts3fixes SimBotFixes.cs: simbotwalkwater (default on, EA bug fix), docs/7202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The Plumbot branch above it leaves diving, snorkelling and windsurfing alone; those came after SimBots. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 61072 up). on: 'verdict: FIXED' (fixed 61073 up). errors 61074 = 0.",
+    "switches": [
+      "simbotwalkwater"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbotwalkwater": false
+        },
+        "mustMatch": "\"simbotwalkwater\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "simbotwalkwater_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a SimBot, made for the test"
+      },
+      {
+        "cmd": "simbotwalkwater_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks EA's rules for the walk style of a dive"
+      },
+      {
+        "cmd": "simbotwalkwater_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimBotWalkWaterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "simbotwalkwater_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbotwalkwater": true
+        },
+        "mustMatch": "\"simbotwalkwater\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "simbotwalkwater_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a SimBot, made for the test"
+      },
+      {
+        "cmd": "simbotwalkwater_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks EA's rules for the walk style of a dive"
+      },
+      {
+        "cmd": "simbotwalkwater_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimBotWalkWaterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "simbotwalkwater_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbotwalkwater": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "simbotwalkwater": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "simbotwalkwater_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"simbotwalkwater force (switch off): walk style of a diving SimBot FrankenSimWalk; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"simbotwalkwater force (switch on): walk style of a diving SimBot FrankenSimWalk; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"simbotwalkwater force (switch off): walk style of a diving SimBot FrankenSimWalk; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"simbotwalkwater force (switch on): walk style of a diving SimBot FrankenSimWalk; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"simbotwalkwater force (switch off): walk style of a diving SimBot FrankenSimWalk; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"simbotwalkwater force (switch on): walk style of a diving SimBot FrankenSimWalk; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"simbotwalkwater\":false": {
+        "match": [
+          "{\"simbotwalkwater\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"simbotwalkwater\":true}"
+        ]
+      },
+      "\"simbotwalkwater\":true": {
+        "match": [
+          "{\"simbotwalkwater\":true}"
+        ],
+        "noMatch": [
+          "{\"simbotwalkwater\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "simbotwalkwater result (switch off): would 61072=1, fixed 61073=0, errors 61074=0"
+        ],
+        "noMatch": [
+          "simbotwalkwater result (switch on): would 61072=1, fixed 61073=1, errors 61074=0",
+          "simbotwalkwater result (switch off): would 61072=0, fixed 61073=0, errors 61074=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "simbotwalkwater result (switch on): would 61072=1, fixed 61073=1, errors 61074=0"
+        ],
+        "noMatch": [
+          "simbotwalkwater result (switch off): would 61072=1, fixed 61073=0, errors 61074=0",
+          "simbotwalkwater result (switch on): would 61072=1, fixed 61073=1, errors 61074=2",
+          "simbotwalkwater result (switch on): would 61072=1, fixed 61073=0, errors 61074=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "simbotguards-force",
+    "bug": "(Target.CurrentInteraction as ShortOut).ShortOutJig in Repair and Reprogram, and mWhirlwindFX.Stop() in Smash, have no null test (docs/7202)",
+    "fix": "ts3fixes SimBotFixes.cs: simbotguards (default on, EA bug fix), docs/7202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: After a reset the moodlet and the two interactions stay while the shutdown interaction is gone. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 61075 up). on: 'verdict: FIXED' (fixed 61076 up). errors 61077 = 0.",
+    "switches": [
+      "simbotguards"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbotguards": false
+        },
+        "mustMatch": "\"simbotguards\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "simbotguards_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a SimBot, made for the test"
+      },
+      {
+        "cmd": "simbotguards_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's Repair while the SimBot is awake"
+      },
+      {
+        "cmd": "simbotguards_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimBotGuardsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "simbotguards_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbotguards": true
+        },
+        "mustMatch": "\"simbotguards\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "simbotguards_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a SimBot, made for the test"
+      },
+      {
+        "cmd": "simbotguards_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's Repair while the SimBot is awake"
+      },
+      {
+        "cmd": "simbotguards_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SimBotGuardsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "simbotguards_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "simbotguards": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "simbotguards": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "simbotguards_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"simbotguards force (switch off): Repair on a SimBot that is awake throws True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"simbotguards force (switch on): Repair on a SimBot that is awake throws True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"simbotguards force (switch off): Repair on a SimBot that is awake throws True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"simbotguards force (switch on): Repair on a SimBot that is awake throws True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"simbotguards force (switch off): Repair on a SimBot that is awake throws True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"simbotguards force (switch on): Repair on a SimBot that is awake throws True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"simbotguards\":false": {
+        "match": [
+          "{\"simbotguards\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"simbotguards\":true}"
+        ]
+      },
+      "\"simbotguards\":true": {
+        "match": [
+          "{\"simbotguards\":true}"
+        ],
+        "noMatch": [
+          "{\"simbotguards\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "simbotguards result (switch off): would 61075=1, fixed 61076=0, errors 61077=0"
+        ],
+        "noMatch": [
+          "simbotguards result (switch on): would 61075=1, fixed 61076=1, errors 61077=0",
+          "simbotguards result (switch off): would 61075=0, fixed 61076=0, errors 61077=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "simbotguards result (switch on): would 61075=1, fixed 61076=1, errors 61077=0"
+        ],
+        "noMatch": [
+          "simbotguards result (switch off): would 61075=1, fixed 61076=0, errors 61077=0",
+          "simbotguards result (switch on): would 61075=1, fixed 61076=1, errors 61077=2",
+          "simbotguards result (switch on): would 61075=1, fixed 61076=0, errors 61077=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lovetesterhuman-force",
+    "bug": "LoveTesterMachine.UseWith asks HasOccultType(OccultTypes.None), which is a bit test and never true (docs/7202)",
+    "fix": "ts3fixes SimBotFixes.cs: lovetesterhuman (default on, EA bug fix), docs/7202",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: HasOccultType returns (types & asked) != 0, and None is 0. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 61078 up). on: 'verdict: FIXED' (fixed 61079 up). errors 61080 = 0.",
+    "switches": [
+      "lovetesterhuman"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "LoveTesterMachine",
+          "name": "love",
+          "free": true,
+          "near": "@far",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 5,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a love tester on the far community lot (class match, docs/267)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lovetesterhuman": false
+        },
+        "mustMatch": "\"lovetesterhuman\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "lovetesterhuman_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a vampire, made for the test, and the active human"
+      },
+      {
+        "cmd": "lovetesterhuman_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks the love tester's occult test about the two"
+      },
+      {
+        "cmd": "lovetesterhuman_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoveTesterHumanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lovetesterhuman_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lovetesterhuman": true
+        },
+        "mustMatch": "\"lovetesterhuman\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "lovetesterhuman_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a vampire, made for the test, and the active human"
+      },
+      {
+        "cmd": "lovetesterhuman_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks the love tester's occult test about the two"
+      },
+      {
+        "cmd": "lovetesterhuman_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LoveTesterHumanCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "lovetesterhuman_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "lovetesterhuman": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "lovetesterhuman": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "lovetesterhuman_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"lovetesterhuman force (switch off): human and vampire without high chemistry True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lovetesterhuman force (switch on): human and vampire without high chemistry True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"lovetesterhuman force (switch off): human and vampire without high chemistry True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"lovetesterhuman force (switch on): human and vampire without high chemistry True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"lovetesterhuman force (switch off): human and vampire without high chemistry True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"lovetesterhuman force (switch on): human and vampire without high chemistry True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"lovetesterhuman\":false": {
+        "match": [
+          "{\"lovetesterhuman\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"lovetesterhuman\":true}"
+        ]
+      },
+      "\"lovetesterhuman\":true": {
+        "match": [
+          "{\"lovetesterhuman\":true}"
+        ],
+        "noMatch": [
+          "{\"lovetesterhuman\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "lovetesterhuman result (switch off): would 61078=1, fixed 61079=0, errors 61080=0"
+        ],
+        "noMatch": [
+          "lovetesterhuman result (switch on): would 61078=1, fixed 61079=1, errors 61080=0",
+          "lovetesterhuman result (switch off): would 61078=0, fixed 61079=0, errors 61080=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "lovetesterhuman result (switch on): would 61078=1, fixed 61079=1, errors 61080=0"
+        ],
+        "noMatch": [
+          "lovetesterhuman result (switch off): would 61078=1, fixed 61079=0, errors 61080=0",
+          "lovetesterhuman result (switch on): would 61078=1, fixed 61079=1, errors 61080=2",
+          "lovetesterhuman result (switch on): would 61078=1, fixed 61079=0, errors 61080=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1448 +275306,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "simbotfullhome-force",
-    "bug": "OccultFrankenstein.AdoptFrankenSim gives a SimBot a household when the player says no, but not when the household is full (docs/7202)",
-    "fix": "ts3fixes SimBotFixes.cs: simbotfullhome (default on, EA bug fix), docs/7202",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The full branch shows a notice and sends the SimBot home; it stays in Household.NpcHousehold without a family. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 61060 up). on: 'verdict: FIXED' (fixed 61061 up). errors 61062 = 0.",
-    "switches": [
-      "simbotfullhome"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbotfullhome": false
-        },
-        "mustMatch": "\"simbotfullhome\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "simbotfullhome_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a household of eight, made for the test, whose first Sim made a SimBot"
-      },
-      {
-        "cmd": "simbotfullhome_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs EA's AdoptFrankenSim for the full household"
-      },
-      {
-        "cmd": "simbotfullhome_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SimBotFullHomeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "simbotfullhome_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbotfullhome": true
-        },
-        "mustMatch": "\"simbotfullhome\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "simbotfullhome_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a household of eight, made for the test, whose first Sim made a SimBot"
-      },
-      {
-        "cmd": "simbotfullhome_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs EA's AdoptFrankenSim for the full household"
-      },
-      {
-        "cmd": "simbotfullhome_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SimBotFullHomeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "simbotfullhome_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbotfullhome": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "simbotfullhome": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "simbotfullhome_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"simbotfullhome force (switch off): SimBot still in the service household True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"simbotfullhome force (switch on): SimBot still in the service household True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"simbotfullhome force (switch off): SimBot still in the service household True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"simbotfullhome force (switch on): SimBot still in the service household True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"simbotfullhome force (switch off): SimBot still in the service household True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"simbotfullhome force (switch on): SimBot still in the service household True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"simbotfullhome\":false": {
-        "match": [
-          "{\"simbotfullhome\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"simbotfullhome\":true}"
-        ]
-      },
-      "\"simbotfullhome\":true": {
-        "match": [
-          "{\"simbotfullhome\":true}"
-        ],
-        "noMatch": [
-          "{\"simbotfullhome\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "simbotfullhome result (switch off): would 61060=1, fixed 61061=0, errors 61062=0"
-        ],
-        "noMatch": [
-          "simbotfullhome result (switch on): would 61060=1, fixed 61061=1, errors 61062=0",
-          "simbotfullhome result (switch off): would 61060=0, fixed 61061=0, errors 61062=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "simbotfullhome result (switch on): would 61060=1, fixed 61061=1, errors 61062=0"
-        ],
-        "noMatch": [
-          "simbotfullhome result (switch off): would 61060=1, fixed 61061=0, errors 61062=0",
-          "simbotfullhome result (switch on): would 61060=1, fixed 61061=1, errors 61062=2",
-          "simbotfullhome result (switch on): would 61060=1, fixed 61061=0, errors 61062=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "bestfriendarrive-force",
-    "bug": "CreateLifetimeRewardFrankenStein gives up after one random lot, and only the introduction's Cleanup clears IsNeverSelectable (docs/7202)",
-    "fix": "ts3fixes SimBotFixes.cs: bestfriendarrive (default on, EA bug fix), docs/7202",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: HudModel spends the points and says purchased first; the result of the method and of AddNext is not read. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 61063 up). on: 'verdict: FIXED' (fixed 61064 up). errors 61065 = 0.",
-    "switches": [
-      "bestfriendarrive"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bestfriendarrive": false
-        },
-        "mustMatch": "\"bestfriendarrive\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "bestfriendarrive_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a hidden SimBot in the active household without an introduction"
-      },
-      {
-        "cmd": "bestfriendarrive_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs the fix's last step after EA's CreateLifetimeRewardFrankenStein"
-      },
-      {
-        "cmd": "bestfriendarrive_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BestFriendArriveCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "bestfriendarrive_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bestfriendarrive": true
-        },
-        "mustMatch": "\"bestfriendarrive\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "bestfriendarrive_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a hidden SimBot in the active household without an introduction"
-      },
-      {
-        "cmd": "bestfriendarrive_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs the fix's last step after EA's CreateLifetimeRewardFrankenStein"
-      },
-      {
-        "cmd": "bestfriendarrive_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BestFriendArriveCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "bestfriendarrive_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "bestfriendarrive": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "bestfriendarrive": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "bestfriendarrive_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"bestfriendarrive force (switch off): SimBot of the household cannot be selected True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"bestfriendarrive force (switch on): SimBot of the household cannot be selected True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"bestfriendarrive force (switch off): SimBot of the household cannot be selected True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"bestfriendarrive force (switch on): SimBot of the household cannot be selected True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"bestfriendarrive force (switch off): SimBot of the household cannot be selected True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"bestfriendarrive force (switch on): SimBot of the household cannot be selected True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"bestfriendarrive\":false": {
-        "match": [
-          "{\"bestfriendarrive\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"bestfriendarrive\":true}"
-        ]
-      },
-      "\"bestfriendarrive\":true": {
-        "match": [
-          "{\"bestfriendarrive\":true}"
-        ],
-        "noMatch": [
-          "{\"bestfriendarrive\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "bestfriendarrive result (switch off): would 61063=1, fixed 61064=0, errors 61065=0"
-        ],
-        "noMatch": [
-          "bestfriendarrive result (switch on): would 61063=1, fixed 61064=1, errors 61065=0",
-          "bestfriendarrive result (switch off): would 61063=0, fixed 61064=0, errors 61065=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "bestfriendarrive result (switch on): would 61063=1, fixed 61064=1, errors 61065=0"
-        ],
-        "noMatch": [
-          "bestfriendarrive result (switch off): would 61063=1, fixed 61064=0, errors 61065=0",
-          "bestfriendarrive result (switch on): would 61063=1, fixed 61064=1, errors 61065=2",
-          "bestfriendarrive result (switch on): would 61063=1, fixed 61064=0, errors 61065=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "simbotcurefire-force",
-    "bug": "OccultFrankenstein.OnAddition adds ImmuneToFire and OnRemoval never takes it away (docs/7202)",
-    "fix": "ts3fixes SimBotFixes.cs: simbotcurefire (default on, EA bug fix), docs/7202",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: OccultGenie and OccultImaginaryFriend remove the same hidden trait. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 61066 up). on: 'verdict: FIXED' (fixed 61067 up). errors 61068 = 0.",
-    "switches": [
-      "simbotcurefire"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbotcurefire": false
-        },
-        "mustMatch": "\"simbotcurefire\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "simbotcurefire_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a SimBot, made for the test"
-      },
-      {
-        "cmd": "simbotcurefire_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: cures the SimBot"
-      },
-      {
-        "cmd": "simbotcurefire_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SimBotCureFireCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "simbotcurefire_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbotcurefire": true
-        },
-        "mustMatch": "\"simbotcurefire\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "simbotcurefire_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a SimBot, made for the test"
-      },
-      {
-        "cmd": "simbotcurefire_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: cures the SimBot"
-      },
-      {
-        "cmd": "simbotcurefire_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SimBotCureFireCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "simbotcurefire_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbotcurefire": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "simbotcurefire": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "simbotcurefire_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"simbotcurefire force (switch off): cured SimBot still immune to fire True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"simbotcurefire force (switch on): cured SimBot still immune to fire True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"simbotcurefire force (switch off): cured SimBot still immune to fire True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"simbotcurefire force (switch on): cured SimBot still immune to fire True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"simbotcurefire force (switch off): cured SimBot still immune to fire True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"simbotcurefire force (switch on): cured SimBot still immune to fire True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"simbotcurefire\":false": {
-        "match": [
-          "{\"simbotcurefire\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"simbotcurefire\":true}"
-        ]
-      },
-      "\"simbotcurefire\":true": {
-        "match": [
-          "{\"simbotcurefire\":true}"
-        ],
-        "noMatch": [
-          "{\"simbotcurefire\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "simbotcurefire result (switch off): would 61066=1, fixed 61067=0, errors 61068=0"
-        ],
-        "noMatch": [
-          "simbotcurefire result (switch on): would 61066=1, fixed 61067=1, errors 61068=0",
-          "simbotcurefire result (switch off): would 61066=0, fixed 61067=0, errors 61068=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "simbotcurefire result (switch on): would 61066=1, fixed 61067=1, errors 61068=0"
-        ],
-        "noMatch": [
-          "simbotcurefire result (switch off): would 61066=1, fixed 61067=0, errors 61068=0",
-          "simbotcurefire result (switch on): would 61066=1, fixed 61067=1, errors 61068=2",
-          "simbotcurefire result (switch on): would 61066=1, fixed 61067=0, errors 61068=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "simbothum-force",
-    "bug": "StartSimBotLoop starts a sound only when OccultManager.LoopingSound is null, and nothing clears it when the Sim object goes (docs/7202)",
-    "fix": "ts3fixes SimBotFixes.cs: simbothum (default on, EA bug fix), docs/7202",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: OccultManager belongs to the SimDescription and outlives the Sim object the sound plays on. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 61069 up). on: 'verdict: FIXED' (fixed 61070 up). errors 61071 = 0.",
-    "switches": [
-      "simbothum"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbothum": false
-        },
-        "mustMatch": "\"simbothum\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "simbothum_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a SimBot, made for the test"
-      },
-      {
-        "cmd": "simbothum_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs EA's SetupInstantiatedSim while the old sound is kept"
-      },
-      {
-        "cmd": "simbothum_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SimBotHumCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "simbothum_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbothum": true
-        },
-        "mustMatch": "\"simbothum\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "simbothum_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a SimBot, made for the test"
-      },
-      {
-        "cmd": "simbothum_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs EA's SetupInstantiatedSim while the old sound is kept"
-      },
-      {
-        "cmd": "simbothum_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SimBotHumCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "simbothum_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbothum": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "simbothum": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "simbothum_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"simbothum force (switch off): the hum of the old Sim object is kept True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"simbothum force (switch on): the hum of the old Sim object is kept True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"simbothum force (switch off): the hum of the old Sim object is kept True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"simbothum force (switch on): the hum of the old Sim object is kept True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"simbothum force (switch off): the hum of the old Sim object is kept True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"simbothum force (switch on): the hum of the old Sim object is kept True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"simbothum\":false": {
-        "match": [
-          "{\"simbothum\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"simbothum\":true}"
-        ]
-      },
-      "\"simbothum\":true": {
-        "match": [
-          "{\"simbothum\":true}"
-        ],
-        "noMatch": [
-          "{\"simbothum\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "simbothum result (switch off): would 61069=1, fixed 61070=0, errors 61071=0"
-        ],
-        "noMatch": [
-          "simbothum result (switch on): would 61069=1, fixed 61070=1, errors 61071=0",
-          "simbothum result (switch off): would 61069=0, fixed 61070=0, errors 61071=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "simbothum result (switch on): would 61069=1, fixed 61070=1, errors 61071=0"
-        ],
-        "noMatch": [
-          "simbothum result (switch off): would 61069=1, fixed 61070=0, errors 61071=0",
-          "simbothum result (switch on): would 61069=1, fixed 61070=1, errors 61071=2",
-          "simbothum result (switch on): would 61069=1, fixed 61070=0, errors 61071=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "simbotwalkwater-force",
-    "bug": "SimWalkStyleRules.PostProcessWalkStyle turns every SimBot style that is not a run into FrankenSimWalk (docs/7202)",
-    "fix": "ts3fixes SimBotFixes.cs: simbotwalkwater (default on, EA bug fix), docs/7202",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The Plumbot branch above it leaves diving, snorkelling and windsurfing alone; those came after SimBots. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 61072 up). on: 'verdict: FIXED' (fixed 61073 up). errors 61074 = 0.",
-    "switches": [
-      "simbotwalkwater"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbotwalkwater": false
-        },
-        "mustMatch": "\"simbotwalkwater\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "simbotwalkwater_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a SimBot, made for the test"
-      },
-      {
-        "cmd": "simbotwalkwater_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks EA's rules for the walk style of a dive"
-      },
-      {
-        "cmd": "simbotwalkwater_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SimBotWalkWaterCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "simbotwalkwater_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbotwalkwater": true
-        },
-        "mustMatch": "\"simbotwalkwater\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "simbotwalkwater_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a SimBot, made for the test"
-      },
-      {
-        "cmd": "simbotwalkwater_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks EA's rules for the walk style of a dive"
-      },
-      {
-        "cmd": "simbotwalkwater_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SimBotWalkWaterCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "simbotwalkwater_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbotwalkwater": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "simbotwalkwater": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "simbotwalkwater_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"simbotwalkwater force (switch off): walk style of a diving SimBot FrankenSimWalk; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"simbotwalkwater force (switch on): walk style of a diving SimBot FrankenSimWalk; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"simbotwalkwater force (switch off): walk style of a diving SimBot FrankenSimWalk; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"simbotwalkwater force (switch on): walk style of a diving SimBot FrankenSimWalk; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"simbotwalkwater force (switch off): walk style of a diving SimBot FrankenSimWalk; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"simbotwalkwater force (switch on): walk style of a diving SimBot FrankenSimWalk; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"simbotwalkwater\":false": {
-        "match": [
-          "{\"simbotwalkwater\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"simbotwalkwater\":true}"
-        ]
-      },
-      "\"simbotwalkwater\":true": {
-        "match": [
-          "{\"simbotwalkwater\":true}"
-        ],
-        "noMatch": [
-          "{\"simbotwalkwater\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "simbotwalkwater result (switch off): would 61072=1, fixed 61073=0, errors 61074=0"
-        ],
-        "noMatch": [
-          "simbotwalkwater result (switch on): would 61072=1, fixed 61073=1, errors 61074=0",
-          "simbotwalkwater result (switch off): would 61072=0, fixed 61073=0, errors 61074=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "simbotwalkwater result (switch on): would 61072=1, fixed 61073=1, errors 61074=0"
-        ],
-        "noMatch": [
-          "simbotwalkwater result (switch off): would 61072=1, fixed 61073=0, errors 61074=0",
-          "simbotwalkwater result (switch on): would 61072=1, fixed 61073=1, errors 61074=2",
-          "simbotwalkwater result (switch on): would 61072=1, fixed 61073=0, errors 61074=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "simbotguards-force",
-    "bug": "(Target.CurrentInteraction as ShortOut).ShortOutJig in Repair and Reprogram, and mWhirlwindFX.Stop() in Smash, have no null test (docs/7202)",
-    "fix": "ts3fixes SimBotFixes.cs: simbotguards (default on, EA bug fix), docs/7202",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: After a reset the moodlet and the two interactions stay while the shutdown interaction is gone. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 61075 up). on: 'verdict: FIXED' (fixed 61076 up). errors 61077 = 0.",
-    "switches": [
-      "simbotguards"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbotguards": false
-        },
-        "mustMatch": "\"simbotguards\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "simbotguards_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a SimBot, made for the test"
-      },
-      {
-        "cmd": "simbotguards_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs EA's Repair while the SimBot is awake"
-      },
-      {
-        "cmd": "simbotguards_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SimBotGuardsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "simbotguards_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbotguards": true
-        },
-        "mustMatch": "\"simbotguards\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "simbotguards_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a SimBot, made for the test"
-      },
-      {
-        "cmd": "simbotguards_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs EA's Repair while the SimBot is awake"
-      },
-      {
-        "cmd": "simbotguards_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SimBotGuardsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "simbotguards_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "simbotguards": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "simbotguards": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "simbotguards_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"simbotguards force (switch off): Repair on a SimBot that is awake throws True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"simbotguards force (switch on): Repair on a SimBot that is awake throws True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"simbotguards force (switch off): Repair on a SimBot that is awake throws True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"simbotguards force (switch on): Repair on a SimBot that is awake throws True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"simbotguards force (switch off): Repair on a SimBot that is awake throws True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"simbotguards force (switch on): Repair on a SimBot that is awake throws True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"simbotguards\":false": {
-        "match": [
-          "{\"simbotguards\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"simbotguards\":true}"
-        ]
-      },
-      "\"simbotguards\":true": {
-        "match": [
-          "{\"simbotguards\":true}"
-        ],
-        "noMatch": [
-          "{\"simbotguards\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "simbotguards result (switch off): would 61075=1, fixed 61076=0, errors 61077=0"
-        ],
-        "noMatch": [
-          "simbotguards result (switch on): would 61075=1, fixed 61076=1, errors 61077=0",
-          "simbotguards result (switch off): would 61075=0, fixed 61076=0, errors 61077=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "simbotguards result (switch on): would 61075=1, fixed 61076=1, errors 61077=0"
-        ],
-        "noMatch": [
-          "simbotguards result (switch off): would 61075=1, fixed 61076=0, errors 61077=0",
-          "simbotguards result (switch on): would 61075=1, fixed 61076=1, errors 61077=2",
-          "simbotguards result (switch on): would 61075=1, fixed 61076=0, errors 61077=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "lovetesterhuman-force",
-    "bug": "LoveTesterMachine.UseWith asks HasOccultType(OccultTypes.None), which is a bit test and never true (docs/7202)",
-    "fix": "ts3fixes SimBotFixes.cs: lovetesterhuman (default on, EA bug fix), docs/7202",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: HasOccultType returns (types & asked) != 0, and None is 0. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 61078 up). on: 'verdict: FIXED' (fixed 61079 up). errors 61080 = 0.",
-    "switches": [
-      "lovetesterhuman"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "LoveTesterMachine",
-          "name": "love",
-          "free": true,
-          "near": "@far",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 5,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a love tester on the far community lot (class match, docs/267)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lovetesterhuman": false
-        },
-        "mustMatch": "\"lovetesterhuman\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "lovetesterhuman_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a vampire, made for the test, and the active human"
-      },
-      {
-        "cmd": "lovetesterhuman_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks the love tester's occult test about the two"
-      },
-      {
-        "cmd": "lovetesterhuman_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LoveTesterHumanCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lovetesterhuman_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lovetesterhuman": true
-        },
-        "mustMatch": "\"lovetesterhuman\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "lovetesterhuman_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a vampire, made for the test, and the active human"
-      },
-      {
-        "cmd": "lovetesterhuman_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks the love tester's occult test about the two"
-      },
-      {
-        "cmd": "lovetesterhuman_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LoveTesterHumanCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "lovetesterhuman_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "lovetesterhuman": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "lovetesterhuman": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "lovetesterhuman_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"lovetesterhuman force (switch off): human and vampire without high chemistry True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"lovetesterhuman force (switch on): human and vampire without high chemistry True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"lovetesterhuman force (switch off): human and vampire without high chemistry True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"lovetesterhuman force (switch on): human and vampire without high chemistry True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"lovetesterhuman force (switch off): human and vampire without high chemistry True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"lovetesterhuman force (switch on): human and vampire without high chemistry True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"lovetesterhuman\":false": {
-        "match": [
-          "{\"lovetesterhuman\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"lovetesterhuman\":true}"
-        ]
-      },
-      "\"lovetesterhuman\":true": {
-        "match": [
-          "{\"lovetesterhuman\":true}"
-        ],
-        "noMatch": [
-          "{\"lovetesterhuman\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "lovetesterhuman result (switch off): would 61078=1, fixed 61079=0, errors 61080=0"
-        ],
-        "noMatch": [
-          "lovetesterhuman result (switch on): would 61078=1, fixed 61079=1, errors 61080=0",
-          "lovetesterhuman result (switch off): would 61078=0, fixed 61079=0, errors 61080=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "lovetesterhuman result (switch on): would 61078=1, fixed 61079=1, errors 61080=0"
-        ],
-        "noMatch": [
-          "lovetesterhuman result (switch off): would 61078=1, fixed 61079=0, errors 61080=0",
-          "lovetesterhuman result (switch on): would 61078=1, fixed 61079=1, errors 61080=2",
-          "lovetesterhuman result (switch on): would 61078=1, fixed 61079=0, errors 61080=0"
-        ]
-      }
-    }
   }
 ]
