@@ -270679,6 +270679,190 @@
     ]
   },
   {
+    "id": "resortworkermotive-force",
+    "bug": "A resort worker keeps WorkMotive RolePerformObjectService after its shift: EA's ResortWorkerSituation.Working.CleanUp removes the motive and then sets WorkMotive = RolePerformObjectService again (copy-paste; every sibling service sets None), so InteractionDefinition.Test keeps waving the worker past DisallowAutonomous and CheckAvailability for resort jobs (docs/2584)",
+    "fix": "ts3fixes ResortWorkerMotive.cs / ResortWorkerMotiveCore.cs: resortworkermotive (default on): after EA's CleanUp a worker still holding RolePerformObjectService gets None; counters would 14530, fixed 13640, errors 13641",
+    "save": "Baseline-SV-Spring (any instantiated teen+ NPC; no resort lot needed)",
+    "note": "Case trace: Working.CleanUp has no branch: it always calls Motives.RemoveMotive(RolePerformObjectService) and sets WorkMotive = RolePerformObjectService, then Situation.CleanUp (no WorkMotive write); nothing later in Situation.Exit / SetState resets WorkMotive, and EndService only restores motives and Service. So any Working child that ends leaves the bug. resortworkermotive_force builds a ResortWorkerSituation shell (no constructor: not in sAllSituations, no route, no outfit) with Worker = an NPC, runs EA's Working.Init (motive created, WorkMotive set) and then EA's Working.CleanUp by reflection (the hooked method), and reads WorkMotive; restore puts the NPC's WorkMotive back. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 14530 >= 1, WorkMotive RolePerformObjectService. on: fixed 13640 >= 1, WorkMotive None.",
+    "switches": [
+      "resortworkermotive"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 12
+        },
+        "setup": true,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortworkermotive": false
+        },
+        "mustMatch": "\"resortworkermotive\":false",
+        "waitS": 1,
+        "note": "hook is in (default on at load); runtime switch off"
+      },
+      {
+        "cmd": "resortworkermotive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "an NPC, EA's Working.Init"
+      },
+      {
+        "cmd": "resortworkermotive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "EA's Working.CleanUp"
+      },
+      {
+        "cmd": "resortworkermotive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "resortworkermotive_force",
+        "args": {
+          "op": "restore"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortWorkerMotiveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortworkermotive": true
+        },
+        "mustMatch": "\"resortworkermotive\":true",
+        "waitS": 1
+      },
+      {
+        "cmd": "resortworkermotive_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "resortworkermotive_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1
+      },
+      {
+        "cmd": "resortworkermotive_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "resortworkermotive_force",
+        "args": {
+          "op": "restore"
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortWorkerMotiveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortworkermotive": true
+        },
+        "note": "back to the default (on)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortworkermotive": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"resortworkermotive\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"resortworkermotive\":false,\"djboohome\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"resortworkermotive\":true}"
+        ]
+      },
+      "\"resortworkermotive\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"resortworkermotive\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"resortworkermotive\":false}"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"resortworkermotive force (switch off): Gus Kim WorkMotive after EA's CleanUp RolePerformObjectService; would +1, fixed +0, errors +0; verdict: BROKEN\",\"would\":1,\"fixed\":0,\"errors\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"resortworkermotive force (switch on): Gus Kim WorkMotive after EA's CleanUp None; would +0, fixed +1, errors +0; verdict: FIXED\",\"would\":0,\"fixed\":1,\"errors\":0}",
+          "{\"line\":\"resortworkermotive force (switch off): Gus Kim WorkMotive after EA's CleanUp None; would +0, fixed +0, errors +0; verdict: FIXED\",\"would\":0,\"fixed\":0,\"errors\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"resortworkermotive force (switch on): Gus Kim WorkMotive after EA's CleanUp None; would +0, fixed +1, errors +0; verdict: FIXED\",\"would\":0,\"fixed\":1,\"errors\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"resortworkermotive force (switch on): Gus Kim WorkMotive after EA's CleanUp RolePerformObjectService; would +0, fixed +0, errors +0; verdict: BROKEN\",\"would\":0,\"fixed\":0,\"errors\":0}",
+          "{\"line\":\"resortworkermotive force (switch off): Gus Kim WorkMotive after EA's CleanUp RolePerformObjectService; would +1, fixed +0, errors +0; verdict: BROKEN\",\"would\":1,\"fixed\":0,\"errors\":0}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortworkermotive result (switch off): would 14530=1, fixed 13640=0, errors 13641=0"
+        ],
+        "noMatch": [
+          "resortworkermotive result (switch off): would 14530=0, fixed 13640=0, errors 13641=0",
+          "resortworkermotive result (switch on): would 14530=1, fixed 13640=1, errors 13641=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortworkermotive result (switch on): would 14530=1, fixed 13640=1, errors 13641=0"
+        ],
+        "noMatch": [
+          "resortworkermotive result (switch on): would 14530=1, fixed 13640=0, errors 13641=0",
+          "resortworkermotive result (switch on): would 14530=1, fixed 13640=1, errors 13641=2",
+          "resortworkermotive result (switch off): would 14530=1, fixed 13640=1, errors 13641=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,189 +274047,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "resortworkermotive-force",
-    "bug": "A resort worker keeps WorkMotive RolePerformObjectService after its shift: EA's ResortWorkerSituation.Working.CleanUp removes the motive and then sets WorkMotive = RolePerformObjectService again (copy-paste; every sibling service sets None), so InteractionDefinition.Test keeps waving the worker past DisallowAutonomous and CheckAvailability for resort jobs (docs/2584)",
-    "fix": "ts3fixes ResortWorkerMotive.cs / ResortWorkerMotiveCore.cs: resortworkermotive (default on): after EA's CleanUp a worker still holding RolePerformObjectService gets None; counters would 14530, fixed 13640, errors 13641",
-    "save": "Baseline-SV-Spring (any instantiated teen+ NPC; no resort lot needed)",
-    "note": "Case trace: Working.CleanUp has no branch: it always calls Motives.RemoveMotive(RolePerformObjectService) and sets WorkMotive = RolePerformObjectService, then Situation.CleanUp (no WorkMotive write); nothing later in Situation.Exit / SetState resets WorkMotive, and EndService only restores motives and Service. So any Working child that ends leaves the bug. resortworkermotive_force builds a ResortWorkerSituation shell (no constructor: not in sAllSituations, no route, no outfit) with Worker = an NPC, runs EA's Working.Init (motive created, WorkMotive set) and then EA's Working.CleanUp by reflection (the hooked method), and reads WorkMotive; restore puts the NPC's WorkMotive back. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 14530 >= 1, WorkMotive RolePerformObjectService. on: fixed 13640 >= 1, WorkMotive None.",
-    "switches": [
-      "resortworkermotive"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 12
-        },
-        "setup": true,
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortworkermotive": false
-        },
-        "mustMatch": "\"resortworkermotive\":false",
-        "waitS": 1,
-        "note": "hook is in (default on at load); runtime switch off"
-      },
-      {
-        "cmd": "resortworkermotive_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "an NPC, EA's Working.Init"
-      },
-      {
-        "cmd": "resortworkermotive_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "EA's Working.CleanUp"
-      },
-      {
-        "cmd": "resortworkermotive_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "resortworkermotive_force",
-        "args": {
-          "op": "restore"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortWorkerMotiveCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortworkermotive": true
-        },
-        "mustMatch": "\"resortworkermotive\":true",
-        "waitS": 1
-      },
-      {
-        "cmd": "resortworkermotive_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "resortworkermotive_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1
-      },
-      {
-        "cmd": "resortworkermotive_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "resortworkermotive_force",
-        "args": {
-          "op": "restore"
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortWorkerMotiveCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortworkermotive": true
-        },
-        "note": "back to the default (on)"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "resortworkermotive": true
-        }
-      }
-    ],
-    "regexCases": {
-      "\"resortworkermotive\":false": {
-        "match": [
-          "{\"applied\":\"x\",\"resortworkermotive\":false,\"djboohome\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"resortworkermotive\":true}"
-        ]
-      },
-      "\"resortworkermotive\":true": {
-        "match": [
-          "{\"applied\":\"x\",\"resortworkermotive\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"x\",\"resortworkermotive\":false}"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"resortworkermotive force (switch off): Gus Kim WorkMotive after EA's CleanUp RolePerformObjectService; would +1, fixed +0, errors +0; verdict: BROKEN\",\"would\":1,\"fixed\":0,\"errors\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"resortworkermotive force (switch on): Gus Kim WorkMotive after EA's CleanUp None; would +0, fixed +1, errors +0; verdict: FIXED\",\"would\":0,\"fixed\":1,\"errors\":0}",
-          "{\"line\":\"resortworkermotive force (switch off): Gus Kim WorkMotive after EA's CleanUp None; would +0, fixed +0, errors +0; verdict: FIXED\",\"would\":0,\"fixed\":0,\"errors\":0}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"resortworkermotive force (switch on): Gus Kim WorkMotive after EA's CleanUp None; would +0, fixed +1, errors +0; verdict: FIXED\",\"would\":0,\"fixed\":1,\"errors\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"resortworkermotive force (switch on): Gus Kim WorkMotive after EA's CleanUp RolePerformObjectService; would +0, fixed +0, errors +0; verdict: BROKEN\",\"would\":0,\"fixed\":0,\"errors\":0}",
-          "{\"line\":\"resortworkermotive force (switch off): Gus Kim WorkMotive after EA's CleanUp RolePerformObjectService; would +1, fixed +0, errors +0; verdict: BROKEN\",\"would\":1,\"fixed\":0,\"errors\":0}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "resortworkermotive result (switch off): would 14530=1, fixed 13640=0, errors 13641=0"
-        ],
-        "noMatch": [
-          "resortworkermotive result (switch off): would 14530=0, fixed 13640=0, errors 13641=0",
-          "resortworkermotive result (switch on): would 14530=1, fixed 13640=1, errors 13641=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "resortworkermotive result (switch on): would 14530=1, fixed 13640=1, errors 13641=0"
-        ],
-        "noMatch": [
-          "resortworkermotive result (switch on): would 14530=1, fixed 13640=0, errors 13641=0",
-          "resortworkermotive result (switch on): would 14530=1, fixed 13640=1, errors 13641=2",
-          "resortworkermotive result (switch off): would 14530=1, fixed 13640=1, errors 13641=0"
-        ]
-      }
-    }
   }
 ]
