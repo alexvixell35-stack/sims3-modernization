@@ -10,6 +10,10 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kNearstation = true;  // ON by default (EA bug fix); nearstation (docs/12228): experiments, samples and gems from the bag go to the nearest free station that works
+        [Tunable] public static bool kPhonerefusenote = true;  // ON by default (fewer clicks); phonerefusenote (docs/12228): a refused call or invitation is a corner notice instead of a box that stops the game
+        [Tunable] public static bool kFreegamenote = true;  // ON by default (fewer clicks); freegamenote (docs/12228): the free entry of a sports player's family is a corner notice
+        [Tunable] public static bool kSwipetell = true;  // ON by default (EA bug fix); swipetell (docs/12228): a swipe that stops because somebody is in the room says so
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
