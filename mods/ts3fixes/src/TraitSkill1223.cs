@@ -13,13 +13,13 @@ namespace Ts3Fixes
     //
     //   bandtraitskill  [117991-117993], repaired after a load [117994], ON: Artistic and Virtuoso gained or lost in play count for piano,
     //                   bass, drums and laser harp too, as EA has it for guitar and xylophone
-    //   avantgardeskill [117995-117997], OFF: the shipped 15 of Avant Garde's street art bonus is read as 15 % and not as the factor 15
+    //   avantgardeskill [117995-117997], ON: the shipped 15 of Avant Garde's street art bonus is read as 15 % (1.15, EA's code default), not as the factor 15
     public static partial class Fixes
     {
         const int kBtskBand = 117991, kBtskHealed = 117994, kBtskArt = 117995;
         const float kBtskEps = 1e-4f;  // 3 levels of Logic (0.099) must not look like Artistic (0.1)
-        // Number of ours: a street art factor above it is meant as percent. EA's own factors for skills lie between 0.5 and 2.
-        const float kBtskPercentFrom = 10f;
+        // The one value read as percent: EA's shipped one. A factor that a player's own tuning mod sets, 2 or 12, stays as it is.
+        const float kBtskShipped = 15f;
 
         static readonly SkillNames[] kBtskSkills = { SkillNames.Piano, SkillNames.BassGuitar, SkillNames.Drums, SkillNames.LaserHarp };
         static readonly SkillCategory[] kBtskCats = { SkillCategory.Musical, SkillCategory.Artistic, SkillCategory.Creative, SkillCategory.Mental, SkillCategory.Physical };
@@ -231,10 +231,10 @@ namespace Ts3Fixes
 
         // ---- avantgardeskill
 
-        // Pure: EA adds the tuned value less 1 to the Sim's sum; a value that is meant as percent gives a hundredth of it.
+        // Pure: EA adds the tuned value less 1 to the Sim's sum; the shipped 15 gives a hundredth of it.
         internal static float BtskPercent(float now, float tuned)
         {
-            if (!(tuned > kBtskPercentFrom) || now < (tuned - 1f) / 2f) return now;  // the second: his sum has no share (trait from Create a Sim)
+            if (!BtskIs(tuned, kBtskShipped) || now < (tuned - 1f) / 2f) return now;  // the second: his sum has no share (trait from Create a Sim)
             return now - (tuned - 1f) + tuned / 100f;
         }
 

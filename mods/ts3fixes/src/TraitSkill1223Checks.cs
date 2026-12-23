@@ -18,7 +18,7 @@ namespace Ts3Fixes
                 && BtskIs(BtskStep(true, 0, 2, v), v) && BtskIs(BtskStep(true, 1, 2, v), v) && BtskStep(true, 2, 2, v) == 0f && BtskStep(true, 3, 2, v) == 0f && BtskIs(BtskStep(true, -1, 2, v), v)
                 && BtskIs(BtskStep(false, 2, 2, v), -v) && BtskIs(BtskStep(false, 3, 2, v), -v) && BtskStep(false, 0, 2, v) == 0f && BtskStep(false, 1, 2, v) == 0f && BtskIs(BtskStep(false, -1, 2, v), -v)
                 && BtskIs(BtskRepair(0, 2, a, v), v) && BtskIs(BtskRepair(2, 0, a, v), -v) && BtskIs(BtskRepair(2, 1, a, v), a - v) && BtskRepair(3, 3, a, v) == 0f && BtskRepair(0, 0, a, v) == 0f && BtskRepair(-1, 2, a, v) == 0f
-                && BtskIs(BtskPercent(14f, 15f), 0.15f) && BtskIs(BtskPercent(14.25f, 15f), 0.4f) && BtskPercent(1f, 15f) == 1f && BtskPercent(0.15f, 1.15f) == 0.15f && BtskPercent(2f, 3f) == 2f;
+                && BtskIs(BtskPercent(14f, 15f), 0.15f) && BtskIs(BtskPercent(14.25f, 15f), 0.4f) && BtskPercent(1f, 15f) == 1f && BtskPercent(0.15f, 1.15f) == 0.15f && BtskPercent(2f, 3f) == 2f && BtskPercent(11f, 12f) == 11f;
             return "traitskill check: hooks missing:" + (gone.Length == 0 ? " none" : gone) + "; rules " + (rules ? "right" : "WRONG") + "; verdict: " + (gone.Length == 0 && rules ? "OK" : "UNEXPECTED");
         }
 

@@ -753,7 +753,7 @@ namespace Ts3Fixes
             ApplyMoveApplyGuard();  // docs/2022 (MoveApplyGuard.cs): moveapplyguard (swaps GameplayMovingModel.Apply), OFF in v0.3.6
             ApplyActDelay();      // ActDelay.cs (docs/684): actdelay probe, pass-through (off)
             ApplySimbotWater();   // docs/2025 (SimbotWater.cs): forcedtraitroom, simbotwatergate, hydrophobicwaterplay, mermaidhydrophobic (+ hh)
-            ApplyTraitSkill1223();  // TraitSkill1223.cs (docs/12350): bandtraitskill ON, avantgardeskill OFF (swaps TraitManager.AddTraitSkillGainModifiers, RemoveTraitSkillGainModifiers, SkillManager.GetSkillGainModifier), read per call
+            ApplyTraitSkill1223();  // TraitSkill1223.cs (docs/12350): bandtraitskill ON, avantgardeskill ON (swaps TraitManager.AddTraitSkillGainModifiers, RemoveTraitSkillGainModifiers, BandSkill.OnSkillAddition, SkillManager.GetSkillGainModifier), read per call
             try { Alloc87Sync(); } catch (Exception) { }  // docs/625: before any save loads, when the tuning turns them on
         }
 
@@ -3861,7 +3861,7 @@ namespace Ts3Fixes
                 case "geniusiqboost": return Instantiator.kGeniusIqBoost;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (DeadTuning.cs, docs/2024)
                 case "geniusiqboosthh": return Instantiator.kGeniusIqBoostHh;  // the same for household and selected Sims, on (EA bug, EA's own tunables)
                 case "bandtraitskill": return Instantiator.kBandTraitSkill;  // TraitSkill1223.cs (docs/12350): Artistic and Virtuoso gained or lost in play count for piano, bass, drums and laser harp too, once each, also wrong sums after a load, ON
-                case "avantgardeskill": return Instantiator.kAvantGardeSkill;  // TraitSkill1223.cs (docs/12350): Avant Garde learns Street Art 15 % faster, not 15 times as fast, OFF (our reading of a tuning value)
+                case "avantgardeskill": return Instantiator.kAvantGardeSkill;  // TraitSkill1223.cs (docs/12350): Avant Garde learns Street Art 15 % faster, not 15 times as fast, ON (our reading of a tuning value; 1.15 is EA's code default)
                 case "lunacychance": return Instantiator.kLunacyChance;  // EA bug fix, base switch: household and selected Sims are covered by the Hh twin (DeadTuning.cs, docs/2024)
                 case "lunacychancehh": return Instantiator.kLunacyChanceHh;  // the same for household and selected Sims, on (EA bug, EA's own tunables)
                 case "dancefloorlistguard": return Instantiator.kDanceFloorListGuard;  // EA bug fix, ON in release (Rodney 2026-11-09; DanceFloorDiag.cs, docs/253 §12)

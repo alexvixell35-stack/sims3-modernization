@@ -15,11 +15,13 @@ How EA counts: practice points are multiplied by 1 + mood and moodlets + the Sim
 - **Downside:** a Sim who has lost the trait loses the bonus he kept.
 - **#1471 (`traitskilldouble`):** no shared method. It handles a share given by the trait first and by the skill later: guitar and xylophone. This fix never gives a share for an instrument not learned, so that can't happen for the other four; the guitar is not touched here.
 
-## `avantgardeskill` (OFF: our reading of a tuning value, and it takes speed from the player)
+## `avantgardeskill` (ON: our reading of a tuning value)
 
-- **What the player gets today:** the shipped factor is 15, so +14: 15 points where another Sim gets 1; in the best mood 15.5 against 1.5. It applies to Sims who got the trait in play. EA's code gives the bonus to a trait chosen in Create a Sim only if the Sim's table of bonuses is still empty at a load.
-- **Why we read it as 15 %:** the code default is 1.15, the comment says "above 1.0", the twin for Bot Fan ships 1.15, and the two neighbours in the file (5 and 15) are percent. Against: 15 is what EA shipped, and no text gives a number.
-- **Switched on:** a value above 10 (**a limit of ours**) counts as percent, 15 as 1.15. Only what is read changes; the sum in the save stays EA's. So it works at once for every Sim who has the bonus, and switching off or removing the mod gives EA's value back. The skill meter's glow follows. No tuning file changes.
+- **What the player loses:** a Sim who gained Avant Garde in play learns Street Art 15 times as fast today: 15 points where another Sim gets 1 (15.5 against 1.5 in the best mood). With the fix he gets 1.15 (1.65 in the best mood). Street Art then takes such a Sim about 13 times as long as before in a neutral mood. Levels he has stay.
+- **Why:** the shipped factor is 15, so +14. The default in EA's own code is 1.15, the comment says "above 1.0", the twin for Bot Fan ships 1.15, and the two neighbours in the file (5 and 15) are percent. Against: 15 is what EA shipped, and no text gives a number.
+- **Fix:** the shipped 15, and only that value, counts as percent: 1.15. Another value, as from a player's own tuning mod (2 or 12), is left as it is.
+- Only what is read changes; the sum in the save stays EA's. So it works at once for every Sim who has the bonus, and switching off or removing the mod gives EA's speed back. The skill meter's glow and the time to the next level follow. NRaas Overwatch looks at the stored sum and sees what it saw before. No tuning file changes.
+- A trait chosen in Create a Sim gets EA's bonus only if the Sim's table of bonuses is still empty at a load; that is not changed. While a reward swaps Avant Garde for another trait, EA's sum is read as it is.
 
 ## Tests
 

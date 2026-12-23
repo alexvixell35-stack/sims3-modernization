@@ -1694,7 +1694,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
 
         [Tunable] public static bool kBandTraitSkill = true;  // ON by default; bandtraitskill (docs/12350): Artistic and Virtuoso gained or lost in play count for piano, bass, drums and laser harp too
-        [Tunable] public static bool kAvantGardeSkill = false;  // OFF by default (our reading of a tuning value, and it takes speed from the player); avantgardeskill (docs/12350): Avant Garde learns Street Art 15 % faster, not 15 times as fast
+        [Tunable] public static bool kAvantGardeSkill = true;  // ON by default (our reading of a tuning value; it takes speed from the player); avantgardeskill (docs/12350): Avant Garde learns Street Art 15 % faster, not 15 times as fast
 
         public const string Version = "0.1.1";
 

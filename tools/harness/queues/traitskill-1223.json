@@ -1,5 +1,5 @@
 {
-  "note": "The two forced repros of docs/12350 in one game session (2026-12-23), each off then on (runtime switches; avantgardeskill is off by default), then a real save and load. Built from code, not yet run in game.",
+  "note": "The two forced repros of docs/12350 in one game session (2026-12-23), each off then on (runtime switches; both are on by default), then a real save and load. Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
@@ -73,7 +73,7 @@
     },
     {
       "id": "force-avantgardeskill",
-      "note": "[est 5 min] avantgardeskill off then on (runtime switch, default off): one point of street art practice with and without the trait; off = BROKEN (would 117995), on = FIXED (117996).",
+      "note": "[est 5 min] avantgardeskill off then on (runtime switch, default on): one point of street art practice with and without the trait; off = BROKEN (would 117995), on = FIXED (117996).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
