@@ -76,7 +76,7 @@ namespace Ts3Fixes
             sRyeLiars = typeof(OnlineDatingManager).GetField("mLiarList", kRyeAll);
 
         static readonly MethodInfo sRyeForget = typeof(RomanceVisibilityState).GetMethod("ResetKnowsAboutOtherSimCheating", kRyeAll);
-        static readonly MethodInfo sRyeDrop = sRyeList == null ? null : sRyeList.FieldType.GetMethod("RemoveAt");   // swapinvoke-ok: the hooked one is Household.Members.RemoveAt; this is EA's sorted list of betrayers
+        static readonly MethodInfo sRyeDrop = sRyeList == null ? null : sRyeList.FieldType.GetMethod("RemoveAt");   // swapinvoke-ok: the hooked one is Household.Members.RemoveAt; this is EA's sorted list of betrayers   // swapinvoke-ok: the hooked one is Household.Members.RemoveAt; this is EA's sorted list of betrayers
 
         // simler90's gameplay core (its gameplay assembly refers to simler90Extras) ends such partnerships itself.
         static bool RyeCoreMod()
