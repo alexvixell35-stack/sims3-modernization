@@ -1,0 +1,241 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.EventSystem;
+using Sims3.Gameplay.Controllers;
+using Sims3.Gameplay.Socializing;
+using Sims3.Gameplay.StoryProgression;
+using Sims3.SimIFace;
+using Sims3.SimIFace.CAS;
+using Sims3.UI.Controller;
+
+namespace Ts3Agent
+{
+    // Forced repros youngfamily-force, falsefarewell-force, homelesskin-force, babyfit-force (docs/12387). Each command:
+    //   {op: "trigger"} builds what it needs and runs EA's own action; {op: "read"} the verdict line; {op: "undo"} test Sims gone.
+    // youngfamily and falsefarewell make test Sims named "Made Tfa"; run them on a save that is not kept.
+    public static partial class Handlers
+    {
+        static void RegisterForceTownFamilies()
+        {
+            Dispatcher.Register("youngfamily_force", delegate (Args a) { return TfaRun(a, "youngfamily", 119171, 119174, TfaFamily); });
+            Dispatcher.Register("falsefarewell_force", delegate (Args a) { return TfaRun(a, "falsefarewell", 119181, 119184, TfaFarewell); });
+            Dispatcher.Register("homelesskin_force", delegate (Args a) { return TfaRun(a, "homelesskin", 119191, 119194, TfaHomeless); });
+            Dispatcher.Register("babyfit_force", delegate (Args a) { return TfaRun(a, "babyfit", 119201, 119204, TfaBaby); });
+        }
+
+        const BindingFlags kTfaAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
+        const int kTfaDraws = 60, kTfaBabies = 300;
+        static readonly List<SimDescription> sTfaSims = new List<SimDescription>();
+        static readonly Dictionary<string, string> sTfaLines = new Dictionary<string, string>();
+        static double sTfaMean = double.NaN, sTfaSpread;  // babyfit: the off arm's mean score and its squared error
+
+        // The text of a trigger: what happened, whether the control held, and the verdict.
+        delegate string TfaBody(out bool control, out bool good, out bool bad);
+
+        static object TfaRun(Args a, string name, int wouldAt, int errorsAt, TfaBody body)
+        {
+            RequireLive();
+            string op = a.Str("op", "read"), line;
+            Dictionary<string, object> res = Util.Obj();
+            if (op == "undo") { TfaUndo(); res["undone"] = true; return res; }
+            if (op == "read") { res["line"] = sTfaLines.TryGetValue(name, out line) ? line : name + " force: setup: no trigger ran"; return res; }
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 119210) throw new McpException("setup: ts3fixes counters missing or too short");
+            int w0 = c[wouldAt], f0 = c[wouldAt + 1], e0 = c[errorsAt];
+            bool control, good, bad, on = (bool)TfaFix("ShortcutOn").Invoke(null, new object[] { name });
+            string text;
+            try { text = body(out control, out good, out bad); }
+            finally { TfaUndo(); }
+            int would = c[wouldAt] - w0, done = c[wouldAt + 1] - f0, errors = c[errorsAt] - e0;
+            line = name + " force (switch " + (on ? "on" : "off") + "): " + text + "; control " + (control ? "ok" : "failed") + "; would " + would + ", fixed " + done + ", errors " + errors
+                + "; verdict: " + (!control || errors > 0 ? "BAD" : bad && done == 0 ? "BROKEN" : good && done > 0 ? "FIXED" : "NOBUG");
+            sTfaLines[name] = line;
+            res["line"] = line;
+            return res;
+        }
+
+        static MethodInfo TfaFix(string name)
+        {
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                Type t = a.GetType("Ts3Fixes.Fixes", false);
+                MethodInfo m = t == null ? null : t.GetMethod(name, kTfaAll);
+                if (m != null) return m;
+            }
+            throw new McpException("setup: Ts3Fixes.Fixes." + name + " not found (older ts3fixes package)");
+        }
+
+        static void TfaUndo()
+        {
+            foreach (SimDescription d in sTfaSims)
+            {
+                try { if (d.Household != null) d.Household.Remove(d); } catch (Exception) { }
+                try { d.Dispose(); } catch (Exception) { }
+            }
+            sTfaSims.Clear();
+        }
+
+        static SimDescription TfaMake(Household h, CASAgeGenderFlags age, bool male, SimDescription dad, SimDescription mom)
+        {
+            SimUtils.SimCreationSpec s = new SimUtils.SimCreationSpec();
+            s.Age = age; s.Gender = male ? CASAgeGenderFlags.Male : CASAgeGenderFlags.Female;
+            s.GivenName = "Made" + sTfaSims.Count; s.FamilyName = "Tfa";
+            SimDescription d = dad != null ? s.Instantiate(dad, mom) : s.Instantiate(GameUtils.GetCurrentWorld(), (uint)OutfitCategories.Everyday);
+            if (d == null) throw new McpException("setup: the game made no Sim");
+            sTfaSims.Add(d);
+            h.Add(d);
+            return d;
+        }
+
+        static Household TfaHouse() { Household h = Household.Create(); h.Name = "Tfa"; return h; }
+
+        static StoryAction TfaAction(string key)
+        {
+            StoryAction a = StoryProgressionService.CreateAction(new StoryProgressionService.StoryActionCreationParams(key));
+            if (a == null) throw new McpException("setup: this world has no story action " + key);
+            return a;
+        }
+
+        // A split of this house with this leaver, tested and run the way StoryProgressionService does. False = not valid.
+        static bool TfaSplit(Household house, SimDescription leaver)
+        {
+            StoryAction a = TfaAction("Split Household");
+            SimUtils.HouseholdCreationSpec to = new SimUtils.HouseholdCreationSpec();
+            to.HouseholdName = house.Name;
+            Type t = a.GetType();
+            t.GetField("mHouseholdId", kTfaAll).SetValue(a, house.HouseholdId);
+            t.GetField("mSimToLeaveId", kTfaAll).SetValue(a, leaver.SimDescriptionId);
+            t.GetField("mPrimaryHousehold", kTfaAll).SetValue(a, SimUtils.HouseholdCreationSpec.MakeFromHousehold(house));
+            t.GetField("mSecondaryHousehold", kTfaAll).SetValue(a, to);
+            if (!a.IsValid()) return false;
+            a.Execute();
+            return true;
+        }
+
+        static void TfaMarry(SimDescription a, SimDescription b)
+        {
+            a.SetPartner(b);
+            Relationship.Get(a, b, true).LTR.ForceChangeState(LongTermRelationshipTypes.Spouse);
+        }
+
+        static bool TfaMarried(SimDescription a, SimDescription b)
+        {
+            Relationship r = Relationship.Get(a, b, false);
+            return a.Partner == b && b.Partner == a && r != null && r.CurrentLTR == LongTermRelationshipTypes.Spouse;
+        }
+
+        static string TfaFamily(out bool control, out bool good, out bool bad)
+        {
+            // the numbers of free houses are those of the service's last count
+            object service = typeof(StoryProgressionService).GetField("sService", kTfaAll).GetValue(null);
+            object demographics = service == null ? null : service.GetType().GetField("mDemographics", kTfaAll).GetValue(service);
+            if (demographics == null) throw new McpException("setup: story progression does not run in this world");
+            demographics.GetType().GetMethod("Collect", kTfaAll, null, Type.EmptyTypes, null).Invoke(demographics, null);
+            if (!StoryProgressionService.AllowMoreStoryProgressionMoveIns()) throw new McpException("setup: the town has too few free houses for a story move");
+
+            // parents, their teen, their grown-up child with a spouse and a child
+            Household h = TfaHouse();
+            SimDescription mom = TfaMake(h, CASAgeGenderFlags.Adult, false, null, null), dad = TfaMake(h, CASAgeGenderFlags.Adult, true, null, null);
+            TfaMarry(mom, dad);
+            SimDescription son = TfaMake(h, CASAgeGenderFlags.YoungAdult, true, dad, mom), teen = TfaMake(h, CASAgeGenderFlags.Teen, false, dad, mom);
+            SimDescription wife = TfaMake(h, CASAgeGenderFlags.YoungAdult, false, null, null);
+            TfaMarry(son, wife);
+            SimDescription kid = TfaMake(h, CASAgeGenderFlags.Child, false, son, wife);
+            // control: a single grown-up leaves alone, as in EA, in both arms
+            Household h2 = TfaHouse();
+            SimDescription owner = TfaMake(h2, CASAgeGenderFlags.Adult, false, null, null), single = TfaMake(h2, CASAgeGenderFlags.YoungAdult, true, null, null);
+            bool ran2 = TfaSplit(h2, single);
+            control = ran2 && owner.Household == h2 && single.Household != null && single.Household != h2;
+            // a house that is only the couple: nobody may be left behind alone
+            Household h3 = TfaHouse();
+            SimDescription he = TfaMake(h3, CASAgeGenderFlags.YoungAdult, true, null, null), she = TfaMake(h3, CASAgeGenderFlags.YoungAdult, false, null, null);
+            TfaMarry(he, she);
+            bool ran3 = TfaSplit(h3, he), couple = he.Household == h3 && she.Household == h3 && TfaMarried(he, she);
+
+            bool ran = TfaSplit(h, son);
+            control &= mom.Household == h && dad.Household == h && teen.Household == h && TfaMarried(mom, dad) && wife.Household != null && kid.Household != null;
+            bool together = son.Household != h && wife.Household == son.Household && kid.Household == son.Household, housed = son.LotHome != null;
+            good = ran && together && housed && TfaMarried(son, wife) && !ran3 && couple;
+            bad = ran && !together && son.Partner != wife && ran3 && !couple;
+            return "split ran " + ran + ", family together " + together + ", still married " + TfaMarried(son, wife) + ", has a house " + housed + "; couple alone: split ran " + ran3 + ", still married at home " + couple
+                + "; single moved out alone " + (ran2 && single.Household != h2);
+        }
+
+        static uint TfaCalls() { return (uint)typeof(PhoneCall).GetField("sNextCallId", kTfaAll).GetValue(null); }
+
+        static string TfaFarewell(out bool control, out bool good, out bool bad)
+        {
+            Sim player = Sim.ActiveActor;
+            if (player == null) throw new McpException("setup: no active Sim");
+            Household h = TfaHouse();
+            SimDescription friend = TfaMake(h, CASAgeGenderFlags.Adult, false, null, null);
+            Relationship.Get(player.SimDescription, friend, true).LTR.ForceChangeState(LongTermRelationshipTypes.Friend);
+            if (!Notifications.HasSignificantRelationship(Household.ActiveHousehold, h)) throw new McpException("setup: the test family does not count as friends");
+            uint n0 = TfaCalls();
+            EventTracker.SendEvent(new HouseholdUpdateEvent(EventTypeId.kFamilyMovedOutOfHouse, h));
+            uint n1 = TfaCalls();
+            EventTracker.SendEvent(new HouseholdUpdateEvent(EventTypeId.kFamilyMovedAwayFromTown, h));
+            uint n2 = TfaCalls();
+            control = n2 == n1 + 1;
+            good = n1 == n0; bad = n1 == n0 + 1;
+            return "calls after losing the house " + (n1 - n0) + ", after really leaving town " + (n2 - n1);
+        }
+
+        static string TfaHomeless(out bool control, out bool good, out bool bad)
+        {
+            MethodInfo ties = TfaFix("HmkTies");
+            Dictionary<ulong, bool> homeless = new Dictionary<ulong, bool>();
+            int with = 0;
+            foreach (Household h in Household.sHouseholdList)
+            {
+                if (h == null || h.IsSpecialHousehold || h.IsActive || h == GameStates.TravelHousehold || h.LotHome != null) continue;
+                bool t = (bool)ties.Invoke(null, new object[] { h });
+                homeless[h.HouseholdId] = t;
+                if (t) with++;
+            }
+            if (with == 0 || with == homeless.Count) throw new McpException("setup: homeless families " + homeless.Count + ", with ties " + with + "; both kinds are needed");
+            int picks = 0, tied = 0, wrong = 0;
+            for (int i = 0; i < kTfaDraws; i++)
+            {
+                ulong id = ((MoveInHousehold)TfaAction("Move In Household")).HouseholdId;
+                if (id == 0) continue;  // no free house for a family of this size
+                picks++;
+                bool t;
+                if (!homeless.TryGetValue(id, out t)) wrong++;
+                else if (t) tied++;
+            }
+            if (picks == 0) throw new McpException("setup: no free house for any homeless family");
+            control = wrong == 0;
+            good = tied == picks; bad = tied < picks;
+            return "homeless families " + homeless.Count + ", with ties " + with + "; houses offered " + picks + ", to families with ties " + tied + ", to others not homeless " + wrong;
+        }
+
+        static string TfaBaby(out bool control, out bool good, out bool bad)
+        {
+            MethodInfo score = TfaFix("BftScore");
+            bool on = (bool)TfaFix("ShortcutOn").Invoke(null, new object[] { "babyfit" });
+            int n = 0, wrong = 0; double sum = 0, sq = 0;
+            for (int i = 0; i < kTfaBabies; i++)
+            {
+                StoryAction a = TfaAction("Have Baby");
+                if (!a.IsValid()) continue;
+                Household h = Household.Find((ulong)a.GetType().GetField("mHouseholdId", kTfaAll).GetValue(a));
+                if (h == null || h.IsActive || h.IsSpecialHousehold) wrong++;
+                double s = (int)score.Invoke(null, new object[] { a });
+                n++; sum += s; sq += s * s;
+            }
+            if (n < 20) throw new McpException("setup: only " + n + " of " + kTfaBabies + " baby actions valid (EA's body needs PR #1597)");
+            double mean = sum / n, err = Math.Max(0, sq / n - mean * mean) / n, z = 0;
+            if (!on) { sTfaMean = mean; sTfaSpread = err; }
+            else if (!double.IsNaN(sTfaMean) && err + sTfaSpread > 0) z = (mean - sTfaMean) / Math.Sqrt(err + sTfaSpread);
+            control = wrong == 0;
+            good = z > 4; bad = !on;
+            return "valid baby actions " + n + " of " + kTfaBabies + ", mean score " + mean.ToString("0.00") + ", off arm " + sTfaMean.ToString("0.00") + ", z " + z.ToString("0.0") + ", played or special houses " + wrong;
+        }
+    }
+}

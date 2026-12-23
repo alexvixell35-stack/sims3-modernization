@@ -143,7 +143,14 @@ namespace Ts3Fixes
                     if (on) { leaver = SpLeaver(this); partner = leaver == null ? null : leaver.Partner; }
                 }
                 catch (Exception) { PatchCounters()[2657]++; }
-                ExecuteOrig();
+                YfmMove family = YfmLook(this, true);  // youngfamily (TownFamilies.cs, docs/12387)
+                if (family != null && family.Plan == 2) { PatchCounters()[kYfmRefused]++; return; }
+                if (family == null) ExecuteOrig();
+                else
+                {
+                    try { YfmLeave(family); ExecuteOrig(); }
+                    finally { YfmJoin(family); }
+                }
                 try
                 {
                     if (partner != null && SpClearStayer(true, partner.Partner == leaver, leaver.Partner == null))
@@ -166,11 +173,47 @@ namespace Ts3Fixes
                         SimDescription leaver = SpLeaver(this);
                         if (leaver != null && !SpValid(true, true, leaver.YoungAdultOrAbove)) { PatchCounters()[2656]++; return false; }
                     }
+                    if (r && !YfmValid(this)) return false;  // youngfamily (TownFamilies.cs, docs/12387)
                 }
                 catch (Exception) { PatchCounters()[2657]++; }
                 return r;
             }
             public bool ValidOrig() { return false; }
+            // released bodies (v0.3.6), kept for frames in a save (tools/selftest/hookbodies)
+            public void ExecuteHook_v036()
+            {
+                SimDescription leaver = null, partner = null;
+                bool on = ShortcutOn("splitpartner");
+                try
+                {
+                    if (on) { leaver = SpLeaver(this); partner = leaver == null ? null : leaver.Partner; }
+                }
+                catch (Exception) { PatchCounters()[2657]++; }
+                ExecuteOrig();
+                try
+                {
+                    if (partner != null && SpClearStayer(true, partner.Partner == leaver, leaver.Partner == null))
+                    {
+                        partner.Partner = null;
+                        PatchCounters()[2656]++;
+                    }
+                }
+                catch (Exception) { PatchCounters()[2657]++; }
+            }
+            public bool ValidHook_v036()
+            {
+                bool r = ValidOrig();
+                try
+                {
+                    if (r && ShortcutOn("splitpartner"))
+                    {
+                        SimDescription leaver = SpLeaver(this);
+                        if (leaver != null && !SpValid(true, true, leaver.YoungAdultOrAbove)) { PatchCounters()[2656]++; return false; }
+                    }
+                }
+                catch (Exception) { PatchCounters()[2657]++; }
+                return r;
+            }
         }
 
         // ---- movingflag ----

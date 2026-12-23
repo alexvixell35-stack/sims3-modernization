@@ -1,0 +1,259 @@
+{
+  "note": "docs/12387. All four only need a home town. youngfamily and falsefarewell make and remove test Sims: don't save. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-youngfamily",
+      "note": "[est 3 min] youngfamily off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "youngfamily-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kYoungFamily(, |$)": 1,
+        "^ts3fixes: youngfamily result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: youngfamily result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: youngfamily result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kYoungFamily(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kYoungFamily, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kYoungFamilyX"
+          ]
+        },
+        "^ts3fixes: youngfamily result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: youngfamily result (switch off): would 119171=3, fixed 119172=0, nobody moved 119173=1, errors 119174=0, no house 119175=0"
+          ],
+          "noMatch": [
+            "ts3fixes: youngfamily result (switch off): would 119171=0, fixed 119172=0, nobody moved 119173=1, errors 119174=0, no house 119175=0"
+          ]
+        },
+        "^ts3fixes: youngfamily result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: youngfamily result (switch on): would 119171=0, fixed 119172=3, nobody moved 119173=1, errors 119174=0, no house 119175=0"
+          ],
+          "noMatch": [
+            "ts3fixes: youngfamily result (switch on): would 119171=0, fixed 119172=0, nobody moved 119173=1, errors 119174=0, no house 119175=0"
+          ]
+        },
+        "^ts3fixes: youngfamily result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: youngfamily result (switch on): would 119171=0, fixed 119172=3, nobody moved 119173=1, errors 119174=2, no house 119175=0"
+          ],
+          "noMatch": [
+            "ts3fixes: youngfamily result (switch on): would 119171=0, fixed 119172=3, nobody moved 119173=1, errors 119174=0, no house 119175=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-falsefarewell",
+      "note": "[est 3 min] falsefarewell off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "falsefarewell-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFalseFarewell(, |$)": 1,
+        "^ts3fixes: falsefarewell result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: falsefarewell result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: falsefarewell result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFalseFarewell(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFalseFarewell, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kFalseFarewellX"
+          ]
+        },
+        "^ts3fixes: falsefarewell result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: falsefarewell result (switch off): would 119181=3, fixed 119182=0, errors 119184=0"
+          ],
+          "noMatch": [
+            "ts3fixes: falsefarewell result (switch off): would 119181=0, fixed 119182=0, errors 119184=0"
+          ]
+        },
+        "^ts3fixes: falsefarewell result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: falsefarewell result (switch on): would 119181=0, fixed 119182=3, errors 119184=0"
+          ],
+          "noMatch": [
+            "ts3fixes: falsefarewell result (switch on): would 119181=0, fixed 119182=0, errors 119184=0"
+          ]
+        },
+        "^ts3fixes: falsefarewell result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: falsefarewell result (switch on): would 119181=0, fixed 119182=3, errors 119184=2"
+          ],
+          "noMatch": [
+            "ts3fixes: falsefarewell result (switch on): would 119181=0, fixed 119182=3, errors 119184=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-homelesskin",
+      "note": "[est 3 min] homelesskin off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "homelesskin-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kHomelessKin(, |$)": 1,
+        "^ts3fixes: homelesskin result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: homelesskin result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: homelesskin result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kHomelessKin(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kHomelessKin, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kHomelessKinX"
+          ]
+        },
+        "^ts3fixes: homelesskin result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: homelesskin result (switch off): would 119191=3, fixed 119192=0, nobody with ties 119193=0, errors 119194=0"
+          ],
+          "noMatch": [
+            "ts3fixes: homelesskin result (switch off): would 119191=0, fixed 119192=0, nobody with ties 119193=0, errors 119194=0"
+          ]
+        },
+        "^ts3fixes: homelesskin result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: homelesskin result (switch on): would 119191=0, fixed 119192=3, nobody with ties 119193=0, errors 119194=0"
+          ],
+          "noMatch": [
+            "ts3fixes: homelesskin result (switch on): would 119191=0, fixed 119192=0, nobody with ties 119193=0, errors 119194=0"
+          ]
+        },
+        "^ts3fixes: homelesskin result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: homelesskin result (switch on): would 119191=0, fixed 119192=3, nobody with ties 119193=0, errors 119194=2"
+          ],
+          "noMatch": [
+            "ts3fixes: homelesskin result (switch on): would 119191=0, fixed 119192=3, nobody with ties 119193=0, errors 119194=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "force-babyfit",
+      "note": "[est 3 min] babyfit off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "babyfit-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBabyFit(, |$)": 1,
+        "^ts3fixes: babyfit result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: babyfit result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: babyfit result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBabyFit(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBabyFit, kZzz"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kBabyFitX"
+          ]
+        },
+        "^ts3fixes: babyfit result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: babyfit result (switch off): would 119201=3, fixed 119202=0, another couple 119203=5, errors 119204=0"
+          ],
+          "noMatch": [
+            "ts3fixes: babyfit result (switch off): would 119201=0, fixed 119202=0, another couple 119203=5, errors 119204=0"
+          ]
+        },
+        "^ts3fixes: babyfit result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: babyfit result (switch on): would 119201=0, fixed 119202=3, another couple 119203=5, errors 119204=0"
+          ],
+          "noMatch": [
+            "ts3fixes: babyfit result (switch on): would 119201=0, fixed 119202=0, another couple 119203=5, errors 119204=0"
+          ]
+        },
+        "^ts3fixes: babyfit result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: babyfit result (switch on): would 119201=0, fixed 119202=3, another couple 119203=5, errors 119204=2"
+          ],
+          "noMatch": [
+            "ts3fixes: babyfit result (switch on): would 119201=0, fixed 119202=3, another couple 119203=5, errors 119204=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL x"
+          ],
+          "noMatch": [
+            "FAILED x"
+          ]
+        }
+      }
+    }
+  ]
+}

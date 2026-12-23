@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+youngfamily_force,ForceTownFamiliesHandlers,Live,"none (forced repro): makes three test houses and runs EA's Split Household action on them; test Sims removed",stress,,handler,live
+falsefarewell_force,ForceTownFamiliesHandlers,Live,"none (forced repro): makes a test family and sends EA's two moving events; test Sim removed",stress,,handler,live
+homelesskin_force,ForceTownFamiliesHandlers,Live,"none (forced repro): builds 60 Move In Household actions, none executed",stress,,handler,live
+babyfit_force,ForceTownFamiliesHandlers,Live,"none (forced repro): builds 300 Have Baby actions, none executed",stress,,handler,live

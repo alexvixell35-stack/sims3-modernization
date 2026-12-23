@@ -270679,6 +270679,674 @@
     ]
   },
   {
+    "id": "youngfamily-force",
+    "bug": "Story SplitHousehold.Execute takes one grown-up out of a house, sets Partner to null when the partner stays, and leaves own children behind (docs/12387)",
+    "fix": "ts3fixes TownFamilies.cs: youngfamily (default on), docs/12387",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "Case trace: SplitHousehold.Execute removes only the leaver, then clears his Partner because the old house still contains the partner. The force step makes a homeless test house (parents, teen, grown-up son with wife and child), one with a single young adult and one that is only a couple, gives each EA's own Split Household action with these ids, and runs IsValid and Execute as StoryProgressionService does. Control in both arms: the single leaves alone, parents and teen stay together. Not covered: the old house being on a lot, a town without free houses (only the pure rule), pets. Makes and removes test Sims named Tfa: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 119171 up). on: 'verdict: FIXED' (fixed 119172 up). Errors 119174 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "youngfamily"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.YoungFamilyCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in, whose bodies are installed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "youngfamily": false
+        },
+        "mustMatch": "\"youngfamily\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "youngfamily_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: the real action"
+      },
+      {
+        "cmd": "youngfamily_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.YoungFamilyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "youngfamily": true
+        },
+        "mustMatch": "\"youngfamily\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "youngfamily_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: the real action"
+      },
+      {
+        "cmd": "youngfamily_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.YoungFamilyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "youngfamily": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "youngfamily_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test Sims gone"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "youngfamily check (switch on): rows True, hooks True, simler90's core installed (its bodies run); verdict: OK; would"
+        ],
+        "noMatch": [
+          "youngfamily check (switch on): rows True, hooks True, simler90's core installed (its bodies run); verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"youngfamily force (switch off): split ran True, family together False, still married False, has a house False; couple alone: split ran True, still married at home False; single moved out alone True; control ok; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"youngfamily force (switch off): split ran True, family together False, still married False, has a house False; couple alone: split ran True, still married at home False; single moved out alone True; control ok; would 3, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"youngfamily force (switch on): split ran True, family together True, still married True, has a house True; couple alone: split ran False, still married at home True; single moved out alone True; control ok; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"youngfamily force (switch on): split ran True, family together True, still married True, has a house True; couple alone: split ran False, still married at home True; single moved out alone True; control ok; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"youngfamily force (switch on): split ran True, family together True, still married True, has a house True; couple alone: split ran False, still married at home True; single moved out alone True; control ok; would 0, fixed 3, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"youngfamily force (switch off): split ran True, family together False, still married False, has a house False; couple alone: split ran True, still married at home False; single moved out alone True; control ok; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "youngfamily result (switch off): would 119171=3, fixed 119172=0, nobody moved 119173=1, errors 119174=0, no house 119175=0"
+        ],
+        "noMatch": [
+          "youngfamily result (switch off): would 119171=0, fixed 119172=0, nobody moved 119173=1, errors 119174=0, no house 119175=0",
+          "youngfamily result (switch off): would 119171=3, fixed 119172=0, nobody moved 119173=1, errors 119174=2, no house 119175=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "youngfamily result (switch on): would 119171=0, fixed 119172=3, nobody moved 119173=1, errors 119174=0, no house 119175=0"
+        ],
+        "noMatch": [
+          "youngfamily result (switch on): would 119171=0, fixed 119172=0, nobody moved 119173=1, errors 119174=0, no house 119175=0",
+          "youngfamily result (switch on): would 119171=0, fixed 119172=3, nobody moved 119173=1, errors 119174=2, no house 119175=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "falsefarewell-force",
+    "bug": "Notifications.OnFamilyMovedOutOfHouse phones the player with the text for a family that moves to another town, though the family stays in town (docs/12387)",
+    "fix": "ts3fixes TownFamilies.cs: falsefarewell (default on), docs/12387",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "Case trace: MoveOutHousehold.Execute sends kFamilyMovedOutOfHouse, the listener places the call FamilyMovedAway:PhoneCall. The force step makes a homeless test family whose member is a friend of the active Sim, sends this event, then kFamilyMovedAwayFromTown, and counts new phone calls by EA's own call number. Control in both arms: the family that really leaves town still calls. Not covered: MoveOutHousehold itself and the ringing phone. Removes the test Sim: don't save.",
+    "expect": "off: 'verdict: BROKEN' (would 119181 up). on: 'verdict: FIXED' (fixed 119182 up). Errors 119184 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "falsefarewell"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FalseFarewellCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in, whose bodies are installed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "falsefarewell": false
+        },
+        "mustMatch": "\"falsefarewell\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "falsefarewell_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: the real action"
+      },
+      {
+        "cmd": "falsefarewell_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FalseFarewellCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "falsefarewell": true
+        },
+        "mustMatch": "\"falsefarewell\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "falsefarewell_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: the real action"
+      },
+      {
+        "cmd": "falsefarewell_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FalseFarewellCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "falsefarewell": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "falsefarewell_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test Sims gone"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "falsefarewell check (switch on): rows True, hooks True, simler90's core installed (its bodies run); verdict: OK; would"
+        ],
+        "noMatch": [
+          "falsefarewell check (switch on): rows True, hooks True, simler90's core installed (its bodies run); verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"falsefarewell force (switch off): calls after losing the house 1, after really leaving town 1; control ok; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"falsefarewell force (switch off): calls after losing the house 1, after really leaving town 1; control ok; would 3, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"falsefarewell force (switch on): calls after losing the house 0, after really leaving town 1; control ok; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"falsefarewell force (switch on): calls after losing the house 0, after really leaving town 1; control ok; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"falsefarewell force (switch on): calls after losing the house 0, after really leaving town 1; control ok; would 0, fixed 3, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"falsefarewell force (switch off): calls after losing the house 1, after really leaving town 1; control ok; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "falsefarewell result (switch off): would 119181=3, fixed 119182=0, errors 119184=0"
+        ],
+        "noMatch": [
+          "falsefarewell result (switch off): would 119181=0, fixed 119182=0, errors 119184=0",
+          "falsefarewell result (switch off): would 119181=3, fixed 119182=0, errors 119184=2"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "falsefarewell result (switch on): would 119181=0, fixed 119182=3, errors 119184=0"
+        ],
+        "noMatch": [
+          "falsefarewell result (switch on): would 119181=0, fixed 119182=0, errors 119184=0",
+          "falsefarewell result (switch on): would 119181=0, fixed 119182=3, errors 119184=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "homelesskin-force",
+    "bug": "Story MoveInHousehold gives a free house to a random homeless family, whether or not it knows anybody in town (docs/12387)",
+    "fix": "ts3fixes TownFamilies.cs: homelesskin (default on), docs/12387",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "Case trace: the MoveInHousehold constructor calls StoryAction.SelectRandomHousehold(IsHomeless). The force step builds 60 Move In Household actions through StoryProgressionService.CreateAction, none is executed, and looks how many offer the house to a family with friends or relatives in town. Control in both arms: only homeless families of the town. Not covered: the move itself.",
+    "expect": "off: 'verdict: BROKEN' (would 119191 up). on: 'verdict: FIXED' (fixed 119192 up). Errors 119194 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "homelesskin"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HomelessKinCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in, whose bodies are installed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homelesskin": false
+        },
+        "mustMatch": "\"homelesskin\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "homelesskin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: the real action"
+      },
+      {
+        "cmd": "homelesskin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HomelessKinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "homelesskin": true
+        },
+        "mustMatch": "\"homelesskin\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "homelesskin_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: the real action"
+      },
+      {
+        "cmd": "homelesskin_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HomelessKinCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "homelesskin": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "homelesskin_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test Sims gone"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "homelesskin check (switch on): rows True, hooks True, simler90's core installed (its bodies run); verdict: OK; would"
+        ],
+        "noMatch": [
+          "homelesskin check (switch on): rows True, hooks True, simler90's core installed (its bodies run); verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"homelesskin force (switch off): homeless families 40, with ties 9; houses offered 60, to families with ties 13, to others not homeless 0; control ok; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"homelesskin force (switch off): homeless families 40, with ties 9; houses offered 60, to families with ties 13, to others not homeless 0; control ok; would 3, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"homelesskin force (switch on): homeless families 40, with ties 9; houses offered 60, to families with ties 60, to others not homeless 0; control ok; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"homelesskin force (switch on): homeless families 40, with ties 9; houses offered 60, to families with ties 60, to others not homeless 0; control ok; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"homelesskin force (switch on): homeless families 40, with ties 9; houses offered 60, to families with ties 60, to others not homeless 0; control ok; would 0, fixed 3, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"homelesskin force (switch off): homeless families 40, with ties 9; houses offered 60, to families with ties 13, to others not homeless 0; control ok; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "homelesskin result (switch off): would 119191=3, fixed 119192=0, nobody with ties 119193=0, errors 119194=0"
+        ],
+        "noMatch": [
+          "homelesskin result (switch off): would 119191=0, fixed 119192=0, nobody with ties 119193=0, errors 119194=0",
+          "homelesskin result (switch off): would 119191=3, fixed 119192=0, nobody with ties 119193=0, errors 119194=2"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "homelesskin result (switch on): would 119191=0, fixed 119192=3, nobody with ties 119193=0, errors 119194=0"
+        ],
+        "noMatch": [
+          "homelesskin result (switch on): would 119191=0, fixed 119192=0, nobody with ties 119193=0, errors 119194=0",
+          "homelesskin result (switch on): would 119191=0, fixed 119192=3, nobody with ties 119193=0, errors 119194=2"
+        ]
+      }
+    }
+  },
+  {
+    "id": "babyfit-force",
+    "bug": "Story AddSim draws the couple that gets a baby at random (docs/12387)",
+    "fix": "ts3fixes TownFamilies.cs: babyfit (default on), docs/12387",
+    "save": "Baseline-BP-Spring (any home town with NPC households)",
+    "note": "Case trace: AddSim.Factory.CreateAction makes one AddSim whose constructor draws household and parents. The force step builds 300 Have Baby actions, none is executed, and compares the mean score of the valid ones with the off arm. Needs a body that allows births: simler90's core or PR #1597; else 'setup:'. Control in both arms: no played or special household. The number of valid actions should be about the same in both arms. Not covered: a birth.",
+    "expect": "off: 'verdict: BROKEN' (would 119201 up). on: 'verdict: FIXED' (fixed 119202 up). Errors 119204 = 0. 'setup:' = no verdict, 'BAD' = the control failed or an error.",
+    "switches": [
+      "babyfit"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyFitCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "verdict: OK",
+        "note": "pure rules, hooks in, whose bodies are installed"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyfit": false
+        },
+        "mustMatch": "\"babyfit\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "babyfit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: the real action"
+      },
+      {
+        "cmd": "babyfit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyFitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "off arm counters (also in ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "babyfit": true
+        },
+        "mustMatch": "\"babyfit\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "babyfit_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: the real action"
+      },
+      {
+        "cmd": "babyfit_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BabyFitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also in ts3native.log)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "babyfit": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "babyfit_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "test Sims gone"
+      }
+    ],
+    "regexCases": {
+      "verdict: OK": {
+        "match": [
+          "babyfit check (switch on): rows True, hooks True, simler90's core installed (its bodies run); verdict: OK; would"
+        ],
+        "noMatch": [
+          "babyfit check (switch on): rows True, hooks True, simler90's core installed (its bodies run); verdict: UNEXPECTED; would"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"babyfit force (switch off): valid baby actions 120 of 300, mean score -2.10, off arm -2.10, z 0.0, played or special houses 0; control ok; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babyfit force (switch off): valid baby actions 120 of 300, mean score -2.10, off arm -2.10, z 0.0, played or special houses 0; control ok; would 3, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"babyfit force (switch on): valid baby actions 118 of 300, mean score -0.40, off arm -2.10, z 9.1, played or special houses 0; control ok; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"babyfit force (switch on): valid baby actions 118 of 300, mean score -0.40, off arm -2.10, z 9.1, played or special houses 0; control ok; would 0, fixed 3, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"babyfit force (switch on): valid baby actions 118 of 300, mean score -0.40, off arm -2.10, z 9.1, played or special houses 0; control ok; would 0, fixed 3, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"babyfit force (switch off): valid baby actions 120 of 300, mean score -2.10, off arm -2.10, z 0.0, played or special houses 0; control ok; would 3, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "babyfit result (switch off): would 119201=3, fixed 119202=0, another couple 119203=5, errors 119204=0"
+        ],
+        "noMatch": [
+          "babyfit result (switch off): would 119201=0, fixed 119202=0, another couple 119203=5, errors 119204=0",
+          "babyfit result (switch off): would 119201=3, fixed 119202=0, another couple 119203=5, errors 119204=2"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "babyfit result (switch on): would 119201=0, fixed 119202=3, another couple 119203=5, errors 119204=0"
+        ],
+        "noMatch": [
+          "babyfit result (switch on): would 119201=0, fixed 119202=0, another couple 119203=5, errors 119204=0",
+          "babyfit result (switch on): would 119201=0, fixed 119202=3, another couple 119203=5, errors 119204=2"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
