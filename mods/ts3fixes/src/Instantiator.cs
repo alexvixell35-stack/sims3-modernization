@@ -480,6 +480,15 @@ namespace Ts3Fixes
         [Tunable] public static bool kLaundryskip = true;  // ON by default (EA bug fix); laundryskip (docs/9603): one hamper or pile out of reach no longer ends the laundry order
         [Tunable] public static bool kToyskip = true;  // ON by default (EA bug fix); toyskip (docs/9603): one pet toy out of reach no longer ends putting the toys away
         [Tunable] public static bool kBillaway = true;  // ON by default (EA bug fix); billaway (docs/9603): a bill goes back to its place when the mailbox is busy
+        [Tunable] public static bool kPetwayout = true;  // ON by default (better choice with EA's own helper); petwayout (docs/11000): a pet that has to go out takes the nearest outside door that has a way, not only the front door
+        [Tunable] public static bool kPetpeeoutside = true;  // ON by default (EA bug fix); petpeeoutside (docs/11000): a pet told to pee while it is outside does it there, it does not roll for "inside"
+        [Tunable] public static bool kSniffclock = true;  // ON by default (EA bug fix); sniffclock (docs/11000): the time for sniffing runs from the start of a dog's hunt, not from the click
+        [Tunable] public static bool kTricktraits = true;  // ON by default (EA bug fix); tricktraits (docs/11000): Dog Person and Shy Pet speed up the skill of the dog that learns or does a trick
+        [Tunable] public static bool kLedhorsestays = true;  // ON by default (EA bug fix); ledhorsestays (docs/11000): a hungry, tired or thirsty horse does not tear loose while it is led to the hitching post or where the player wants
+        [Tunable] public static bool kPuppybowlsound = true;  // ON by default (EA bug fix); puppybowlsound (docs/11000): a puppy's second bite sounds like the food in the bowl
+        [Tunable] public static bool kGrazefull = true;  // ON by default (fewer clicks, EA's own rounds); grazefull (docs/11000): "Graze Here" goes on until the horse is full or something else waits
+        [Tunable] public static bool kDogfindpickup = true;  // ON by default (fewer clicks, EA's own pick-up); dogfindpickup (docs/11000): the Sim picks up what the dog brings after a hunt the player ordered
+        [Tunable] public static bool kFeedpetaway = true;  // ON by default (EA bug fix); feedpetaway (docs/11000): "Feed Rex" is offered only while Rex is on the lot of the bowl, as "Feed..." is
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

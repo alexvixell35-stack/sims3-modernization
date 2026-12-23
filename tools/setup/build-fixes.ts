@@ -486,6 +486,15 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kLaundryskip value="True" />
     <kToyskip value="True" />
     <kBillaway value="True" />
+    <kPetwayout value="True" />
+    <kPetpeeoutside value="True" />
+    <kSniffclock value="True" />
+    <kTricktraits value="True" />
+    <kLedhorsestays value="True" />
+    <kPuppybowlsound value="True" />
+    <kGrazefull value="True" />
+    <kDogfindpickup value="True" />
+    <kFeedpetaway value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />

@@ -226,6 +226,7 @@ reachmemofirehh
 # skittishdoganim, skittishmoononly (docs/6703), built 2026-12-22: default ON, so not listed.
 # cprqueued, competitionqueued, hottubqueued, turnqueued (docs/8303), built 2026-12-22: default ON, so not listed.
 # freshforall, binwait, secondtrip, laundryskip, toyskip, billaway (docs/9603), built 2026-12-22: default ON, so not listed.
+# petwayout, petpeeoutside, sniffclock, tricktraits, ledhorsestays, puppybowlsound, grazefull, dogfindpickup, feedpetaway (docs/11000), built 2026-12-22: default ON, so not listed.
 # stairwaitendhh (docs/612 §2, household twin of stairwaitend), built 2026-12-16, not yet run in game (household repro stairwaitendhh-landing pending):
 #   stairwaitendhh
 # docs/967 sibhits (post/sibhits-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):

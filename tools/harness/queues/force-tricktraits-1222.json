@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro tricktraits-force (2026-12-22): tricktraits off then on (runtime switch, default on): lets the Sim begin a lesson and reads the factor of the dog's skill; off = BROKEN (would 97009), on = FIXED (fixed 97010). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-tricktraits",
+      "note": "[est 8 min] tricktraits off then on (runtime switch, default on): lets the Sim begin a lesson and reads the factor of the dog's skill; off = BROKEN (would 97009), on = FIXED (fixed 97010).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "tricktraits-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kTricktraits(, |$)": 1,
+        "^ts3fixes: tricktraits result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: tricktraits result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: tricktraits result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kTricktraits(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kTricktraits, kZzz",
+            "ts3fixes: settings on: kTricktraits"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kTricktraitsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: tricktraits result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tricktraits result (switch off): would 97009=1, fixed 97010=0, errors 97011=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tricktraits result (switch off): would 97009=0, fixed 97010=0, errors 97011=0",
+            "ts3fixes: tricktraits result (switch on): would 97009=1, fixed 97010=1, errors 97011=0",
+            "tricktraits result (switch off): would 97009=1, fixed 97010=0, errors 97011=0"
+          ]
+        },
+        "^ts3fixes: tricktraits result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tricktraits result (switch on): would 97009=1, fixed 97010=1, errors 97011=0"
+          ],
+          "noMatch": [
+            "ts3fixes: tricktraits result (switch on): would 97009=1, fixed 97010=0, errors 97011=0",
+            "ts3fixes: tricktraits result (switch off): would 97009=1, fixed 97010=0, errors 97011=0",
+            "tricktraits result (switch on): would 97009=1, fixed 97010=1, errors 97011=0"
+          ]
+        },
+        "^ts3fixes: tricktraits result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: tricktraits result (switch on): would 97009=1, fixed 97010=1, errors 97011=2"
+          ],
+          "noMatch": [
+            "ts3fixes: tricktraits result (switch on): would 97009=1, fixed 97010=1, errors 97011=0",
+            "ts3fixes: tricktraits result (switch off): would 97009=1, fixed 97010=0, errors 97011=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

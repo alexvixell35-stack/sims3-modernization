@@ -845,3 +845,13 @@ secondtrip_force,ForceChoreFixesHandlers,Live,"none (forced repro or check, test
 laundryskip_force,ForceChoreFixesHandlers,Live,"none (forced repro or check, test set-up)",stress,,handler,none
 toyskip_force,ForceChoreFixesHandlers,Live,"none (forced repro or check, test set-up)",stress,,handler,none
 billaway_force,ForceChoreFixesHandlers,Live,"none (forced repro or check, test set-up)",stress,,handler,none
+petwayout_force,ForcePetWeekHandlers,Live,none: a test dog beside a back door is told to pee outside (docs/11000 repro),stress,,handler,none
+petwayout_balcony_force,ForcePetWeekHandlers,Live,none: a test dog upstairs beside a balcony door is told to pee outside (docs/11000 repro),stress,,handler,live
+petpeeoutside_force,ForcePetWeekHandlers,Live,none: a test pet outdoors is told to pee (docs/11000 repro),stress,,handler,none
+sniffclock_force,ForcePetWeekHandlers,Live,none: a test dog's hunt starts late (docs/11000 repro),stress,,handler,none
+tricktraits_force,ForcePetWeekHandlers,Live,none: an NPC teaches a test dog a trick (docs/11000 repro),stress,,handler,none
+ledhorsestays_force,ForcePetWeekHandlers,Live,none: an NPC leads a hungry test horse (docs/11000 repro),stress,,handler,none
+puppybowlsound_force,ForcePetWeekHandlers,Live,none: a test puppy eats at a bowl (docs/11000 repro),stress,,handler,none
+grazefull_force,ForcePetWeekHandlers,Live,none: a hungry test horse grazes by order (docs/11000 repro),stress,,handler,none
+dogfindpickup_force,ForcePetWeekHandlers,Live,none: an NPC reacts to a find a test dog brings (docs/11000 repro),stress,,handler,none
+feedpetaway_force,ForcePetWeekHandlers,Live,none: the menu of a pet bowl is asked while the pet is away (docs/11000 repro),stress,,handler,none

@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro grazefull-force (2026-12-22): grazefull off then on (runtime switch, default on): orders it to graze at hunger 65; off = BROKEN (would 97018), on = FIXED (fixed 97019). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-grazefull",
+      "note": "[est 8 min] grazefull off then on (runtime switch, default on): orders it to graze at hunger 65; off = BROKEN (would 97018), on = FIXED (fixed 97019).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "grazefull-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGrazefull(, |$)": 1,
+        "^ts3fixes: grazefull result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: grazefull result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: grazefull result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGrazefull(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGrazefull, kZzz",
+            "ts3fixes: settings on: kGrazefull"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGrazefullX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: grazefull result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: grazefull result (switch off): would 97018=1, fixed 97019=0, errors 97020=0"
+          ],
+          "noMatch": [
+            "ts3fixes: grazefull result (switch off): would 97018=0, fixed 97019=0, errors 97020=0",
+            "ts3fixes: grazefull result (switch on): would 97018=1, fixed 97019=1, errors 97020=0",
+            "grazefull result (switch off): would 97018=1, fixed 97019=0, errors 97020=0"
+          ]
+        },
+        "^ts3fixes: grazefull result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: grazefull result (switch on): would 97018=1, fixed 97019=1, errors 97020=0"
+          ],
+          "noMatch": [
+            "ts3fixes: grazefull result (switch on): would 97018=1, fixed 97019=0, errors 97020=0",
+            "ts3fixes: grazefull result (switch off): would 97018=1, fixed 97019=0, errors 97020=0",
+            "grazefull result (switch on): would 97018=1, fixed 97019=1, errors 97020=0"
+          ]
+        },
+        "^ts3fixes: grazefull result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: grazefull result (switch on): would 97018=1, fixed 97019=1, errors 97020=2"
+          ],
+          "noMatch": [
+            "ts3fixes: grazefull result (switch on): would 97018=1, fixed 97019=1, errors 97020=0",
+            "ts3fixes: grazefull result (switch off): would 97018=1, fixed 97019=0, errors 97020=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

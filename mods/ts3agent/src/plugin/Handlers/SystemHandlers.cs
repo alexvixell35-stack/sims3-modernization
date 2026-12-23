@@ -154,6 +154,7 @@ namespace Ts3Agent
             RegisterForceMoonPets(); // ForceMoonPetsHandlers.cs, repros skittishdoganim-force, skittishmoononly-force (docs/6703)
             RegisterForceQueuedCleanup(); // ForceQueuedCleanupHandlers.cs, repros cprqueued-force, competitionqueued-force, hottubqueued-force, turnqueued-force (docs/8303)
             RegisterForceChoreFixes(); // ForceChoreFixesHandlers.cs, repros freshforall-force, binwait-force, secondtrip-force, laundryskip-force, toyskip-force, billaway-force (docs/9603)
+            RegisterForcePetWeek(); // ForcePetWeekHandlers.cs, repros petwayout-force, petpeeoutside-force, sniffclock-force, tricktraits-force, ledhorsestays-force, puppybowlsound-force, grazefull-force, dogfindpickup-force, feedpetaway-force (docs/11000)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)

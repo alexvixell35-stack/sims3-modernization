@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro ledhorsestays-force (2026-12-22): ledhorsestays off then on (runtime switch, default on): orders a walk and lets the hunger of the horse change; off = BROKEN (would 97012), on = FIXED (fixed 97013). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-ledhorsestays",
+      "note": "[est 8 min] ledhorsestays off then on (runtime switch, default on): orders a walk and lets the hunger of the horse change; off = BROKEN (would 97012), on = FIXED (fixed 97013).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "ledhorsestays-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kLedhorsestays(, |$)": 1,
+        "^ts3fixes: ledhorsestays result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: ledhorsestays result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: ledhorsestays result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kLedhorsestays(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kLedhorsestays, kZzz",
+            "ts3fixes: settings on: kLedhorsestays"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kLedhorsestaysX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: ledhorsestays result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ledhorsestays result (switch off): would 97012=1, fixed 97013=0, errors 97014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ledhorsestays result (switch off): would 97012=0, fixed 97013=0, errors 97014=0",
+            "ts3fixes: ledhorsestays result (switch on): would 97012=1, fixed 97013=1, errors 97014=0",
+            "ledhorsestays result (switch off): would 97012=1, fixed 97013=0, errors 97014=0"
+          ]
+        },
+        "^ts3fixes: ledhorsestays result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ledhorsestays result (switch on): would 97012=1, fixed 97013=1, errors 97014=0"
+          ],
+          "noMatch": [
+            "ts3fixes: ledhorsestays result (switch on): would 97012=1, fixed 97013=0, errors 97014=0",
+            "ts3fixes: ledhorsestays result (switch off): would 97012=1, fixed 97013=0, errors 97014=0",
+            "ledhorsestays result (switch on): would 97012=1, fixed 97013=1, errors 97014=0"
+          ]
+        },
+        "^ts3fixes: ledhorsestays result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: ledhorsestays result (switch on): would 97012=1, fixed 97013=1, errors 97014=2"
+          ],
+          "noMatch": [
+            "ts3fixes: ledhorsestays result (switch on): would 97012=1, fixed 97013=1, errors 97014=0",
+            "ts3fixes: ledhorsestays result (switch off): would 97012=1, fixed 97013=0, errors 97014=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}
