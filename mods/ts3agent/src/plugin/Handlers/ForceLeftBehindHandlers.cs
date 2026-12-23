@@ -228,6 +228,7 @@ namespace Ts3Agent
         }
 
         // EA's own phone call, from the moment somebody answers.
+        delegate Phone.Call.ConversationBehavior LbhfConnectedFn();
         static void LbhfCall(string call, InteractionDefinition def, Sim caller, Sim other)
         {
             Phone p = null;
@@ -237,7 +238,7 @@ namespace Ts3Agent
             if (def == null) def = (InteractionDefinition)t.GetField("Singleton", kLbhfAll).GetValue(null);
             InteractionInstance i = def.CreateInstance(p, caller, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
             i.SelectedObjects = new List<object>(new object[] { other });
-            t.GetMethod("OnCallConnected", kLbhfAll).Invoke(i, null);
+            ((LbhfConnectedFn)Delegate.CreateDelegate(typeof(LbhfConnectedFn), i, t.GetMethod("OnCallConnected", kLbhfAll)))();  // bind-ok: a plain method with a body; a fix hooks it, Invoke would refuse the target
         }
 
         static List<CarService> LbhfCars() { return new List<CarService>(Sims3.Gameplay.Queries.GetObjects<CarService>()); }
