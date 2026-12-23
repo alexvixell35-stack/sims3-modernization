@@ -168,6 +168,7 @@ namespace Ts3Agent
             {
                 if (!FvnoFit(s) || sFvnoPart == 2 && !FvnoCanPlay(s) || !s.IsSelectable || s.Household != Household.ActiveHousehold || !s.LotCurrent.IsResidentialLot) continue;
                 sFvnoSelected = Sim.ActiveActor;
+                Util.SelectGuard(s, new Args(Util.Obj()));  // never switches the household
                 if (sFvnoSelected != s && !PlumbBob.SelectActor(s)) continue;
                 return FvnoTake(s);
             }
@@ -487,7 +488,11 @@ namespace Ts3Agent
                 g.Destroy();
             }
             foreach (GameObject f in sFvnoFood) if (!f.HasBeenDestroyed) f.Destroy();
-            if (sFvnoSelected != null && !sFvnoSelected.HasBeenDestroyed && sFvnoSelected != Sim.ActiveActor && sFvnoSelected.Household == Household.ActiveHousehold) PlumbBob.SelectActor(sFvnoSelected);
+            if (sFvnoSelected != null && !sFvnoSelected.HasBeenDestroyed && sFvnoSelected != Sim.ActiveActor && sFvnoSelected.Household == Household.ActiveHousehold)
+            {
+                Util.SelectGuard(sFvnoSelected, new Args(Util.Obj()));
+                PlumbBob.SelectActor(sFvnoSelected);
+            }
             sFvnoSims.Clear(); sFvnoMade.Clear(); sFvnoFood.Clear();
             sFvnoSelected = null; sFvnoBase = null; sFvnoPart = -1;
             sFvnoCase = sFvnoWhat = sFvnoVoidWhy = null;
