@@ -271223,6 +271223,555 @@
     ]
   },
   {
+    "id": "dropoutfail-force",
+    "bug": "A Sim who drops out of university stays in the university town for good when the way to the moving van fails (docs/12307)",
+    "fix": "ts3fixes UniEnd.cs: dropoutfail (default on, EA bug fix), docs/12307",
+    "save": "menu",
+    "note": "Real trip to the university town, made without the moving van. Two test Sims of our own join the first family of a new Sunset Valley game and enrol. One drops out while the term of the other runs, so only she leaves and the game stays in the town. Forced: EA's order to walk to the moving van is made by hand with a meeting point outside the world, so the way must fail. The game is saved as Repro-h1223-dropoutfail before the trip and the trip starts only when that file is the current one, because a trip writes into the current file; the scratch save is deleted at the end and after a failure. The off arm has to be first: after the on arm she is gone. Needs University Life. Not tried yet: that EA's order comes back as failed for this meeting point, that a single early departure works for a test Sim, and that both arrive with bodies. Not covered: going home without the walk, the wait for a player's order or a death, a loaded save. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 116609 up). on: 'verdict: FIXED' (fixed 116610 up). errors 116611 = 0.",
+    "switches": [
+      "dropoutfail"
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dropoutfail": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dropoutfail_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "the watcher stops"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-dropoutfail"
+          ]
+        },
+        "note": "the scratch save goes after a failure too"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dropoutfail force (switch off): the way to the van failed; afterwards marked as leaving True, still in town True, on her way home False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dropoutfail force (switch on): the way to the van failed; afterwards marked as leaving False, still in town False, on her way home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"dropoutfail force (switch off): the way to the van failed; afterwards marked as leaving True, still in town True, on her way home False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"dropoutfail force (switch off): not finished\", \"x\": 1}",
+          "{\"line\": \"dropoutfail force (switch off): not reached: the first order did not fail\", \"x\": 1}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dropoutfail result (switch off): would 116609=1, fixed 116610=0, errors 116611=0"
+        ],
+        "noMatch": [
+          "dropoutfail result (switch off): would 116609=0, fixed 116610=0, errors 116611=0",
+          "dropoutfail result (switch on): would 116609=1, fixed 116610=1, errors 116611=0"
+        ]
+      },
+      "\"dropoutfail\":false": {
+        "match": [
+          "{\"dropoutfail\":false}"
+        ],
+        "noMatch": [
+          "{\"dropoutfail\":true}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dropoutfail force (switch on): the way to the van failed; afterwards marked as leaving False, still in town False, on her way home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dropoutfail force (switch off): the way to the van failed; afterwards marked as leaving True, still in town True, on her way home False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"dropoutfail force (switch on): the way to the van failed; afterwards marked as leaving False, still in town False, on her way home True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}",
+          "{\"line\": \"dropoutfail force (switch on): not finished\", \"x\": 1}",
+          "{\"line\": \"dropoutfail force (switch on): not reached: the first order did not fail\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dropoutfail result (switch on): would 116609=1, fixed 116610=1, errors 116611=0"
+        ],
+        "noMatch": [
+          "dropoutfail result (switch on): would 116609=1, fixed 116610=0, errors 116611=0",
+          "dropoutfail result (switch on): would 116609=1, fixed 116610=1, errors 116611=1"
+        ]
+      },
+      "\"dropoutfail\":true": {
+        "match": [
+          "{\"dropoutfail\":true}"
+        ],
+        "noMatch": [
+          "{\"dropoutfail\":false}"
+        ]
+      },
+      "\"load_file\":\"Repro-h1223-dropoutfail(\\.sims3)?\"": {
+        "match": [
+          "{\"load_file\":\"Repro-h1223-dropoutfail.sims3\"}",
+          "{\"load_file\":\"Repro-h1223-dropoutfail\"}"
+        ],
+        "noMatch": [
+          "{\"load_file\":\"Sunset Valley.world\"}",
+          "{\"load_file\":\"Repro-h1223-dropoutfail2.sims3\"}",
+          "{\"load_file\":\"\"}"
+        ]
+      },
+      "^Repro-h1223-dropoutfail(\\.sims3)?$": {
+        "match": [
+          "Repro-h1223-dropoutfail.sims3",
+          "Repro-h1223-dropoutfail"
+        ],
+        "noMatch": [
+          "Sunset Valley.world",
+          "Repro-h1223-dropoutfail2.sims3"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 330
+        },
+        "note": "accept Mod Scripts Found at the main menu"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 1800,
+          "accept_all": true,
+          "all_seconds": 1800
+        },
+        "note": "the autopilot accepts new-game dialogs"
+      },
+      {
+        "cmd": "load_world",
+        "timeoutS": 900,
+        "args": {
+          "file": "Sunset Valley.world",
+          "state": "PlayFlow"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "controller",
+              "equals": true
+            },
+            {
+              "path": "model_ready",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "new Sunset Valley game"
+      },
+      {
+        "cmd": "picker_play",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            },
+            {
+              "path": "target_active",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-dropoutfail"
+          ]
+        },
+        "note": "a scratch save an earlier run left"
+      },
+      {
+        "cmd": "dropoutfail_force",
+        "args": {
+          "op": "home"
+        },
+        "waitS": 5,
+        "note": "two test Sims join the family; money at least 20000"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-h1223-dropoutfail"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "load_file",
+              "matches": "^Repro-h1223-dropoutfail(\\.sims3)?$"
+            },
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 300
+        },
+        "note": "the scratch save becomes the current file; else the job ends here, before the trip"
+      },
+      {
+        "cmd": "game_state",
+        "max": 600,
+        "mustMatch": "\"load_file\":\"Repro-h1223-dropoutfail(\\.sims3)?\"",
+        "note": "looked at once more right before the trip"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 900,
+          "accept_all": true,
+          "all_seconds": 900
+        },
+        "note": "the dialogs of the trip"
+      },
+      {
+        "cmd": "travel_university",
+        "args": {
+          "days": 7,
+          "direct": true,
+          "sims": [
+            "Student Endtest",
+            "Classmate Endtest"
+          ]
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "world_type",
+              "equals": "University"
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600,
+          "hollow": "the university town was not reached"
+        },
+        "note": "both enrol, then the change of world"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 900,
+          "accept_all": true,
+          "all_seconds": 900
+        },
+        "note": "the dialogs of the arrival"
+      },
+      {
+        "cmd": "uni_move_in",
+        "waitS": 5,
+        "until": {
+          "cmd": "uni_move_in",
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 600,
+          "hollow": "the move into the dorm did not end"
+        },
+        "note": "the first dorm; asked again until the family is there"
+      },
+      {
+        "cmd": "travel_state",
+        "until": {
+          "cmd": "travel_state",
+          "all": [
+            {
+              "path": "in_travel",
+              "equals": false
+            },
+            {
+              "path": "world_type",
+              "equals": "University"
+            },
+            {
+              "path": "household"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120,
+          "hollow": "no family in the university town"
+        },
+        "note": "arrived"
+      },
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120
+        },
+        "note": "live mode in the university town"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 900,
+          "accept_all": true,
+          "all_seconds": 900
+        },
+        "note": "off arm: dialogs are accepted (900 s is the longest the agent takes)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dropoutfail": false
+        },
+        "mustMatch": "\"dropoutfail\":false",
+        "waitS": 1,
+        "note": "arm off",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "dropoutfail_force",
+        "args": {
+          "op": "setup"
+        },
+        "until": {
+          "cmd": "dropoutfail_force",
+          "args": {
+            "op": "setup"
+          },
+          "all": [
+            {
+              "path": "setup",
+              "equals": "dropoutfail"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120,
+          "hollow": "the two students are not both in town with a term running"
+        },
+        "note": "off arm: both test Sims are here, the term of the other one runs"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "game time runs"
+      },
+      {
+        "cmd": "dropoutfail_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: she drops out, and the way to the van fails"
+      },
+      {
+        "cmd": "dropoutfail_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "dropoutfail_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "hollow": "the watcher was not over in 900 s"
+        },
+        "max": 500,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DropoutfailCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dropoutfail_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "off arm: her mark goes, she stays in town for the second arm"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 900,
+          "accept_all": true,
+          "all_seconds": 900
+        },
+        "note": "on arm: dialogs are accepted (900 s is the longest the agent takes)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dropoutfail": true
+        },
+        "mustMatch": "\"dropoutfail\":true",
+        "waitS": 1,
+        "note": "arm on",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "dropoutfail_force",
+        "args": {
+          "op": "setup"
+        },
+        "until": {
+          "cmd": "dropoutfail_force",
+          "args": {
+            "op": "setup"
+          },
+          "all": [
+            {
+              "path": "setup",
+              "equals": "dropoutfail"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 120,
+          "hollow": "the two students are not both in town with a term running"
+        },
+        "note": "on arm: both test Sims are here, the term of the other one runs"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "game time runs"
+      },
+      {
+        "cmd": "dropoutfail_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: she drops out, and the way to the van fails"
+      },
+      {
+        "cmd": "dropoutfail_force",
+        "args": {
+          "op": "read"
+        },
+        "until": {
+          "cmd": "dropoutfail_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "hollow": "the watcher was not over in 900 s"
+        },
+        "max": 500,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DropoutfailCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "dropoutfail_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 3,
+        "note": "on arm: she has left, only the notes of the test go"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dropoutfail": true
+        },
+        "note": "switch back to the default",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-dropoutfail"
+          ]
+        },
+        "note": "the scratch save goes"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
