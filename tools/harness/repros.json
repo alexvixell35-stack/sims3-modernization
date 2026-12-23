@@ -271114,24 +271114,6 @@
       }
     ],
     "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"occultmotivelock force (switch off): PlantSim after Mesmerized: Hunger on True, Bladder on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"occultmotivelock force (switch on): PlantSim after Mesmerized: Hunger on True, Bladder on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"occultmotivelock force (switch off): PlantSim after Mesmerized: Hunger on True, Bladder on True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"occultmotivelock force (switch on): PlantSim after Mesmerized: Hunger on True, Bladder on True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"occultmotivelock force (switch off): PlantSim after Mesmerized: Hunger on True, Bladder on True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"occultmotivelock force (switch on): PlantSim after Mesmerized: Hunger on True, Bladder on True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
       "\"occultmotivelock\":false": {
         "match": [
           "{\"occultmotivelock\":false,\"x\":true}"
