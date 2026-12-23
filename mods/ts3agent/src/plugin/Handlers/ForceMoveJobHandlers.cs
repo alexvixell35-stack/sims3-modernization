@@ -173,7 +173,7 @@ namespace Ts3Agent
         static int MvjfPlaces(OccupationNames name)
         {
             Career c = CareerManager.GetStaticCareer(name);
-            return c == null || c.SharedData == null || c.Locations == null ? 0 : c.Locations.Count;
+            return c == null || c.Locations == null ? 0 : c.Locations.Count;
         }
 
         // field by field; ahead: the clock these dates belong to minus the clock of now
