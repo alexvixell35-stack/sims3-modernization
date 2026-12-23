@@ -164,6 +164,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTreeabroad value="True" />
     <kStayoveralone value="True" />
     <kMailwaitletter value="True" />
+    <kPartybuffstay value="True" />
+    <kDateownleave value="True" />
+    <kDatehalfresult value="True" />
+    <kDateageup value="True" />
+    <kPartyswitchlot value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

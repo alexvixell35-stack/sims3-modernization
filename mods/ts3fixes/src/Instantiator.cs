@@ -147,6 +147,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kTreeabroad = true;  // ON by default (EA bug fix); treeabroad (docs/12217): during a trip the daily clean-up of the family tree no longer cuts out relatives who live at home
         [Tunable] public static bool kStayoveralone = true;  // ON by default (EA bug fix); stayoveralone (docs/12193): a guest who may stay the night is not sent home when all hosts go out
         [Tunable] public static bool kMailwaitletter = true;  // ON by default (EA bug fix); mailwaitletter (docs/12193): the mail carrier does not come when the only mail is a love letter that may not be delivered yet
+        [Tunable] public static bool kPartybuffstay = true;  // ON by default (EA bug fix); partybuffstay (docs/12230): Awesome Party and Life of the Party run out after NPC parties and after parties that are cut off
+        [Tunable] public static bool kDateownleave = true;  // ON by default (decided by the user); dateownleave (docs/12230): a good date gives its result when the own Sim falls asleep or goes where the group can not come
+        [Tunable] public static bool kDatehalfresult = true;  // ON by default (EA bug fix); datehalfresult (docs/12230): the Bad Date moodlet goes with the lost liking
+        [Tunable] public static bool kDateageup = true;  // ON by default (EA bug fix); dateageup (docs/12230): a date ends without result as soon as the two no longer fit by age
+        [Tunable] public static bool kPartyswitchlot = true;  // ON by default (decided by the user); partyswitchlot (docs/12230): a party of a family that is not played goes on without its notices
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

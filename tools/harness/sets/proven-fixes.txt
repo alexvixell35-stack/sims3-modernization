@@ -98,6 +98,7 @@ reachmemofirehh
 # careeroutfitindex, chipsbodygone, auditioncrowd (docs/12215), built 2026-12-23: default ON, so not listed.
 # treeabroad (docs/12217), built 2026-12-23: default ON, so not listed.
 # stayoveralone, mailwaitletter (docs/12193), built 2026-12-23: default ON, so not listed.
+# partybuffstay, dateownleave, datehalfresult, dateageup, partyswitchlot (docs/12230), built 2026-12-23: default ON, so not listed.
 # stairwaitendhh (docs/612 §2, household twin of stairwaitend), built 2026-12-16, not yet run in game (household repro stairwaitendhh-landing pending):
 #   stairwaitendhh
 # docs/967 sibhits (post/sibhits-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):
