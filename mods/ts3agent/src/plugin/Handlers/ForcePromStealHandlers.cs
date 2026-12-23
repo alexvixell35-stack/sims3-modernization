@@ -23,6 +23,7 @@ namespace Ts3Agent
     // op cleanup: removes the prom dates (and the bare situation), the Sims' new relationships stay (NPCs of a test save).
     public static partial class Handlers
     {
+        delegate void PsfExecFn(int promEvent, Sim actor);  // PromEvent is a private enum
         static void RegisterForcePromSteal() { Dispatcher.Register("promsteal_force", ForcePromSteal); }
 
         const BindingFlags kPsfAny = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
@@ -118,11 +119,11 @@ namespace Ts3Agent
             Type evType = typeof(PromSituation).GetNestedType("PromEvent", kPsfAny);
             object sit = inst != null ? inst.GetValue(null) : null;
             if (exec == null || evType == null || sit == null) throw new McpException("promsteal_force: PromSituation.ExecuteEventForActor / PromEvent / sInstance not found");
-            object seal = Enum.Parse(evType, "SealTheDeal");
+            int seal = (int)Enum.Parse(evType, "SealTheDeal");
             sPsfDone = false; sPsfError = null;
             RunAsync("promsteal_force trigger", delegate
             {
-                try { exec.Invoke(sit, new object[] { seal, actor }); }
+                try { ((PsfExecFn)Delegate.CreateDelegate(typeof(PsfExecFn), sit, exec))(seal, actor); }  // bind-ok: concrete; hooked, so Invoke would throw
                 catch (Exception e) { sPsfError = (e.InnerException ?? e).GetType().Name + ": " + (e.InnerException ?? e).Message; }
                 sPsfDone = true;
             });
