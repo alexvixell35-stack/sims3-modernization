@@ -1,6 +1,6 @@
 # 12236: three faults in our own released code (v0.3.6)
 
-2026-12-23. Read in our source and the decompiled game code. Built. `fightstaycap-force` has no verdict yet (section with the repros).
+2026-12-23. Read in our source and the decompiled game code. Built. `fightstaycap-force` ran with the switch on only (section with the repros).
 
 Marks: **[verified]** = read in the code; **[inferred]** = follows from it, not checked in game.
 
@@ -67,6 +67,6 @@ Queue `force-ownreleased-1223`, three repros. None is a real quit and second loa
 |---|---|---|
 | `rhexitstale-force` | stamps the held exit slots of one rabbit hole two days ahead: a Sim must share one at once. Control: a time of now waits | none in one build |
 | `alarmquit-force` | runs the world-quit step for the three starters and gives a handle left behind the number of a throwaway alarm | off: that alarm is gone |
-| `fightstaycap-force` (two runs on 2026-12-23 gave no verdict. EA ends a fight with one player at the fight's next sim-minute, so the NPC was in it for a moment only and the next step came too late. Now a task looks every tick and the check runs in the tick in which the NPC waits there; not run since) | an NPC waits in a real fight with a note three hours old from another fight: it must stay. Control: the same age in this fight lets it go | none in one build |
+| `fightstaycap-force` (third run, 2026-12-23: he stays, the control is let go, errors 0. The two runs before gave no verdict: EA ends a fight with one player at its next sim-minute, so the check now runs in the tick in which the NPC waits there) | an NPC waits in a real fight with a note three hours old from another fight: it must stay. Control: the same age in this fight lets it go | none: the switch turns the whole cap off, so the old fault can't come up in this build. The old rule sending an NPC out was not shown in game |
 
 Offline: `tools/selftest/alarmquit` and `tools/selftest/rhexitshare`.
