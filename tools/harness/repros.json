@@ -270679,6 +270679,414 @@
     ]
   },
   {
+    "id": "stayfamily-force",
+    "bug": "the visit of one guest ends by the hour or by distress and EA sends every relative on the lot out, also one who may stay the night. MakeGuestHouseholdExitToYard asks nobody for the permission (docs/12240)",
+    "fix": "ts3fixes StayFamily.cs: stayfamily (default on, EA bug fix), docs/12240",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: two members of one family visit and only one is asked to stay over. From 3:00 the other one's visit is too late: both are sent out. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114920 up). on: 'verdict: FIXED' (fixed 114921 up). errors 114922 = 0.",
+    "switches": [
+      "stayfamily"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stayfamily": false
+        },
+        "mustMatch": "\"stayfamily\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stayfamily_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two Sims of a neighbour family before the house of another"
+      },
+      {
+        "cmd": "stayfamily_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the visit of the second ends because of the hour, the first may stay"
+      },
+      {
+        "cmd": "stayfamily_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stayfamily_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stayfamily": true
+        },
+        "mustMatch": "\"stayfamily\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stayfamily_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two Sims of a neighbour family before the house of another"
+      },
+      {
+        "cmd": "stayfamily_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the visit of the second ends because of the hour, the first may stay"
+      },
+      {
+        "cmd": "stayfamily_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "stayfamily_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stayfamily": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stayfamily": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stayfamily_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stayfamily force (switch off): too late for one of two guests of a family: the one who may stay the night is sent out True, the other True; after bad manners both True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stayfamily force (switch on): too late for one of two guests of a family: the one who may stay the night is sent out False, the other True; after bad manners both True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"stayfamily force (switch off): too late for one of two guests of a family: the one who may stay the night is sent out True, the other True; after bad manners both True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stayfamily force (switch on): too late for one of two guests of a family: the one who may stay the night is sent out False, the other True; after bad manners both True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stayfamily force (switch off): too late for one of two guests of a family: the one who may stay the night is sent out True, the other True; after bad manners both True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"stayfamily force (switch on): too late for one of two guests of a family: the one who may stay the night is sent out False, the other True; after bad manners both True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"stayfamily\":false": {
+        "match": [
+          "{\"stayfamily\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"stayfamily\":true}"
+        ]
+      },
+      "\"stayfamily\":true": {
+        "match": [
+          "{\"stayfamily\":true}"
+        ],
+        "noMatch": [
+          "{\"stayfamily\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "stayfamily result (switch off): would 114920=1, fixed 114921=0, errors 114922=0"
+        ],
+        "noMatch": [
+          "stayfamily result (switch on): would 114920=1, fixed 114921=1, errors 114922=0",
+          "stayfamily result (switch off): would 114920=0, fixed 114921=0, errors 114922=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "stayfamily result (switch on): would 114920=1, fixed 114921=1, errors 114922=0"
+        ],
+        "noMatch": [
+          "stayfamily result (switch off): would 114920=1, fixed 114921=0, errors 114922=0",
+          "stayfamily result (switch on): would 114920=1, fixed 114921=1, errors 114922=2",
+          "stayfamily result (switch on): would 114920=1, fixed 114921=0, errors 114922=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rudeasleep-force",
+    "bug": "a guest misbehaves and every host on the lot is sent to him, also one who sleeps. GuestBehavingInappropriately.Init asks only for the lot (docs/12240)",
+    "fix": "ts3fixes StayFamily.cs: rudeasleep (default on, EA bug fix), docs/12240",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: your Sim is a guest at a neighbour's at night and takes a shower he has no right to: the hosts asleep get up. The repro sets EA's sleeping mark on the host, he does not lie in a bed. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114923 up). on: 'verdict: FIXED' (fixed 114924 up). errors 114925 = 0.",
+    "switches": [
+      "rudeasleep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rudeasleep": false
+        },
+        "mustMatch": "\"rudeasleep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "rudeasleep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two Sims of a neighbour family before the house of another"
+      },
+      {
+        "cmd": "rudeasleep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a guest misbehaves while the host has the sleeping mark"
+      },
+      {
+        "cmd": "rudeasleep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rudeasleep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rudeasleep": true
+        },
+        "mustMatch": "\"rudeasleep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "rudeasleep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two Sims of a neighbour family before the house of another"
+      },
+      {
+        "cmd": "rudeasleep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a guest misbehaves while the host has the sleeping mark"
+      },
+      {
+        "cmd": "rudeasleep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "rudeasleep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rudeasleep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rudeasleep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "rudeasleep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"rudeasleep force (switch off): a guest misbehaves, the host sleeps: sent to him True, moodlet True; host awake: sent True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rudeasleep force (switch on): a guest misbehaves, the host sleeps: sent to him False, moodlet False; host awake: sent True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"rudeasleep force (switch off): a guest misbehaves, the host sleeps: sent to him True, moodlet True; host awake: sent True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"rudeasleep force (switch on): a guest misbehaves, the host sleeps: sent to him False, moodlet False; host awake: sent True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rudeasleep force (switch off): a guest misbehaves, the host sleeps: sent to him True, moodlet True; host awake: sent True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"rudeasleep force (switch on): a guest misbehaves, the host sleeps: sent to him False, moodlet False; host awake: sent True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"rudeasleep\":false": {
+        "match": [
+          "{\"rudeasleep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"rudeasleep\":true}"
+        ]
+      },
+      "\"rudeasleep\":true": {
+        "match": [
+          "{\"rudeasleep\":true}"
+        ],
+        "noMatch": [
+          "{\"rudeasleep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rudeasleep result (switch off): would 114923=1, fixed 114924=0, errors 114925=0"
+        ],
+        "noMatch": [
+          "rudeasleep result (switch on): would 114923=1, fixed 114924=1, errors 114925=0",
+          "rudeasleep result (switch off): would 114923=0, fixed 114924=0, errors 114925=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "rudeasleep result (switch on): would 114923=1, fixed 114924=1, errors 114925=0"
+        ],
+        "noMatch": [
+          "rudeasleep result (switch off): would 114923=1, fixed 114924=0, errors 114925=0",
+          "rudeasleep result (switch on): would 114923=1, fixed 114924=1, errors 114925=2",
+          "rudeasleep result (switch on): would 114923=1, fixed 114924=0, errors 114925=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,413 +274271,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "stayfamily-force",
-    "bug": "the visit of one guest ends by the hour or by distress and EA sends every relative on the lot out, also one who may stay the night. MakeGuestHouseholdExitToYard asks nobody for the permission (docs/12240)",
-    "fix": "ts3fixes StayFamily.cs: stayfamily (default on, EA bug fix), docs/12240",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: two members of one family visit and only one is asked to stay over. From 3:00 the other one's visit is too late: both are sent out. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 114920 up). on: 'verdict: FIXED' (fixed 114921 up). errors 114922 = 0.",
-    "switches": [
-      "stayfamily"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stayfamily": false
-        },
-        "mustMatch": "\"stayfamily\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "stayfamily_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two Sims of a neighbour family before the house of another"
-      },
-      {
-        "cmd": "stayfamily_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: the visit of the second ends because of the hour, the first may stay"
-      },
-      {
-        "cmd": "stayfamily_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "stayfamily_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stayfamily": true
-        },
-        "mustMatch": "\"stayfamily\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "stayfamily_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two Sims of a neighbour family before the house of another"
-      },
-      {
-        "cmd": "stayfamily_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: the visit of the second ends because of the hour, the first may stay"
-      },
-      {
-        "cmd": "stayfamily_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "stayfamily_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "stayfamily": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "stayfamily": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "stayfamily_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"stayfamily force (switch off): too late for one of two guests of a family: the one who may stay the night is sent out True, the other True; after bad manners both True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"stayfamily force (switch on): too late for one of two guests of a family: the one who may stay the night is sent out False, the other True; after bad manners both True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"stayfamily force (switch off): too late for one of two guests of a family: the one who may stay the night is sent out True, the other True; after bad manners both True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"stayfamily force (switch on): too late for one of two guests of a family: the one who may stay the night is sent out False, the other True; after bad manners both True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"stayfamily force (switch off): too late for one of two guests of a family: the one who may stay the night is sent out True, the other True; after bad manners both True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"stayfamily force (switch on): too late for one of two guests of a family: the one who may stay the night is sent out False, the other True; after bad manners both True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"stayfamily\":false": {
-        "match": [
-          "{\"stayfamily\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"stayfamily\":true}"
-        ]
-      },
-      "\"stayfamily\":true": {
-        "match": [
-          "{\"stayfamily\":true}"
-        ],
-        "noMatch": [
-          "{\"stayfamily\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "stayfamily result (switch off): would 114920=1, fixed 114921=0, errors 114922=0"
-        ],
-        "noMatch": [
-          "stayfamily result (switch on): would 114920=1, fixed 114921=1, errors 114922=0",
-          "stayfamily result (switch off): would 114920=0, fixed 114921=0, errors 114922=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "stayfamily result (switch on): would 114920=1, fixed 114921=1, errors 114922=0"
-        ],
-        "noMatch": [
-          "stayfamily result (switch off): would 114920=1, fixed 114921=0, errors 114922=0",
-          "stayfamily result (switch on): would 114920=1, fixed 114921=1, errors 114922=2",
-          "stayfamily result (switch on): would 114920=1, fixed 114921=0, errors 114922=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "rudeasleep-force",
-    "bug": "a guest misbehaves and every host on the lot is sent to him, also one who sleeps. GuestBehavingInappropriately.Init asks only for the lot (docs/12240)",
-    "fix": "ts3fixes StayFamily.cs: rudeasleep (default on, EA bug fix), docs/12240",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: your Sim is a guest at a neighbour's at night and takes a shower he has no right to: the hosts asleep get up. The repro sets EA's sleeping mark on the host, he does not lie in a bed. Built 2026-12-23 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 114923 up). on: 'verdict: FIXED' (fixed 114924 up). errors 114925 = 0.",
-    "switches": [
-      "rudeasleep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "rudeasleep": false
-        },
-        "mustMatch": "\"rudeasleep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "rudeasleep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two Sims of a neighbour family before the house of another"
-      },
-      {
-        "cmd": "rudeasleep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: a guest misbehaves while the host has the sleeping mark"
-      },
-      {
-        "cmd": "rudeasleep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "rudeasleep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "rudeasleep": true
-        },
-        "mustMatch": "\"rudeasleep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "rudeasleep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two Sims of a neighbour family before the house of another"
-      },
-      {
-        "cmd": "rudeasleep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: a guest misbehaves while the host has the sleeping mark"
-      },
-      {
-        "cmd": "rudeasleep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MushroomreviveCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "rudeasleep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "rudeasleep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "rudeasleep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "rudeasleep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"rudeasleep force (switch off): a guest misbehaves, the host sleeps: sent to him True, moodlet True; host awake: sent True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"rudeasleep force (switch on): a guest misbehaves, the host sleeps: sent to him False, moodlet False; host awake: sent True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"rudeasleep force (switch off): a guest misbehaves, the host sleeps: sent to him True, moodlet True; host awake: sent True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"rudeasleep force (switch on): a guest misbehaves, the host sleeps: sent to him False, moodlet False; host awake: sent True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"rudeasleep force (switch off): a guest misbehaves, the host sleeps: sent to him True, moodlet True; host awake: sent True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"rudeasleep force (switch on): a guest misbehaves, the host sleeps: sent to him False, moodlet False; host awake: sent True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"rudeasleep\":false": {
-        "match": [
-          "{\"rudeasleep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"rudeasleep\":true}"
-        ]
-      },
-      "\"rudeasleep\":true": {
-        "match": [
-          "{\"rudeasleep\":true}"
-        ],
-        "noMatch": [
-          "{\"rudeasleep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "rudeasleep result (switch off): would 114923=1, fixed 114924=0, errors 114925=0"
-        ],
-        "noMatch": [
-          "rudeasleep result (switch on): would 114923=1, fixed 114924=1, errors 114925=0",
-          "rudeasleep result (switch off): would 114923=0, fixed 114924=0, errors 114925=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "rudeasleep result (switch on): would 114923=1, fixed 114924=1, errors 114925=0"
-        ],
-        "noMatch": [
-          "rudeasleep result (switch off): would 114923=1, fixed 114924=0, errors 114925=0",
-          "rudeasleep result (switch on): would 114923=1, fixed 114924=1, errors 114925=2",
-          "rudeasleep result (switch on): would 114923=1, fixed 114924=0, errors 114925=0"
-        ]
-      }
-    }
   }
 ]
