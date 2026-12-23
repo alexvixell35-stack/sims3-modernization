@@ -29,7 +29,7 @@ namespace Ts3Agent
         static readonly int[] kFtcWould = { 115080, 115083 };
         const BindingFlags kFtcAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         delegate void FtcEnd(uint id);
-        static int[] sFtcBase;
+        static int[] sFtcBase1937;
         static bool sFtcSet, sFtcBug, sFtcTrait;
         static Sim sFtcSim, sFtcGuest;
         static float sFtcLiking;
@@ -46,12 +46,12 @@ namespace Ts3Agent
             if (!sFtcSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 115085) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFtcBase = (int[])c.Clone(); sFtcWhat = null; sFtcWhy = "the dialog task did not end"; if (part == 0) FtcDialog(); else FtcGuestLeaves(); return r; }
+            if (op == "trigger") { sFtcBase1937 = (int[])c.Clone(); sFtcWhat = null; sFtcWhy = "the dialog task did not end"; if (part == 0) FtcDialog(); else FtcGuestLeaves(); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sFtcBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            if (sFtcBase1937 == null) throw new McpException(sw + "_force: run op trigger before read");
             if (sFtcWhat == null) throw new McpException(sw + "_force: no result: " + sFtcWhy);
             int ws = kFtcWould[part];
-            int would = c[ws] - sFtcBase[ws], fixd = c[ws + 1] - sFtcBase[ws + 1], err = c[ws + 2] - sFtcBase[ws + 2];
+            int would = c[ws] - sFtcBase1937[ws], fixd = c[ws + 1] - sFtcBase1937[ws + 1], err = c[ws + 2] - sFtcBase1937[ws + 2];
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && sFtcBug ? "BROKEN" : fixd > 0 && would == 0 && !sFtcBug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + sFtcWhat + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -138,7 +138,7 @@ namespace Ts3Agent
                 Relationship.Get(sFtcSim, sFtcGuest, true).LTR.SetLiking(sFtcLiking);
             }
             if (sFtcTrait && sFtcSim != null) sFtcSim.TraitManager.RemoveElement(TraitNames.LegendaryHost);
-            sFtcSim = null; sFtcGuest = null; sFtcTrait = false; sFtcWhat = null; sFtcBug = false; sFtcSet = false; sFtcBase = null;
+            sFtcSim = null; sFtcGuest = null; sFtcTrait = false; sFtcWhat = null; sFtcBug = false; sFtcSet = false; sFtcBase1937 = null;
         }
     }
 }
