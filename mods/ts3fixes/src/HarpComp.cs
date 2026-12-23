@@ -32,7 +32,7 @@ namespace Ts3Fixes
         static void ApplyHarpComp()
         {
             if (!ShortcutOn("harpcomp")) return;
-            Patch(typeof(BandSkill), "SkillLeveledUp", Type.EmptyTypes, typeof(HcHook), "LevelHook", "LevelOrig");
+            Patch(typeof(BandSkill), "SkillLeveledUp", Type.EmptyTypes, typeof(HcHook1493), "LevelHook", "LevelOrig");
         }
 
         static int HcKnown(BandSkill s)
@@ -64,7 +64,7 @@ namespace Ts3Fixes
             catch (Exception) { PatchCounters()[kHcErrors]++; return 0; }
         }
 
-        public class HcHook
+        public class HcHook1493
         {
             public void LevelHook()
             {
