@@ -1,0 +1,127 @@
+{
+  "note": "docs/12386 venueskill, venuecrowd and visitfriends, off then on (runtime switches). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "venueskill",
+      "note": "[est 3 min] venueskill off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "venueskill-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: venueskill result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: venueskill result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: venueskill result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: venueskill result (switch on): would 119131=1, fixed 119132=1, errors 119133=0"
+          ],
+          "noMatch": [
+            "ts3fixes: venueskill result (switch off): would 119131=1, fixed 119132=0, errors 119133=0",
+            "ts3fixes: venueskill result (switch on): would 119131=1, fixed 119132=0, errors 119133=0"
+          ]
+        },
+        "^ts3fixes: venueskill result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: venueskill result (switch on): would 119131=1, fixed 119132=1, errors 119133=2"
+          ],
+          "noMatch": [
+            "ts3fixes: venueskill result (switch on): would 119131=1, fixed 119132=1, errors 119133=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "venuecrowd",
+      "note": "[est 3 min] venuecrowd off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "venuecrowd-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: venuecrowd result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: venuecrowd result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: venuecrowd result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: venuecrowd result (switch on): would 119134=1, fixed 119135=1, errors 119136=0"
+          ],
+          "noMatch": [
+            "ts3fixes: venuecrowd result (switch off): would 119134=1, fixed 119135=0, errors 119136=0",
+            "ts3fixes: venuecrowd result (switch on): would 119134=1, fixed 119135=0, errors 119136=0"
+          ]
+        },
+        "^ts3fixes: venuecrowd result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: venuecrowd result (switch on): would 119134=1, fixed 119135=1, errors 119136=2"
+          ],
+          "noMatch": [
+            "ts3fixes: venuecrowd result (switch on): would 119134=1, fixed 119135=1, errors 119136=0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "visitfriends",
+      "note": "[est 3 min] visitfriends off then on",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "visitfriends-force"
+      },
+      "timeoutMin": 15,
+      "logRequire": {
+        "^ts3fixes: visitfriends result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: visitfriends result .*errors \\d+=[1-9]": 0
+      },
+      "regexCases": {
+        "^ts3fixes: visitfriends result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: visitfriends result (switch on): would 119137=1, fixed 119138=1, errors 119139=0"
+          ],
+          "noMatch": [
+            "ts3fixes: visitfriends result (switch off): would 119137=1, fixed 119138=0, errors 119139=0",
+            "ts3fixes: visitfriends result (switch on): would 119137=1, fixed 119138=0, errors 119139=0"
+          ]
+        },
+        "^ts3fixes: visitfriends result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: visitfriends result (switch on): would 119137=1, fixed 119138=1, errors 119139=2"
+          ],
+          "noMatch": [
+            "ts3fixes: visitfriends result (switch on): would 119137=1, fixed 119138=1, errors 119139=0"
+          ]
+        }
+      }
+    }
+  ]
+}

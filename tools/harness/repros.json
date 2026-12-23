@@ -270679,6 +270679,534 @@
     ]
   },
   {
+    "id": "venueskill-force",
+    "bug": "a skill or job that EA lists for a venue never raises the pull of that venue (docs/12386)",
+    "fix": "ts3fixes VenueFit.cs: venueskill (default on, EA bug fix), docs/12386",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12386, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119131 up). on: 'verdict: FIXED' (fixed 119132 up). errors 119133 = 0.",
+    "switches": [
+      "venueskill"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueskillCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venueskill": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"venueskill\":false"
+      },
+      {
+        "cmd": "venueskill_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueskillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venueskill": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"venueskill\":true"
+      },
+      {
+        "cmd": "venueskill_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenueskillCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "venueskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "venueskill": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "venueskill_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"venueskill force (switch off): of 20 invitations 11 with nothing to do, 0 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"venueskill force (switch on): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"venueskill force (switch off): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"venueskill force (switch on): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"venueskill force (switch off): of 20 invitations 11 with nothing to do, 0 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"venueskill force (switch off): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "venueskill result (switch off): would 119131=1, fixed 119132=0, errors 119133=0"
+        ],
+        "noMatch": [
+          "venueskill result (switch on): would 119131=1, fixed 119132=1, errors 119133=0",
+          "venueskill result (switch off): would 119131=0, fixed 119132=0, errors 119133=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "venueskill result (switch on): would 119131=1, fixed 119132=1, errors 119133=0"
+        ],
+        "noMatch": [
+          "venueskill result (switch off): would 119131=1, fixed 119132=0, errors 119133=0",
+          "venueskill result (switch on): would 119131=1, fixed 119132=1, errors 119133=2",
+          "venueskill result (switch on): would 119131=1, fixed 119132=0, errors 119133=0"
+        ]
+      },
+      "\"venueskill\":false": {
+        "match": [
+          "{\"venueskill\":false}"
+        ],
+        "noMatch": [
+          "{\"venueskill\":true}"
+        ]
+      },
+      "\"venueskill\":true": {
+        "match": [
+          "{\"venueskill\":true}"
+        ],
+        "noMatch": [
+          "{\"venueskill\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "venueskill check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "venueskill check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "venuecrowd-force",
+    "bug": "where the played Sim is, NPCs come without a look at whether the place suits them (docs/12386)",
+    "fix": "ts3fixes VenueFit.cs: venuecrowd (default on, better choice), docs/12386",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12386, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119134 up). on: 'verdict: FIXED' (fixed 119135 up). errors 119136 = 0.",
+    "switches": [
+      "venuecrowd"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenuecrowdCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuecrowd": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"venuecrowd\":false"
+      },
+      {
+        "cmd": "venuecrowd_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenuecrowdCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "venuecrowd": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"venuecrowd\":true"
+      },
+      {
+        "cmd": "venuecrowd_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VenuecrowdCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "venuecrowd_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "venuecrowd": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "venuecrowd_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"venuecrowd force (switch off): of 20 invitations 11 with nothing to do, 0 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"venuecrowd force (switch on): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"venuecrowd force (switch off): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"venuecrowd force (switch on): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"venuecrowd force (switch off): of 20 invitations 11 with nothing to do, 0 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"venuecrowd force (switch off): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "venuecrowd result (switch off): would 119134=1, fixed 119135=0, errors 119136=0"
+        ],
+        "noMatch": [
+          "venuecrowd result (switch on): would 119134=1, fixed 119135=1, errors 119136=0",
+          "venuecrowd result (switch off): would 119134=0, fixed 119135=0, errors 119136=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "venuecrowd result (switch on): would 119134=1, fixed 119135=1, errors 119136=0"
+        ],
+        "noMatch": [
+          "venuecrowd result (switch off): would 119134=1, fixed 119135=0, errors 119136=0",
+          "venuecrowd result (switch on): would 119134=1, fixed 119135=1, errors 119136=2",
+          "venuecrowd result (switch on): would 119134=1, fixed 119135=0, errors 119136=0"
+        ]
+      },
+      "\"venuecrowd\":false": {
+        "match": [
+          "{\"venuecrowd\":false}"
+        ],
+        "noMatch": [
+          "{\"venuecrowd\":true}"
+        ]
+      },
+      "\"venuecrowd\":true": {
+        "match": [
+          "{\"venuecrowd\":true}"
+        ],
+        "noMatch": [
+          "{\"venuecrowd\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "venuecrowd check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "venuecrowd check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "visitfriends-force",
+    "bug": "strangers come to visit as often as friends, and NPCs visit homes of people they dislike (docs/12386)",
+    "fix": "ts3fixes VenueFit.cs: visitfriends (default on, better choice), docs/12386",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12386, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 119137 up). on: 'verdict: FIXED' (fixed 119138 up). errors 119139 = 0.",
+    "switches": [
+      "visitfriends"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VisitfriendsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "hooks and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "visitfriends": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"visitfriends\":false"
+      },
+      {
+        "cmd": "visitfriends_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "off arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VisitfriendsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "visitfriends": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"visitfriends\":true"
+      },
+      {
+        "cmd": "visitfriends_force",
+        "args": {
+          "op": "run"
+        },
+        "waitS": 1,
+        "note": "on arm",
+        "timeoutS": 60,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VisitfriendsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "visitfriends_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "visitfriends": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "visitfriends_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"visitfriends force (switch off): of 20 invitations 11 with nothing to do, 0 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"visitfriends force (switch on): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"visitfriends force (switch off): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"visitfriends force (switch on): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"visitfriends force (switch off): of 20 invitations 11 with nothing to do, 0 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"visitfriends force (switch off): of 20 invitations 0 with nothing to do, 11 marshmallows, 9 pokes; marshmallows at an unlit pit 0; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "visitfriends result (switch off): would 119137=1, fixed 119138=0, errors 119139=0"
+        ],
+        "noMatch": [
+          "visitfriends result (switch on): would 119137=1, fixed 119138=1, errors 119139=0",
+          "visitfriends result (switch off): would 119137=0, fixed 119138=0, errors 119139=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "visitfriends result (switch on): would 119137=1, fixed 119138=1, errors 119139=0"
+        ],
+        "noMatch": [
+          "visitfriends result (switch off): would 119137=1, fixed 119138=0, errors 119139=0",
+          "visitfriends result (switch on): would 119137=1, fixed 119138=1, errors 119139=2",
+          "visitfriends result (switch on): would 119137=1, fixed 119138=0, errors 119139=0"
+        ]
+      },
+      "\"visitfriends\":false": {
+        "match": [
+          "{\"visitfriends\":false}"
+        ],
+        "noMatch": [
+          "{\"visitfriends\":true}"
+        ]
+      },
+      "\"visitfriends\":true": {
+        "match": [
+          "{\"visitfriends\":true}"
+        ],
+        "noMatch": [
+          "{\"visitfriends\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "visitfriends check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "visitfriends check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

@@ -343,3 +343,6 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+venueskill_force,ForceVenueFitHandlers,Live,"none (forced repro, test set-up): a townie gets a skill, two venues are asked for their pull, the skill is taken away again",stress,,handler,none
+venuecrowd_force,ForceVenueFitHandlers,Live,"none (forced repro, test set-up): the townies' pull to a made place that says the played Sim is there; nobody is sent anywhere",stress,,handler,none
+visitfriends_force,ForceVenueFitHandlers,Live,"none (forced repro, test set-up): a townie and an NPC home where he knows nobody; a relationship is made and removed, the time of the last visit is set and put back",stress,,handler,none
