@@ -56,11 +56,19 @@ namespace Ts3Fixes
         static readonly Dictionary<ulong, Sim> sBbnWalker = new Dictionary<ulong, Sim>();               // by child: who walks over now
         static bool sBbnTicking;
 
+        static bool sBbnCribArmed;  // babyneedfirst was on at load
+
+        // From Apply, before EA's start-up binds every [ScoringFunction] to a delegate (Autonomy.FindAllScoringFunctions); from ApplyTuned the hook is refused as "already compiled". The tuning is not read yet: EA's score until ApplyBabyNights arms it.
+        static void ApplyBabyCribScore()
+        {
+            Patch(typeof(ScoringFunctionsForBabiesAndToddlers), "PutBabyOrToddlerInCrib", new Type[] { typeof(Sim), typeof(InteractionObjectPair) }, typeof(BbnCribHook), "CribHook", "CribOrig");
+        }
+
         static void ApplyBabyNights()
         {
             if (ShortcutOn("babyneedfirst"))
             {
-                Patch(typeof(ScoringFunctionsForBabiesAndToddlers), "PutBabyOrToddlerInCrib", new Type[] { typeof(Sim), typeof(InteractionObjectPair) }, typeof(BbnCribHook), "CribHook", "CribOrig");
+                sBbnCribArmed = true;
                 Patch(typeof(ScoringFunctionsForBabiesAndToddlers), "ConvertValueToMultiplier", new Type[] { typeof(Sim), typeof(CommodityKind), typeof(float) }, typeof(BbnCareHook), "CareHook", "CareOrig");
             }
             if (ShortcutOn("babyoneclaim"))
@@ -129,7 +137,7 @@ namespace Ts3Fixes
                 float r = CribOrig(actor, pair);
                 try
                 {
-                    if (r > 0f && BbnOpenNeed(pair.Target as Sim) != CommodityKind.None && BbnTry("babyneedfirst", kBbnNeed))
+                    if (r > 0f && sBbnCribArmed && BbnOpenNeed(pair.Target as Sim) != CommodityKind.None && BbnTry("babyneedfirst", kBbnNeed))
                     {
                         PatchCounters()[kBbnNeed + 1]++;
                         return 0f;  // the need has the crib's place (CareHook), the crib waits
