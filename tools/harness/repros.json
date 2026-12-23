@@ -317453,7 +317453,7 @@
     "bug": "two Sims go to a new snowman after one asked the other. When the one who was asked is there first, his first callback after a minute sees nobody else, takes that as 'my partner has left' and stops; his cleanup removes the snowman that nobody has begun, and the other one loses his goal (docs/12237)",
     "fix": "ts3fixes Snowman2.cs: snowtogether (default on, EA bug fix), docs/12237",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: 'Ask to make a snowman' where the asker has the longer way around the snowman. The repro calls EA's callback for the invited Sim once with nobody on the way (control: he must give up) and once with the asker's order in his queue; some seconds later the invited Sim leaves while the asker walks (only judged when the asker really walks, which needs snow). Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: 'Ask to make a snowman' where the asker has the longer way around the snowman. The repro calls EA's callback for the invited Sim once with nobody on the way (control: he must give up) and once with the asker's order in his queue; some seconds later the invited Sim leaves while the asker walks (only judged when the asker really walks). Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 114830 up). on: 'verdict: FIXED' (fixed 114831 up). errors 114832 = 0.",
     "switches": [
       "snowtogether"
@@ -317467,6 +317467,22 @@
         "setup": true,
         "waitS": 1,
         "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "test_env",
+        "args": {
+          "mode": "fixed",
+          "season": "winter",
+          "weather": "snow",
+          "intensity": "Moderate",
+          "weather_hours": 24,
+          "snow_level": "Deep",
+          "moon_phase": 4
+        },
+        "setup": true,
+        "mustMatch": "\"snow_level\":\"(?!None)",
+        "waitS": 5,
+        "note": "snow on the ground through EA's SeasonsManager, for EA's snow check on the order"
       },
       {
         "cmd": "patches",
@@ -317594,6 +317610,17 @@
           "op": "undo"
         },
         "note": "undo the setup"
+      },
+      {
+        "cmd": "test_env",
+        "args": {
+          "mode": "fixed",
+          "season": "spring",
+          "weather_hours": 72,
+          "snow_level": "None",
+          "moon_phase": 4
+        },
+        "note": "back to the spring of the save, no snow"
       }
     ],
     "regexCases": {

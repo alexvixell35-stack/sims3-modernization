@@ -46,5 +46,14 @@ Party Drink: the text promises more fun, but neither text nor tuning gives a num
 ## Repros
 
 `<switch>-force`, queues `force-<switch>-1223`, agent steps `<switch>_force` (`ForceSnowman2Handlers.cs`). Off must read `verdict: BROKEN`, on
-`verdict: FIXED`, errors 0. Seasons is needed for the first two. They do not cover a whole walk with snow on the ground, the wrecking of a
+`verdict: FIXED`, errors 0. Seasons is needed for the first two.
+
+The first run (2026-12-23) gave no verdict for the snow repros, and it says nothing about the fixes. Both steps chose the place badly: beside a
+resident who may stand indoors, where there is no room or no snow, and on a lot where the asker was not greeted. The save is in spring, and EA has a check for
+enough snow on the ground (the level that the snowman's tuning asks for was not read). Now the snowman stands in the open, both Sims are greeted on its lot, and `snowtogether-force` makes
+winter with deep snow through EA's own season manager (`test_env`) and goes back to spring and no snow at the end. `snowhelper-force` needs no
+snow: it calls the last step of the building directly. If the order is still refused, the error names EA's reason; that is no verdict.
+Which of the reasons stopped the first run was not logged [inferred from the code].
+
+They do not cover a whole walk with snow on the ground, the wrecking of a
 snowman, or a save and load.
