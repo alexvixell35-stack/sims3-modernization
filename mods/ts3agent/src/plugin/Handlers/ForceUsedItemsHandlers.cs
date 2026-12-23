@@ -89,6 +89,7 @@ namespace Ts3Agent
                         foreach (SculptingStation st in Sims3.Gameplay.Queries.GetObjects<SculptingStation>())
                             if (st != null && st.InWorld && !st.InUse && st.LotCurrent == s.LotCurrent) { sUifStation = st; break; }
                         if (sUifStation == null) { UifUndo(); throw new McpException("useditemleak_force: no free Sculpting Station on the Sim's lot (the repro's buy_object step buys one)"); }
+                        if (!ForceHelp.Unfog(sUifStation) || !ForceHelp.Unfog(s)) { UifUndo(); throw new McpException("useditemleak_force: the Sim or the station is in an unexplored room and there is no free spot outside it"); }
                         n = (int)SculptingSkill.sMaterialData[SculptureComponent.SculptureMaterial.Metal].Cost;
                     }
                     for (int i = 0; i < n; i++)
@@ -133,7 +134,8 @@ namespace Ts3Agent
                     MethodInfo create = single.GetType().GetMethod("Create", kUifAll);
                     if (data == null || create == null) throw new McpException("useditemleak_force: no metal sculpture data or Definition.Create not found");
                     InteractionDefinition d = create.Invoke(single, new object[] { "", data, SculptureComponent.SculptureMaterial.Metal, new string[0] }) as InteractionDefinition;
-                    r["queued"] = sUifSim.InteractionQueue.AddNext(d.CreateInstance(sUifStation, sUifSim, p, false, true));
+                    ForceHelp.Push(sw, sUifSim, d.CreateInstance(sUifStation, sUifSim, p, false, true));
+                    r["queued"] = true;
                 }
                 return r;
             }
