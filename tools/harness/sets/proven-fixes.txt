@@ -567,3 +567,7 @@ reachmemofirehh
 #   futurerummagecancel
 # dooradj (docs/914), default off, not proven yet (forced repro s1540 pending at commit):
 #   dooradjport dooradjporthh dooradjslot dooradjslothh dooradjsnap dooradjsnaphh dooradjjig dooradjjighh
+# docs/904 reachcensus (post/reach-1204): read-only census of route fails the shared reach key predicts, default off, diagnostics only:
+#   reachcensus
+# docs/904 §6 reachskip (post/reach-1204): skips route plans the shared reach key refuses, default off until its off/on proof is merged:
+#   reachskip reachskiphh

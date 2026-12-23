@@ -1,0 +1,18 @@
+# A route result of DestinationPortalLocked made without a plan (docs/904 §8). EA's failure behaviour for that result
+# (SimRoutingComponent.DoRouteFailureBehavior) reads the doors the planner's callback locked (LockedDoorsDuringPlan, filled
+# by Sim.OnPortalPathPlan during a real plan): the Sim walks to the door and shows the failure there. A made-up result with
+# an empty door list makes the Sim fail on the spot, and autonomy picks the same doomed pair again at once (s1382 / s1383:
+# up to 6.1 attempts per doomed pair against EA's 3.3). Hits are candidates; a method that fills the door list is fine.
+#   semgrep --config tools/static/fake-locked-plan.semgrep.yml mods/ game-copy/decompiled/
+rules:
+  - id: fake-locked-plan-no-doors
+    languages: [csharp]
+    severity: WARNING
+    message: DestinationPortalLocked result made without a plan and without LockedDoorsDuringPlan; EA's walk to the locked door is skipped
+    patterns:
+      - pattern-either:
+          - pattern: FailFast(RoutePlanResultType.FailedBecauseDestinationPortalLocked)
+          - pattern: $R.mType = RoutePlanResultType.FailedBecauseDestinationPortalLocked
+          - pattern: new RoutePlanResult(..., RoutePlanResultType.FailedBecauseDestinationPortalLocked, ...)
+      - pattern-not-inside: |
+          $RT $M(...) { ... $D.LockedDoorsDuringPlan.$F(...); ... }

@@ -380866,5 +380866,349 @@
         ]
       }
     }
+  },
+  {
+    "id": "reachskip-force",
+    "bug": "Household and NPC Sims plan routes EA then fails with DestinationPortalLocked (toilets behind doors locked for them): a full route plan spent for a known no (docs/904: 128 of 166 locked fails in s1380 were predicted by the shared reach key, 0 wrong)",
+    "fix": "ts3fixes ReachCensus.cs: reachskip, reachskiphh (default off), docs/904 §6-§8; reachcensus counts the same plans read-only",
+    "save": "Baseline-SV-Spring (the selected household's own house; any lot with a toilet room behind a door)",
+    "note": "Case trace: EA's Route.Plan (RouteBackoff PlanHook) asks Lot.OnPortalPathPlan per door; with every toilet-room door locked Nobody (ReachCacheCheck lock) the planner can reach no destination room and returns FailedBecauseDestinationPortalLocked, after which SimRoutingComponent.DoRouteFailureBehavior walks the Sim to a door in LockedDoorsDuringPlan and plays the balloon; there is no other fallback (the toilet's routing slots all lie in the locked room). Off arm: reachcensus on, reachskip off: the key refuses, EA plans anyway (would 5704) and fails locked (right locked 5446). On arm: the refused autonomy plans are skipped (5700/5701) with EA's own result and door list. Household Sims only (the NPC case needs an NPC lot trip, which the key leaves unknown: reachskip is flipped but its NPC arm is not forced). Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN', 'reachskip result (switch off): would 5704=N' N > 0. on: 'verdict: FIXED', fixed 5700 > 0 (household 5701), errors 5451=0, WRONG 5447=0",
+    "switches": [
+      "reachcensus",
+      "reachskip",
+      "reachskiphh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 16
+        },
+        "note": "everybody home",
+        "waitS": 1,
+        "max": 300,
+        "setup": true
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "setup: autonomy off",
+        "waitS": 1,
+        "max": 300,
+        "setup": true
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "note": "speed x1",
+        "waitS": 2,
+        "max": 300
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachCacheCheck",
+          "args": [
+            "lock"
+          ]
+        },
+        "note": "gate: lock every door of the selected Sim's toilet rooms (Nobody); no door = the job fails here",
+        "waitS": 1,
+        "max": 1500,
+        "mustMatch": "locked [1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachcensus": true,
+          "reachskip": false,
+          "reachskiphh": false
+        },
+        "note": "off arm: reachcensus (read-only) + reachskip/reachskiphh off; read-back",
+        "waitS": 1,
+        "max": 300,
+        "mustMatch": "\"reachskip\":false.*\"reachskiphh\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachCensusCheck",
+          "args": [
+            "reset"
+          ]
+        },
+        "note": "off: counters from zero",
+        "waitS": 1,
+        "max": 3000
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household",
+          "motive": "Bladder",
+          "value": -95
+        },
+        "note": "the household needs the (locked) toilets",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        },
+        "note": "off: household autonomy on",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "queues",
+        "args": {},
+        "note": "off: 75 s of household autonomy",
+        "waitS": 75,
+        "max": 800
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "off: autonomy off",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachCensusCheck",
+          "args": [
+            "verdict"
+          ]
+        },
+        "note": "off: the forced case",
+        "waitS": 1,
+        "max": 3000,
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachCensusCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off: result line (logged)",
+        "waitS": 1,
+        "max": 3000,
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachcensus": true,
+          "reachskip": true,
+          "reachskiphh": true
+        },
+        "note": "on arm: reachcensus (read-only) + reachskip/reachskiphh on; read-back",
+        "waitS": 1,
+        "max": 300,
+        "mustMatch": "\"reachskip\":true.*\"reachskiphh\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachCensusCheck",
+          "args": [
+            "reset"
+          ]
+        },
+        "note": "on: counters from zero",
+        "waitS": 1,
+        "max": 3000
+      },
+      {
+        "cmd": "set_motive",
+        "args": {
+          "sim": "household",
+          "motive": "Bladder",
+          "value": -95
+        },
+        "note": "the household needs the (locked) toilets",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        },
+        "note": "on: household autonomy on",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "queues",
+        "args": {},
+        "note": "on: 75 s of household autonomy",
+        "waitS": 75,
+        "max": 800
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": false
+        },
+        "note": "on: autonomy off",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachCensusCheck",
+          "args": [
+            "verdict"
+          ]
+        },
+        "note": "on: the forced case",
+        "waitS": 1,
+        "max": 3000,
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachCensusCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on: result line (logged)",
+        "waitS": 1,
+        "max": 3000,
+        "mustMatch": "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachcensus": false,
+          "reachskip": false,
+          "reachskiphh": false
+        },
+        "note": "back to the default",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ReachCacheCheck",
+          "args": [
+            "unlock"
+          ]
+        },
+        "note": "doors back",
+        "waitS": 1,
+        "max": 1500
+      },
+      {
+        "cmd": "autonomy",
+        "args": {
+          "sim": "household",
+          "enabled": true
+        },
+        "note": "autonomy back on",
+        "waitS": 1,
+        "max": 300
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "reachcensus": false,
+          "reachskip": false,
+          "reachskiphh": false
+        },
+        "note": "default off again",
+        "waitS": 1,
+        "max": 300
+      }
+    ],
+    "regexCases": {
+      "locked [1-9]": {
+        "match": [
+          "reachcache: locked 2 doors around 2 toilet rooms"
+        ],
+        "noMatch": [
+          "reachcache: locked 0 doors around 0 toilet rooms"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "reachskip force (switch off): refused 6, planned anyway 6, EA's plan failed locked 6, skipped 0 (household 0), WRONG 0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "reachskip force (switch on): refused 6, planned anyway 0, EA's plan failed locked 0, skipped 5 (household 5), WRONG 0; verdict: FIXED",
+          "reachskip force (switch off): refused 0, planned anyway 0, EA's plan failed locked 0, skipped 0 (household 0), WRONG 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "reachskip force (switch on): refused 6, planned anyway 0, EA's plan failed locked 0, skipped 5 (household 5), WRONG 0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "reachskip force (switch off): refused 6, planned anyway 6, EA's plan failed locked 6, skipped 0 (household 0), WRONG 0; verdict: BROKEN",
+          "reachskip force (switch on): refused 0, planned anyway 0, EA's plan failed locked 0, skipped 0 (household 0), WRONG 0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "reachskip result (switch off): would 5704=6, fixed 5700=0 (household 5701=0), errors 5451=0, predicted 5442=6, right locked 5446=6, WRONG 5447=0, doors 5708=0, pairs left out 5706=0 | reachcensus: plans 40"
+        ],
+        "noMatch": [
+          "reachskip result (switch off): would 5704=0, fixed 5700=0 (household 5701=0), errors 5451=0, predicted 5442=6, right locked 5446=6, WRONG 5447=0, doors 5708=0, pairs left out 5706=0 | reachcensus: plans 40",
+          "reachskip result (switch on): would 5704=6, fixed 5700=0 (household 5701=0), errors 5451=0, predicted 5442=6, right locked 5446=6, WRONG 5447=0, doors 5708=0, pairs left out 5706=0 | reachcensus: plans 40"
+        ]
+      },
+      "\\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "reachskip result (switch on): would 5704=0, fixed 5700=5 (household 5701=5), errors 5451=0, predicted 5442=6, right locked 5446=6, WRONG 5447=0, doors 5708=5, pairs left out 5706=0 | reachcensus: plans 40"
+        ],
+        "noMatch": [
+          "reachskip result (switch on): would 5704=0, fixed 5700=0 (household 5701=0), errors 5451=0, predicted 5442=6, right locked 5446=6, WRONG 5447=0, doors 5708=0, pairs left out 5706=0 | reachcensus: plans 40",
+          "reachskip result (switch on): would 5704=0, fixed 5700=5 (household 5701=5), errors 5451=1, predicted 5442=6, right locked 5446=6, WRONG 5447=0, doors 5708=5, pairs left out 5706=0 | reachcensus: plans 40",
+          "reachskip result (switch off): would 5704=6, fixed 5700=0 (household 5701=0), errors 5451=0, predicted 5442=6, right locked 5446=6, WRONG 5447=0, doors 5708=0, pairs left out 5706=0 | reachcensus: plans 40",
+          "reachskip result (switch on): would 5704=0, fixed 5700=5 (household 5701=5), errors 5451=10, predicted 5442=6, right locked 5446=6, WRONG 5447=0, doors 5708=5, pairs left out 5706=0 | reachcensus: plans 40"
+        ]
+      },
+      "\"reachskip\":false.*\"reachskiphh\":false": {
+        "match": [
+          "{\"applied\":\"x\",\"reachcensus\":true,\"reachskip\":false,\"reachskiphh\":false,\"cartrip\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"reachcensus\":true,\"reachskip\":true,\"reachskiphh\":true,\"cartrip\":false}"
+        ]
+      },
+      "\"reachskip\":true.*\"reachskiphh\":true": {
+        "match": [
+          "{\"applied\":\"x\",\"reachcensus\":true,\"reachskip\":true,\"reachskiphh\":true,\"cartrip\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"x\",\"reachcensus\":true,\"reachskip\":false,\"reachskiphh\":false,\"cartrip\":false}"
+        ]
+      }
+    }
   }
 ]
