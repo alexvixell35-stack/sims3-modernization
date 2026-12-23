@@ -13,7 +13,7 @@ work is done again although nothing changed. In a big town with a moving camera,
 |---|---|---|
 | `simcompq.cpp` `[SimCompQueue]` | The time limits of four services grow with the game speed: 25 to 50 ms a frame each at ultra | One cap (`MaxMs`) at every speed |
 | `texlate.cpp` `[SimCompQueue]` `PackLate`, `LockLate`, `TileSize` | A finished texture is packed on the drawing thread, 6 ms on average and up to 83 ms. Each tile is locked right after its GPU copy, so the thread waits for the GPU | A worker packs. A tile is locked one frame later. Tiles are at least 512 wide |
-| `casortmemo.cpp` `[CasSortMemo]` | The triangle order of see-through parts is worked out at every Sim build, 143 to 185 ms in one step | The order is remembered per mesh |
+| `casortmemo.cpp` `[CasSortMemo]` | The triangle order of see-through parts is worked out at every Sim build, 143 to 185 ms in one step | The order is remembered per mesh. A mesh not seen before is sorted by an exact copy of the game's sort that tests four vertices at once: about 1.4 ns a test instead of 29 |
 | `rigbudget.cpp` `[RigBudget]` | All light rigs marked as changed are worked out in one frame, 37 ms on average when a lot streams in | `BudgetUs` a frame. The rest stays marked, and a rig about to be drawn is still done first |
 | `terrainkeep.cpp` `[TerrainKeep]` | A ground chunk draws its light map again at every change of its detail level, 20 ms a chunk | The map is kept while the lamps that reach the chunk are the same |
 | `probelight.cpp` `[ProbeLight]` | A light probe sets the sky to its own hour, which switches every lot lamp in town, twice a probe | The lamps keep their live level during the capture |
@@ -41,7 +41,10 @@ Icopolis, about 119 active Sims, ultra speed, moving camera, switches flipped ev
 ## 4. With Apex Radiance
 
 Both sides split the tile readback (`0x5FDC8A`, `0x6082F8`: Apex's "Faster Sim building", our `LockLate`). Ours is installed first, and
-Apex leaves a redirected call alone, so only one split runs. The triangle order asks our table before Apex's faster sort. All runs in §3 had
+Apex leaves a redirected call alone, so only one split runs. The triangle order asks our table before Apex's faster sort.
+A mesh that is not in the table goes to our own sort, not to Apex's: Apex runs the game's sort too for its first 16 calls of a session, as
+a check, and behind the table those are nearly all the calls (60 to 100 ms each, 8 to 16 in half an hour). `steerro-test` compares our sort
+with the game's own code on 60 meshes, `SortCheck=N` the first N in play. All runs in §3 had
 Apex Radiance 3.1.1 on.
 
 ## 5. Not covered

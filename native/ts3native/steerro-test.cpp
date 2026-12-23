@@ -2989,6 +2989,8 @@ static void SectionCN(int cases) {
     *(u8**)(uintptr_t)0x011ECBC4 = W.wm;
 }
 
+#include "casort-ea-test.h"
+
 int main(int argc, char** argv) {
     setvbuf(stdout, NULL, _IONBF, 0);
     AddVectoredExceptionHandler(1, [](EXCEPTION_POINTERS* e) -> LONG {
@@ -3020,6 +3022,7 @@ int main(int argc, char** argv) {
     CloseHandle(f);
     if (!MapImage(img)) return 2;
     free(img);
+    TestCasSortEa();  // casort-ea-test.h
     // every address the clone calls, unchanged in the image (the same bytes the game runs)
     assert(Matches((const void*)(uintptr_t)STEER_LOCO, kLocoPro, sizeof(kLocoPro)));
     for (int i = 0; i < QL_N; i++) assert(Matches((const void*)(uintptr_t)kQlSites[i].addr, kQlSites[i].pro, kQlSites[i].len));
