@@ -673,7 +673,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kPortraitPose = true;    // portraitpose (docs/566 §4): portrait subject keeps waiting / posing after the painter failed or was reset
         [Tunable] public static bool kPicnicCamera = true;    // picniccamera (docs/566 §5): served picnic leaves its map-view callback on the camera (closes placement tools on map view)
         [Tunable] public static bool kUpgradeFailAlarm = true;    // upgradefailalarm (docs/567 §1): a failed upgrade cut short leaves its alarm, which later cancels whatever the Sim is doing
-        [Tunable] public static bool kKaraokeUpgrade = true;  // ON by default (EA bug fix); karaokeupgrade (docs/12339): the synthesizer upgrade of the karaoke machine starts with its own numbers
+        [Tunable] public static bool kKaraokeUpgrade = false;  // OFF by default (only costs the player); karaokeupgrade (docs/12339): the synthesizer upgrade of the karaoke machine starts with its own numbers
         [Tunable] public static bool kPaintingStuck = true;  // ON by default (EA bug fix); paintingstuck (docs/12339): a started picture can be finished after the painter's speed changed
         [Tunable] public static bool kBotStationOff = true;  // ON by default (EA bug fix); botstationoff (docs/12339): the bot making station is switched off after a cancelled nanite or trait chip
         [Tunable] public static bool kRoutineUpgrade = true;  // ON by default (EA bug fix); routineupgrade (docs/12339): the routine machine does not break when its upgrade is cancelled

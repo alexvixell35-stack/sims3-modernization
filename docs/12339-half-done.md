@@ -5,7 +5,7 @@
 
 | Switch | Default | Counters | What |
 |---|---|---|---|
-| `karaokeupgrade` | on | 117591 / 117592 / 117593 | the synthesizer upgrade starts with its own numbers |
+| `karaokeupgrade` | off | 117591 / 117592 / 117593 | the synthesizer upgrade starts with its own numbers |
 | `paintingstuck` | on | 117594 / 117595 / 117596 | a started picture is measured with its own stored times (counts every look) |
 | `botstationoff` | on | 117597 / 117598 / 117599 | a cancelled nanite or trait chip switches the station off |
 | `routineupgrade` | on | 117600 / 117601 / 117602 | a cancelled upgrade does not break the Store's routine machine |
@@ -16,6 +16,7 @@
 - Before: the bar is full after 15 minutes, the Sim works on up to 240; a cancel after minute 15 gives the finished upgrade.
 - Fix: `UfaHook.StartHook` exchanges the numbers when they are exactly the machine's "unbreakable" ones. A mod's own numbers stay.
 - The player loses the shortcut; bad failures rise from 20 to EA's 50 %; a Sim in a puddle or just singed can now get a shock, which can kill.
+- Why off: it corrects EA's slip, but for the player it only costs: more time, more failures, a possible shock.
 - Old saves: the machine stores the share still to do. 50 % stays 50 % and means 120 more minutes. An attempt that runs keeps its start numbers.
 - Searched by script in every class that starts an upgrade: the same slip only in `ElectroDanceSphere` (stabilizer, dimensional gate), at start
   AND end. Shipped times and bad failure are equal there, only the skill gain differs (6400, own numbers 1760 and 2400). Not changed.

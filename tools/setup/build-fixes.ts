@@ -891,7 +891,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPortraitPose value="True" />
     <kPicnicCamera value="True" />
     <kUpgradeFailAlarm value="True" />
-    <kKaraokeUpgrade value="True" />
+    <kKaraokeUpgrade value="False" />
     <kPaintingStuck value="True" />
     <kBotStationOff value="True" />
     <kRoutineUpgrade value="True" />

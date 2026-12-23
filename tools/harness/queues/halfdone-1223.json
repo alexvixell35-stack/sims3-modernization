@@ -1,11 +1,11 @@
 {
-  "note": "The four forced repros of docs/12339 in one game session (2026-12-23), each off then on (runtime switches, all on by default). karaokeupgrade needs Late Night, botstationoff Into the Future. Built from code, not yet run in game.",
+  "note": "The four forced repros of docs/12339 in one game session (2026-12-23), each off then on (runtime switches; karaokeupgrade is off by default and ends off, the others are on). karaokeupgrade needs Late Night, botstationoff Into the Future. Built from code, not yet run in game.",
   "stopQueueOnFail": false,
   "rewind": "auto",
   "jobs": [
     {
       "id": "force-karaokeupgrade",
-      "note": "[est 12 min] karaokeupgrade off then on (runtime switch, default on): the other upgrade cancelled (control), the synthesizer upgrade cancelled after 20 minutes, one that stood at 50 % cancelled again; off = BROKEN (would 117591), on = FIXED (117592).",
+      "note": "[est 12 min] karaokeupgrade off then on (runtime switch, default off): the other upgrade cancelled (control), the synthesizer upgrade cancelled after 20 minutes, one that stood at 50 % cancelled again; off = BROKEN (would 117591), on = FIXED (117592).",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [
@@ -18,7 +18,6 @@
       },
       "timeoutMin": 35,
       "logRequire": {
-        "^ts3fixes: settings on: (.*, )?kKaraokeUpgrade(, |$)": 1,
         "^ts3fixes: karaokeupgrade result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
         "^ts3fixes: karaokeupgrade result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
       },
@@ -26,16 +25,6 @@
         "^FAIL\\b": 0
       },
       "regexCases": {
-        "^ts3fixes: settings on: (.*, )?kKaraokeUpgrade(, |$)": {
-          "match": [
-            "ts3fixes: settings on: kAaa, kKaraokeUpgrade, kZzz",
-            "ts3fixes: settings on: kKaraokeUpgrade"
-          ],
-          "noMatch": [
-            "ts3fixes: settings on: kAaa, kKaraokeUpgradeX, kZzz",
-            "ts3fixes: settings on: kAaa, kZzz"
-          ]
-        },
         "^ts3fixes: karaokeupgrade result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
           "match": [
             "ts3fixes: karaokeupgrade result (switch off): would 117591=1, fixed 117592=0"

@@ -270681,7 +270681,7 @@
   {
     "id": "karaokeupgrade-force",
     "bug": "the synthesizer upgrade of a karaoke machine is finished by cancelling it after 15 minutes (docs/12339)",
-    "fix": "ts3fixes HalfDone.cs: karaokeupgrade (default on, EA bug fix), docs/12339",
+    "fix": "ts3fixes HalfDone.cs: karaokeupgrade (default off), docs/12339",
     "save": "Baseline-BP-Spring",
     "note": "The test: the other upgrade cancelled (control), the synthesizer upgrade cancelled after 20 minutes, one that stood at 50 % cancelled again. Needs Late Night. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
     "expect": "off: 'verdict: BROKEN' (would 117591 up). on: 'verdict: FIXED' (117592 up).",
@@ -270844,7 +270844,7 @@
       {
         "cmd": "patches",
         "args": {
-          "karaokeupgrade": true
+          "karaokeupgrade": false
         },
         "note": "switch back to the default"
       },

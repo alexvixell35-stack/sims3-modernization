@@ -196,7 +196,7 @@ namespace Ts3Fixes
             ApplyPortraitPose();    // docs/566 §4 (PortraitPose.cs)
             ApplyPicnicCamera();    // docs/566 §5 (PicnicCamera.cs)
             ApplyUpgradeFailAlarm();    // docs/567 §1 (UpgradeFailAlarm.cs)
-            ApplyHalfDone();  // HalfDone.cs (docs/12339): karaokeupgrade (in UfaHook), paintingstuck, botstationoff, routineupgrade (all ON), read per call
+            ApplyHalfDone();  // HalfDone.cs (docs/12339): karaokeupgrade (in UfaHook, OFF), paintingstuck, botstationoff, routineupgrade (ON), read per call
             ApplyRepairTimeCache();    // docs/567 §2 (RepairTimeCache.cs)
             ApplyBurglarIdle();    // docs/568 §1 (BurglarIdle.cs)
             ApplySituWatch();      // docs/964 (SituWatch.cs): wwagonexit, burglarreact, copbreakleave, off by default
@@ -2717,7 +2717,7 @@ namespace Ts3Fixes
                 case "portraitpose": return Instantiator.kPortraitPose;
                 case "picniccamera": return Instantiator.kPicnicCamera;
                 case "upgradefailalarm": return Instantiator.kUpgradeFailAlarm;
-                case "karaokeupgrade": return Instantiator.kKaraokeUpgrade;  // HalfDone.cs (docs/12339): the synthesizer upgrade starts with its own numbers, ON
+                case "karaokeupgrade": return Instantiator.kKaraokeUpgrade;  // HalfDone.cs (docs/12339): the synthesizer upgrade starts with its own numbers, OFF
                 case "paintingstuck": return Instantiator.kPaintingStuck;  // HalfDone.cs (docs/12339): a started picture is measured with its own stored times, ON
                 case "botstationoff": return Instantiator.kBotStationOff;  // HalfDone.cs (docs/12339): a cancelled nanite or trait chip switches the station off, ON
                 case "routineupgrade": return Instantiator.kRoutineUpgrade;  // HalfDone.cs (docs/12339): a cancelled upgrade does not break the routine machine, ON

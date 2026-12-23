@@ -12,10 +12,10 @@ using Sims3.Store.Objects;
 
 namespace Ts3Fixes
 {
-    // Work that is left half done (docs/12339). Four EA bugs, all ON, switches read per call. No tuning value changes. [verified, decompiled]
+    // Work that is left half done (docs/12339). Four EA bugs, karaokeupgrade OFF, the others ON, switches read per call. No tuning value changes. [verified, decompiled]
     // Counters are would / fixed / errors.
     //
-    //   karaokeupgrade  [117591-117593] the synthesizer upgrade of the karaoke machine starts with the numbers of the other upgrade (called from UfaHook, UpgradeFailAlarm.cs)
+    //   karaokeupgrade  [117591-117593] OFF: the synthesizer upgrade of the karaoke machine starts with the numbers of the other upgrade (called from UfaHook, UpgradeFailAlarm.cs)
     //   paintingstuck   [117594-117596] a started picture is measured with the painter's speed of today, not with the times stored on the easel; counts every look
     //   botstationoff   [117597-117599] the bot making station stays switched on after a cancelled nanite or trait chip
     //   routineupgrade  [117600-117602] the Store's routine machine breaks although the upgrade was cancelled before it could fail
