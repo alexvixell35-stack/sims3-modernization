@@ -1236,6 +1236,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kDistressGate = true;    // distressgate (docs/589 B11 §25): the higher-priority distress test finds buff distress too
         [Tunable] public static bool kMoodIdleFlavor = true;    // moodidleflavor (docs/589 B11 §26): MoodIdle continuation rows join their flavour instead of being dropped
         [Tunable] public static bool kProtestExit = true;    // protestexit (B12 §1, docs/590 B2): a cancelled NPC protest ends with Exit(), so the child protest's lot-change handler is removed
+        [Tunable] public static bool kDogShakeQueue = true;  // ON by default (EA bug fix); dogshakequeue (docs/12376): a shaking wet dog, a splashing horse at the trough and an ordinary ghost make nobody drop orders, running or waiting
+        [Tunable] public static bool kPetWatchYield = true;  // ON by default (EA bug fix); petwatchyield (docs/12376): a Sim who stops by himself to watch a pet makes way for a click
+        [Tunable] public static bool kVideoWatchNext = true;  // ON by default (EA bug fix); videowatchnext (docs/12376): watching a phone video does not go in front of a waiting order
+        [Tunable] public static bool kRockYield = true;  // ON by default (EA bug fix); rockyield (docs/12376): rocking on by himself after a nap or a book makes way for a click
         [Tunable] public static bool kJogTerrain = true;    // jogterrain (B12 §2, docs/590 B3): a fatigued jogger's walk back is created on the terrain instead of throwing every minute
         [Tunable] public static bool kLifeguardQuit = true;    // lifeguardquit (B12 §3, docs/590 B4): a lifeguard who quit mid-survey stops the loop instead of throwing in RescueCheck
         [Tunable] public static bool kFrolicExit = true;    // frolicexit (B12 §4, docs/590 B5): any critical motive ends a fairy frolic, not only the last one in the list

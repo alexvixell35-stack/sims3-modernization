@@ -334,6 +334,35 @@ namespace Ts3Fixes
         {
             public bool RunHook()
             {
+                // A copy of EA's whole Run: runs only with one of the two switches on (both off: EA's body as is, counted per shake).
+                bool on = ShortcutOn("soakedpetselfreact");
+                bool keep = ShortcutOn("dogshakequeue");  // OrdersKept.cs (docs/12376)
+                if (!on) PatchCounters()[3314]++;
+                if (!on && !keep) { OkpShakeOff(Actor, (float)sSoRadius.GetValue(null)); return RunOrig(); }
+                Lot lotCurrent = Actor.LotCurrent;
+                Sim[] objects = Sims3.Gameplay.Queries.GetObjects<Sim>(Actor.Position, (float)sSoRadius.GetValue(null));
+                foreach (Sim sim in objects)
+                {
+                    if (!SpQueue(on, sim == Actor)) { PatchCounters()[3313]++; continue; }  // changed
+                    if ((lotCurrent == sim.LotCurrent || Actor.RoomId == 0) && Actor.RoomId == sim.RoomId && Actor.Level == sim.Level)
+                    {
+                        if (sim != Actor && OkpSpared(sim, keep)) continue;  // changed: the player's orders stay (the dog's own running order is this shake)
+                        InteractionInstance instance = BuffSoakedPet.ReactToShakeWaterOff.Singleton.CreateInstance(Actor, sim, new InteractionPriority(InteractionPriorityLevel.High), true, true);
+                        sim.InteractionQueue.AddAfterCheckingForDuplicates(instance);
+                    }
+                }
+                if ((bool)sSoPuddle.GetValue(this))
+                {
+                    PuddleManager.AddPuddle(Actor.Position);
+                }
+                EnterStateMachine("ShakeOffWater", "Enter", "x");
+                AnimateSim("Shake Off");
+                AnimateSim("Exit");
+                return true;
+            }
+            // The released body (v0.3.6), for a pet that was saved in the middle of its shake (docs/1021).
+            public bool RunHook_v036()
+            {
                 // A copy of EA's whole Run: runs only with the switch on (off: EA's body as is, counted per shake).
                 bool on = ShortcutOn("soakedpetselfreact");
                 if (!on) { PatchCounters()[3314]++; return RunOrig(); }

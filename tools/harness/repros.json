@@ -270679,6 +270679,1120 @@
     ]
   },
   {
+    "id": "dogshakequeue-force",
+    "bug": "a wet dog that shakes makes a Sim standing near drop the running and all waiting orders (docs/12376)",
+    "fix": "ts3fixes OrdersKept.cs: dogshakequeue (default on, EA bug fix), docs/12376",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12376, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 118791 up). on: 'verdict: FIXED' (fixed 118792 up). errors 118793 = 0.",
+    "switches": [
+      "dogshakequeue"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogshakequeueCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "rows and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dogshakequeue": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"dogshakequeue\":false"
+      },
+      {
+        "cmd": "dogshakequeue_force",
+        "args": {
+          "op": "setup",
+          "kind": "dog"
+        },
+        "waitS": 5,
+        "note": "off arm: set up"
+      },
+      {
+        "cmd": "dogshakequeue_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "dogshakequeue_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm verdict",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogshakequeueCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "dogshakequeue_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dogshakequeue": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"dogshakequeue\":true"
+      },
+      {
+        "cmd": "dogshakequeue_force",
+        "args": {
+          "op": "setup",
+          "kind": "dog"
+        },
+        "waitS": 5,
+        "note": "on arm: set up"
+      },
+      {
+        "cmd": "dogshakequeue_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "dogshakequeue_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm verdict",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogshakequeueCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "dogshakequeue_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dogshakequeue": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dogshakequeue": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dogshakequeue_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dogshakequeue force (switch off): (dog) orders left 0 of 3, own ideas left with the other Sim 0 of 1; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dogshakequeue force (switch on): (dog) orders left 3 of 3, own ideas left with the other Sim 0 of 1; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"dogshakequeue force (switch off): (dog) orders left 3 of 3, own ideas left with the other Sim 0 of 1; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dogshakequeue force (switch on): (dog) orders left 3 of 3, own ideas left with the other Sim 0 of 1; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dogshakequeue force (switch off): (dog) orders left 0 of 3, own ideas left with the other Sim 0 of 1; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"dogshakequeue force (switch off): (dog) orders left 3 of 3, own ideas left with the other Sim 0 of 1; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dogshakequeue result (switch off): would 118791=1, fixed 118792=0, errors 118793=0"
+        ],
+        "noMatch": [
+          "dogshakequeue result (switch on): would 118791=1, fixed 118792=1, errors 118793=0",
+          "dogshakequeue result (switch off): would 118791=0, fixed 118792=0, errors 118793=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dogshakequeue result (switch on): would 118791=1, fixed 118792=1, errors 118793=0"
+        ],
+        "noMatch": [
+          "dogshakequeue result (switch off): would 118791=1, fixed 118792=0, errors 118793=0",
+          "dogshakequeue result (switch on): would 118791=1, fixed 118792=1, errors 118793=2",
+          "dogshakequeue result (switch on): would 118791=1, fixed 118792=0, errors 118793=0"
+        ]
+      },
+      "\"dogshakequeue\":false": {
+        "match": [
+          "{\"dogshakequeue\":false}"
+        ],
+        "noMatch": [
+          "{\"dogshakequeue\":true}"
+        ]
+      },
+      "\"dogshakequeue\":true": {
+        "match": [
+          "{\"dogshakequeue\":true}"
+        ],
+        "noMatch": [
+          "{\"dogshakequeue\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "dogshakequeue check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "dogshakequeue check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dogshakeghost-force",
+    "bug": "an ordinary ghost makes a Sim near it drop the running and all waiting orders (docs/12376)",
+    "fix": "ts3fixes OrdersKept.cs: dogshakequeue (default on, EA bug fix), docs/12376",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12376, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 118791 up). on: 'verdict: FIXED' (fixed 118792 up). errors 118793 = 0.",
+    "switches": [
+      "dogshakequeue"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogshakequeueCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "rows and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dogshakequeue": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"dogshakequeue\":false"
+      },
+      {
+        "cmd": "dogshakequeue_force",
+        "args": {
+          "op": "setup",
+          "kind": "ghost"
+        },
+        "waitS": 5,
+        "note": "off arm: set up"
+      },
+      {
+        "cmd": "dogshakequeue_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "dogshakequeue_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm verdict",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogshakequeueCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "dogshakequeue_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dogshakequeue": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"dogshakequeue\":true"
+      },
+      {
+        "cmd": "dogshakequeue_force",
+        "args": {
+          "op": "setup",
+          "kind": "ghost"
+        },
+        "waitS": 5,
+        "note": "on arm: set up"
+      },
+      {
+        "cmd": "dogshakequeue_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 5,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "dogshakequeue_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm verdict",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DogshakequeueCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "dogshakequeue_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dogshakequeue": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dogshakequeue": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dogshakequeue_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dogshakequeue force (switch off): (ghost) orders left 0 of 3, own ideas left with the other Sim 0 of 1; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dogshakequeue force (switch on): (ghost) orders left 3 of 3, own ideas left with the other Sim 0 of 1; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"dogshakequeue force (switch off): (ghost) orders left 3 of 3, own ideas left with the other Sim 0 of 1; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dogshakequeue force (switch on): (ghost) orders left 3 of 3, own ideas left with the other Sim 0 of 1; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dogshakequeue force (switch off): (ghost) orders left 0 of 3, own ideas left with the other Sim 0 of 1; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"dogshakequeue force (switch off): (ghost) orders left 3 of 3, own ideas left with the other Sim 0 of 1; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dogshakequeue result (switch off): would 118791=1, fixed 118792=0, errors 118793=0"
+        ],
+        "noMatch": [
+          "dogshakequeue result (switch on): would 118791=1, fixed 118792=1, errors 118793=0",
+          "dogshakequeue result (switch off): would 118791=0, fixed 118792=0, errors 118793=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dogshakequeue result (switch on): would 118791=1, fixed 118792=1, errors 118793=0"
+        ],
+        "noMatch": [
+          "dogshakequeue result (switch off): would 118791=1, fixed 118792=0, errors 118793=0",
+          "dogshakequeue result (switch on): would 118791=1, fixed 118792=1, errors 118793=2",
+          "dogshakequeue result (switch on): would 118791=1, fixed 118792=0, errors 118793=0"
+        ]
+      },
+      "\"dogshakequeue\":false": {
+        "match": [
+          "{\"dogshakequeue\":false}"
+        ],
+        "noMatch": [
+          "{\"dogshakequeue\":true}"
+        ]
+      },
+      "\"dogshakequeue\":true": {
+        "match": [
+          "{\"dogshakequeue\":true}"
+        ],
+        "noMatch": [
+          "{\"dogshakequeue\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "dogshakequeue check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "dogshakequeue check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petwatchyield-force",
+    "bug": "a Sim who stopped by himself to watch a pet lets a click wait until the watch ends (docs/12376)",
+    "fix": "ts3fixes OrdersKept.cs: petwatchyield (default on, EA bug fix), docs/12376",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12376, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 118794 up). on: 'verdict: FIXED' (fixed 118795 up). errors 118796 = 0.",
+    "switches": [
+      "petwatchyield"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetwatchyieldCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "rows and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petwatchyield": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"petwatchyield\":false"
+      },
+      {
+        "cmd": "petwatchyield_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "off arm: set up"
+      },
+      {
+        "cmd": "petwatchyield_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 6,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "petwatchyield_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm verdict",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetwatchyieldCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "petwatchyield_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petwatchyield": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"petwatchyield\":true"
+      },
+      {
+        "cmd": "petwatchyield_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "on arm: set up"
+      },
+      {
+        "cmd": "petwatchyield_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 6,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "petwatchyield_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm verdict",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetwatchyieldCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "petwatchyield_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petwatchyield": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petwatchyield": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "petwatchyield_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"petwatchyield force (switch off): the click waits for the watch True, ordered watching stays True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petwatchyield force (switch on): the click waits for the watch False, ordered watching stays True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"petwatchyield force (switch off): the click waits for the watch False, ordered watching stays True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"petwatchyield force (switch on): the click waits for the watch False, ordered watching stays True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petwatchyield force (switch off): the click waits for the watch True, ordered watching stays True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"petwatchyield force (switch off): the click waits for the watch False, ordered watching stays True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petwatchyield result (switch off): would 118794=1, fixed 118795=0, errors 118796=0"
+        ],
+        "noMatch": [
+          "petwatchyield result (switch on): would 118794=1, fixed 118795=1, errors 118796=0",
+          "petwatchyield result (switch off): would 118794=0, fixed 118795=0, errors 118796=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petwatchyield result (switch on): would 118794=1, fixed 118795=1, errors 118796=0"
+        ],
+        "noMatch": [
+          "petwatchyield result (switch off): would 118794=1, fixed 118795=0, errors 118796=0",
+          "petwatchyield result (switch on): would 118794=1, fixed 118795=1, errors 118796=2",
+          "petwatchyield result (switch on): would 118794=1, fixed 118795=0, errors 118796=0"
+        ]
+      },
+      "\"petwatchyield\":false": {
+        "match": [
+          "{\"petwatchyield\":false}"
+        ],
+        "noMatch": [
+          "{\"petwatchyield\":true}"
+        ]
+      },
+      "\"petwatchyield\":true": {
+        "match": [
+          "{\"petwatchyield\":true}"
+        ],
+        "noMatch": [
+          "{\"petwatchyield\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "petwatchyield check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "petwatchyield check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "videowatchnext-force",
+    "bug": "watching a phone video goes in front of a waiting order (docs/12376)",
+    "fix": "ts3fixes OrdersKept.cs: videowatchnext (default on, EA bug fix), docs/12376",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12376, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 118797 up). on: 'verdict: FIXED' (fixed 118798 up). errors 118799 = 0.",
+    "switches": [
+      "videowatchnext"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VideowatchnextCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "rows and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "videowatchnext": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"videowatchnext\":false"
+      },
+      {
+        "cmd": "videowatchnext_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 4,
+        "note": "off arm: set up"
+      },
+      {
+        "cmd": "videowatchnext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "videowatchnext_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm verdict",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VideowatchnextCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "videowatchnext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "videowatchnext": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"videowatchnext\":true"
+      },
+      {
+        "cmd": "videowatchnext_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 4,
+        "note": "on arm: set up"
+      },
+      {
+        "cmd": "videowatchnext_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "videowatchnext_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm verdict",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.VideowatchnextCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "videowatchnext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "videowatchnext": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "videowatchnext": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "videowatchnext_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"videowatchnext force (switch off): the video stands before the waiting order True, a Sim with only an own idea waiting watches True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"videowatchnext force (switch on): the video stands before the waiting order False, a Sim with only an own idea waiting watches True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"videowatchnext force (switch off): the video stands before the waiting order False, a Sim with only an own idea waiting watches True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"videowatchnext force (switch on): the video stands before the waiting order False, a Sim with only an own idea waiting watches True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"videowatchnext force (switch off): the video stands before the waiting order True, a Sim with only an own idea waiting watches True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"videowatchnext force (switch off): the video stands before the waiting order False, a Sim with only an own idea waiting watches True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "videowatchnext result (switch off): would 118797=1, fixed 118798=0, errors 118799=0"
+        ],
+        "noMatch": [
+          "videowatchnext result (switch on): would 118797=1, fixed 118798=1, errors 118799=0",
+          "videowatchnext result (switch off): would 118797=0, fixed 118798=0, errors 118799=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "videowatchnext result (switch on): would 118797=1, fixed 118798=1, errors 118799=0"
+        ],
+        "noMatch": [
+          "videowatchnext result (switch off): would 118797=1, fixed 118798=0, errors 118799=0",
+          "videowatchnext result (switch on): would 118797=1, fixed 118798=1, errors 118799=2",
+          "videowatchnext result (switch on): would 118797=1, fixed 118798=0, errors 118799=0"
+        ]
+      },
+      "\"videowatchnext\":false": {
+        "match": [
+          "{\"videowatchnext\":false}"
+        ],
+        "noMatch": [
+          "{\"videowatchnext\":true}"
+        ]
+      },
+      "\"videowatchnext\":true": {
+        "match": [
+          "{\"videowatchnext\":true}"
+        ],
+        "noMatch": [
+          "{\"videowatchnext\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "videowatchnext check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "videowatchnext check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "rockyield-force",
+    "bug": "rocking on after a nap or a book lets a click wait (docs/12376)",
+    "fix": "ts3fixes OrdersKept.cs: rockyield (default on, EA bug fix), docs/12376",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12376, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 118800 up). on: 'verdict: FIXED' (fixed 118801 up). errors 118802 = 0.",
+    "switches": [
+      "rockyield"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RockyieldCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "rows and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rockyield": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"rockyield\":false"
+      },
+      {
+        "cmd": "rockyield_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 4,
+        "note": "off arm: set up"
+      },
+      {
+        "cmd": "rockyield_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "rockyield_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm verdict",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RockyieldCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "rockyield_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rockyield": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"rockyield\":true"
+      },
+      {
+        "cmd": "rockyield_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 4,
+        "note": "on arm: set up"
+      },
+      {
+        "cmd": "rockyield_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "rockyield_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm verdict",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RockyieldCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "rockyield_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "rockyield": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "rockyield": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "rockyield_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"rockyield force (switch off): his own rocking stays before a click True, ordered rocking stays True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rockyield force (switch on): his own rocking stays before a click False, ordered rocking stays True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"rockyield force (switch off): his own rocking stays before a click False, ordered rocking stays True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"rockyield force (switch on): his own rocking stays before a click False, ordered rocking stays True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"rockyield force (switch off): his own rocking stays before a click True, ordered rocking stays True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"rockyield force (switch off): his own rocking stays before a click False, ordered rocking stays True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "rockyield result (switch off): would 118800=1, fixed 118801=0, errors 118802=0"
+        ],
+        "noMatch": [
+          "rockyield result (switch on): would 118800=1, fixed 118801=1, errors 118802=0",
+          "rockyield result (switch off): would 118800=0, fixed 118801=0, errors 118802=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "rockyield result (switch on): would 118800=1, fixed 118801=1, errors 118802=0"
+        ],
+        "noMatch": [
+          "rockyield result (switch off): would 118800=1, fixed 118801=0, errors 118802=0",
+          "rockyield result (switch on): would 118800=1, fixed 118801=1, errors 118802=2",
+          "rockyield result (switch on): would 118800=1, fixed 118801=0, errors 118802=0"
+        ]
+      },
+      "\"rockyield\":false": {
+        "match": [
+          "{\"rockyield\":false}"
+        ],
+        "noMatch": [
+          "{\"rockyield\":true}"
+        ]
+      },
+      "\"rockyield\":true": {
+        "match": [
+          "{\"rockyield\":true}"
+        ],
+        "noMatch": [
+          "{\"rockyield\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "rockyield check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "rockyield check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

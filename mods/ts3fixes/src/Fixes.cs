@@ -360,6 +360,7 @@ namespace Ts3Fixes
             ApplyDistressGate();   // docs/589 B11 §25
             ApplyMoodIdleFlavor();   // docs/589 B11 §26
             ApplyProtestExit();   // docs/590 B2 B12 §1
+            ApplyOrdersKept();  // OrdersKept.cs (docs/12376): dogshakequeue, petwatchyield, videowatchnext, rockyield (ON), read per call
             ApplyJogTerrain();   // docs/590 B3 B12 §2
             ApplyLifeguardQuit();   // docs/590 B4 B12 §3
             ApplyFrolicExit();   // docs/590 B5 B12 §4
@@ -2052,7 +2053,8 @@ namespace Ts3Fixes
         // [8612-8618] posturecastguard (PostureCastGuard.cs, docs/719): eat / newspaper / brain power / hot tub seat change refused / hot tub fun exit by EA's base / exempt / errors; 8619 wedding guests not seated at WatchAndReactFromSeat.Run (watched standing).
         // [8200-8204] basementgreet(hh) (BasementSweep.cs, docs/748; 8205-8209 spare): basement visitors greeted (on) / would (off) /
         //   swimmers left to EA / errors / household Sims greeted (of 8200).
-        const int kCounterSlots = 9552;  // 9549-9551 stairwaitendhh (StairDup82.cs, fixes-9549); 9286-9289 buffgridreuse (BuffGridReuse.cs); 9283-9285 buffgridtick (BuffGridTick.cs, contributor block 9200-9999); 9520-9529 bunkmakebed (BunkMakeBed.cs, docs/723, 2026-12-11; 9528-9529 spare); 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
+        // [118791-118830] docs/12376 (OrdersKept.cs), would / fixed / errors: 118791-118793 dogshakequeue, 118794-118796 petwatchyield, 118797-118799 videowatchnext, 118800-118802 rockyield; the rest spare
+        const int kCounterSlots = 118831;  // 9549-9551 stairwaitendhh (StairDup82.cs, fixes-9549); 9286-9289 buffgridreuse (BuffGridReuse.cs); 9283-9285 buffgridtick (BuffGridTick.cs, contributor block 9200-9999); 9520-9529 bunkmakebed (BunkMakeBed.cs, docs/723, 2026-12-11; 9528-9529 spare); 8500-8509, 8710-8719 vhomefadewalk / servicefadewalk (#1026); 8130-8135 imageshaasync (#1006); covers the maintainer block 6000-6999 (docs/registry.md, 2026-12-05) and 8110-8116 frontdoornull (#1005), was 5320; 5740-5743 balloondepth (BalloonDepth.cs, #897); 5400-5405 owidlehome (OwIdleHome.cs, #860); 5230-5235 cloudedrecloud (docs/370 21); 5220-5227 rhimportcache (#819, docs/692); 5310-5319 dnpsubjzero (#832, docs/695); 5124-5127, 5140-5141 owresethidden (#806, below 5260), 5128-5139 rhexitshare (#805); 5260: followveh 5250-5259 (post/followveh-1202); 4960 from #752 (nextplan 4940-4959); 5110: doorseat 4980-4999, sinkfree 5000-5019 and 5080-5089, seatclash 5020-5039, fridgeshare 5040-5059, mopclaim 5060-5079, familybath 5090-5099, cleandefer 5100-5109 (other branches)
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3206,6 +3208,10 @@ namespace Ts3Fixes
                 case "distressgate": return Instantiator.kDistressGate;
                 case "moodidleflavor": return Instantiator.kMoodIdleFlavor;
                 case "protestexit": return Instantiator.kProtestExit;
+                case "dogshakequeue": return Instantiator.kDogShakeQueue;  // OrdersKept.cs (docs/12376): a shaking wet dog, a splashing horse at the trough and an ordinary ghost make nobody drop orders, running or waiting, ON
+                case "petwatchyield": return Instantiator.kPetWatchYield;  // OrdersKept.cs (docs/12376): a Sim who stops by himself to watch a pet makes way for a click, ON
+                case "videowatchnext": return Instantiator.kVideoWatchNext;  // OrdersKept.cs (docs/12376): watching a phone video does not go in front of a waiting order, ON
+                case "rockyield": return Instantiator.kRockYield;  // OrdersKept.cs (docs/12376): rocking on by himself after a nap or a book makes way for a click, ON
                 case "jogterrain": return Instantiator.kJogTerrain;
                 case "lifeguardquit": return Instantiator.kLifeguardQuit;
                 case "frolicexit": return Instantiator.kFrolicExit;

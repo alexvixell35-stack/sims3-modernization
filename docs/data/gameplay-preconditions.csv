@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+dogshakequeue_force,ForceOrdersKeptHandlers,Live,"none (forced repro, test set-up): two or three townies who stand about (kind dog: Pets; makes a dog, kind ghost: one is a ghost for seconds); gives them test orders",stress,,handler,none
+petwatchyield_force,ForceOrdersKeptHandlers,Live,"none (forced repro, test set-up): two townies who stand about; gives them the watch and test orders",stress,,handler,none
+videowatchnext_force,ForceOrdersKeptHandlers,Live,"none (forced repro, test set-up): three townies who stand about and a smart phone (University Life); gives them test orders",stress,,handler,none
+rockyield_force,ForceOrdersKeptHandlers,Live,"none (forced repro, test set-up): a townie who stands about; makes a rocking chair and runs the posture's own step",stress,,handler,none

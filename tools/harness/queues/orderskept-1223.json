@@ -1,0 +1,207 @@
+{
+ "note": "docs/12376 dogshakequeue, petwatchyield, videowatchnext and rockyield, off then on (runtime switches). Built from code, not yet run in game.",
+ "stopQueueOnFail": false,
+ "rewind": "auto",
+ "jobs": [
+  {
+   "id": "dogshakequeue",
+   "note": "[est 5 min] dogshakequeue off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "dogshakequeue-force"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3fixes: dogshakequeue result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: dogshakequeue result .*errors \\d+=[1-9]": 0
+   },
+   "regexCases": {
+    "^ts3fixes: dogshakequeue result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: dogshakequeue result (switch on): would 118791=1, fixed 118792=1, errors 118793=0"
+     ],
+     "noMatch": [
+      "ts3fixes: dogshakequeue result (switch off): would 118791=1, fixed 118792=0, errors 118793=0",
+      "ts3fixes: dogshakequeue result (switch on): would 118791=1, fixed 118792=0, errors 118793=0"
+     ]
+    },
+    "^ts3fixes: dogshakequeue result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: dogshakequeue result (switch on): would 118791=1, fixed 118792=1, errors 118793=2"
+     ],
+     "noMatch": [
+      "ts3fixes: dogshakequeue result (switch on): would 118791=1, fixed 118792=1, errors 118793=0"
+     ]
+    }
+   }
+  },
+  {
+   "id": "dogshakeghost",
+   "note": "[est 5 min] dogshakequeue off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "dogshakeghost-force"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3fixes: dogshakequeue result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: dogshakequeue result .*errors \\d+=[1-9]": 0
+   },
+   "regexCases": {
+    "^ts3fixes: dogshakequeue result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: dogshakequeue result (switch on): would 118791=1, fixed 118792=1, errors 118793=0"
+     ],
+     "noMatch": [
+      "ts3fixes: dogshakequeue result (switch off): would 118791=1, fixed 118792=0, errors 118793=0",
+      "ts3fixes: dogshakequeue result (switch on): would 118791=1, fixed 118792=0, errors 118793=0"
+     ]
+    },
+    "^ts3fixes: dogshakequeue result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: dogshakequeue result (switch on): would 118791=1, fixed 118792=1, errors 118793=2"
+     ],
+     "noMatch": [
+      "ts3fixes: dogshakequeue result (switch on): would 118791=1, fixed 118792=1, errors 118793=0"
+     ]
+    }
+   }
+  },
+  {
+   "id": "petwatchyield",
+   "note": "[est 5 min] petwatchyield off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "petwatchyield-force"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3fixes: petwatchyield result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: petwatchyield result .*errors \\d+=[1-9]": 0
+   },
+   "regexCases": {
+    "^ts3fixes: petwatchyield result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: petwatchyield result (switch on): would 118794=1, fixed 118795=1, errors 118796=0"
+     ],
+     "noMatch": [
+      "ts3fixes: petwatchyield result (switch off): would 118794=1, fixed 118795=0, errors 118796=0",
+      "ts3fixes: petwatchyield result (switch on): would 118794=1, fixed 118795=0, errors 118796=0"
+     ]
+    },
+    "^ts3fixes: petwatchyield result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: petwatchyield result (switch on): would 118794=1, fixed 118795=1, errors 118796=2"
+     ],
+     "noMatch": [
+      "ts3fixes: petwatchyield result (switch on): would 118794=1, fixed 118795=1, errors 118796=0"
+     ]
+    }
+   }
+  },
+  {
+   "id": "videowatchnext",
+   "note": "[est 5 min] videowatchnext off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "videowatchnext-force"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3fixes: videowatchnext result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: videowatchnext result .*errors \\d+=[1-9]": 0
+   },
+   "regexCases": {
+    "^ts3fixes: videowatchnext result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: videowatchnext result (switch on): would 118797=1, fixed 118798=1, errors 118799=0"
+     ],
+     "noMatch": [
+      "ts3fixes: videowatchnext result (switch off): would 118797=1, fixed 118798=0, errors 118799=0",
+      "ts3fixes: videowatchnext result (switch on): would 118797=1, fixed 118798=0, errors 118799=0"
+     ]
+    },
+    "^ts3fixes: videowatchnext result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: videowatchnext result (switch on): would 118797=1, fixed 118798=1, errors 118799=2"
+     ],
+     "noMatch": [
+      "ts3fixes: videowatchnext result (switch on): would 118797=1, fixed 118798=1, errors 118799=0"
+     ]
+    }
+   }
+  },
+  {
+   "id": "rockyield",
+   "note": "[est 5 min] rockyield off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "rockyield-force"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3fixes: rockyield result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: rockyield result .*errors \\d+=[1-9]": 0
+   },
+   "regexCases": {
+    "^ts3fixes: rockyield result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: rockyield result (switch on): would 118800=1, fixed 118801=1, errors 118802=0"
+     ],
+     "noMatch": [
+      "ts3fixes: rockyield result (switch off): would 118800=1, fixed 118801=0, errors 118802=0",
+      "ts3fixes: rockyield result (switch on): would 118800=1, fixed 118801=0, errors 118802=0"
+     ]
+    },
+    "^ts3fixes: rockyield result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: rockyield result (switch on): would 118800=1, fixed 118801=1, errors 118802=2"
+     ],
+     "noMatch": [
+      "ts3fixes: rockyield result (switch on): would 118800=1, fixed 118801=1, errors 118802=0"
+     ]
+    }
+   }
+  }
+ ]
+}
