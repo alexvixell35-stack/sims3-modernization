@@ -270679,6 +270679,195 @@
     ]
   },
   {
+    "id": "cancelindexguard-force",
+    "bug": "InteractionQueue.CancelAllInteractions / CancelUserDirectedInteractions / CancelAutonomousInteractions count an index down and throw ArgumentOutOfRangeException when cancelling one entry removes another entry of the same queue (linked interaction or OnFailure callback) (docs/4402)",
+    "fix": "ts3fixes CancelIndexGuard.cs: cancelindexguard (default on, crash guard), docs/4402",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim and an active household)",
+    "note": "Case trace: CancelNthInteraction -> RemoveInteraction -> CleanupInteraction cancels the entry's LinkedInteractionInstance through its InstanceActor's queue (here the same queue) before the loop reads the next index; EA has no range check in the loop or in CancelNthInteraction, so there is no fallback. The step queues three Go Here orders on an NPC, links the last two and calls EA's CancelAllInteractions, counting the hook's counters around that one call. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (threw, an entry left). on: 'verdict: FIXED' (no throw). errors 0. Counters: off would 40023 up; on fixed 40020 up; errors 40022 = 0.",
+    "switches": [
+      "cancelindexguard"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cancelindexguard": false
+        },
+        "mustMatch": "\"cancelindexguard\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cancelindexguard_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with three queued Go Here orders, the last two linked"
+      },
+      {
+        "cmd": "cancelindexguard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's InteractionQueue.CancelAllInteractions on that queue"
+      },
+      {
+        "cmd": "cancelindexguard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CancelIndexGuardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cancelindexguard": true
+        },
+        "mustMatch": "\"cancelindexguard\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cancelindexguard_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with three queued Go Here orders, the last two linked"
+      },
+      {
+        "cmd": "cancelindexguard_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's InteractionQueue.CancelAllInteractions on that queue"
+      },
+      {
+        "cmd": "cancelindexguard_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CancelIndexGuardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cancelindexguard": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cancelindexguard": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cancelindexguard_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "cancel what is left in that Sim's queue"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"cancelindexguard force (switch off): Ann Lee queue 3 -> 1, threw ArgumentOutOfRangeException; stale index thrown 1, skipped 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"cancelindexguard force (switch on): Ann Lee queue 3 -> 1, threw ArgumentOutOfRangeException; stale index thrown 1, skipped 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"cancelindexguard force (switch off): Ann Lee queue 3 -> 1, threw ArgumentOutOfRangeException; stale index thrown 1, skipped 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"cancelindexguard force (switch on): Ann Lee queue 3 -> 1, threw ArgumentOutOfRangeException; stale index thrown 1, skipped 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"cancelindexguard force (switch off): Ann Lee queue 3 -> 1, threw ArgumentOutOfRangeException; stale index thrown 1, skipped 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"cancelindexguard force (switch on): Ann Lee queue 3 -> 1, threw ArgumentOutOfRangeException; stale index thrown 1, skipped 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"cancelindexguard\":false": {
+        "match": [
+          "{\"cancelindexguard\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cancelindexguard\":true}"
+        ]
+      },
+      "\"cancelindexguard\":true": {
+        "match": [
+          "{\"cancelindexguard\":true}"
+        ],
+        "noMatch": [
+          "{\"cancelindexguard\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cancelindexguard result (switch off): would 40023=1, fixed 40020=0, fixed hh 40021=0, errors 40022=0"
+        ],
+        "noMatch": [
+          "cancelindexguard result (switch on): would 40023=1, fixed 40020=1, fixed hh 40021=0, errors 40022=0",
+          "cancelindexguard result (switch off): would 40023=0, fixed 40020=0, fixed hh 40021=0, errors 40022=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cancelindexguard result (switch on): would 40023=1, fixed 40020=1, fixed hh 40021=0, errors 40022=0",
+          "cancelindexguard result (switch on): would 40023=0, fixed 40020=0, fixed hh 40021=2, errors 40022=0"
+        ],
+        "noMatch": [
+          "cancelindexguard result (switch off): would 40023=1, fixed 40020=0, fixed hh 40021=0, errors 40022=0",
+          "cancelindexguard result (switch on): would 40023=1, fixed 40020=1, fixed hh 40021=0, errors 40022=2",
+          "cancelindexguard result (switch on): would 40023=1, fixed 40020=0, fixed hh 40021=0, errors 40022=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,194 +274052,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "cancelindexguard-force",
-    "bug": "InteractionQueue.CancelAllInteractions / CancelUserDirectedInteractions / CancelAutonomousInteractions count an index down and throw ArgumentOutOfRangeException when cancelling one entry removes another entry of the same queue (linked interaction or OnFailure callback) (docs/4402)",
-    "fix": "ts3fixes CancelIndexGuard.cs: cancelindexguard (default on, crash guard), docs/4402",
-    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim and an active household)",
-    "note": "Case trace: CancelNthInteraction -> RemoveInteraction -> CleanupInteraction cancels the entry's LinkedInteractionInstance through its InstanceActor's queue (here the same queue) before the loop reads the next index; EA has no range check in the loop or in CancelNthInteraction, so there is no fallback. The step queues three Go Here orders on an NPC, links the last two and calls EA's CancelAllInteractions, counting the hook's counters around that one call. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (threw, an entry left). on: 'verdict: FIXED' (no throw). errors 0. Counters: off would 40023 up; on fixed 40020 up; errors 40022 = 0.",
-    "switches": [
-      "cancelindexguard"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cancelindexguard": false
-        },
-        "mustMatch": "\"cancelindexguard\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "cancelindexguard_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with three queued Go Here orders, the last two linked"
-      },
-      {
-        "cmd": "cancelindexguard_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's InteractionQueue.CancelAllInteractions on that queue"
-      },
-      {
-        "cmd": "cancelindexguard_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CancelIndexGuardCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cancelindexguard": true
-        },
-        "mustMatch": "\"cancelindexguard\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "cancelindexguard_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with three queued Go Here orders, the last two linked"
-      },
-      {
-        "cmd": "cancelindexguard_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's InteractionQueue.CancelAllInteractions on that queue"
-      },
-      {
-        "cmd": "cancelindexguard_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CancelIndexGuardCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cancelindexguard": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "cancelindexguard": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "cancelindexguard_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "cancel what is left in that Sim's queue"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"cancelindexguard force (switch off): Ann Lee queue 3 -> 1, threw ArgumentOutOfRangeException; stale index thrown 1, skipped 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"cancelindexguard force (switch on): Ann Lee queue 3 -> 1, threw ArgumentOutOfRangeException; stale index thrown 1, skipped 0, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"cancelindexguard force (switch off): Ann Lee queue 3 -> 1, threw ArgumentOutOfRangeException; stale index thrown 1, skipped 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"cancelindexguard force (switch on): Ann Lee queue 3 -> 1, threw ArgumentOutOfRangeException; stale index thrown 1, skipped 0, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"cancelindexguard force (switch off): Ann Lee queue 3 -> 1, threw ArgumentOutOfRangeException; stale index thrown 1, skipped 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"cancelindexguard force (switch on): Ann Lee queue 3 -> 1, threw ArgumentOutOfRangeException; stale index thrown 1, skipped 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"cancelindexguard\":false": {
-        "match": [
-          "{\"cancelindexguard\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"cancelindexguard\":true}"
-        ]
-      },
-      "\"cancelindexguard\":true": {
-        "match": [
-          "{\"cancelindexguard\":true}"
-        ],
-        "noMatch": [
-          "{\"cancelindexguard\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "cancelindexguard result (switch off): would 40023=1, fixed 40020=0, fixed hh 40021=0, errors 40022=0"
-        ],
-        "noMatch": [
-          "cancelindexguard result (switch on): would 40023=1, fixed 40020=1, fixed hh 40021=0, errors 40022=0",
-          "cancelindexguard result (switch off): would 40023=0, fixed 40020=0, fixed hh 40021=0, errors 40022=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "cancelindexguard result (switch on): would 40023=1, fixed 40020=1, fixed hh 40021=0, errors 40022=0",
-          "cancelindexguard result (switch on): would 40023=0, fixed 40020=0, fixed hh 40021=2, errors 40022=0"
-        ],
-        "noMatch": [
-          "cancelindexguard result (switch off): would 40023=1, fixed 40020=0, fixed hh 40021=0, errors 40022=0",
-          "cancelindexguard result (switch on): would 40023=1, fixed 40020=1, fixed hh 40021=0, errors 40022=2",
-          "cancelindexguard result (switch on): would 40023=1, fixed 40020=0, fixed hh 40021=0, errors 40022=0"
-        ]
-      }
-    }
   }
 ]
