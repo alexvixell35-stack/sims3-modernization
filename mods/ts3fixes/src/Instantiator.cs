@@ -9,6 +9,10 @@ namespace Ts3Fixes
     // a fix runs, so a changed tuning file takes effect at the next game start.
     public class Instantiator
     {
+        [Tunable] public static bool kBillgone = true;  // ON by default (EA bug fix); billgone (docs/12273): "Pay all bills" does not charge a bill that was paid or taken away while the Sim was on his way
+        [Tunable] public static bool kBillputaway = true;  // ON by default (EA bug fix); billputaway (docs/12273): a bill payment that ends early puts the bill away instead of leaving it in the hand
+        [Tunable] public static bool kPaperback = true;  // ON by default (EA bug fix); paperback (docs/12273): a newspaper from the pocket goes back there when the Sim can't get to his reading spot
+        [Tunable] public static bool kMailempty = true;  // ON by default (EA bug fix); mailempty (docs/12273): a Sim sent for the mail turns away when the mailbox is empty by the time he is there
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

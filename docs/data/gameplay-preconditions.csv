@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+billgone_force,ForceBillsPaperHandlers,Live,none: two test bills for a Sim of the household and his order to pay (docs/12273 repro),stress,,handler,none
+billputaway_force,ForceBillsPaperHandlers,Live,none: a test bill for a Sim of the household and a payment he has no money for (docs/12273 repro),stress,,handler,none
+paperback_force,ForceBillsPaperHandlers,Live,none: a test newspaper for a Sim of the household and a cancelled start (docs/12273 repro),stress,,handler,none
+mailempty_force,ForceBillsPaperHandlers,Live,none: a test bill in the household's mailbox and the order to fetch the mail (docs/12273 repro),stress,,handler,none

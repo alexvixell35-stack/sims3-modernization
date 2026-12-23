@@ -270679,6 +270679,854 @@
     ]
   },
   {
+    "id": "billgone-force",
+    "bug": "\"Pay All Bills\" makes its list of bills before the walk and charges every bill on it that nobody uses; a bill that was paid or taken away meanwhile is charged as well (docs/12273)",
+    "fix": "ts3fixes BillsPaper.cs: billgone (default on, EA bug fix), docs/12273",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: 'pay now' is clicked while a Sim walks to the mailbox to pay all bills: the same sum leaves the funds twice. Two test bills (100, 200) in the pocket of a Sim of the household, EA's own Pay All Bills; the 200 one is removed on his way with EA's DestroyBill. Built 2026-12-23 from code, not yet run in game. He must be some way from the mailbox. Don't save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 115823 up). on: 'verdict: FIXED' (fixed 115824 up). errors 115825 = 0.",
+    "switches": [
+      "billgone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "billgone": false
+        },
+        "mustMatch": "\"billgone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "billgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: two bills in the pocket"
+      },
+      {
+        "cmd": "billgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 6,
+        "note": "off arm: EA's Pay All Bills, he picks up the first bill and walks"
+      },
+      {
+        "cmd": "billgone_force",
+        "args": {
+          "op": "take"
+        },
+        "waitS": 60,
+        "note": "off arm: the bill he does not carry is taken away"
+      },
+      {
+        "cmd": "billgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BillgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "billgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "billgone": true
+        },
+        "mustMatch": "\"billgone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "billgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: two bills in the pocket"
+      },
+      {
+        "cmd": "billgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 6,
+        "note": "on arm: EA's Pay All Bills, he picks up the first bill and walks"
+      },
+      {
+        "cmd": "billgone_force",
+        "args": {
+          "op": "take"
+        },
+        "waitS": 60,
+        "note": "on arm: the bill he does not carry is taken away"
+      },
+      {
+        "cmd": "billgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BillgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "billgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "billgone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "billgone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "billgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"billgone force (switch off): due 100, the bill of 200 is gone, paid 300; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"billgone force (switch on): due 100, the bill of 200 is gone, paid 100; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"billgone force (switch off): due 100, the bill of 200 is gone, paid 300; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"billgone force (switch on): due 100, the bill of 200 is gone, paid 100; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"billgone force (switch off): due 100, the bill of 200 is gone, paid 300; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"billgone force (switch on): due 100, the bill of 200 is gone, paid 100; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"billgone\":false": {
+        "match": [
+          "{\"billgone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"billgone\":true}"
+        ]
+      },
+      "\"billgone\":true": {
+        "match": [
+          "{\"billgone\":true}"
+        ],
+        "noMatch": [
+          "{\"billgone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "billgone result (switch off): would 115823=1, fixed 115824=0, errors 115825=0"
+        ],
+        "noMatch": [
+          "billgone result (switch on): would 115823=1, fixed 115824=1, errors 115825=0",
+          "billgone result (switch off): would 115823=0, fixed 115824=0, errors 115825=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "billgone result (switch on): would 115823=1, fixed 115824=1, errors 115825=0"
+        ],
+        "noMatch": [
+          "billgone result (switch off): would 115823=1, fixed 115824=0, errors 115825=0",
+          "billgone result (switch on): would 115823=1, fixed 115824=1, errors 115825=2",
+          "billgone result (switch on): would 115823=1, fixed 115824=0, errors 115825=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "billputaway-force",
+    "bug": "The bill payments end without PutBillAway on two exits (not enough money after picking up the bill, mailbox busy at the second test): the bill stays in the hand (docs/12273)",
+    "fix": "ts3fixes BillsPaper.cs: billputaway (default on, EA bug fix), docs/12273",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the money is spent between the order and the payment; the Sim stands with the bill in his hand and the next order drops it there. EA's own RunFromInventory of Pay All Bills with a bill of one more than the funds. Built 2026-12-23 from code, not yet run in game. The exit 'mailbox busy' runs through the same hook, but is not forced here.",
+    "expect": "off: 'verdict: BROKEN' (would 115826 up). on: 'verdict: FIXED' (fixed 115827 up). errors 115828 = 0.",
+    "switches": [
+      "billputaway"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "billputaway": false
+        },
+        "mustMatch": "\"billputaway\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "billputaway_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: a bill of one more than the funds in the pocket"
+      },
+      {
+        "cmd": "billputaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "off arm: EA's RunFromInventory in his own task"
+      },
+      {
+        "cmd": "billputaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BillputawayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "billputaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "billputaway": true
+        },
+        "mustMatch": "\"billputaway\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "billputaway_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: a bill of one more than the funds in the pocket"
+      },
+      {
+        "cmd": "billputaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "on arm: EA's RunFromInventory in his own task"
+      },
+      {
+        "cmd": "billputaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BillputawayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "billputaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "billputaway": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "billputaway": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "billputaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"billputaway force (switch off): the payment ended for want of money, the bill is still in his hand; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"billputaway force (switch on): the payment ended for want of money, the bill is back in his pocket; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"billputaway force (switch off): the payment ended for want of money, the bill is still in his hand; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"billputaway force (switch on): the payment ended for want of money, the bill is back in his pocket; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"billputaway force (switch off): the payment ended for want of money, the bill is still in his hand; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"billputaway force (switch on): the payment ended for want of money, the bill is back in his pocket; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"billputaway\":false": {
+        "match": [
+          "{\"billputaway\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"billputaway\":true}"
+        ]
+      },
+      "\"billputaway\":true": {
+        "match": [
+          "{\"billputaway\":true}"
+        ],
+        "noMatch": [
+          "{\"billputaway\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "billputaway result (switch off): would 115826=1, fixed 115827=0, errors 115828=0"
+        ],
+        "noMatch": [
+          "billputaway result (switch on): would 115826=1, fixed 115827=1, errors 115828=0",
+          "billputaway result (switch off): would 115826=0, fixed 115827=0, errors 115828=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "billputaway result (switch on): would 115826=1, fixed 115827=1, errors 115828=0"
+        ],
+        "noMatch": [
+          "billputaway result (switch off): would 115826=1, fixed 115827=0, errors 115828=0",
+          "billputaway result (switch on): would 115826=1, fixed 115827=1, errors 115828=2",
+          "billputaway result (switch on): would 115826=1, fixed 115827=0, errors 115828=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "paperback-force",
+    "bug": "Newspaper.StartUsingNewspaper takes the paper out of the pocket first and returns false when the Sim cannot get to his spot: the paper is in no pocket and not in the world (docs/12273)",
+    "fix": "ts3fixes BillsPaper.cs: paperback (default on, EA bug fix), docs/12273",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Sim in a lounger reads the paper from his pocket, has to get up and cannot reach a free spot, or is cancelled: the paper is gone. EA's StartUsingNewspaper from the pocket with the order cancelled at that moment. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115829 up). on: 'verdict: FIXED' (fixed 115830 up). errors 115831 = 0.",
+    "switches": [
+      "paperback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paperback": false
+        },
+        "mustMatch": "\"paperback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "paperback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: a newspaper in the pocket"
+      },
+      {
+        "cmd": "paperback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "off arm: EA's StartUsingNewspaper in his own task, cancelled"
+      },
+      {
+        "cmd": "paperback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaperbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "paperback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paperback": true
+        },
+        "mustMatch": "\"paperback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "paperback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: a newspaper in the pocket"
+      },
+      {
+        "cmd": "paperback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 15,
+        "note": "on arm: EA's StartUsingNewspaper in his own task, cancelled"
+      },
+      {
+        "cmd": "paperback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaperbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "paperback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "paperback": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "paperback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "paperback_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"paperback force (switch off): the start was cancelled, the newspaper is nowhere; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"paperback force (switch on): the start was cancelled, the newspaper is back in his pocket; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"paperback force (switch off): the start was cancelled, the newspaper is nowhere; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"paperback force (switch on): the start was cancelled, the newspaper is back in his pocket; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"paperback force (switch off): the start was cancelled, the newspaper is nowhere; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"paperback force (switch on): the start was cancelled, the newspaper is back in his pocket; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"paperback\":false": {
+        "match": [
+          "{\"paperback\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"paperback\":true}"
+        ]
+      },
+      "\"paperback\":true": {
+        "match": [
+          "{\"paperback\":true}"
+        ],
+        "noMatch": [
+          "{\"paperback\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "paperback result (switch off): would 115829=1, fixed 115830=0, errors 115831=0"
+        ],
+        "noMatch": [
+          "paperback result (switch on): would 115829=1, fixed 115830=1, errors 115831=0",
+          "paperback result (switch off): would 115829=0, fixed 115830=0, errors 115831=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "paperback result (switch on): would 115829=1, fixed 115830=1, errors 115831=0"
+        ],
+        "noMatch": [
+          "paperback result (switch off): would 115829=1, fixed 115830=0, errors 115831=0",
+          "paperback result (switch on): would 115829=1, fixed 115830=1, errors 115831=2",
+          "paperback result (switch on): would 115829=1, fixed 115830=0, errors 115831=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "mailempty-force",
+    "bug": "Mailbox.GetMail asks for mail only before the walk: a Sim who arrives at an empty mailbox takes a parcel out of it that is nothing (docs/12273)",
+    "fix": "ts3fixes BillsPaper.cs: mailempty (default on, EA bug fix), docs/12273",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: two Sims are sent for the mail, the second comes when the first has it. One bill in the mailbox, EA's own Get Mail; the bill is removed on his way. Built 2026-12-23 from code, not yet run in game. The real mail is kept aside and put back by undo. Don't save in between.",
+    "expect": "off: 'verdict: BROKEN' (would 115832 up). on: 'verdict: FIXED' (fixed 115833 up). errors 115834 = 0.",
+    "switches": [
+      "mailempty"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mailempty": false
+        },
+        "mustMatch": "\"mailempty\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mailempty_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: one bill in the mailbox"
+      },
+      {
+        "cmd": "mailempty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "off arm: EA's Get Mail, he walks"
+      },
+      {
+        "cmd": "mailempty_force",
+        "args": {
+          "op": "take"
+        },
+        "waitS": 60,
+        "note": "off arm: the bill is taken away"
+      },
+      {
+        "cmd": "mailempty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MailemptyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mailempty_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mailempty": true
+        },
+        "mustMatch": "\"mailempty\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mailempty_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: one bill in the mailbox"
+      },
+      {
+        "cmd": "mailempty_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 4,
+        "note": "on arm: EA's Get Mail, he walks"
+      },
+      {
+        "cmd": "mailempty_force",
+        "args": {
+          "op": "take"
+        },
+        "waitS": 60,
+        "note": "on arm: the bill is taken away"
+      },
+      {
+        "cmd": "mailempty_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MailemptyCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mailempty_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mailempty": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mailempty": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mailempty_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mailempty force (switch off): the mailbox was empty when he came, he took something out of it; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mailempty force (switch on): the mailbox was empty when he came, he turned away; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mailempty force (switch off): the mailbox was empty when he came, he took something out of it; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mailempty force (switch on): the mailbox was empty when he came, he turned away; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mailempty force (switch off): the mailbox was empty when he came, he took something out of it; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mailempty force (switch on): the mailbox was empty when he came, he turned away; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mailempty\":false": {
+        "match": [
+          "{\"mailempty\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mailempty\":true}"
+        ]
+      },
+      "\"mailempty\":true": {
+        "match": [
+          "{\"mailempty\":true}"
+        ],
+        "noMatch": [
+          "{\"mailempty\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mailempty result (switch off): would 115832=1, fixed 115833=0, errors 115834=0"
+        ],
+        "noMatch": [
+          "mailempty result (switch on): would 115832=1, fixed 115833=1, errors 115834=0",
+          "mailempty result (switch off): would 115832=0, fixed 115833=0, errors 115834=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mailempty result (switch on): would 115832=1, fixed 115833=1, errors 115834=0"
+        ],
+        "noMatch": [
+          "mailempty result (switch off): would 115832=1, fixed 115833=0, errors 115834=0",
+          "mailempty result (switch on): would 115832=1, fixed 115833=1, errors 115834=2",
+          "mailempty result (switch on): would 115832=1, fixed 115833=0, errors 115834=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
