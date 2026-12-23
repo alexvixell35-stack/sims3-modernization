@@ -270679,6 +270679,1103 @@
     ]
   },
   {
+    "id": "candyrun-force",
+    "bug": "after the 4th piece of candy a Sim keeps running after Sugar High has ended (docs/12341)",
+    "fix": "ts3fixes PairsReturn.cs: candyrun (default on, EA bug fix), docs/12341",
+    "save": "Baseline-BP-Spring",
+    "note": "The test: a resident gets 3 pieces (control, also beside somebody else's request), then 2, then 6. Built 2026-12-23 from code, not yet run in game. An error that begins with \"setup:\" says nothing about the fix. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors = 0.",
+    "switches": [
+      "candyrun"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PairsReturnCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "check or counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "candyrun": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"candyrun\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "candyrun_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "candyrun_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: start"
+      },
+      {
+        "cmd": "candyrun_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "candyrun force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm: read"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PairsReturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "candyrun result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "check or counters"
+      },
+      {
+        "cmd": "candyrun_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "candyrun": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"candyrun\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "candyrun_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "candyrun_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: start"
+      },
+      {
+        "cmd": "candyrun_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "candyrun force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm: read"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PairsReturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "candyrun result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "check or counters"
+      },
+      {
+        "cmd": "candyrun_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "candyrun": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "candyrun_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "pairsreturn check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "pairsreturn check: hooks missing: PrsqKillHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"candyrun\":false": {
+        "match": [
+          "{\"candyrun\":false}"
+        ],
+        "noMatch": [
+          "{\"candyrun\":true}"
+        ]
+      },
+      "candyrun force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"candyrun force (switch off): 6 pieces, Sugar High over: 3 run requests left; 2 pieces: somebody else's request gone; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"candyrun force (switch on): 6 pieces, Sugar High over: 0 run requests left; 2 pieces: somebody else's request stays; controls ok; would 0, fixed 2; verdict: FIXED\"}",
+          "{\"line\": \"candyrun force (switch off): 6 pieces, Sugar High over: 3 run requests left; 2 pieces: somebody else's request gone; controls ok; would 2, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "candyrun result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "candyrun result (switch off): would 117671=2, fixed 117672=0, errors 117673=0"
+        ],
+        "noMatch": [
+          "candyrun result (switch off): would 117671=0, fixed 117672=0, errors 117673=0"
+        ]
+      },
+      "\"candyrun\":true": {
+        "match": [
+          "{\"candyrun\":true}"
+        ],
+        "noMatch": [
+          "{\"candyrun\":false}"
+        ]
+      },
+      "candyrun force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"candyrun force (switch on): 6 pieces, Sugar High over: 0 run requests left; 2 pieces: somebody else's request stays; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"candyrun force (switch off): 6 pieces, Sugar High over: 3 run requests left; 2 pieces: somebody else's request gone; controls ok; would 2, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"candyrun force (switch on): 6 pieces, Sugar High over: 0 run requests left; 2 pieces: somebody else's request stays; controls ok; would 0, fixed 2; verdict: NOBUG\"}"
+        ]
+      },
+      "candyrun result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "candyrun result (switch on): would 117671=0, fixed 117672=2, errors 117673=0"
+        ],
+        "noMatch": [
+          "candyrun result (switch on): would 117671=0, fixed 117672=0, errors 117673=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "walkerwalk-force",
+    "bug": "a toddler who was in the Store walker walks slowly for good (docs/12341)",
+    "fix": "ts3fixes PairsReturn.cs: walkerwalk (default on, EA bug fix), docs/12341",
+    "save": "Baseline-BP-Spring",
+    "note": "The test: EA's walker posture is put on a resident and ended by hand and by a reset of the walker; a leftover of an old save; control: a request held by an order. Built 2026-12-23 from code, not yet run in game. An error that begins with \"setup:\" says nothing about the fix. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors = 0.",
+    "switches": [
+      "walkerwalk"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PairsReturnCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "check or counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "walkerwalk": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"walkerwalk\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "walkerwalk_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "walkerwalk_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: start"
+      },
+      {
+        "cmd": "walkerwalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "walkerwalk force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm: read"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PairsReturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "walkerwalk result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "check or counters"
+      },
+      {
+        "cmd": "walkerwalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "walkerwalk": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"walkerwalk\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "walkerwalk_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "walkerwalk_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: start"
+      },
+      {
+        "cmd": "walkerwalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "walkerwalk force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm: read"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PairsReturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "walkerwalk result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "check or counters"
+      },
+      {
+        "cmd": "walkerwalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "walkerwalk": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "walkerwalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "pairsreturn check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "pairsreturn check: hooks missing: PrsqKillHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"walkerwalk\":false": {
+        "match": [
+          "{\"walkerwalk\":false}"
+        ],
+        "noMatch": [
+          "{\"walkerwalk\":true}"
+        ]
+      },
+      "walkerwalk force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"walkerwalk force (switch off): walk requests left after take out 1, after a reset of the walker 1, after the look at old saves 3; controls ok; would 3, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"walkerwalk force (switch on): walk requests left after take out 0, after a reset of the walker 0, after the look at old saves 0; controls ok; would 0, fixed 3; verdict: FIXED\"}",
+          "{\"line\": \"walkerwalk force (switch off): walk requests left after take out 1, after a reset of the walker 1, after the look at old saves 3; controls ok; would 3, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "walkerwalk result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "walkerwalk result (switch off): would 117674=3, fixed 117675=0, errors 117676=0"
+        ],
+        "noMatch": [
+          "walkerwalk result (switch off): would 117674=0, fixed 117675=0, errors 117676=0"
+        ]
+      },
+      "\"walkerwalk\":true": {
+        "match": [
+          "{\"walkerwalk\":true}"
+        ],
+        "noMatch": [
+          "{\"walkerwalk\":false}"
+        ]
+      },
+      "walkerwalk force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"walkerwalk force (switch on): walk requests left after take out 0, after a reset of the walker 0, after the look at old saves 0; controls ok; would 0, fixed 3; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"walkerwalk force (switch off): walk requests left after take out 1, after a reset of the walker 1, after the look at old saves 3; controls ok; would 3, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"walkerwalk force (switch on): walk requests left after take out 0, after a reset of the walker 0, after the look at old saves 0; controls ok; would 0, fixed 3; verdict: NOBUG\"}"
+        ]
+      },
+      "walkerwalk result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "walkerwalk result (switch on): would 117674=0, fixed 117675=3, errors 117676=0"
+        ],
+        "noMatch": [
+          "walkerwalk result (switch on): would 117674=0, fixed 117675=0, errors 117676=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "stagedeathautonomy-force",
+    "bug": "a magician who died on stage and was rescued does nothing by himself any more (docs/12341)",
+    "fix": "ts3fixes PairsReturn.cs: stagedeathautonomy (default on, EA bug fix), docs/12341",
+    "save": "Baseline-BP-Spring",
+    "note": "The test: EA's Kill for a resident in the state the failed trick leaves; the death order is taken out of the queue; control: an ordinary death. Built 2026-12-23 from code, not yet run in game. An error that begins with \"setup:\" says nothing about the fix. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors = 0.",
+    "switches": [
+      "stagedeathautonomy"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PairsReturnCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "check or counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stagedeathautonomy": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"stagedeathautonomy\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "stagedeathautonomy_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "stagedeathautonomy_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: start"
+      },
+      {
+        "cmd": "stagedeathautonomy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "stagedeathautonomy force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm: read"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PairsReturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "stagedeathautonomy result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "check or counters"
+      },
+      {
+        "cmd": "stagedeathautonomy_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "stagedeathautonomy": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"stagedeathautonomy\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "stagedeathautonomy_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "stagedeathautonomy_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: start"
+      },
+      {
+        "cmd": "stagedeathautonomy_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "stagedeathautonomy force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm: read"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PairsReturnCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "stagedeathautonomy result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "check or counters"
+      },
+      {
+        "cmd": "stagedeathautonomy_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "stagedeathautonomy": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "stagedeathautonomy_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "pairsreturn check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "pairsreturn check: hooks missing: PrsqKillHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"stagedeathautonomy\":false": {
+        "match": [
+          "{\"stagedeathautonomy\":false}"
+        ],
+        "noMatch": [
+          "{\"stagedeathautonomy\":true}"
+        ]
+      },
+      "stagedeathautonomy force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"stagedeathautonomy force (switch off): died on stage and rescued: autonomy still switched off 1 times, somebody else's lock kept True; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stagedeathautonomy force (switch on): died on stage and rescued: autonomy still switched off 0 times, somebody else's lock kept True; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"stagedeathautonomy force (switch off): died on stage and rescued: autonomy still switched off 1 times, somebody else's lock kept True; controls ok; would 1, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "stagedeathautonomy result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "stagedeathautonomy result (switch off): would 117677=1, fixed 117678=0, errors 117679=0"
+        ],
+        "noMatch": [
+          "stagedeathautonomy result (switch off): would 117677=0, fixed 117678=0, errors 117679=0"
+        ]
+      },
+      "\"stagedeathautonomy\":true": {
+        "match": [
+          "{\"stagedeathautonomy\":true}"
+        ],
+        "noMatch": [
+          "{\"stagedeathautonomy\":false}"
+        ]
+      },
+      "stagedeathautonomy force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"stagedeathautonomy force (switch on): died on stage and rescued: autonomy still switched off 0 times, somebody else's lock kept True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"stagedeathautonomy force (switch off): died on stage and rescued: autonomy still switched off 1 times, somebody else's lock kept True; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"stagedeathautonomy force (switch on): died on stage and rescued: autonomy still switched off 0 times, somebody else's lock kept True; controls ok; would 0, fixed 1; verdict: NOBUG\"}"
+        ]
+      },
+      "stagedeathautonomy result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "stagedeathautonomy result (switch on): would 117677=0, fixed 117678=1, errors 117679=0"
+        ],
+        "noMatch": [
+          "stagedeathautonomy result (switch on): would 117677=0, fixed 117678=0, errors 117679=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "gnomegrabwalk-force",
+    "bug": "a Sim reset while he sneaks up to an angry gnome sneaks for good (docs/12341, docs/986)",
+    "fix": "ts3fixes OldSib1205.cs: gnomegrabwalk (default on, EA bug fix), docs/12341, docs/986",
+    "save": "Baseline-BP-Spring",
+    "note": "The test: a resident sneaks up to an angry gnome and gets there (control), then is reset on the way. Built 2026-12-23 from code, not yet run in game. An error that begins with \"setup:\" says nothing about the fix. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors = 0.",
+    "switches": [
+      "gnomegrabwalk"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps look at walks that last a few seconds (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PairsReturnCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; rules right; verdict: OK",
+        "note": "check or counters"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomegrabwalk": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"gnomegrabwalk\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "gnomegrabwalk_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "gnomegrabwalk_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: start"
+      },
+      {
+        "cmd": "gnomegrabwalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "gnomegrabwalk force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm: read"
+      },
+      {
+        "cmd": "gnomegrabwalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomegrabwalk": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"gnomegrabwalk\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "gnomegrabwalk_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "gnomegrabwalk_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: start"
+      },
+      {
+        "cmd": "gnomegrabwalk_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "gnomegrabwalk force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm: read"
+      },
+      {
+        "cmd": "gnomegrabwalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gnomegrabwalk": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "gnomegrabwalk_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; rules right; verdict: OK": {
+        "match": [
+          "pairsreturn check: hooks missing: none; rules right; verdict: OK"
+        ],
+        "noMatch": [
+          "pairsreturn check: hooks missing: PrsqKillHook; rules right; verdict: UNEXPECTED"
+        ]
+      },
+      "\"gnomegrabwalk\":false": {
+        "match": [
+          "{\"gnomegrabwalk\":false}"
+        ],
+        "noMatch": [
+          "{\"gnomegrabwalk\":true}"
+        ]
+      },
+      "gnomegrabwalk force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"gnomegrabwalk force (switch off): reset while sneaking up to an angry gnome: 1 sneak requests left; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gnomegrabwalk force (switch on): reset while sneaking up to an angry gnome: 0 sneak requests left; controls ok; would 0, fixed 1; verdict: FIXED\"}",
+          "{\"line\": \"gnomegrabwalk force (switch off): reset while sneaking up to an angry gnome: 1 sneak requests left; controls ok; would 1, fixed 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"gnomegrabwalk\":true": {
+        "match": [
+          "{\"gnomegrabwalk\":true}"
+        ],
+        "noMatch": [
+          "{\"gnomegrabwalk\":false}"
+        ]
+      },
+      "gnomegrabwalk force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"gnomegrabwalk force (switch on): reset while sneaking up to an angry gnome: 0 sneak requests left; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"gnomegrabwalk force (switch off): reset while sneaking up to an angry gnome: 1 sneak requests left; controls ok; would 1, fixed 0; verdict: BROKEN\"}",
+          "{\"line\": \"gnomegrabwalk force (switch on): reset while sneaking up to an angry gnome: 0 sneak requests left; controls ok; would 0, fixed 1; verdict: NOBUG\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "walkerwalk-saveload",
+    "bug": "saves from before the fix hold Sims who only walk since they were in the Store walker (docs/12341)",
+    "fix": "ts3fixes PairsReturn.cs: walkerwalk (default on, EA bug fix), docs/12341",
+    "save": "Baseline-BP-Spring",
+    "note": "One real save and one load: with the switch off a resident is left with the walk request of the walker and saved; the switch goes on, the save is loaded, and the request is gone one Sim minute later. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "before the save: verdict BROKEN. after the load: verdict HEALED.",
+    "switches": [
+      "walkerwalk"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "walkerwalk": false
+        },
+        "mustMatch": "\"walkerwalk\":false",
+        "waitS": 1,
+        "note": "walkerwalk off: the state of an old save"
+      },
+      {
+        "cmd": "walkerwalk_save",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "before the save: .*verdict: BROKEN",
+        "waitS": 1,
+        "note": "a resident is left as the walker leaves him"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-prs1223-old"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-prs1223-old.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "walkerwalk": true
+        },
+        "mustMatch": "\"walkerwalk\":true",
+        "waitS": 1,
+        "note": "walkerwalk on before the load"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-prs1223-old.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-prs1223-old.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 12,
+        "note": "popups cleared; more than one Sim minute passes"
+      },
+      {
+        "cmd": "walkerwalk_save",
+        "args": {
+          "op": "loaded"
+        },
+        "mustMatch": "after the load: .*verdict: HEALED",
+        "note": "the resident after the load"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-prs1223-old"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "walkerwalk": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "walkerwalk_save",
+        "args": {
+          "op": "undo"
+        },
+        "note": "the request and the test lock go"
+      }
+    ],
+    "regexCases": {
+      "before the save: .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"walkerwalk before the save: walk requests 1; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"walkerwalk after the load: walk requests 0, orders 0, fixed 1, errors 0; verdict: HEALED\"}"
+        ]
+      },
+      "after the load: .*verdict: HEALED": {
+        "match": [
+          "{\"line\": \"walkerwalk after the load: walk requests 0, orders 0, fixed 1, errors 0; verdict: HEALED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"walkerwalk before the save: walk requests 1; verdict: BROKEN\"}",
+          "{\"line\": \"walkerwalk after the load: walk requests 1, orders 0, fixed 0, errors 0; verdict: LOST\"}"
+        ]
+      },
+      "\"walkerwalk\":false": {
+        "match": [
+          "{\"walkerwalk\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"walkerwalk\":true}"
+        ]
+      },
+      "\"walkerwalk\":true": {
+        "match": [
+          "{\"walkerwalk\":true}"
+        ],
+        "noMatch": [
+          "{\"walkerwalk\":false}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

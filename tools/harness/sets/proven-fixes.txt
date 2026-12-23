@@ -209,7 +209,8 @@ reachmemofirehh
 #   cloudedcreatedetect
 # post/sib-1205 (docs/982): stale per-Sim list entries left by a reset or a failed Run (EA bugs), built from code, not yet run in game:
 # post/oldsib-1205 (docs/986): siblings of older proven fixes (walk-style leaks, discarded alarm handle, Dispose without base), built from code, not yet run in game:
-#   gnomegrabwalk snoopleak oldsibhh disposebase2
+# gnomegrabwalk and snoopleak: default ON since docs/12341, so not listed.
+#   oldsibhh disposebase2
 # post/emptypick-1205 (docs/957): empty random picks EA null-checks (serenade, ping-pong, cave woohoo, pet snuggle, drill-hole convicts), built from code, not yet run in game:
 #   emptypick2 emptypick2hh
 # post/sib3-1205 (docs/926): siblings of older fixes (inclusive random index, alarm removed through the wrong manager), built from code, not yet run in game:
@@ -367,3 +368,4 @@ reachmemofirehh
 #   consignskillcurve consignskillcurvehh studybuffbonus studybuffbonushh geniusiqboost geniusiqboosthh basementgreethh
 # v0.3.6 final candidate, snap-out household twins cut OFF (STATUS 12-21 release rule, docs/1024): not proven for the household, back to default off
 #   blockedusehh reachusehh reachuse2hh
+# candyrun, walkerwalk, stagedeathautonomy (docs/12341), built 2026-12-23: default ON, so not listed.

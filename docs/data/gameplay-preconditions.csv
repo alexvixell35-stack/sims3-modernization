@@ -343,3 +343,8 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+candyrun_force,ForcePairsReturnHandlers,Live,"none (forced repro, test set-up): a resident gets Sugar High several times; his weight is put back",stress,,handler,live
+walkerwalk_force,ForcePairsReturnHandlers,Live,"none (forced repro, test set-up): a resident gets the posture of the Store walker, the walker is reset",stress,,handler,live
+stagedeathautonomy_force,ForcePairsReturnHandlers,Live,"none (forced repro, test set-up): a resident gets the state of a death on stage and a death order that is taken away at once",stress,,handler,live
+gnomegrabwalk_force,ForcePairsReturnHandlers,Live,"none (forced repro, test set-up): a resident sneaks up to an angry gnome and is reset",stress,,handler,live
+walkerwalk_save,ForcePairsReturnHandlers,Live,"none (forced repro, test set-up): a resident is left with a walk request; the repro saves and loads a scratch save",stress,,handler,live

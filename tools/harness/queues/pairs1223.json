@@ -1,0 +1,237 @@
+{
+  "note": "The four forced repros of docs/12341 in one game session, each off then on (runtime switches, all on by default). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-candyrun",
+      "note": "[est 8 min] candyrun off then on (runtime switch, default on): a resident gets 3 pieces (control, also beside somebody else's request), then 2, then 6.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "candyrun-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCandyRun(, |$)": 1,
+        "^ts3fixes: candyrun result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: candyrun result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCandyRun(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kOther, kCandyRun, kMore"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kOther"
+          ]
+        },
+        "^ts3fixes: candyrun result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: candyrun result (switch off): would 117671=2, fixed 117672=0, errors 117673=0"
+          ],
+          "noMatch": [
+            "ts3fixes: candyrun result (switch off): would 117671=0, fixed 117672=0, errors 117673=0"
+          ]
+        },
+        "^ts3fixes: candyrun result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: candyrun result (switch on): would 117671=0, fixed 117672=2, errors 117673=0"
+          ],
+          "noMatch": [
+            "ts3fixes: candyrun result (switch on): would 117671=0, fixed 117672=0, errors 117673=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 3,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-walkerwalk",
+      "note": "[est 8 min] walkerwalk off then on (runtime switch, default on): EA's walker posture is put on a resident and ended by hand and by a reset of the walker; a leftover of an old save; control: a request held by an order.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "walkerwalk-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWalkerWalk(, |$)": 1,
+        "^ts3fixes: walkerwalk result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: walkerwalk result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWalkerWalk(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kOther, kWalkerWalk, kMore"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kOther"
+          ]
+        },
+        "^ts3fixes: walkerwalk result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: walkerwalk result (switch off): would 117674=3, fixed 117675=0, errors 117676=0"
+          ],
+          "noMatch": [
+            "ts3fixes: walkerwalk result (switch off): would 117674=0, fixed 117675=0, errors 117676=0"
+          ]
+        },
+        "^ts3fixes: walkerwalk result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: walkerwalk result (switch on): would 117674=0, fixed 117675=3, errors 117676=0"
+          ],
+          "noMatch": [
+            "ts3fixes: walkerwalk result (switch on): would 117674=0, fixed 117675=0, errors 117676=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 3,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-stagedeathautonomy",
+      "note": "[est 8 min] stagedeathautonomy off then on (runtime switch, default on): EA's Kill for a resident in the state the failed trick leaves; the death order is taken out of the queue; control: an ordinary death.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "stagedeathautonomy-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStageDeathAutonomy(, |$)": 1,
+        "^ts3fixes: stagedeathautonomy result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: stagedeathautonomy result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStageDeathAutonomy(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kOther, kStageDeathAutonomy, kMore"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kOther"
+          ]
+        },
+        "^ts3fixes: stagedeathautonomy result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: stagedeathautonomy result (switch off): would 117677=1, fixed 117678=0, errors 117679=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stagedeathautonomy result (switch off): would 117677=0, fixed 117678=0, errors 117679=0"
+          ]
+        },
+        "^ts3fixes: stagedeathautonomy result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: stagedeathautonomy result (switch on): would 117677=0, fixed 117678=1, errors 117679=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stagedeathautonomy result (switch on): would 117677=0, fixed 117678=0, errors 117679=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 3,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-gnomegrabwalk",
+      "note": "[est 8 min] gnomegrabwalk off then on (runtime switch, default on): a resident sneaks up to an angry gnome and gets there (control), then is reset on the way.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "gnomegrabwalk-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGnomeGrabWalk(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGnomeGrabWalk(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kOther, kGnomeGrabWalk, kMore"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kOther"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 3,
+        "onFail": "restart"
+      }
+    }
+  ]
+}
