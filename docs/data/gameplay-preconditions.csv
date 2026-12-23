@@ -251,6 +251,19 @@ footprint_ghost_op,FootprintGhostHandlers,Any,none (a [Discourage] GhostTest op)
 footprint_ghost_verdict,FootprintGhostHandlers,Any,none (reads the tally),harness,after footprint_ghost_run,handler,none
 footprint_window_run,FootprintWindowHandlers,Live,none (the Sim is put on the slot; EA region sequence with a route job held by a test op; RemovalFirst off and on),cheat,after stove_wall_setup,handler,live
 footprint_window_verdict,FootprintWindowHandlers,Any,none (reads the tally),harness,after footprint_window_run,handler,none
+betrayalsaved_force,ForceRomanceYearsHandlers,Live,"none (forced repro, test set-up): a steady couple at liking 70, one of them just betrayed; lets them make up to 90 and the time run out",stress,,handler,none
+betrayalover_force,ForceRomanceYearsHandlers,Live,"none (forced repro, test set-up): a couple, one betrayed, that has split up the same day; lets the time run out",stress,,handler,none
+betrayalclock_force,ForceRomanceYearsHandlers,Live,"none (forced repro, test set-up): a betrayed partner with 72 hours to make up; adds a second betrayer with 48 hours",stress,,handler,none
+romancefirstnight_force,ForceRomanceYearsHandlers,Live,"none (forced repro, test set-up): two NPCs whose romance of today is well known; lets the first midnight pass",stress,,handler,none
+romancestarttrip_force,ForceRomanceYearsHandlers,Live,"none (forced repro, test set-up): a romance of 12 days; makes the romance anew as a trip does",stress,,handler,none
+reputationtext_force,ForceRomanceYearsHandlers,Live,"none (forced repro, test set-up): nothing; works out the reputation of somebody with very many romances",stress,,handler,none
+datinglist_force,ForceRomanceYearsHandlers,Live,"none (forced repro, test set-up): a resident who is out of the world; puts him on the dating list",stress,,handler,none
+gonepartner_force,ForceRomanceYearsHandlers,Live,"none (forced repro, test set-up): the travel records of a couple; lets the partner in the other world die of old age",stress,,handler,none
+gonepartnerload_force,ForceRomanceYearsHandlers,Live,"none (forced repro, test set-up): the travel records of a couple, one of them dead for long; does what runs after a load",stress,,handler,none
+admirerswitch_force,ForceRomanceYearsHandlers,Live,"none (forced repro, test set-up): two attracted NPCs, neither of them played; lets the night alarm of the admirer ring",stress,,handler,none
+admirerreturn_force,ForceRomanceYearsHandlers,Live,"none (forced repro, test set-up): a played Sim and an attracted NPC without the admirer; does what runs after a load",stress,,handler,none
+teenbffpet_force,ForceRomanceYearsHandlers,Live,"none (forced repro, test set-up): a Sim with a dog and a friend who are both best friends forever; does what the birthday does with the first best friend it finds",stress,,handler,none
+attractivemet_force,ForceRomanceYearsHandlers,Live,"none (forced repro, test set-up): two NPCs who are strangers, one of them Attractive; asks for their relationship",stress,,handler,none
 pkg_abba_repro,PkgAbbaHandlers,MainMenu,Load Game screen save-list reads (30 in a row; forced: ts3native [PkgLock] ReproWiden widens the EA lock window),stress,at the main menu (arm:true before the load),handler,none
 dance_together_floor,DanceFloorHandlers,Live,"none: NPC pairs of a pool of up to 6 put on a club dance floor by setup_sims, then Dance Together pushed on them (one pair or every pair at once) (an NPC chooses it by autonomy in play); short-term context set Friendly when EA would refuse",cheat,"a lot with a dance floor and a dance object (Waylon's Haunt, BP); NPCs only: never the active household, a selectable Sim or a Sim with no household",handler,live
 career_ladder,CareerLadderHandlers,Live,none for townies (promote / demote cheat; joins a job first when the townie has none),cheat,townies only: active household skipped (issue #40 leak stress),handler,live
