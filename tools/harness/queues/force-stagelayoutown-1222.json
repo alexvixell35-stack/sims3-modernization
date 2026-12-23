@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro stagelayoutown-force (2026-12-22): stagelayoutown off then on (runtime switch, default on): copies the career twice, as it is done for two Sims who take the job; off = BROKEN (would 73048), on = FIXED (fixed 73049). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-stagelayoutown",
+      "note": "[est 8 min] stagelayoutown off then on (runtime switch, default on): copies the career twice, as it is done for two Sims who take the job; off = BROKEN (would 73048), on = FIXED (fixed 73049).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "stagelayoutown-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStagelayoutown(, |$)": 1,
+        "^ts3fixes: stagelayoutown result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: stagelayoutown result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: stagelayoutown result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStagelayoutown(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStagelayoutown, kZzz",
+            "ts3fixes: settings on: kStagelayoutown"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStagelayoutownX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: stagelayoutown result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stagelayoutown result (switch off): would 73048=1, fixed 73049=0, errors 73050=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stagelayoutown result (switch off): would 73048=0, fixed 73049=0, errors 73050=0",
+            "ts3fixes: stagelayoutown result (switch on): would 73048=1, fixed 73049=1, errors 73050=0",
+            "stagelayoutown result (switch off): would 73048=1, fixed 73049=0, errors 73050=0"
+          ]
+        },
+        "^ts3fixes: stagelayoutown result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stagelayoutown result (switch on): would 73048=1, fixed 73049=1, errors 73050=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stagelayoutown result (switch on): would 73048=1, fixed 73049=0, errors 73050=0",
+            "ts3fixes: stagelayoutown result (switch off): would 73048=1, fixed 73049=0, errors 73050=0",
+            "stagelayoutown result (switch on): would 73048=1, fixed 73049=1, errors 73050=0"
+          ]
+        },
+        "^ts3fixes: stagelayoutown result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stagelayoutown result (switch on): would 73048=1, fixed 73049=1, errors 73050=2"
+          ],
+          "noMatch": [
+            "ts3fixes: stagelayoutown result (switch on): would 73048=1, fixed 73049=1, errors 73050=0",
+            "ts3fixes: stagelayoutown result (switch off): would 73048=1, fixed 73049=0, errors 73050=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

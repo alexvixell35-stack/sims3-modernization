@@ -560,6 +560,13 @@ namespace Ts3Fixes
         [Tunable] public static bool kCrowdwishown = true;  // ON by default (less clicking); crowdwishown (docs/10600): a performer of the household who acts on his own does what the crowd asks for
         [Tunable] public static bool kSingercarryon = true;  // ON by default (less waiting); singercarryon (docs/10600): a singer who acts on his own sings on, as acrobats and magicians do
         [Tunable] public static bool kSavedstagego = true;  // ON by default (less clicking); savedstagego (docs/10600): "use my saved stage" starts the show without a stop in Buy mode
+        [Tunable] public static bool kSteadygigowner = true;  // ON by default (EA bug fix); steadygigowner (docs/8601): a steady gig belongs to the proprietor of its venue, also after a new one took over
+        [Tunable] public static bool kSteadygigvenue = true;  // ON by default (crash guard); steadygigvenue (docs/8601): a steady gig whose venue is gone is dropped at the load
+        [Tunable] public static bool kSteadygigday = true;  // ON by default (EA bug fix); steadygigday (docs/8601): a steady gig is booked for the day the show began, not the day it ended
+        [Tunable] public static bool kSteadygigskip = true;  // ON by default (EA bug fix); steadygigskip (docs/8601): a SimFest or a show about to start skips a steady gig for that day, it does not end it
+        [Tunable] public static bool kSteadygigtime = true;  // ON by default (EA bug fix); steadygigtime (docs/8601): the schedule shows the half hour of a steady gig
+        [Tunable] public static bool kGigoldalarm = true;  // ON by default (EA bug fix); gigoldalarm (docs/8601): the alarms of a cancelled gig do not start the next gig of that day hours early
+        [Tunable] public static bool kStagelayoutown = true;  // ON by default (EA bug fix); stagelayoutown (docs/8601): every performer keeps saved stage set-ups of their own
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

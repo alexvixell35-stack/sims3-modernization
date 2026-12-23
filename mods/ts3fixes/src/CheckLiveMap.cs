@@ -528,6 +528,7 @@ namespace Ts3Fixes
                 case "gigendclean": return EpJoin(EpLive(typeof(GdyAddHook), 0), EpLive(typeof(GdyEndHook), 0));
                 case "giglatestart": return EpJoin(EpJoin(EpLive(typeof(GdyAddHook), 0), EpLive(typeof(GdyEndHook), 0)), EpLive(typeof(GdyLateHook), 0, "sGdyStart", sGdyStart, null));
                 case "gigmaster": return EpLive(typeof(B12GmHook), 1, "sGmNeed", sGmNeed, typeof(int), "sGmNeed", sGmNeed, "static");
+                case "gigoldalarm": return EpLive(typeof(SgsAlarmHook), 0, "sSgsLead", sSgsLead, typeof(float), "sSgsLead", sSgsLead, "static");
                 case "gigpullaudience": return EpLive(typeof(GigPullHook), 0);
                 case "gigvenues": return EpLive(typeof(CntGigHook), 0);
                 case "gigwaitleave": return EpJoin(EpLive(typeof(GwSingerHook), 0), EpLive(typeof(GwStylistHook), 0));
@@ -1348,6 +1349,7 @@ namespace Ts3Fixes
                 case "stagelayoutedit": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(StgEventHook), 0), EpLive(typeof(StgFloorEditHook), 0)), EpLive(typeof(StgFxHook), 0)), EpLive(typeof(StgLightHook), 0)), EpLive(typeof(StgStageEditHook), 0));
                 case "stagelightrandom": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(StgEventHook), 0), EpLive(typeof(StgFloorEditHook), 0)), EpLive(typeof(StgFxHook), 0)), EpLive(typeof(StgLightHook), 0)), EpLive(typeof(StgStageEditHook), 0));
                 case "stagepropsback": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(StgEventHook), 0), EpLive(typeof(StgFloorEditHook), 0)), EpLive(typeof(StgFxHook), 0)), EpLive(typeof(StgLightHook), 0)), EpLive(typeof(StgStageEditHook), 0));
+                case "stagelayoutown": return EpJoin(EpLive(typeof(SgsAlarmHook), 0, "sSgsLead", sSgsLead, typeof(float), "sSgsLead", sSgsLead, "static"), EpLive(typeof(SgsCloneHook), 0));
                 case "stairwaitend": return EpLive(typeof(SwePortalHook), 1);
                 case "stallcleanfirst": return EpLive(typeof(PstLeadHook), 0);
                 case "stallgateportal": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(PsfBedHook), 0), EpLive(typeof(PsfBefriendHook), 0)), EpLive(typeof(PsfBirthHook), 0)), EpLive(typeof(PsfBuyHook), 0)), EpLive(typeof(PsfCaptureHook), 0)), EpLive(typeof(PsfInsectHook), 0)), EpLive(typeof(PsfOpenHook), 0)), EpLive(typeof(PsfOutHook), 0));
@@ -1364,7 +1366,12 @@ namespace Ts3Fixes
                 case "stcdecayoffenderhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(SreAdjHook), 1), EpLive(typeof(SreBffHook), 1)), EpLive(typeof(SreDecayHook), 1)), EpLive(typeof(SreFunAfterHook), 1)), EpLive(typeof(SreFunBeforeHook), 1)), EpLive(typeof(SreKissHook), 2)), EpLive(typeof(SreLikingHook), 0)), EpLive(typeof(SreMultHook), 0));
                 case "stcsocials": return EpLive(typeof(SocialStcHook), 1);
                 case "stcsocialscheck": return EpLive(typeof(SocialStcHook), 1);
+                case "steadygigday": return EpJoin(EpLive(typeof(SgsAlarmHook), 0, "sSgsLead", sSgsLead, typeof(float), "sSgsLead", sSgsLead, "static"), EpLive(typeof(SgsShowHook), 0, "sSgsGigs", sSgsGigs, null));
                 case "steadygigmiss": return EpLive(typeof(SteadyGigHook), 1, "sFtcSpec", sFtcSpec, null);
+                case "steadygigowner": return EpJoin(EpLive(typeof(SgsAlarmHook), 0, "sSgsLead", sSgsLead, typeof(float), "sSgsLead", sSgsLead, "static"), EpLive(typeof(SgsOwnerHook), 0, "sSgsGigs", sSgsGigs, null));
+                case "steadygigskip": return EpJoin(EpLive(typeof(SgsAlarmHook), 0, "sSgsLead", sSgsLead, typeof(float), "sSgsLead", sSgsLead, "static"), EpLive(typeof(SgsSkipHook), 0));
+                case "steadygigtime": return EpJoin(EpLive(typeof(SgsAlarmHook), 0, "sSgsLead", sSgsLead, typeof(float), "sSgsLead", sSgsLead, "static"), EpLive(typeof(SgsListHook), 0, "sSgsGigs", sSgsGigs, null));
+                case "steadygigvenue": return EpLive(typeof(SgsAlarmHook), 0, "sSgsLead", sSgsLead, typeof(float), "sSgsLead", sSgsLead, "static");
                 case "stereoupgrade": return EpJoin(EpJoin(EpLive(typeof(BSuDanceHook), 1), EpLive(typeof(BSuSpeakerHook), 1)), EpLive(typeof(BSuUpHook), 1));
                 case "stolenputback": return EpJoin(EpJoin(EpLive(typeof(HemAgeHook), 0, "sHemAged", sHemAged, null), EpLive(typeof(HemGoodsHook), 0)), EpLive(typeof(HemKillHook), 0));
                 case "storebuffload": return EpLive(typeof(LolCurseHook), 0);

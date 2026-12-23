@@ -567,6 +567,13 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCrowdwishown value="True" />
     <kSingercarryon value="True" />
     <kSavedstagego value="True" />
+    <kSteadygigowner value="True" />
+    <kSteadygigvenue value="True" />
+    <kSteadygigday value="True" />
+    <kSteadygigskip value="True" />
+    <kSteadygigtime value="True" />
+    <kGigoldalarm value="True" />
+    <kStagelayoutown value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />

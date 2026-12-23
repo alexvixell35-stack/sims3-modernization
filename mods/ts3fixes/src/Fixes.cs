@@ -878,6 +878,7 @@ namespace Ts3Fixes
             ApplyStageState();         // StageState.cs (docs/8604): stageabort, djshowmusic, stagelightrandom, stagelayoutedit, stageindoorroute, stagepropsback, houselights; hooks only when on at load
             ApplyShowCrowd();          // ShowCrowd.cs (docs/8603): crowdsong, crowdmime, levitatemeter, heckleonce, singerguitar, singagramkids, tipsjig, showidle; hooks only when on at load
             ApplyPerformerDay();       // PerformerDay.cs (docs/10600): gigendclean, giglatestart, singagramdays, engagingmeter, crowdwishown, singercarryon, savedstagego; hooks only when on at load
+            ApplyShowGigs();           // ShowGigs.cs (docs/8601): steadygigowner, steadygigvenue, steadygigday, steadygigskip, steadygigtime, gigoldalarm, stagelayoutown; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyNightSpeed();         // NightSpeed.cs (docs/12305): autospeedswitch, alarmpartner (counts either way)
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
@@ -2328,6 +2329,7 @@ namespace Ts3Fixes
         // [73120-73140] stageabort / djshowmusic / stagelightrandom / stagelayoutedit / stageindoorroute / stagepropsback / houselights (StageState.cs, docs/8604; block 73120-73149): would / fixed / errors each, in that order.
         // [73090-73113] crowdsong / crowdmime / levitatemeter / heckleonce / singerguitar / singagramkids / tipsjig / showidle (ShowCrowd.cs, docs/8603; block 73090-73119): would / fixed / errors each, in that order.
         // [93000-93020] gigendclean / giglatestart / singagramdays / engagingmeter / crowdwishown / singercarryon / savedstagego (PerformerDay.cs, docs/10600; block 93000-93029): would / fixed / errors each, in that order.
+        // [73030-73050] steadygigowner / steadygigvenue / steadygigday / steadygigskip / steadygigtime / gigoldalarm / stagelayoutown (ShowGigs.cs, docs/8601; block 73030-73059): would / fixed / errors each, in that order.
         const int kCounterSlots = 116573;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3616,6 +3618,13 @@ namespace Ts3Fixes
                 case "crowdwishown": return Instantiator.kCrowdwishown;  // PerformerDay.cs (docs/10600): a performer of the household who acts on his own does what the crowd asks for, ON (less clicking)
                 case "singercarryon": return Instantiator.kSingercarryon;  // PerformerDay.cs (docs/10600): a singer who acts on his own sings on, as acrobats and magicians do, ON (less waiting)
                 case "savedstagego": return Instantiator.kSavedstagego;  // PerformerDay.cs (docs/10600): "use my saved stage" starts the show without a stop in Buy mode, ON (less clicking)
+                case "steadygigowner": return Instantiator.kSteadygigowner;  // ShowGigs.cs (docs/8601): a steady gig belongs to the proprietor of its venue, also after a new one took over, ON (EA bug fix)
+                case "steadygigvenue": return Instantiator.kSteadygigvenue;  // ShowGigs.cs (docs/8601): a steady gig whose venue is gone is dropped at the load, ON (crash guard)
+                case "steadygigday": return Instantiator.kSteadygigday;  // ShowGigs.cs (docs/8601): a steady gig is booked for the day the show began, not the day it ended, ON (EA bug fix)
+                case "steadygigskip": return Instantiator.kSteadygigskip;  // ShowGigs.cs (docs/8601): a SimFest or a show about to start skips a steady gig for that day, it does not end it, ON (EA bug fix)
+                case "steadygigtime": return Instantiator.kSteadygigtime;  // ShowGigs.cs (docs/8601): the schedule shows the half hour of a steady gig, ON (EA bug fix)
+                case "gigoldalarm": return Instantiator.kGigoldalarm;  // ShowGigs.cs (docs/8601): the alarms of a cancelled gig do not start the next gig of that day hours early, ON (EA bug fix)
+                case "stagelayoutown": return Instantiator.kStagelayoutown;  // ShowGigs.cs (docs/8601): every performer keeps saved stage set-ups of their own, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)
