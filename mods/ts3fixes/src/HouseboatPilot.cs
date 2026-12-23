@@ -54,6 +54,7 @@ namespace Ts3Fixes
 
         static void ApplyHouseboatPilot()
         {
+            Sims3.SimIFace.World.OnWorldQuitEventHandler += delegate { sHbpOurs.Clear(); sHbpRest.Clear(); };  // orders and times of the game played before
             if (ShortcutOn("autopilotport") && HbpHave("autopilotport", sHbpMay, "Helm.SimAllowedToUse") && HbpHave("autopilotport", sHbpRoutes, "Houseboat.mAutopilotRoutes"))
                 Patch(typeof(Helm), "OnStartup", Type.EmptyTypes, typeof(HbpHelmHook), "StartHook", "StartOrig");
             if (ShortcutOn("autopilothome") && HbpHave("autopilothome", sHbpHudSim, "HudModel.mSavedCurrentSim") && HbpHave("autopilothome", sHbpMay, "Helm.SimAllowedToUse") && HbpHave("autopilothome", sHbpRoutes, "Houseboat.mAutopilotRoutes"))
@@ -94,13 +95,16 @@ namespace Ts3Fixes
         }
 
         // EA lets nobody stop a boat that sails home after a rental. When the player gave the order he may take it back.
-        static readonly List<ulong> sHbpOurs = new List<ulong>();  // houseboats sent home by the two switches (this session)
+        static readonly List<object> sHbpOurs = new List<object>();  // the orders home the two switches gave (the autopilot routes themselves)
 
         static void HbpSend(Houseboat h)
         {
-            ulong id = h.ObjectId.Value;
-            if (!sHbpOurs.Contains(id)) sHbpOurs.Add(id);
             h.RequestAutopilotReturnToPort();
+            IEnumerable routes = sHbpRoutes.GetValue(h) as IEnumerable;
+            object last = null;
+            if (routes != null) foreach (object r in routes) last = r;  // EA has just put it at the end
+            if (sHbpOurs.Count >= 16) sHbpOurs.RemoveAt(0);
+            if (last != null) sHbpOurs.Add(last);
         }
 
         public class HbpStopHook
@@ -111,9 +115,8 @@ namespace Ts3Fixes
                 bool ours = false;
                 try
                 {
-                    ulong id = h.ObjectId.Value;
-                    ours = sHbpOurs.Contains(id) && HbpOnItsWay(h);
-                    if (sHbpOurs.Contains(id)) sHbpOurs.Remove(id);
+                    IEnumerable routes = sHbpRoutes.GetValue(h) as IEnumerable;
+                    if (routes != null) foreach (object r in routes) if (sHbpOurs.Remove(r)) ours = true;
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kHbpPort + 2]++; }

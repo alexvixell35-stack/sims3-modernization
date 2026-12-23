@@ -52,3 +52,7 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+## Another save in the same session
+
+What the two switches note about a boat ends with the world: before, a rest noted later than the clock of an earlier save kept the leave notice away until the boat had stopped once more. The order home is now remembered as the order itself, not as the boat: a boat once sent home by the player no longer counts as sent by him when a rental ends later. Read in the code, not tried in the game.
