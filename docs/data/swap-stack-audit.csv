@@ -1788,6 +1788,7 @@ BkRouteHook.RouteHook,BedMakeBed,Route,BunkMakeBed.cs,RouteOrig,yes,BedMakeBed::
 NvreLeaveHook.Hook,protest,OnSimLotChanged,NeverEnds.cs,Orig,no,read from code: list and motive only,NeverEnds,keep
 NvreDropHook.Hook,protest,OnFailedProtestInteraction,NeverEnds.cs,Orig,no,read from code: list and role only,NeverEnds,keep
 NvreEndHook.Hook,protest,CleanUp,NeverEnds.cs,Orig,no,read from code: motives only,NeverEnds,keep
+NvrePodNapHook.Hook,sNvrePodNap,Cleanup,NeverEnds.cs,Orig,no,read from code: the end of the nap,NeverEnds,keep
 NvreWakeHook.Hook,Sim,SetIsSleeping,NeverEnds.cs,Orig,no,read from code: flag, events and moodlets,NeverEnds,keep
 NvreResetHook.Hook,Sim,DoReset,NeverEnds.cs,Orig,no,read from code: a reset does not wait,NeverEnds,keep
 NvreEngineHook.Hook,sNvreEngineOrder,Run,NeverEnds.cs,Orig,yes,read from code: the order walks and animates,NeverEnds,"keep, stub remap (SavedStacks.cs)"

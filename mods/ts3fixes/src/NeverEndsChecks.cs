@@ -11,7 +11,7 @@ namespace Ts3Fixes
                 return NvreLine("hungerstrikeleft", kNvreStrike) + "\n" + NvreLine("protestfrozen", kNvreFrozen) + "\n" + NvreLine("cleansheetsstay", kNvreSheets)
                     + "\n" + NvreLine("doingmoodlets", kNvreDoing) + "\n" + NvreLine("fireenginewish", kNvreEngine);
             if (what != "run") return "neverends <run|result>";
-            string gone = NvreMissing(typeof(NvreLeaveHook)) + NvreMissing(typeof(NvreDropHook)) + NvreMissing(typeof(NvreEndHook)) + NvreMissing(typeof(NvreWakeHook))
+            string gone = NvreMissing(typeof(NvreLeaveHook)) + NvreMissing(typeof(NvreDropHook)) + NvreMissing(typeof(NvreEndHook)) + NvreMissing(typeof(NvreWakeHook)) + NvreMissing(typeof(NvrePodNapHook))
                 + NvreMissing(typeof(NvreResetHook)) + NvreMissing(typeof(NvreEngineHook)) + (sNvreActorFun == null || sNvreTargetFun == null ? " mActorHadFunDecay/mTargetHadFunDecay" : "");
             return "neverends check: hooks missing:" + (gone.Length == 0 ? " none" : gone) + "; verdict: " + (gone.Length == 0 ? "OK" : "UNEXPECTED");
         }
