@@ -673,6 +673,10 @@ namespace Ts3Fixes
         [Tunable] public static bool kPortraitPose = true;    // portraitpose (docs/566 §4): portrait subject keeps waiting / posing after the painter failed or was reset
         [Tunable] public static bool kPicnicCamera = true;    // picniccamera (docs/566 §5): served picnic leaves its map-view callback on the camera (closes placement tools on map view)
         [Tunable] public static bool kUpgradeFailAlarm = true;    // upgradefailalarm (docs/567 §1): a failed upgrade cut short leaves its alarm, which later cancels whatever the Sim is doing
+        [Tunable] public static bool kKaraokeUpgrade = true;  // ON by default (EA bug fix); karaokeupgrade (docs/12339): the synthesizer upgrade of the karaoke machine starts with its own numbers
+        [Tunable] public static bool kPaintingStuck = true;  // ON by default (EA bug fix); paintingstuck (docs/12339): a started picture can be finished after the painter's speed changed
+        [Tunable] public static bool kBotStationOff = true;  // ON by default (EA bug fix); botstationoff (docs/12339): the bot making station is switched off after a cancelled nanite or trait chip
+        [Tunable] public static bool kRoutineUpgrade = true;  // ON by default (EA bug fix); routineupgrade (docs/12339): the routine machine does not break when its upgrade is cancelled
         [Tunable] public static bool kRepairTimeCache = true;    // repairtimecache (docs/567 §2): repair time cached for the last Sim that started (and dropped) a repair is used for the next Sim
         [Tunable] public static bool kWwagonExit = false;    // wwagonexit (docs/964 s3.1): a welcome wagon whose every visit failed (empty OnRouteFailure) exits instead of keeping its neighbours' meta autonomy off for good
         [Tunable] public static bool kBurglarReact = false;  // burglarreact (docs/964 s3.2): a burglar whose alarm / guard-pet reaction never ran leaves (alarm) or goes back to Stealing (pet) instead of standing in the house

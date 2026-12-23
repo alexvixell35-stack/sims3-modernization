@@ -94,6 +94,34 @@ namespace Ts3Fixes
         {
             public UpgradeResult StartHook(Upgrade goalUpgrade, InteractionInstance inst, Handiness.UpgradeTuning tuning)
             {
+                tuning = HfdStartTuning(goalUpgrade, inst, tuning);  // karaokeupgrade (HalfDone.cs, docs/12339): its own switch
+                if (!ShortcutOn("upgradefailalarm")) return StartOrig(goalUpgrade, inst, tuning);
+                object st = this;
+                UpgradableComponent comp = (UpgradableComponent)st;
+                List<KeyValuePair<AlarmManager, AlarmHandle>> before = null;
+                try
+                {
+                    PatchCounters()[2551] += UfaDrop(comp);
+                    before = UfaHandles(comp.Owner);
+                }
+                catch (Exception) { PatchCounters()[2552]++; }
+                UpgradeResult r = StartOrig(goalUpgrade, inst, tuning);
+                try
+                {
+                    if (before != null && r != UpgradeResult.Success)
+                    {
+                        List<KeyValuePair<AlarmManager, AlarmHandle>> added = new List<KeyValuePair<AlarmManager, AlarmHandle>>();
+                        foreach (KeyValuePair<AlarmManager, AlarmHandle> a in UfaHandles(comp.Owner))
+                            if (!before.Contains(a)) added.Add(a);
+                        if (added.Count > 0) sUfaPending[comp] = added;
+                    }
+                }
+                catch (Exception) { PatchCounters()[2552]++; }
+                return r;
+            }
+            // The v0.3.6 body: a game saved while it was running continues in it after a load.
+            public UpgradeResult StartHook_v036(Upgrade goalUpgrade, InteractionInstance inst, Handiness.UpgradeTuning tuning)
+            {
                 if (!ShortcutOn("upgradefailalarm")) return StartOrig(goalUpgrade, inst, tuning);
                 object st = this;
                 UpgradableComponent comp = (UpgradableComponent)st;
