@@ -270679,6 +270679,159 @@
     ]
   },
   {
+    "id": "descwealthnotice-forced",
+    "bug": "docs/2140: FutureDescendantService.OnFundsChanged scores family funds + home lot value, but CalculateHouseholdScores seeds the band from family funds only, so a money change can show a 'descendants changed' notice although the descendants' band did not move",
+    "fix": "ts3fixes DescWealthNotice.cs: descwealthnotice + descwealthnoticehh (default ON) score the same worth as CalculateHouseholdScores; off: the same read-only decision counts would-fix [16180]",
+    "save": "Baseline-BP (needs Into the Future installed; the active household needs a home lot)",
+    "note": "Case check (ilspycmd FutureDescendantService/Household): the step adds an EA FutureDescendantHouseholdInfo with the active Sim as progenitor to sPersistableData.ActiveDescendantHouseholdsInfo, sets the funds (no events) so funds + properties are just under a band threshold of kHouseholdWorthLotThresholds and funds + home lot + properties are over it, and EA's CalculateHouseholdScores seeds mPreviousHouseholdWealthScoreOnTNS from funds (kUseActiveHouseholdHomeLotValue false; the step fails if true). Trigger: EA's Household.ModifyFamilyFunds(+1) -> SetFamilyFunds -> SendEventsOnFundsChanged -> FamilyFundsChangedEvent(sim) -> OnFundsChanged (hooked): EA's CalculateTotalWorth + properties lands in the next band (BandMoved true), the funds score does not (false), so the decisions differ: off counts descwealthnotice_would and EA shows the notice; on counts descwealthnotice_changed and shows none. Cleanup removes the info and restores the funds.",
+    "expect": "OFF: descwealthnotice_would >= 1; ON: descwealthnotice_changed >= 1; descwealthnotice_errors 0; 0 script errors",
+    "fixesRequire": "descwealthnotice_would>=1,descwealthnotice_changed>=1,descwealthnotice_errors<1",
+    "regexCases": {
+      "\"descwealthnotice\":false": {
+        "match": [
+          "{\"applied\":\"ok\",\"descwealthnotice\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"descwealthnotice\":true}"
+        ]
+      },
+      "\"descwealthnotice\":true": {
+        "match": [
+          "{\"applied\":\"ok\",\"descwealthnotice\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"descwealthnotice\":false}"
+        ]
+      },
+      "\"descwealthnotice_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"descwealthnotice_would\":1}",
+          "{\"applied\":\"ok\",\"descwealthnotice_would\":12,\"descwealthnotice_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"descwealthnotice_would\":0}"
+        ]
+      },
+      "\"descwealthnotice_changed\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"descwealthnotice_changed\":2,\"descwealthnotice_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"descwealthnotice_changed\":0,\"descwealthnotice_errors\":0}"
+        ]
+      },
+      "\"descwealthnotice_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"ok\",\"descwealthnotice_errors\":0,\"descwealthnotice_changed\":1}",
+          "{\"applied\":\"ok\",\"descwealthnotice_changed\":1,\"descwealthnotice_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"descwealthnotice_errors\":1,\"descwealthnotice_changed\":1}",
+          "{\"applied\":\"ok\",\"descwealthnotice_errors\":10}"
+        ]
+      },
+      "repro_descwealthnotice setup funds=\\d+ home=\\d+": {
+        "match": [
+          "{\"line\":\"repro_descwealthnotice setup funds=48000 home=61000 props=0 threshold=50000 prev=48000 infos=1\"}"
+        ],
+        "noMatch": [
+          "{\"error\":\"repro_descwealthnotice: no FutureDescendantService data (Into the Future not installed?)\"}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "descwealthnotice": false,
+          "descwealthnoticehh": false
+        },
+        "mustMatch": "\"descwealthnotice\":false",
+        "note": "OFF arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_descwealthnotice",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "repro_descwealthnotice setup funds=\\d+ home=\\d+",
+        "note": "bug state: progenitor info seeded from funds, funds just under a band threshold",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_descwealthnotice",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "EA Household.ModifyFamilyFunds(+1) -> OnFundsChanged",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"descwealthnotice_would\":[1-9]",
+        "note": "OFF: would-fix counted",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "descwealthnotice": true,
+          "descwealthnoticehh": true
+        },
+        "mustMatch": "\"descwealthnotice\":true",
+        "note": "ON arm: switch read-back",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_descwealthnotice",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "repro_descwealthnotice setup funds=\\d+ home=\\d+",
+        "note": "bug state: progenitor info seeded from funds, funds just under a band threshold",
+        "waitS": 1
+      },
+      {
+        "cmd": "repro_descwealthnotice",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "EA Household.ModifyFamilyFunds(+1) -> OnFundsChanged",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"descwealthnotice_changed\":[1-9]",
+        "note": "ON: fixed counted",
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "mustMatch": "\"descwealthnotice_errors\":0[,}]",
+        "note": "ON: errors 0"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "descwealthnotice": true,
+          "descwealthnoticehh": true
+        }
+      },
+      {
+        "cmd": "repro_descwealthnotice",
+        "args": {
+          "op": "cleanup"
+        }
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,158 +274016,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "descwealthnotice-forced",
-    "bug": "docs/2140: FutureDescendantService.OnFundsChanged scores family funds + home lot value, but CalculateHouseholdScores seeds the band from family funds only, so a money change can show a 'descendants changed' notice although the descendants' band did not move",
-    "fix": "ts3fixes DescWealthNotice.cs: descwealthnotice + descwealthnoticehh (default ON) score the same worth as CalculateHouseholdScores; off: the same read-only decision counts would-fix [16180]",
-    "save": "Baseline-BP (needs Into the Future installed; the active household needs a home lot)",
-    "note": "Case check (ilspycmd FutureDescendantService/Household): the step adds an EA FutureDescendantHouseholdInfo with the active Sim as progenitor to sPersistableData.ActiveDescendantHouseholdsInfo, sets the funds (no events) so funds + properties are just under a band threshold of kHouseholdWorthLotThresholds and funds + home lot + properties are over it, and EA's CalculateHouseholdScores seeds mPreviousHouseholdWealthScoreOnTNS from funds (kUseActiveHouseholdHomeLotValue false; the step fails if true). Trigger: EA's Household.ModifyFamilyFunds(+1) -> SetFamilyFunds -> SendEventsOnFundsChanged -> FamilyFundsChangedEvent(sim) -> OnFundsChanged (hooked): EA's CalculateTotalWorth + properties lands in the next band (BandMoved true), the funds score does not (false), so the decisions differ: off counts descwealthnotice_would and EA shows the notice; on counts descwealthnotice_changed and shows none. Cleanup removes the info and restores the funds.",
-    "expect": "OFF: descwealthnotice_would >= 1; ON: descwealthnotice_changed >= 1; descwealthnotice_errors 0; 0 script errors",
-    "fixesRequire": "descwealthnotice_would>=1,descwealthnotice_changed>=1,descwealthnotice_errors<1",
-    "regexCases": {
-      "\"descwealthnotice\":false": {
-        "match": [
-          "{\"applied\":\"ok\",\"descwealthnotice\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"descwealthnotice\":true}"
-        ]
-      },
-      "\"descwealthnotice\":true": {
-        "match": [
-          "{\"applied\":\"ok\",\"descwealthnotice\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"descwealthnotice\":false}"
-        ]
-      },
-      "\"descwealthnotice_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"ok\",\"descwealthnotice_would\":1}",
-          "{\"applied\":\"ok\",\"descwealthnotice_would\":12,\"descwealthnotice_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"descwealthnotice_would\":0}"
-        ]
-      },
-      "\"descwealthnotice_changed\":[1-9]": {
-        "match": [
-          "{\"applied\":\"ok\",\"descwealthnotice_changed\":2,\"descwealthnotice_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"descwealthnotice_changed\":0,\"descwealthnotice_errors\":0}"
-        ]
-      },
-      "\"descwealthnotice_errors\":0[,}]": {
-        "match": [
-          "{\"applied\":\"ok\",\"descwealthnotice_errors\":0,\"descwealthnotice_changed\":1}",
-          "{\"applied\":\"ok\",\"descwealthnotice_changed\":1,\"descwealthnotice_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"descwealthnotice_errors\":1,\"descwealthnotice_changed\":1}",
-          "{\"applied\":\"ok\",\"descwealthnotice_errors\":10}"
-        ]
-      },
-      "repro_descwealthnotice setup funds=\\d+ home=\\d+": {
-        "match": [
-          "{\"line\":\"repro_descwealthnotice setup funds=48000 home=61000 props=0 threshold=50000 prev=48000 infos=1\"}"
-        ],
-        "noMatch": [
-          "{\"error\":\"repro_descwealthnotice: no FutureDescendantService data (Into the Future not installed?)\"}"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "descwealthnotice": false,
-          "descwealthnoticehh": false
-        },
-        "mustMatch": "\"descwealthnotice\":false",
-        "note": "OFF arm: switch read-back",
-        "waitS": 1
-      },
-      {
-        "cmd": "repro_descwealthnotice",
-        "args": {
-          "op": "setup"
-        },
-        "mustMatch": "repro_descwealthnotice setup funds=\\d+ home=\\d+",
-        "note": "bug state: progenitor info seeded from funds, funds just under a band threshold",
-        "waitS": 1
-      },
-      {
-        "cmd": "repro_descwealthnotice",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "EA Household.ModifyFamilyFunds(+1) -> OnFundsChanged",
-        "waitS": 2
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"descwealthnotice_would\":[1-9]",
-        "note": "OFF: would-fix counted",
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "descwealthnotice": true,
-          "descwealthnoticehh": true
-        },
-        "mustMatch": "\"descwealthnotice\":true",
-        "note": "ON arm: switch read-back",
-        "waitS": 1
-      },
-      {
-        "cmd": "repro_descwealthnotice",
-        "args": {
-          "op": "setup"
-        },
-        "mustMatch": "repro_descwealthnotice setup funds=\\d+ home=\\d+",
-        "note": "bug state: progenitor info seeded from funds, funds just under a band threshold",
-        "waitS": 1
-      },
-      {
-        "cmd": "repro_descwealthnotice",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "EA Household.ModifyFamilyFunds(+1) -> OnFundsChanged",
-        "waitS": 2
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"descwealthnotice_changed\":[1-9]",
-        "note": "ON: fixed counted",
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "mustMatch": "\"descwealthnotice_errors\":0[,}]",
-        "note": "ON: errors 0"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "descwealthnotice": true,
-          "descwealthnoticehh": true
-        }
-      },
-      {
-        "cmd": "repro_descwealthnotice",
-        "args": {
-          "op": "cleanup"
-        }
-      }
-    ]
   }
 ]
