@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro surgeryexact-force (2026-12-23): surgeryexact off then on (runtime switch, default on): surgery with exactly the price in the family purse is refused without a word after the hour; off = BROKEN (would 116948), on = FIXED (fixed 116949), plus = CONTROL. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-surgeryexact",
+      "note": "[est 22 min] surgeryexact off then on (runtime switch, default on): surgery with exactly the price in the family purse is refused without a word after the hour; off = BROKEN (would 116948), on = FIXED (fixed 116949), plus = CONTROL.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "surgeryexact-force"
+      },
+      "timeoutMin": 60,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSurgeryexact(, |$)": 1,
+        "^ts3fixes: surgeryexact result \\(switch off\\): would 116948=[1-9]": 1,
+        "^ts3fixes: surgeryexact result \\(switch on\\): .*fixed 116949=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: surgeryexact result .*errors 116950=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSurgeryexact(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSurgeryexact, kZzz",
+            "ts3fixes: settings on: kSurgeryexact"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSurgeryexactX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: surgeryexact result \\(switch off\\): would 116948=[1-9]": {
+          "match": [
+            "ts3fixes: surgeryexact result (switch off): would 116948=1, fixed 116949=0, errors 116950=0"
+          ],
+          "noMatch": [
+            "ts3fixes: surgeryexact result (switch off): would 116948=0, fixed 116949=0, errors 116950=0",
+            "ts3fixes: surgeryexact result (switch on): would 116948=1, fixed 116949=1, errors 116950=0",
+            "surgeryexact result (switch off): would 116948=1, fixed 116949=0, errors 116950=0"
+          ]
+        },
+        "^ts3fixes: surgeryexact result \\(switch on\\): .*fixed 116949=[1-9]": {
+          "match": [
+            "ts3fixes: surgeryexact result (switch on): would 116948=1, fixed 116949=1, errors 116950=0"
+          ],
+          "noMatch": [
+            "ts3fixes: surgeryexact result (switch on): would 116948=1, fixed 116949=0, errors 116950=0",
+            "ts3fixes: surgeryexact result (switch off): would 116948=1, fixed 116949=1, errors 116950=0",
+            "surgeryexact result (switch on): would 116948=1, fixed 116949=1, errors 116950=0"
+          ]
+        },
+        "^ts3fixes: surgeryexact result .*errors 116950=[1-9]": {
+          "match": [
+            "ts3fixes: surgeryexact result (switch on): would 116948=1, fixed 116949=1, errors 116950=2"
+          ],
+          "noMatch": [
+            "ts3fixes: surgeryexact result (switch on): would 116948=1, fixed 116949=1, errors 116950=0",
+            "ts3fixes: surgeryexact result (switch off): would 116948=1, fixed 116949=0, errors 116950=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

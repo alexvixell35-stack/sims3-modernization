@@ -996,3 +996,9 @@ guardhouseroute_force,ForcePetOrdersHandlers,Live,"none: a test family's dog gua
 bakesalecancel_force,ForceVenueOrdersHandlers,Live,"none: EA's bake sale purchase between a Sim of the player and a townsperson, an order is clicked away during the look (docs/12317 repro)",stress,,handler,live
 bakesalepoor_force,ForceVenueOrdersHandlers,Live,"none: EA's bake sale purchase between a Sim of the player and a townsperson, the buyer's money is one short during the look (docs/12317 repro)",stress,,handler,live
 contestplaces_force,ForceVenueOrdersHandlers,Live,"none: the guest menu and the invitation at a contest stand made for the test, four or five Sims (docs/12317 repro)",stress,,handler,live
+surgeryexact_force,ForceMeteorZapHandlers,Live,"none: a test Sim in the played family has the cheap body surgery with the family's money at the price (docs/12322 repro)",stress,,handler,live
+zapself_force,ForceMoodletZapHandlers,Live,"none: a test Sim zaps herself with the Moodlet Manager (docs/12322 repro)",stress,,handler,live
+zapwalkfirst_force,ForceMoodletZapHandlers,Live,"none: a test Sim zaps another one far away with the Moodlet Manager (docs/12322 repro)",stress,,handler,live
+cloudraystay_force,ForceCloudRayHandlers,Live,"none: a test Sim shoots a cloud at another and is reset in the middle (docs/12322 repro)",stress,,handler,live
+meteorindoors_force,ForceMeteorHandlers,Live,"none: a meteor comes down at the door of an empty house, one test Sim indoors and one outside (docs/12322 repro)",stress,,handler,live
+meteorwalkaway_force,ForceMeteorHandlers,Live,"none: a meteor comes down beside a test Sim of the played family who has the player's order to walk (docs/12322 repro)",stress,,handler,live

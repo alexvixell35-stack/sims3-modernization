@@ -441266,5 +441266,3142 @@
         ]
       }
     }
+  },
+  {
+    "id": "surgeryexact-force",
+    "bug": "surgery with exactly the price in the family purse is refused without a word after the hour (docs/12322)",
+    "fix": "ts3fixes MeteorZap.cs: surgeryexact (default on, EA bug fix), docs/12322",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro. A test Sim put into the played family gets EA's own order for the cheap body surgery at the hospital. Its chance to go wrong is 1 in both arms, so that the editor does not open. The family's money is held at the wanted sum and given back. Our own number: 2 Sim minutes inside before a Simoleon is taken away (little). The wait of 420 s is ours. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off, exact, little: 'verdict: BROKEN' (seen, and would 1). on, exact, little: 'verdict: FIXED' (seen, and fixed 1). plus: 'verdict: CONTROL' in both arms. errors 116950 = 0. VOID: the test says nothing.",
+    "switches": [
+      "surgeryexact"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "surgeryexact": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"surgeryexact\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "setup",
+          "case": "exact"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, exactly the price: setup"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "surgeryexact_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        },
+        "note": "off, exactly the price: runs to its end"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "surgeryexact force exact \\(switch off\\).*verdict: BROKEN",
+        "note": "off, exactly the price: verdict"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "off, exactly the price: undo"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "setup",
+          "case": "little"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, one Simoleon too little at the end: setup"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "surgeryexact_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        },
+        "note": "off, one Simoleon too little at the end: runs to its end"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "surgeryexact force little \\(switch off\\).*verdict: BROKEN",
+        "note": "off, one Simoleon too little at the end: verdict"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "off, one Simoleon too little at the end: undo"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "setup",
+          "case": "plus"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, control: one Simoleon more than the price: setup"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "surgeryexact_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        },
+        "note": "off, control: one Simoleon more than the price: runs to its end"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "surgeryexact force plus \\(switch off\\).*verdict: CONTROL",
+        "note": "off, control: one Simoleon more than the price: verdict"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "off, control: one Simoleon more than the price: undo"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SurgeryexactCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "surgeryexact result \\(switch off\\): would 116948=[1-9]\\d*, fixed 116949=\\d+, errors 116950=0\\b",
+        "note": "off: this switch's own counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "surgeryexact": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"surgeryexact\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "setup",
+          "case": "exact"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, exactly the price: setup"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "surgeryexact_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        },
+        "note": "on, exactly the price: runs to its end"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "surgeryexact force exact \\(switch on\\).*verdict: FIXED",
+        "note": "on, exactly the price: verdict"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "on, exactly the price: undo"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "setup",
+          "case": "little"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, one Simoleon too little at the end: setup"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "surgeryexact_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        },
+        "note": "on, one Simoleon too little at the end: runs to its end"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "surgeryexact force little \\(switch on\\).*verdict: FIXED",
+        "note": "on, one Simoleon too little at the end: verdict"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "on, one Simoleon too little at the end: undo"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "setup",
+          "case": "plus"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, control: one Simoleon more than the price: setup"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "surgeryexact_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        },
+        "note": "on, control: one Simoleon more than the price: runs to its end"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "surgeryexact force plus \\(switch on\\).*verdict: CONTROL",
+        "note": "on, control: one Simoleon more than the price: verdict"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "on, control: one Simoleon more than the price: undo"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SurgeryexactCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "surgeryexact result \\(switch on\\): would 116948=\\d+, fixed 116949=[1-9]\\d*, errors 116950=0\\b",
+        "note": "on: this switch's own counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "surgeryexact": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"surgeryexact\":true",
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "surgeryexact": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "surgeryexact_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"surgeryexact\":false": {
+        "match": [
+          "{\"surgeryexact\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"surgeryexact\":true}"
+        ]
+      },
+      "surgeryexact force exact \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"done\": true, \"line\": \"surgeryexact force exact (switch off): price 1000, family had 1000 when the hour was over, has 1000 now, surgery done no, finished yes; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"surgeryexact force exact (switch on): price 1000, family had 1000 when the hour was over, has 0 now, surgery done yes, finished yes; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"done\": true, \"line\": \"surgeryexact force exact (switch off): price 1000, family had 1000 when the hour was over, has 1000 now, surgery done no, finished yes; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "surgeryexact force little \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"done\": true, \"line\": \"surgeryexact force little (switch off): price 1000, family had 999 when the hour was over, has 999 now, surgery done no, finished yes; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"surgeryexact force little (switch on): price 1000, family had 999 when the hour was over, has 999 now, surgery done no, finished yes; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"done\": true, \"line\": \"surgeryexact force little (switch off): price 1000, family had 999 when the hour was over, has 999 now, surgery done no, finished yes; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "surgeryexact force plus \\(switch off\\).*verdict: CONTROL": {
+        "match": [
+          "{\"done\": true, \"line\": \"surgeryexact force plus (switch off): price 1000, family had 1001 when the hour was over, has 1 now, surgery done yes, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"surgeryexact force plus (switch on): price 1000, family had 1001 when the hour was over, has 1 now, surgery done yes, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}",
+          "{\"done\": true, \"line\": \"surgeryexact force plus (switch off): price 1000, family had 1001 when the hour was over, has 1 now, surgery done yes, finished yes; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "surgeryexact result \\(switch off\\): would 116948=[1-9]\\d*, fixed 116949=\\d+, errors 116950=0\\b": {
+        "match": [
+          "surgeryexact result (switch off): would 116948=1, fixed 116949=0, errors 116950=0"
+        ],
+        "noMatch": [
+          "surgeryexact result (switch off): would 116948=0, fixed 116949=0, errors 116950=0",
+          "surgeryexact result (switch off): would 116948=1, fixed 116949=1, errors 116950=1",
+          "surgeryexact result (switch on): would 116948=1, fixed 116949=1, errors 116950=0"
+        ]
+      },
+      "\"surgeryexact\":true": {
+        "match": [
+          "{\"surgeryexact\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"surgeryexact\":false}"
+        ]
+      },
+      "surgeryexact force exact \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"done\": true, \"line\": \"surgeryexact force exact (switch on): price 1000, family had 1000 when the hour was over, has 0 now, surgery done yes, finished yes; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"surgeryexact force exact (switch off): price 1000, family had 1000 when the hour was over, has 1000 now, surgery done no, finished yes; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"done\": true, \"line\": \"surgeryexact force exact (switch on): price 1000, family had 1000 when the hour was over, has 0 now, surgery done yes, finished yes; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "surgeryexact force little \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"done\": true, \"line\": \"surgeryexact force little (switch on): price 1000, family had 999 when the hour was over, has 999 now, surgery done no, finished yes; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"surgeryexact force little (switch off): price 1000, family had 999 when the hour was over, has 999 now, surgery done no, finished yes; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"done\": true, \"line\": \"surgeryexact force little (switch on): price 1000, family had 999 when the hour was over, has 999 now, surgery done no, finished yes; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "surgeryexact force plus \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"done\": true, \"line\": \"surgeryexact force plus (switch on): price 1000, family had 1001 when the hour was over, has 1 now, surgery done yes, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"surgeryexact force plus (switch off): price 1000, family had 1001 when the hour was over, has 1 now, surgery done yes, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}",
+          "{\"done\": true, \"line\": \"surgeryexact force plus (switch on): price 1000, family had 1001 when the hour was over, has 1 now, surgery done yes, finished yes; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "surgeryexact result \\(switch on\\): would 116948=\\d+, fixed 116949=[1-9]\\d*, errors 116950=0\\b": {
+        "match": [
+          "surgeryexact result (switch on): would 116948=1, fixed 116949=1, errors 116950=0"
+        ],
+        "noMatch": [
+          "surgeryexact result (switch on): would 116948=1, fixed 116949=0, errors 116950=0",
+          "surgeryexact result (switch on): would 116948=1, fixed 116949=1, errors 116950=1",
+          "surgeryexact result (switch off): would 116948=1, fixed 116949=1, errors 116950=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "zapself-force",
+    "bug": "the Moodlet Manager zap into the nude at oneself always fails (docs/12322)",
+    "fix": "ts3fixes MeteorZap.cs: zapself (default on, EA bug fix), docs/12322",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro. A test Sim (a family without a house) zaps herself with EA's Moodlet Manager. The chances are fixed in both arms: never a failure, always the zap into the nude (ordinary: never). The wait of 420 s is ours. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off, self: 'verdict: BROKEN' (seen, and would 1). on, self: 'verdict: FIXED' (seen, and fixed 1). ordinary: 'verdict: CONTROL' in both arms. errors 116953 = 0. VOID: the test says nothing.",
+    "switches": [
+      "zapself"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zapself": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"zapself\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "zapself_force",
+        "args": {
+          "op": "setup",
+          "case": "self"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, she zaps herself: setup"
+      },
+      {
+        "cmd": "zapself_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "zapself_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        },
+        "note": "off, she zaps herself: runs to its end"
+      },
+      {
+        "cmd": "zapself_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "zapself force self \\(switch off\\).*verdict: BROKEN",
+        "note": "off, she zaps herself: verdict"
+      },
+      {
+        "cmd": "zapself_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "off, she zaps herself: undo"
+      },
+      {
+        "cmd": "zapself_force",
+        "args": {
+          "op": "setup",
+          "case": "ordinary"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, control: a zap that never undresses: setup"
+      },
+      {
+        "cmd": "zapself_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "zapself_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        },
+        "note": "off, control: a zap that never undresses: runs to its end"
+      },
+      {
+        "cmd": "zapself_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "zapself force ordinary \\(switch off\\).*verdict: CONTROL",
+        "note": "off, control: a zap that never undresses: verdict"
+      },
+      {
+        "cmd": "zapself_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "off, control: a zap that never undresses: undo"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ZapselfCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "zapself result \\(switch off\\): would 116951=[1-9]\\d*, fixed 116952=\\d+, errors 116953=0\\b",
+        "note": "off: this switch's own counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zapself": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"zapself\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "zapself_force",
+        "args": {
+          "op": "setup",
+          "case": "self"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, she zaps herself: setup"
+      },
+      {
+        "cmd": "zapself_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "zapself_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        },
+        "note": "on, she zaps herself: runs to its end"
+      },
+      {
+        "cmd": "zapself_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "zapself force self \\(switch on\\).*verdict: FIXED",
+        "note": "on, she zaps herself: verdict"
+      },
+      {
+        "cmd": "zapself_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "on, she zaps herself: undo"
+      },
+      {
+        "cmd": "zapself_force",
+        "args": {
+          "op": "setup",
+          "case": "ordinary"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, control: a zap that never undresses: setup"
+      },
+      {
+        "cmd": "zapself_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "zapself_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        },
+        "note": "on, control: a zap that never undresses: runs to its end"
+      },
+      {
+        "cmd": "zapself_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "zapself force ordinary \\(switch on\\).*verdict: CONTROL",
+        "note": "on, control: a zap that never undresses: verdict"
+      },
+      {
+        "cmd": "zapself_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "on, control: a zap that never undresses: undo"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ZapselfCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "zapself result \\(switch on\\): would 116951=\\d+, fixed 116952=[1-9]\\d*, errors 116953=0\\b",
+        "note": "on: this switch's own counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zapself": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"zapself\":true",
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "zapself": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "zapself_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"zapself\":false": {
+        "match": [
+          "{\"zapself\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"zapself\":true}"
+        ]
+      },
+      "zapself force self \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"done\": true, \"line\": \"zapself force self (switch off): target undressed no, embarrassed no, dressed again yes, never stopped, Moodlet Manager back yes, finished yes; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"zapself force self (switch on): target undressed yes, embarrassed yes, dressed again yes, never stopped, Moodlet Manager back yes, finished yes; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"done\": true, \"line\": \"zapself force self (switch off): target undressed no, embarrassed no, dressed again yes, never stopped, Moodlet Manager back yes, finished yes; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "zapself force ordinary \\(switch off\\).*verdict: CONTROL": {
+        "match": [
+          "{\"done\": true, \"line\": \"zapself force ordinary (switch off): target undressed no, embarrassed no, dressed again yes, never stopped, Moodlet Manager back yes, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"zapself force ordinary (switch on): target undressed no, embarrassed no, dressed again yes, never stopped, Moodlet Manager back yes, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}",
+          "{\"done\": true, \"line\": \"zapself force ordinary (switch off): target undressed no, embarrassed no, dressed again yes, never stopped, Moodlet Manager back yes, finished yes; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "zapself result \\(switch off\\): would 116951=[1-9]\\d*, fixed 116952=\\d+, errors 116953=0\\b": {
+        "match": [
+          "zapself result (switch off): would 116951=1, fixed 116952=0, errors 116953=0"
+        ],
+        "noMatch": [
+          "zapself result (switch off): would 116951=0, fixed 116952=0, errors 116953=0",
+          "zapself result (switch off): would 116951=1, fixed 116952=1, errors 116953=1",
+          "zapself result (switch on): would 116951=1, fixed 116952=1, errors 116953=0"
+        ]
+      },
+      "\"zapself\":true": {
+        "match": [
+          "{\"zapself\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"zapself\":false}"
+        ]
+      },
+      "zapself force self \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"done\": true, \"line\": \"zapself force self (switch on): target undressed yes, embarrassed yes, dressed again yes, never stopped, Moodlet Manager back yes, finished yes; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"zapself force self (switch off): target undressed no, embarrassed no, dressed again yes, never stopped, Moodlet Manager back yes, finished yes; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"done\": true, \"line\": \"zapself force self (switch on): target undressed yes, embarrassed yes, dressed again yes, never stopped, Moodlet Manager back yes, finished yes; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "zapself force ordinary \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"done\": true, \"line\": \"zapself force ordinary (switch on): target undressed no, embarrassed no, dressed again yes, never stopped, Moodlet Manager back yes, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"zapself force ordinary (switch off): target undressed no, embarrassed no, dressed again yes, never stopped, Moodlet Manager back yes, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}",
+          "{\"done\": true, \"line\": \"zapself force ordinary (switch on): target undressed no, embarrassed no, dressed again yes, never stopped, Moodlet Manager back yes, finished yes; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "zapself result \\(switch on\\): would 116951=\\d+, fixed 116952=[1-9]\\d*, errors 116953=0\\b": {
+        "match": [
+          "zapself result (switch on): would 116951=1, fixed 116952=1, errors 116953=0"
+        ],
+        "noMatch": [
+          "zapself result (switch on): would 116951=1, fixed 116952=0, errors 116953=0",
+          "zapself result (switch on): would 116951=1, fixed 116952=1, errors 116953=1",
+          "zapself result (switch off): would 116951=1, fixed 116952=1, errors 116953=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "zapwalkfirst-force",
+    "bug": "the target of a Moodlet Manager zap stops at once and the zap fails when the walk to it is long (docs/12322)",
+    "fix": "ts3fixes MeteorZap.cs: zapwalkfirst (default on, EA bug fix), docs/12322",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro. Two test Sims (a family without a house). The chances are fixed in both arms: never a failure, always the zap into the nude (fail: the other way). Our own number: 30 m, so that the walk is longer than EA's wait of 15 Sim minutes. The wait of 420 s is ours. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off, far: 'verdict: BROKEN' (seen, and would 1). on, far: 'verdict: FIXED' (seen, and fixed 1). near, fail, cancel: 'verdict: CONTROL' (cancel only with the switch on; near counts fixed 1 with it on). errors 116944 = 0. VOID: the test says nothing.",
+    "switches": [
+      "zapwalkfirst"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zapwalkfirst": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"zapwalkfirst\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "setup",
+          "case": "far"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, target 30 m away: setup"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "zapwalkfirst_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        },
+        "note": "off, target 30 m away: runs to its end"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "zapwalkfirst force far \\(switch off\\).*verdict: BROKEN",
+        "note": "off, target 30 m away: verdict"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "off, target 30 m away: undo"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "setup",
+          "case": "near"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, control: target 3 m away: setup"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "zapwalkfirst_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        },
+        "note": "off, control: target 3 m away: runs to its end"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "zapwalkfirst force near \\(switch off\\).*verdict: CONTROL",
+        "note": "off, control: target 3 m away: verdict"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "off, control: target 3 m away: undo"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "setup",
+          "case": "fail"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, control: the zap goes wrong: setup"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "zapwalkfirst_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        },
+        "note": "off, control: the zap goes wrong: runs to its end"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "zapwalkfirst force fail \\(switch off\\).*verdict: CONTROL",
+        "note": "off, control: the zap goes wrong: verdict"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "off, control: the zap goes wrong: undo"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ZapwalkfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "zapwalkfirst result \\(switch off\\): would 116942=[1-9]\\d*, fixed 116943=\\d+, errors 116944=0\\b",
+        "note": "off: this switch's own counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zapwalkfirst": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"zapwalkfirst\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "setup",
+          "case": "far"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, target 30 m away: setup"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "zapwalkfirst_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        },
+        "note": "on, target 30 m away: runs to its end"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "zapwalkfirst force far \\(switch on\\).*verdict: FIXED",
+        "note": "on, target 30 m away: verdict"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "on, target 30 m away: undo"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "setup",
+          "case": "near"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, control: target 3 m away: setup"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "zapwalkfirst_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        },
+        "note": "on, control: target 3 m away: runs to its end"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "zapwalkfirst force near \\(switch on\\).*verdict: CONTROL",
+        "note": "on, control: target 3 m away: verdict"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "on, control: target 3 m away: undo"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "setup",
+          "case": "fail"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, control: the zap goes wrong: setup"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "zapwalkfirst_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        },
+        "note": "on, control: the zap goes wrong: runs to its end"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "zapwalkfirst force fail \\(switch on\\).*verdict: CONTROL",
+        "note": "on, control: the zap goes wrong: verdict"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "on, control: the zap goes wrong: undo"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "setup",
+          "case": "cancel"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, control: called off on the way (switch on only): setup"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "zapwalkfirst_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 420
+        },
+        "note": "on, control: called off on the way (switch on only): runs to its end"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "zapwalkfirst force cancel \\(switch on\\).*verdict: CONTROL",
+        "note": "on, control: called off on the way (switch on only): verdict"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "on, control: called off on the way (switch on only): undo"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ZapwalkfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "zapwalkfirst result \\(switch on\\): would 116942=\\d+, fixed 116943=[1-9]\\d*, errors 116944=0\\b",
+        "note": "on: this switch's own counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zapwalkfirst": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"zapwalkfirst\":true",
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "zapwalkfirst": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"zapwalkfirst\":false": {
+        "match": [
+          "{\"zapwalkfirst\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"zapwalkfirst\":true}"
+        ]
+      },
+      "zapwalkfirst force far \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"done\": true, \"line\": \"zapwalkfirst force far (switch off): target undressed no, embarrassed no, dressed again yes, stopped with the zapper 29.0 m away for 15 Sim minutes, Moodlet Manager back yes, finished yes; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"zapwalkfirst force far (switch on): target undressed yes, embarrassed yes, dressed again yes, stopped with the zapper 1.0 m away for 2 Sim minutes, Moodlet Manager back yes, finished yes; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"done\": true, \"line\": \"zapwalkfirst force far (switch off): target undressed no, embarrassed no, dressed again yes, stopped with the zapper 29.0 m away for 15 Sim minutes, Moodlet Manager back yes, finished yes; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "zapwalkfirst force near \\(switch off\\).*verdict: CONTROL": {
+        "match": [
+          "{\"done\": true, \"line\": \"zapwalkfirst force near (switch off): target undressed yes, embarrassed yes, dressed again yes, stopped with the zapper 3.0 m away for 3 Sim minutes, Moodlet Manager back yes, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"zapwalkfirst force near (switch on): target undressed yes, embarrassed yes, dressed again yes, stopped with the zapper 1.0 m away for 2 Sim minutes, Moodlet Manager back yes, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}",
+          "{\"done\": true, \"line\": \"zapwalkfirst force near (switch off): target undressed yes, embarrassed yes, dressed again yes, stopped with the zapper 3.0 m away for 3 Sim minutes, Moodlet Manager back yes, finished yes; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "zapwalkfirst force fail \\(switch off\\).*verdict: CONTROL": {
+        "match": [
+          "{\"done\": true, \"line\": \"zapwalkfirst force fail (switch off): target undressed no, embarrassed no, dressed again yes, never stopped, Moodlet Manager back yes, zapper passed out yes, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"zapwalkfirst force fail (switch on): target undressed no, embarrassed no, dressed again yes, never stopped, Moodlet Manager back yes, zapper passed out yes, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}",
+          "{\"done\": true, \"line\": \"zapwalkfirst force fail (switch off): target undressed no, embarrassed no, dressed again yes, never stopped, Moodlet Manager back yes, zapper passed out yes, finished yes; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "zapwalkfirst result \\(switch off\\): would 116942=[1-9]\\d*, fixed 116943=\\d+, errors 116944=0\\b": {
+        "match": [
+          "zapwalkfirst result (switch off): would 116942=1, fixed 116943=0, errors 116944=0"
+        ],
+        "noMatch": [
+          "zapwalkfirst result (switch off): would 116942=0, fixed 116943=0, errors 116944=0",
+          "zapwalkfirst result (switch off): would 116942=1, fixed 116943=1, errors 116944=1",
+          "zapwalkfirst result (switch on): would 116942=1, fixed 116943=1, errors 116944=0"
+        ]
+      },
+      "\"zapwalkfirst\":true": {
+        "match": [
+          "{\"zapwalkfirst\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"zapwalkfirst\":false}"
+        ]
+      },
+      "zapwalkfirst force far \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"done\": true, \"line\": \"zapwalkfirst force far (switch on): target undressed yes, embarrassed yes, dressed again yes, stopped with the zapper 1.0 m away for 2 Sim minutes, Moodlet Manager back yes, finished yes; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"zapwalkfirst force far (switch off): target undressed no, embarrassed no, dressed again yes, stopped with the zapper 29.0 m away for 15 Sim minutes, Moodlet Manager back yes, finished yes; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"done\": true, \"line\": \"zapwalkfirst force far (switch on): target undressed yes, embarrassed yes, dressed again yes, stopped with the zapper 1.0 m away for 2 Sim minutes, Moodlet Manager back yes, finished yes; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "zapwalkfirst force near \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"done\": true, \"line\": \"zapwalkfirst force near (switch on): target undressed yes, embarrassed yes, dressed again yes, stopped with the zapper 1.0 m away for 2 Sim minutes, Moodlet Manager back yes, finished yes; would 0, fixed 1, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"zapwalkfirst force near (switch off): target undressed yes, embarrassed yes, dressed again yes, stopped with the zapper 3.0 m away for 3 Sim minutes, Moodlet Manager back yes, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}",
+          "{\"done\": true, \"line\": \"zapwalkfirst force near (switch on): target undressed yes, embarrassed yes, dressed again yes, stopped with the zapper 1.0 m away for 2 Sim minutes, Moodlet Manager back yes, finished yes; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "zapwalkfirst force fail \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"done\": true, \"line\": \"zapwalkfirst force fail (switch on): target undressed no, embarrassed no, dressed again yes, never stopped, Moodlet Manager back yes, zapper passed out yes, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"zapwalkfirst force fail (switch off): target undressed no, embarrassed no, dressed again yes, never stopped, Moodlet Manager back yes, zapper passed out yes, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}",
+          "{\"done\": true, \"line\": \"zapwalkfirst force fail (switch on): target undressed no, embarrassed no, dressed again yes, never stopped, Moodlet Manager back yes, zapper passed out yes, finished yes; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "zapwalkfirst force cancel \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"done\": true, \"line\": \"zapwalkfirst force cancel (switch on): target undressed no, embarrassed no, dressed again yes, never stopped, Moodlet Manager back yes, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"zapwalkfirst force cancel (switch off): target undressed no, embarrassed no, dressed again yes, never stopped, Moodlet Manager back yes, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}",
+          "{\"done\": true, \"line\": \"zapwalkfirst force cancel (switch on): target undressed no, embarrassed no, dressed again yes, never stopped, Moodlet Manager back yes, finished yes; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "zapwalkfirst result \\(switch on\\): would 116942=\\d+, fixed 116943=[1-9]\\d*, errors 116944=0\\b": {
+        "match": [
+          "zapwalkfirst result (switch on): would 116942=1, fixed 116943=1, errors 116944=0"
+        ],
+        "noMatch": [
+          "zapwalkfirst result (switch on): would 116942=1, fixed 116943=0, errors 116944=0",
+          "zapwalkfirst result (switch on): would 116942=1, fixed 116943=1, errors 116944=1",
+          "zapwalkfirst result (switch off): would 116942=1, fixed 116943=1, errors 116944=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cloudraystay-force",
+    "bug": "the Cloud Ray's cloud stays for good when the shot is broken off (docs/12322)",
+    "fix": "ts3fixes MeteorZap.cs: cloudraystay (default on, EA bug fix), docs/12322",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro. A test Sim with EA's Cloud Ray shoots a cloud at another test Sim (rain; snow while it rains). cut: the shooter is reset as soon as the cloud is there. Needs Seasons (EP8). Our own number: looked at 3 Sim minutes after the end. The wait of 300 s is ours. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off, cut: 'verdict: BROKEN' (seen, and would 1). on, cut: 'verdict: FIXED' (seen, and fixed 1). whole: 'verdict: CONTROL' in both arms. errors 116947 = 0. VOID: the test says nothing.",
+    "switches": [
+      "cloudraystay"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cloudraystay": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"cloudraystay\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "cloudraystay_force",
+        "args": {
+          "op": "setup",
+          "case": "cut"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, the shot is broken off: setup"
+      },
+      {
+        "cmd": "cloudraystay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "cloudraystay_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "off, the shot is broken off: runs to its end"
+      },
+      {
+        "cmd": "cloudraystay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "cloudraystay force cut \\(switch off\\).*verdict: BROKEN",
+        "note": "off, the shot is broken off: verdict"
+      },
+      {
+        "cmd": "cloudraystay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "off, the shot is broken off: undo"
+      },
+      {
+        "cmd": "cloudraystay_force",
+        "args": {
+          "op": "setup",
+          "case": "whole"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, control: the shot runs to its end: setup"
+      },
+      {
+        "cmd": "cloudraystay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "cloudraystay_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "off, control: the shot runs to its end: runs to its end"
+      },
+      {
+        "cmd": "cloudraystay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "cloudraystay force whole \\(switch off\\).*verdict: CONTROL",
+        "note": "off, control: the shot runs to its end: verdict"
+      },
+      {
+        "cmd": "cloudraystay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "off, control: the shot runs to its end: undo"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudraystayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cloudraystay result \\(switch off\\): would 116945=[1-9]\\d*, fixed 116946=\\d+, errors 116947=0\\b",
+        "note": "off: this switch's own counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cloudraystay": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"cloudraystay\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "cloudraystay_force",
+        "args": {
+          "op": "setup",
+          "case": "cut"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, the shot is broken off: setup"
+      },
+      {
+        "cmd": "cloudraystay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "cloudraystay_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, the shot is broken off: runs to its end"
+      },
+      {
+        "cmd": "cloudraystay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "cloudraystay force cut \\(switch on\\).*verdict: FIXED",
+        "note": "on, the shot is broken off: verdict"
+      },
+      {
+        "cmd": "cloudraystay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "on, the shot is broken off: undo"
+      },
+      {
+        "cmd": "cloudraystay_force",
+        "args": {
+          "op": "setup",
+          "case": "whole"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, control: the shot runs to its end: setup"
+      },
+      {
+        "cmd": "cloudraystay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "cloudraystay_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, control: the shot runs to its end: runs to its end"
+      },
+      {
+        "cmd": "cloudraystay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "cloudraystay force whole \\(switch on\\).*verdict: CONTROL",
+        "note": "on, control: the shot runs to its end: verdict"
+      },
+      {
+        "cmd": "cloudraystay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "on, control: the shot runs to its end: undo"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudraystayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cloudraystay result \\(switch on\\): would 116945=\\d+, fixed 116946=[1-9]\\d*, errors 116947=0\\b",
+        "note": "on: this switch's own counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cloudraystay": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"cloudraystay\":true",
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cloudraystay": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cloudraystay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"cloudraystay\":false": {
+        "match": [
+          "{\"cloudraystay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cloudraystay\":true}"
+        ]
+      },
+      "cloudraystay force cut \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"done\": true, \"line\": \"cloudraystay force cut (switch off): rain cloud, shot broken off yes, target panicked no, cloud gone 3 Sim minutes later no, finished yes; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"cloudraystay force cut (switch on): rain cloud, shot broken off yes, target panicked no, cloud gone 3 Sim minutes later yes, finished yes; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"done\": true, \"line\": \"cloudraystay force cut (switch off): rain cloud, shot broken off yes, target panicked no, cloud gone 3 Sim minutes later no, finished yes; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "cloudraystay force whole \\(switch off\\).*verdict: CONTROL": {
+        "match": [
+          "{\"done\": true, \"line\": \"cloudraystay force whole (switch off): rain cloud, shot broken off no, target panicked yes, cloud gone 3 Sim minutes later yes, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"cloudraystay force whole (switch on): rain cloud, shot broken off no, target panicked yes, cloud gone 3 Sim minutes later yes, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}",
+          "{\"done\": true, \"line\": \"cloudraystay force whole (switch off): rain cloud, shot broken off no, target panicked yes, cloud gone 3 Sim minutes later yes, finished yes; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "cloudraystay result \\(switch off\\): would 116945=[1-9]\\d*, fixed 116946=\\d+, errors 116947=0\\b": {
+        "match": [
+          "cloudraystay result (switch off): would 116945=1, fixed 116946=0, errors 116947=0"
+        ],
+        "noMatch": [
+          "cloudraystay result (switch off): would 116945=0, fixed 116946=0, errors 116947=0",
+          "cloudraystay result (switch off): would 116945=1, fixed 116946=1, errors 116947=1",
+          "cloudraystay result (switch on): would 116945=1, fixed 116946=1, errors 116947=0"
+        ]
+      },
+      "\"cloudraystay\":true": {
+        "match": [
+          "{\"cloudraystay\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cloudraystay\":false}"
+        ]
+      },
+      "cloudraystay force cut \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"done\": true, \"line\": \"cloudraystay force cut (switch on): rain cloud, shot broken off yes, target panicked no, cloud gone 3 Sim minutes later yes, finished yes; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"cloudraystay force cut (switch off): rain cloud, shot broken off yes, target panicked no, cloud gone 3 Sim minutes later no, finished yes; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"done\": true, \"line\": \"cloudraystay force cut (switch on): rain cloud, shot broken off yes, target panicked no, cloud gone 3 Sim minutes later yes, finished yes; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "cloudraystay force whole \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"done\": true, \"line\": \"cloudraystay force whole (switch on): rain cloud, shot broken off no, target panicked yes, cloud gone 3 Sim minutes later yes, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"cloudraystay force whole (switch off): rain cloud, shot broken off no, target panicked yes, cloud gone 3 Sim minutes later yes, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}",
+          "{\"done\": true, \"line\": \"cloudraystay force whole (switch on): rain cloud, shot broken off no, target panicked yes, cloud gone 3 Sim minutes later yes, finished yes; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "cloudraystay result \\(switch on\\): would 116945=\\d+, fixed 116946=[1-9]\\d*, errors 116947=0\\b": {
+        "match": [
+          "cloudraystay result (switch on): would 116945=1, fixed 116946=1, errors 116947=0"
+        ],
+        "noMatch": [
+          "cloudraystay result (switch on): would 116945=1, fixed 116946=0, errors 116947=0",
+          "cloudraystay result (switch on): would 116945=1, fixed 116946=1, errors 116947=1",
+          "cloudraystay result (switch off): would 116945=1, fixed 116946=1, errors 116947=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "meteorindoors-force",
+    "bug": "a Sim indoors drops everything and runs out to a meteor that comes down beside the house (docs/12322)",
+    "fix": "ts3fixes MeteorZap.cs: meteorindoors (default on, EA bug fix), docs/12322",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro. EA's own meteor and meteor shower at an outside door of a house nobody lives in, no Sim of the played family within 30 m; one test Sim indoors, one outside. All but hit take the meteor away 2 Sim minutes after the warning, so nothing falls. hit: it falls, without fires and small stones; objects in the blast are guarded; with any other Sim near it is taken away and the line says VOID. undo fills the crater, removes the stone, fires and test Sims. Needs Ambitions (EP2). The wait of 300 s is ours. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off, meteor, shower, hit: 'verdict: BROKEN' (seen, and would 1). on, meteor, shower, hit: 'verdict: FIXED' (seen, and fixed 1). outside: 'verdict: CONTROL' in both arms. errors 116938 = 0. VOID: the test says nothing.",
+    "switches": [
+      "meteorindoors"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meteorindoors": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"meteorindoors\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "setup",
+          "case": "meteor"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, meteor, one Sim indoors, one outside: setup"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "meteorindoors_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "off, meteor, one Sim indoors, one outside: runs to its end"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "meteorindoors force meteor \\(switch off\\).*verdict: BROKEN",
+        "note": "off, meteor, one Sim indoors, one outside: verdict"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "off, meteor, one Sim indoors, one outside: undo"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "setup",
+          "case": "shower"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, meteor shower, one Sim indoors, one outside: setup"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "meteorindoors_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "off, meteor shower, one Sim indoors, one outside: runs to its end"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "meteorindoors force shower \\(switch off\\).*verdict: BROKEN",
+        "note": "off, meteor shower, one Sim indoors, one outside: verdict"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "off, meteor shower, one Sim indoors, one outside: undo"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "setup",
+          "case": "hit"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, the meteor falls: setup"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "meteorindoors_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "off, the meteor falls: runs to its end"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "meteorindoors force hit \\(switch off\\).*verdict: BROKEN",
+        "note": "off, the meteor falls: verdict"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "off, the meteor falls: undo"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "setup",
+          "case": "outside"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, control: only a Sim outside: setup"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "meteorindoors_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "off, control: only a Sim outside: runs to its end"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "meteorindoors force outside \\(switch off\\).*verdict: CONTROL",
+        "note": "off, control: only a Sim outside: verdict"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "off, control: only a Sim outside: undo"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorindoorsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "meteorindoors result \\(switch off\\): would 116936=[1-9]\\d*, fixed 116937=\\d+, errors 116938=0\\b",
+        "note": "off: this switch's own counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meteorindoors": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"meteorindoors\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "setup",
+          "case": "meteor"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, meteor, one Sim indoors, one outside: setup"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "meteorindoors_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, meteor, one Sim indoors, one outside: runs to its end"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "meteorindoors force meteor \\(switch on\\).*verdict: FIXED",
+        "note": "on, meteor, one Sim indoors, one outside: verdict"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "on, meteor, one Sim indoors, one outside: undo"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "setup",
+          "case": "shower"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, meteor shower, one Sim indoors, one outside: setup"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "meteorindoors_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, meteor shower, one Sim indoors, one outside: runs to its end"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "meteorindoors force shower \\(switch on\\).*verdict: FIXED",
+        "note": "on, meteor shower, one Sim indoors, one outside: verdict"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "on, meteor shower, one Sim indoors, one outside: undo"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "setup",
+          "case": "hit"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, the meteor falls: setup"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "meteorindoors_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, the meteor falls: runs to its end"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "meteorindoors force hit \\(switch on\\).*verdict: FIXED",
+        "note": "on, the meteor falls: verdict"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "on, the meteor falls: undo"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "setup",
+          "case": "outside"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, control: only a Sim outside: setup"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "meteorindoors_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, control: only a Sim outside: runs to its end"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "meteorindoors force outside \\(switch on\\).*verdict: CONTROL",
+        "note": "on, control: only a Sim outside: verdict"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "on, control: only a Sim outside: undo"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorindoorsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "meteorindoors result \\(switch on\\): would 116936=\\d+, fixed 116937=[1-9]\\d*, errors 116938=0\\b",
+        "note": "on: this switch's own counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meteorindoors": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"meteorindoors\":true",
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "meteorindoors": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "meteorindoors_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"meteorindoors\":false": {
+        "match": [
+          "{\"meteorindoors\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"meteorindoors\":true}"
+        ]
+      },
+      "meteorindoors force meteor \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"done\": true, \"line\": \"meteorindoors force meteor (switch off): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has ReactToMeteor; Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteor, finished yes; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"meteorindoors force meteor (switch on): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has MzfStand; Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteor, finished yes; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"done\": true, \"line\": \"meteorindoors force meteor (switch off): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has ReactToMeteor; Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteor, finished yes; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "meteorindoors force shower \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"done\": true, \"line\": \"meteorindoors force shower (switch off): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has ReactToMeteorShower; Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteorShower, finished yes; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"meteorindoors force shower (switch on): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has MzfStand; Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteorShower, finished yes; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"done\": true, \"line\": \"meteorindoors force shower (switch off): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has ReactToMeteorShower; Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteorShower, finished yes; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "meteorindoors force hit \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"done\": true, \"line\": \"meteorindoors force hit (switch off): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has ReactToMeteor; Sim outside (outside for EA: yes, 9.5 m) had MzfStand and has MzfStand; at the impact the first was indoors no, then singed yes, dead no; the second singed yes, finished yes; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"meteorindoors force hit (switch on): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has MzfStand; Sim outside (outside for EA: yes, 9.5 m) had MzfStand and has MzfStand; at the impact the first was indoors yes, then singed no, dead no; the second singed yes, finished yes; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"done\": true, \"line\": \"meteorindoors force hit (switch off): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has ReactToMeteor; Sim outside (outside for EA: yes, 9.5 m) had MzfStand and has MzfStand; at the impact the first was indoors no, then singed yes, dead no; the second singed yes, finished yes; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "meteorindoors force outside \\(switch off\\).*verdict: CONTROL": {
+        "match": [
+          "{\"done\": true, \"line\": \"meteorindoors force outside (switch off): Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteor, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"meteorindoors force outside (switch on): Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteor, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}",
+          "{\"done\": true, \"line\": \"meteorindoors force outside (switch off): Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteor, finished yes; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "meteorindoors result \\(switch off\\): would 116936=[1-9]\\d*, fixed 116937=\\d+, errors 116938=0\\b": {
+        "match": [
+          "meteorindoors result (switch off): would 116936=1, fixed 116937=0, errors 116938=0"
+        ],
+        "noMatch": [
+          "meteorindoors result (switch off): would 116936=0, fixed 116937=0, errors 116938=0",
+          "meteorindoors result (switch off): would 116936=1, fixed 116937=1, errors 116938=1",
+          "meteorindoors result (switch on): would 116936=1, fixed 116937=1, errors 116938=0"
+        ]
+      },
+      "\"meteorindoors\":true": {
+        "match": [
+          "{\"meteorindoors\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"meteorindoors\":false}"
+        ]
+      },
+      "meteorindoors force meteor \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"done\": true, \"line\": \"meteorindoors force meteor (switch on): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has MzfStand; Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteor, finished yes; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"meteorindoors force meteor (switch off): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has ReactToMeteor; Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteor, finished yes; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"done\": true, \"line\": \"meteorindoors force meteor (switch on): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has MzfStand; Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteor, finished yes; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "meteorindoors force shower \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"done\": true, \"line\": \"meteorindoors force shower (switch on): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has MzfStand; Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteorShower, finished yes; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"meteorindoors force shower (switch off): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has ReactToMeteorShower; Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteorShower, finished yes; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"done\": true, \"line\": \"meteorindoors force shower (switch on): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has MzfStand; Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteorShower, finished yes; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "meteorindoors force hit \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"done\": true, \"line\": \"meteorindoors force hit (switch on): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has MzfStand; Sim outside (outside for EA: yes, 9.5 m) had MzfStand and has MzfStand; at the impact the first was indoors yes, then singed no, dead no; the second singed yes, finished yes; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"meteorindoors force hit (switch off): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has ReactToMeteor; Sim outside (outside for EA: yes, 9.5 m) had MzfStand and has MzfStand; at the impact the first was indoors no, then singed yes, dead no; the second singed yes, finished yes; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"done\": true, \"line\": \"meteorindoors force hit (switch on): Sim indoors (outside for EA: no, 2.8 m) had MzfStand and has MzfStand; Sim outside (outside for EA: yes, 9.5 m) had MzfStand and has MzfStand; at the impact the first was indoors yes, then singed no, dead no; the second singed yes, finished yes; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "meteorindoors force outside \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"done\": true, \"line\": \"meteorindoors force outside (switch on): Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteor, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"meteorindoors force outside (switch off): Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteor, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}",
+          "{\"done\": true, \"line\": \"meteorindoors force outside (switch on): Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteor, finished yes; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "meteorindoors result \\(switch on\\): would 116936=\\d+, fixed 116937=[1-9]\\d*, errors 116938=0\\b": {
+        "match": [
+          "meteorindoors result (switch on): would 116936=1, fixed 116937=1, errors 116938=0"
+        ],
+        "noMatch": [
+          "meteorindoors result (switch on): would 116936=1, fixed 116937=0, errors 116938=0",
+          "meteorindoors result (switch on): would 116936=1, fixed 116937=1, errors 116938=1",
+          "meteorindoors result (switch off): would 116936=1, fixed 116937=1, errors 116938=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "meteorwalkaway-force",
+    "bug": "a Sim the player sends away from under a meteor is stopped by EA's reaction (docs/12322)",
+    "fix": "ts3fixes MeteorZap.cs: meteorwalkaway (default off, a change of play), docs/12322",
+    "save": "Baseline-BP-Spring",
+    "note": "Forced repro. EA's own meteor at an outside door of a house nobody lives in, no Sim of the played family within 30 m but the test Sim, who is put into the played family for the time of the test (only there an order counts as the player's). The meteor is taken away 2 Sim minutes after the warning, before it falls. Needs Ambitions (EP2). The wait of 300 s is ours. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off, walk: 'verdict: BROKEN' (seen, and would 1). on, walk: 'verdict: FIXED' (seen, and fixed 1). own: 'verdict: CONTROL' in both arms. errors 116941 = 0. VOID: the test says nothing.",
+    "switches": [
+      "meteorwalkaway"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meteorwalkaway": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"meteorwalkaway\":false",
+        "note": "arm off"
+      },
+      {
+        "cmd": "meteorwalkaway_force",
+        "args": {
+          "op": "setup",
+          "case": "walk"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, the player's Go Here: setup"
+      },
+      {
+        "cmd": "meteorwalkaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "meteorwalkaway_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "off, the player's Go Here: runs to its end"
+      },
+      {
+        "cmd": "meteorwalkaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "meteorwalkaway force walk \\(switch off\\).*verdict: BROKEN",
+        "note": "off, the player's Go Here: verdict"
+      },
+      {
+        "cmd": "meteorwalkaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "off, the player's Go Here: undo"
+      },
+      {
+        "cmd": "meteorwalkaway_force",
+        "args": {
+          "op": "setup",
+          "case": "own"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "off, control: an order that is not the player's: setup"
+      },
+      {
+        "cmd": "meteorwalkaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "meteorwalkaway_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "off, control: an order that is not the player's: runs to its end"
+      },
+      {
+        "cmd": "meteorwalkaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "meteorwalkaway force own \\(switch off\\).*verdict: CONTROL",
+        "note": "off, control: an order that is not the player's: verdict"
+      },
+      {
+        "cmd": "meteorwalkaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "off, control: an order that is not the player's: undo"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorwalkawayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "meteorwalkaway result \\(switch off\\): would 116939=[1-9]\\d*, fixed 116940=\\d+, errors 116941=0\\b",
+        "note": "off: this switch's own counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meteorwalkaway": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"meteorwalkaway\":true",
+        "note": "arm on"
+      },
+      {
+        "cmd": "meteorwalkaway_force",
+        "args": {
+          "op": "setup",
+          "case": "walk"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, the player's Go Here: setup"
+      },
+      {
+        "cmd": "meteorwalkaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "meteorwalkaway_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, the player's Go Here: runs to its end"
+      },
+      {
+        "cmd": "meteorwalkaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "meteorwalkaway force walk \\(switch on\\).*verdict: FIXED",
+        "note": "on, the player's Go Here: verdict"
+      },
+      {
+        "cmd": "meteorwalkaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "on, the player's Go Here: undo"
+      },
+      {
+        "cmd": "meteorwalkaway_force",
+        "args": {
+          "op": "setup",
+          "case": "own"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "on, control: an order that is not the player's: setup"
+      },
+      {
+        "cmd": "meteorwalkaway_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "meteorwalkaway_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 300
+        },
+        "note": "on, control: an order that is not the player's: runs to its end"
+      },
+      {
+        "cmd": "meteorwalkaway_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "meteorwalkaway force own \\(switch on\\).*verdict: CONTROL",
+        "note": "on, control: an order that is not the player's: verdict"
+      },
+      {
+        "cmd": "meteorwalkaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "on, control: an order that is not the player's: undo"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MeteorwalkawayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "meteorwalkaway result \\(switch on\\): would 116939=\\d+, fixed 116940=[1-9]\\d*, errors 116941=0\\b",
+        "note": "on: this switch's own counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "meteorwalkaway": false
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"meteorwalkaway\":false",
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "meteorwalkaway": false
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "meteorwalkaway_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      }
+    ],
+    "regexCases": {
+      "\"meteorwalkaway\":false": {
+        "match": [
+          "{\"meteorwalkaway\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"meteorwalkaway\":true}"
+        ]
+      },
+      "meteorwalkaway force walk \\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"done\": true, \"line\": \"meteorwalkaway force walk (switch off): Sim outside (outside for EA: yes, 1.2 m) had GoHere and has ReactToMeteor, finished yes; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"meteorwalkaway force walk (switch on): Sim outside (outside for EA: yes, 1.2 m) had GoHere and has GoHere, finished yes; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"done\": true, \"line\": \"meteorwalkaway force walk (switch off): Sim outside (outside for EA: yes, 1.2 m) had GoHere and has ReactToMeteor, finished yes; would 1, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "meteorwalkaway force own \\(switch off\\).*verdict: CONTROL": {
+        "match": [
+          "{\"done\": true, \"line\": \"meteorwalkaway force own (switch off): Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteor, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"meteorwalkaway force own (switch on): Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteor, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}",
+          "{\"done\": true, \"line\": \"meteorwalkaway force own (switch off): Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteor, finished yes; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "meteorwalkaway result \\(switch off\\): would 116939=[1-9]\\d*, fixed 116940=\\d+, errors 116941=0\\b": {
+        "match": [
+          "meteorwalkaway result (switch off): would 116939=1, fixed 116940=0, errors 116941=0"
+        ],
+        "noMatch": [
+          "meteorwalkaway result (switch off): would 116939=0, fixed 116940=0, errors 116941=0",
+          "meteorwalkaway result (switch off): would 116939=1, fixed 116940=1, errors 116941=1",
+          "meteorwalkaway result (switch on): would 116939=1, fixed 116940=1, errors 116941=0"
+        ]
+      },
+      "\"meteorwalkaway\":true": {
+        "match": [
+          "{\"meteorwalkaway\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"meteorwalkaway\":false}"
+        ]
+      },
+      "meteorwalkaway force walk \\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"done\": true, \"line\": \"meteorwalkaway force walk (switch on): Sim outside (outside for EA: yes, 1.2 m) had GoHere and has GoHere, finished yes; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"meteorwalkaway force walk (switch off): Sim outside (outside for EA: yes, 1.2 m) had GoHere and has ReactToMeteor, finished yes; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"done\": true, \"line\": \"meteorwalkaway force walk (switch on): Sim outside (outside for EA: yes, 1.2 m) had GoHere and has GoHere, finished yes; would 0, fixed 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "meteorwalkaway force own \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"done\": true, \"line\": \"meteorwalkaway force own (switch on): Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteor, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"meteorwalkaway force own (switch off): Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteor, finished yes; would 0, fixed 0, errors 0; verdict: CONTROL\"}",
+          "{\"done\": true, \"line\": \"meteorwalkaway force own (switch on): Sim outside (outside for EA: yes, 2.7 m) had MzfStand and has ReactToMeteor, finished yes; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "meteorwalkaway result \\(switch on\\): would 116939=\\d+, fixed 116940=[1-9]\\d*, errors 116941=0\\b": {
+        "match": [
+          "meteorwalkaway result (switch on): would 116939=1, fixed 116940=1, errors 116941=0"
+        ],
+        "noMatch": [
+          "meteorwalkaway result (switch on): would 116939=1, fixed 116940=0, errors 116941=0",
+          "meteorwalkaway result (switch on): would 116939=1, fixed 116940=1, errors 116941=1",
+          "meteorwalkaway result (switch off): would 116939=1, fixed 116940=1, errors 116941=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "zapwalkfirst-saveload",
+    "bug": "save test: a game saved while a zapper walks to her target must load without anybody hanging in the zap (docs/12322)",
+    "fix": "ts3fixes MeteorZap.cs: zapwalkfirst (default on, EA bug fix), docs/12322",
+    "save": "Baseline-BP-Spring",
+    "note": "A real save during our own walk, then a load in the same session. Whether the game carries the order on or drops it is its own choice; the line says which. Our own numbers: saved after 5 m of the walk, 60 Sim minutes to end. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "after the load: 'verdict: CONTROL' (both test Sims there, no order of the zap left, dressed, Moodlet Manager not in use), errors 116944 = 0, no script errors. VOID: the test Sims aren't in the save.",
+    "switches": [
+      "zapwalkfirst"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the game runs"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zapwalkfirst": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"zapwalkfirst\":true",
+        "note": "switch on"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "setup",
+          "case": "far"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "note": "zapper and target 30 m apart"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "zapwalkfirst_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "walking",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120
+        },
+        "note": "until the zapper has walked 5 m (our own number)"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "leave"
+        },
+        "note": "the harness stops watching, the Sims go on; no undo before the save"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "paused"
+        },
+        "waitS": 1,
+        "note": "still on the way when the save is made"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-m1223-zapwalk"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-m1223-zapwalk.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-m1223-zapwalk.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-m1223-zapwalk.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "afterload"
+        },
+        "waitS": 1,
+        "note": "the two test Sims are looked up again"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "the game runs"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 120,
+        "until": {
+          "cmd": "zapwalkfirst_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until no order of the zap is left"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "zapwalkfirst force afterload \\(switch on\\).*verdict: CONTROL",
+        "note": "nobody hangs in the zap after the load"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 2,
+        "timeoutS": 60,
+        "note": "the test Sims go"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ZapwalkfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "zapwalkfirst result \\(switch on\\): .*errors 116944=0\\b",
+        "note": "no errors of this switch"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "zapwalkfirst": true
+        },
+        "waitS": 1,
+        "timeoutS": 60,
+        "mustMatch": "\"zapwalkfirst\":true",
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-m1223-zapwalk"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "zapwalkfirst": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "zapwalkfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": false
+        },
+        "note": "autopilot off"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-m1223-zapwalk"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "regexCases": {
+      "\"zapwalkfirst\":true": {
+        "match": [
+          "{\"zapwalkfirst\":true,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"zapwalkfirst\":false}"
+        ]
+      },
+      "zapwalkfirst force afterload \\(switch on\\).*verdict: CONTROL": {
+        "match": [
+          "{\"done\": true, \"line\": \"zapwalkfirst force afterload (switch on): an order of the zap was there after the load yes, gone in the end yes, both dressed yes, Moodlet Manager free, finished yes; would 0, fixed 1, errors 0; verdict: CONTROL\"}"
+        ],
+        "noMatch": [
+          "{\"done\": true, \"line\": \"zapwalkfirst force afterload (switch on): an order of the zap was there after the load yes, gone in the end no, both dressed yes, Moodlet Manager free, finished yes; would 0, fixed 1, errors 0; verdict: NOBUG\"}",
+          "{\"done\": true, \"line\": \"zapwalkfirst force afterload (switch off): an order of the zap was there after the load yes, gone in the end yes, both dressed yes, Moodlet Manager free, finished yes; would 0, fixed 1, errors 0; verdict: CONTROL\"}"
+        ]
+      },
+      "zapwalkfirst result \\(switch on\\): .*errors 116944=0\\b": {
+        "match": [
+          "zapwalkfirst result (switch on): would 116942=0, fixed 116943=1, errors 116944=0"
+        ],
+        "noMatch": [
+          "zapwalkfirst result (switch on): would 116942=0, fixed 116943=1, errors 116944=2",
+          "zapwalkfirst result (switch off): would 116942=1, fixed 116943=0, errors 116944=0"
+        ]
+      }
+    }
   }
 ]

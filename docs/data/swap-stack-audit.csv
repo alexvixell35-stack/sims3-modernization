@@ -2795,3 +2795,10 @@ SmfMuralTipHook.Hook,muralTip,Run,SmallFinds.cs,Orig,yes,GraffitiSurface+Tip::Ru
 SmfFindHook.Hook,ConspicuousMound.Dig,CreateFoundObject,SmallFinds.cs,Orig,yes,ConspicuousMound+Dig::CreateFoundObject > Kraken::Destroy > .. 2 .. > StateMachineClient::RequestState,moundtrout (docs/12320),"keep, stub remap (SavedStacks.cs)"
 SmfDigHook.Hook,ConspicuousMound.Dig,Run,SmallFinds.cs,Orig,yes,ConspicuousMound+Dig::Run > InteractionInstance::AnimateSim > StateMachineClient::RequestState,moundtwo (docs/12320): one walk with the in-use check before EA's order,"keep, stub remap (SavedStacks.cs)"
 SmfPedestalHook.Hook,ServoBotPedestal,RouteToPedestal,SmallFinds.cs,Orig,yes,ServoBotPedestal::RouteToPedestal > GameObject::DoRoute > .. 2 .. > StateMachineClient::RequestState,pedestalwalk (docs/12320): in use and the buy order's own test after EA's walk,"keep, stub remap (SavedStacks.cs)"
+MtzMeteorHook.WarnHook,Meteor,MeteorUpdateReactionsCallback,MeteorZap.cs,WarnOrig,no,not recomputed (no call graph here),meteorindoors/meteorwalkaway (docs/12322),keep
+MtzShowerHook.WarnHook,MeteorShower,MeteorShowerUpdateReactionsCallback,MeteorZap.cs,WarnOrig,no,not recomputed (no call graph here),meteorindoors/meteorwalkaway (docs/12322),keep
+MtzZapStartHook.StartHook,MoodModifier.CureZap,RunFromInventory,MeteorZap.cs,StartOrig,no,not recomputed (no call graph here),zapwalkfirst (docs/12322),keep
+MtzZapHook.ZapHook,MoodModifier.CureZap,RunZapToNaked,MeteorZap.cs,ZapOrig,no,not recomputed (no call graph here),zapwalkfirst/zapself (docs/12322),keep
+MtzCloudHook.CleanupHook,CloudRay.ShootCloud,Cleanup,MeteorZap.cs,CleanupOrig,no,not recomputed (no call graph here),cloudraystay (docs/12322),keep
+MtzSurgeryHook.SurgeryHook,Hospital+PlasticSurgery,ApplySurgery,MeteorZap.cs,SurgeryOrig,no,not recomputed (no call graph here),surgeryexact (docs/12322),keep
+MtzCorrectHook.ShowHook,Hospital+PlasticSurgery,OnDisplayCAS,MeteorZap.cs,ShowOrig,no,not recomputed (no call graph here),surgeryexact (docs/12322),keep

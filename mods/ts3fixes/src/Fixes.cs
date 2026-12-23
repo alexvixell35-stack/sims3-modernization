@@ -66,6 +66,7 @@ namespace Ts3Fixes
             ApplyPetAdoptTeen();  // PetAdoptTeen.cs (docs/12313): petadoptteen, always patched, switch read per call
             ApplyFestLines();  // FestLines.cs (docs/12312): minifridgeline, deskline, facepainttrip (on); switches read per call
             ApplyVenueOrders();  // VenueOrders.cs (docs/12317): contestplaces, bakesalecancel, bakesalepoor (on); switches read per call
+            ApplyMeteorZap();  // MeteorZap.cs (docs/12322): meteorindoors, zapwalkfirst, cloudraystay, surgeryexact, zapself (on), meteorwalkaway (off); switches read per call
             Patch(typeof(GoHome), "Run", typeof(GoHomeHook), "RunHook", "RunOrig");
             // RabbitHole.RouteNearEntranceAndEnterRabbitHole: one hook, RheEnterHook (ApplyRhEntryRelax), runs RabbitHoleHook.EnterPre first
             // rhoutside (RabbitHoleDirect.cs, docs/806): the 7-argument overload every RouteOutside call ends in
@@ -2363,7 +2364,8 @@ namespace Ts3Fixes
         // [116783-116812] docs/12316: used: 116783-116789 borrowhorse, 116790-116792 guardasleep, 116795-116798 guardhouseroute, 116800-116802 lureempty (PetOrders.cs)
         // [116813-116821] contestplaces / bakesalecancel / bakesalepoor (VenueOrders.cs, docs/12317; block 116813-116842): would / fixed / errors each, in that order.
         // [116876-116905] docs/12320: used: 116876-116878 callpetpass, 116879-116880 tipexact, 116883-116885 moundtrout, 116886-116888 moundtwo, 116889-116892 pedestalwalk (SmallFinds.cs)
-        const int kCounterSlots = 116936;
+        // [116936-116953] meteorindoors / meteorwalkaway / zapwalkfirst / cloudraystay / surgeryexact / zapself (MeteorZap.cs, docs/12322; block 116936-116965): would / fixed / errors each, in that order.
+        const int kCounterSlots = 116966;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3699,6 +3701,12 @@ namespace Ts3Fixes
                 case "contestplaces": return Instantiator.kContestplaces;  // VenueOrders.cs (docs/12317): an invitation to the eating contest or the apple bobbing tank offers only as many guests as places are free, ON (EA bug fix)
                 case "bakesalecancel": return Instantiator.kBakesalecancel;  // VenueOrders.cs (docs/12317): a bake sale purchase that is cancelled before the money moves sells nothing, ON (EA bug fix)
                 case "bakesalepoor": return Instantiator.kBakesalepoor;  // VenueOrders.cs (docs/12317): a bake sale customer without enough money gets no goods, no "bought" notice and no meal, ON (EA bug fix)
+                case "meteorindoors": return Instantiator.kMeteorindoors;  // MeteorZap.cs (docs/12322): a Sim indoors in the crater of a meteor or meteor shower, whom the impact skips, keeps its orders, ON (EA bug fix)
+                case "meteorwalkaway": return Instantiator.kMeteorwalkaway;  // MeteorZap.cs (docs/12322): a Sim outside in the crater of a meteor or meteor shower keeps a running order of the player, OFF (gameplay change)
+                case "zapwalkfirst": return Instantiator.kZapwalkfirst;  // MeteorZap.cs (docs/12322): the Moodlet Manager zap into the nude stops its target only once the zapper is there, ON (EA bug fix)
+                case "cloudraystay": return Instantiator.kCloudraystay;  // MeteorZap.cs (docs/12322): a Cloud Ray cloud goes when the shot ends without a panic order that has it, ON (EA bug fix)
+                case "surgeryexact": return Instantiator.kSurgeryexact;  // MeteorZap.cs (docs/12322): plastic surgery with exactly the price is carried out, and a refusal for want of money says so, ON (EA bug fix)
+                case "zapself": return Instantiator.kZapself;  // MeteorZap.cs (docs/12322): zapping oneself into the nude with the Moodlet Manager is carried out instead of waiting for oneself, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)
