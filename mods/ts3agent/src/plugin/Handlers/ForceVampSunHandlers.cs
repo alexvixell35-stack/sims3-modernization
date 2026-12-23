@@ -50,6 +50,7 @@ namespace Ts3Agent
         static Sim sVsuSim;
         static Vector3 sVsuPos, sVsuFwd;
         static Altar sVsuAltar;
+        static WeatherStone sVsuStone;
         static ChairDining[] sVsuChairs;
         static Vector3[] sVsuChairPos;
         static bool sVsuDone, sVsuBroken, sVsuOk;
@@ -143,6 +144,13 @@ namespace Ts3Agent
                 if (part == 0)
                 {
                     if (sVsuSim.LotCurrent != sVsuSim.LotHome || !sVsuSim.IsOutside) throw new McpException(sw + "_force: the NPC is not outside at home any more");
+                    if (Umbrella.SearchForHoldingUmbrellaPosture(sVsuSim) != null)
+                    {
+                        // under one he does not burn, and EA's "go inside" test says no. Putting it away is an animation: in a task, and the step is asked again
+                        Sim holder = sVsuSim;
+                        Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate { Umbrella.PopUmbrellaPostureIfNecessary(holder, false); }));
+                        throw new McpException(sw + "_force: he still holds an umbrella");
+                    }
                     InteractionDefinition d = (InteractionDefinition)VsuField(typeof(Sim).GetNestedType("GoInside", BindingFlags.Public | BindingFlags.NonPublic), "FixTemperatureSingleton").GetValue(null);
                     Buff b = BuffManager.BuffDictionary[(ulong)BuffNames.HeatingUp].mBuff;
                     BuffInstance bi = b.CreateBuffInstance();
@@ -151,6 +159,16 @@ namespace Ts3Agent
                     bool goes = sVsuSim.InteractionQueue.HasInteractionOfType(d);
                     sVsuBroken = !goes; sVsuOk = goes;
                     sVsuDetail = "vampire heating up in its own yard goes inside " + goes;
+                    if (!goes)
+                    {
+                        // EA's own test asked again: a refusal is a setup that shows nothing, not a verdict
+                        InteractionInstanceParameters ip = new InteractionInstanceParameters(new InteractionObjectPair(d, sVsuSim), sVsuSim, new InteractionPriority(InteractionPriorityLevel.High), true, true);
+                        GreyedOutTooltipCallback tip = null;
+                        InteractionTestResult why = d.Test(ref ip, ref tip);
+                        if (!InteractionDefinitionUtilities.IsPass(why))
+                            throw new McpException(sw + "_force: EA does not let him go inside yet: " + why + ", protected from the sun " + OccultVampire.IsProtectedFromTheSun(sVsuSim) + ", room " + sVsuSim.RoomId
+                                + ", posture " + (sVsuSim.Posture != null ? sVsuSim.Posture.GetType().Name : "none") + ", busy with " + (sVsuSim.CurrentInteraction != null ? sVsuSim.CurrentInteraction.GetType().FullName : "nothing"));
+                    }
                 }
                 else if (part == 1)
                 {
@@ -163,7 +181,16 @@ namespace Ts3Agent
                 else if (part == 2)
                 {
                     WeatherStone[] all = Sims3.Gameplay.Queries.GetObjects<WeatherStone>();
-                    if (all.Length == 0) throw new McpException(sw + "_force: no Weather Stone (the repro's buy_object step buys one)");
+                    if (all.Length == 0)
+                    {
+                        // it is in no catalogue: made the way EA's own spawner makes it, on the NPC's lot, and taken away by undo
+                        sVsuStone = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld("WeatherStone", Sims3.SimIFace.ProductVersion.EP8) as WeatherStone;
+                        Vector3 at, look;
+                        if (sVsuStone == null) throw new McpException(sw + "_force: the game made no Weather Stone (Seasons missing?)");
+                        if (!Sims3.Gameplay.GlobalFunctions.FindGoodLocation(sVsuStone, new World.FindGoodLocationParams(sVsuSim.LotCurrent.Position), out at, out look)) throw new McpException(sw + "_force: no room for the Weather Stone on the NPC's lot");
+                        sVsuStone.SetPosition(at); sVsuStone.SetForward(look); sVsuStone.AddToWorld();
+                        all = new WeatherStone[] { sVsuStone };
+                    }
                     FieldInfo state = VsuField(typeof(WeatherStone), "mWeatherStoneState"), type = VsuField(typeof(WeatherStone), "mSummonWeatherType");
                     object oldState = state.GetValue(all[0]), oldType = type.GetValue(all[0]);
                     bool heats;
@@ -216,6 +243,8 @@ namespace Ts3Agent
 
         static void VsuUndo()
         {
+            if (sVsuStone != null && !sVsuStone.HasBeenDestroyed) sVsuStone.Destroy();
+            sVsuStone = null;
             if (sVsuChairs != null)
                 for (int i = 0; i < sVsuChairs.Length; i++) if (!sVsuChairs[i].HasBeenDestroyed) sVsuChairs[i].SetPosition(sVsuChairPos[i]);
             if (sVsuSim != null && !sVsuSim.HasBeenDestroyed)
