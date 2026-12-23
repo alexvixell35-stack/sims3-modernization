@@ -81,6 +81,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kPetpotionowner = true;  // ON by default (EA bug fix); petpotionowner (docs/12171): the pet's Young Again potion never goes to a Sim the pet does not know
         [Tunable] public static bool kGardencredit = true;  // ON by default (EA bug fix); gardencredit (docs/12171): a harvest sale counts for one self-employed gardener of the house, not for each
         [Tunable] public static bool kCallpetshome = true;  // ON by default (EA bug fix); callpetshome (docs/12171): 'Call Everybody Home' also calls the family's pets
+        [Tunable] public static bool kNocityhallreward = true;  // ON by default (EA bug fix); nocityhallreward (docs/12140): profession rewards are given at once when the town has no city hall
+        [Tunable] public static bool kNoschoolgraduate = true;  // ON by default (EA bug fix); noschoolgraduate (docs/12140): a Sim who went to school graduates also when the town has no school on that day
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

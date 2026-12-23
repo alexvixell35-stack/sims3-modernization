@@ -98,6 +98,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPetpotionowner value="True" />
     <kGardencredit value="True" />
     <kCallpetshome value="True" />
+    <kNocityhallreward value="True" />
+    <kNoschoolgraduate value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

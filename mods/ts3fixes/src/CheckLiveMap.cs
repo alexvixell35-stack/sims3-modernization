@@ -622,7 +622,9 @@ namespace Ts3Fixes
                 case "newbornparentltrhh": return EpJoin(EpJoin(EpLive(typeof(FfmBirthHook), 1), EpLive(typeof(FfmFundsHook), 0)), EpLive(typeof(FfmGenealogyHook), 2));
                 case "newcartest": return EpJoin(EpLive(typeof(NcCarHook), 0), EpLive(typeof(NcTestHook), 2));
                 case "newspaperdef": return EpLive(typeof(B12NdHook), 1);
+                case "nocityhallreward": return EpJoin(EpJoin(EpJoin(EpLive(typeof(OddCelebrateHook), 0), EpLive(typeof(OddDayHook), 0, "sOddDesc", sOddDesc, null, "sOddList", sOddList, null, "sOddList", sOddList, "static")), EpLive(typeof(OddDeliverHook), 0)), EpLive(typeof(OddMessageHook), 0));
                 case "nocommercialcar": return EpLive(typeof(BNcHook), 1, "sNcCar", sNcCar, null);
+                case "noschoolgraduate": return EpJoin(EpJoin(EpJoin(EpLive(typeof(OddCelebrateHook), 0), EpLive(typeof(OddDayHook), 0, "sOddDesc", sOddDesc, null, "sOddList", sOddList, null, "sOddList", sOddList, "static")), EpLive(typeof(OddDeliverHook), 0)), EpLive(typeof(OddMessageHook), 0));
                 case "notraittips": return EpLive(typeof(NttHook), 1);
                 case "npcageoccult": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));
                 case "npcageocculthh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LsfCloseHook), 1), EpLive(typeof(LsfFruitHook), 1)), EpLive(typeof(LsfGenderHook), 1)), EpLive(typeof(LsfGhostHook), 1)), EpLive(typeof(LsfLifespanHook), 1)), EpLive(typeof(LsfPetAgingHook), 1));

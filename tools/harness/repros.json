@@ -292304,5 +292304,413 @@
         ]
       }
     }
+  },
+  {
+    "id": "nocityhallreward-force",
+    "bug": "the 49 rewards of the 14 professions are handed out only through a city hall. Without one the reward is dropped with no notice and no second try, because it is delivered only when the count is reached exactly (docs/12140)",
+    "fix": "ts3fixes SmallTowns.cs: nocityhallreward (default on, EA bug fix), docs/12140",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Firefighter rescues the second Sim in a town without a city hall: no notice and no trophy. A ceremony is also lost when the city hall is removed between the milestone and the day off. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109700 up). on: 'verdict: FIXED' (fixed 109701 up). errors 109702 = 0.",
+    "switches": [
+      "nocityhallreward"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nocityhallreward": false
+        },
+        "mustMatch": "\"nocityhallreward\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "nocityhallreward_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a Sim with a job"
+      },
+      {
+        "cmd": "nocityhallreward_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: a pick-up reward and a ceremony reward fall due while the lookup finds no city hall"
+      },
+      {
+        "cmd": "nocityhallreward_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NocityhallrewardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nocityhallreward_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nocityhallreward": true
+        },
+        "mustMatch": "\"nocityhallreward\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "nocityhallreward_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a Sim with a job"
+      },
+      {
+        "cmd": "nocityhallreward_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: a pick-up reward and a ceremony reward fall due while the lookup finds no city hall"
+      },
+      {
+        "cmd": "nocityhallreward_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NocityhallrewardCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nocityhallreward_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nocityhallreward": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nocityhallreward": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "nocityhallreward_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"nocityhallreward force (switch off): no city hall for the lookup: trophies from a pick-up reward 0, from a ceremony reward 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nocityhallreward force (switch on): no city hall for the lookup: trophies from a pick-up reward 0, from a ceremony reward 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"nocityhallreward force (switch off): no city hall for the lookup: trophies from a pick-up reward 0, from a ceremony reward 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"nocityhallreward force (switch on): no city hall for the lookup: trophies from a pick-up reward 0, from a ceremony reward 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nocityhallreward force (switch off): no city hall for the lookup: trophies from a pick-up reward 0, from a ceremony reward 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"nocityhallreward force (switch on): no city hall for the lookup: trophies from a pick-up reward 0, from a ceremony reward 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"nocityhallreward\":false": {
+        "match": [
+          "{\"nocityhallreward\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"nocityhallreward\":true}"
+        ]
+      },
+      "\"nocityhallreward\":true": {
+        "match": [
+          "{\"nocityhallreward\":true}"
+        ],
+        "noMatch": [
+          "{\"nocityhallreward\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "nocityhallreward result (switch off): would 109700=1, fixed 109701=0, errors 109702=0"
+        ],
+        "noMatch": [
+          "nocityhallreward result (switch on): would 109700=1, fixed 109701=1, errors 109702=0",
+          "nocityhallreward result (switch off): would 109700=0, fixed 109701=0, errors 109702=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "nocityhallreward result (switch on): would 109700=1, fixed 109701=1, errors 109702=0"
+        ],
+        "noMatch": [
+          "nocityhallreward result (switch off): would 109700=1, fixed 109701=0, errors 109702=0",
+          "nocityhallreward result (switch on): would 109700=1, fixed 109701=1, errors 109702=2",
+          "nocityhallreward result (switch on): would 109700=1, fixed 109701=0, errors 109702=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "noschoolgraduate-force",
+    "bug": "on the day after the birthday a town without a school marks the Sim as \"NoSchool\", and EA asks only once. It does not look whether the Sim went to school (docs/12140)",
+    "fix": "ts3fixes SmallTowns.cs: noschoolgraduate (default on, EA bug fix), docs/12140",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A teen goes to school, the school lot is removed or replaced, and he becomes a young adult: no graduation, no diploma and no entry in the career panel, also after a new school is built. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 109703 up). on: 'verdict: FIXED' (fixed 109704 up). errors 109705 = 0.",
+    "switches": [
+      "noschoolgraduate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "noschoolgraduate": false
+        },
+        "mustMatch": "\"noschoolgraduate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "noschoolgraduate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a young adult NPC on the day after his birthday, with a borrowed school record"
+      },
+      {
+        "cmd": "noschoolgraduate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's day change runs for this Sim, told that the town has no school"
+      },
+      {
+        "cmd": "noschoolgraduate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoschoolgraduateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "noschoolgraduate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "noschoolgraduate": true
+        },
+        "mustMatch": "\"noschoolgraduate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "noschoolgraduate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a young adult NPC on the day after his birthday, with a borrowed school record"
+      },
+      {
+        "cmd": "noschoolgraduate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's day change runs for this Sim, told that the town has no school"
+      },
+      {
+        "cmd": "noschoolgraduate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NoschoolgraduateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "noschoolgraduate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "noschoolgraduate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "noschoolgraduate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "noschoolgraduate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"noschoolgraduate force (switch off): a Sim with a school record on the day after the birthday, no school in town: graduation NoSchool, diplomas 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"noschoolgraduate force (switch on): a Sim with a school record on the day after the birthday, no school in town: graduation NoSchool, diplomas 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"noschoolgraduate force (switch off): a Sim with a school record on the day after the birthday, no school in town: graduation NoSchool, diplomas 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"noschoolgraduate force (switch on): a Sim with a school record on the day after the birthday, no school in town: graduation NoSchool, diplomas 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"noschoolgraduate force (switch off): a Sim with a school record on the day after the birthday, no school in town: graduation NoSchool, diplomas 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"noschoolgraduate force (switch on): a Sim with a school record on the day after the birthday, no school in town: graduation NoSchool, diplomas 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"noschoolgraduate\":false": {
+        "match": [
+          "{\"noschoolgraduate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"noschoolgraduate\":true}"
+        ]
+      },
+      "\"noschoolgraduate\":true": {
+        "match": [
+          "{\"noschoolgraduate\":true}"
+        ],
+        "noMatch": [
+          "{\"noschoolgraduate\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "noschoolgraduate result (switch off): would 109703=1, fixed 109704=0, errors 109705=0"
+        ],
+        "noMatch": [
+          "noschoolgraduate result (switch on): would 109703=1, fixed 109704=1, errors 109705=0",
+          "noschoolgraduate result (switch off): would 109703=0, fixed 109704=0, errors 109705=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "noschoolgraduate result (switch on): would 109703=1, fixed 109704=1, errors 109705=0"
+        ],
+        "noMatch": [
+          "noschoolgraduate result (switch off): would 109703=1, fixed 109704=0, errors 109705=0",
+          "noschoolgraduate result (switch on): would 109703=1, fixed 109704=1, errors 109705=2",
+          "noschoolgraduate result (switch on): would 109703=1, fixed 109704=0, errors 109705=0"
+        ]
+      }
+    }
   }
 ]

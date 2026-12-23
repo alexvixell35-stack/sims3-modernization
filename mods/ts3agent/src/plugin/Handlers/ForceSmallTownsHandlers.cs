@@ -1,0 +1,191 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.SimIFace;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Careers;
+using Sims3.Gameplay.Interfaces;
+using Sims3.Gameplay.Rewards;
+using Sims3.SimIFace.CAS;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/12140 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
+    // The town keeps its city hall and school; only the lookup answers "none" for the length of the test call.
+    public static partial class Handlers
+    {
+        static void RegisterForceSmallTowns()
+        {
+            Dispatcher.Register("nocityhallreward_force", delegate (Args a) { return FotRun(a, 0); });
+            Dispatcher.Register("noschoolgraduate_force", delegate (Args a) { return FotRun(a, 1); });
+        }
+
+        static readonly string[] kFotSwitch = { "nocityhallreward", "noschoolgraduate" };
+        static readonly int[] kFotWould = { 109700, 109703 };
+        const BindingFlags kFotAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFotBase;
+        static bool sFotSet;
+        delegate void FotSim(Sim a);
+        delegate void FotVoid();
+        delegate void FotDay(AgingState s, List<AgingState> l, ref bool silent, bool noSchools);
+        static readonly List<GameObject> sFotMade = new List<GameObject>();
+        static Sim sFotSim;
+        static int sFotDays;
+        static GraduationType sFotType;
+        static AlmaMater sFotMater;
+        static bool sFotBug, sFotKeep;
+        static string sFotWhat, sFotName;
+
+        static Delegate FotFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFotAll)); }  // bind-ok: EA's concrete method
+
+        // What came into the inventory since; it is noted for the clean-up.
+        static int FotNew(List<IGameObject> had)
+        {
+            int n = 0;
+            foreach (IGameObject g in sFotSim.Inventory.FindAll<IGameObject>(false))
+                if (!had.Contains(g)) { n++; had.Add(g); sFotMade.Add(g as GameObject); }
+            return n;
+        }
+
+        // A reward like the shipped "Rescue 2 Sims" row, without its career points, so the test Sim keeps his job as it is.
+        static RewardsManager.OccupationRewardInfo FotReward(int method)
+        {
+            RewardsManager.OccupationRewardInfo o = new RewardsManager.OccupationRewardInfo();
+            if (!RewardsManager.TryParseReward("MedatorInstance,sculptureRewardHonorTrophy:EP2,1,style7", out o.mRewardInfo0)) throw new McpException("the reward was not read (Ambitions is not installed)");
+            o.mGuid = 0x7E570000u + (uint)method;
+            o.mCount = 1;
+            o.mAwardNameKey = "AwardNameFirefighterTrophyHonor";
+            o.mNotifyMessageKey = "AwardNotificationFirefighterTrophyHonor";
+            o.mAwardMessageKey = "AwardPresentationFirefighterTrophyHonor";
+            o.mDeliveryMethod = (RewardsManager.OccupationRewardInfo.DeliveryMethod)method;  // 1 pick-up, 2 ceremony
+            return o;
+        }
+
+        static object FotRun(Args a, int part)
+        {
+            RequireLive();
+            string sw = kFotSwitch[part], op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "setup") { FotUndo(); sFotSet = true; FotSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFotSet; FotUndo(); return r; }
+            if (!sFotSet) throw new McpException(sw + "_force: run op setup first");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 109705) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger") { sFotBase = (int[])c.Clone(); FotTrigger(part, r); return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (sFotBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFotWould[part];
+            int would = c[ws] - sFotBase[ws], fixd = c[ws + 1] - sFotBase[ws + 1], err = c[ws + 2] - sFotBase[ws + 2];
+            bool bug;
+            string detail = FotRead(part, out bug);
+            bool? on = ModOn(sw);
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        static void FotSetup(int part, Dictionary<string, object> r)
+        {
+            string sw = kFotSwitch[part];
+            switch (sw)
+            {
+                case "nocityhallreward":
+                {
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                        if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.Occupation != null && s.Inventory != null && (sFotSim == null || s.IsSelectable && !sFotSim.IsSelectable)) sFotSim = s;
+                    if (sFotSim == null) throw new McpException("no Sim with a job in the world");
+                    r["cityHalls"] = RabbitHole.GetRabbitHolesOfType(RabbitHoleType.CityHall).Count;
+                    break;
+                }
+                case "noschoolgraduate":
+                {
+                    School rec = null;
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (s != null && s.SimDescription != null && s.School != null) { rec = s.School; break; }
+                    if (rec == null) throw new McpException("no pupil in the world to borrow a school record from");
+                    foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                        if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdult && !s.SimDescription.IsGhost && !s.SimDescription.IsAlien && !s.SimDescription.IsRobot && s.SimDescription.AgingState != null
+                            && s.SimDescription.CareerManager != null && s.SimDescription.CareerManager.GraduatedSchool == null && s.SimDescription.BoardingSchool == null && s.SimDescription.UserDaysInCurrentAge != int.MaxValue) { sFotSim = s; break; }
+                    if (sFotSim == null) throw new McpException("no young adult NPC in the world");
+                    SimDescription d = sFotSim.SimDescription;
+                    sFotDays = d.UserDaysInCurrentAge; sFotType = d.GraduationType; sFotMater = d.AlmaMater; sFotName = d.AlmaMaterName; sFotKeep = true;
+                    d.UserDaysInCurrentAge = 0; d.GraduationType = GraduationType.None; d.AlmaMater = AlmaMater.None; d.CareerManager.GraduatedSchool = rec;
+                    break;
+                }
+            }
+        }
+
+        static void FotTrigger(int part, Dictionary<string, object> r)
+        {
+            string sw = kFotSwitch[part];
+            switch (sw)
+            {
+                case "nocityhallreward":
+                {
+                    Type info = typeof(RewardsManager.OccupationRewardInfo), help = info.GetNestedType("OccupationRewardInfoHelper", kFotAll);
+                    RewardsManager.OccupationRewardInfo pick = FotReward(1), party = FotReward(2);
+                    object h = Activator.CreateInstance(help, true);
+                    help.GetField("Reward").SetValue(h, party); help.GetField("Sim").SetValue(h, sFotSim); help.GetField("Occupation").SetValue(h, sFotSim.Occupation); help.GetField("Guid").SetValue(h, party.mGuid);
+                    List<IGameObject> had = sFotSim.Inventory.FindAll<IGameObject>(false);
+                    int byPick, byParty;
+                    FieldInfo kind = typeof(RabbitHole).GetField("mGuid", kFotAll);
+                    List<RabbitHole> halls = RabbitHole.GetRabbitHolesOfType(RabbitHoleType.CityHall);
+                    try
+                    {
+                        // EA's lookup compares this field: for the two calls below it finds no city hall.
+                        foreach (RabbitHole x in halls) kind.SetValue(x, RabbitHoleType.None);
+                        if (RabbitHole.GetRabbitHolesOfType(RabbitHoleType.CityHall).Count != 0) throw new McpException("the lookup still finds a city hall");
+                        ((FotSim)FotFn(typeof(FotSim), pick, info, "Deliver"))(sFotSim);
+                        byPick = FotNew(had);
+                        ((FotVoid)FotFn(typeof(FotVoid), h, help, "StartCelebration"))();
+                        byParty = FotNew(had);
+                    }
+                    finally { foreach (RabbitHole x in halls) kind.SetValue(x, RabbitHoleType.CityHall); }
+                    if (RabbitHole.GetRabbitHolesOfType(RabbitHoleType.CityHall).Count != halls.Count) throw new McpException("a city hall was not put back");
+                    sFotBug = byPick + byParty == 0;
+                    sFotWhat = "no city hall for the lookup: trophies from a pick-up reward " + byPick + ", from a ceremony reward " + byParty;
+                    if (!sFotBug && (byPick != 1 || byParty != 1)) throw new McpException("only one of the two came: " + sFotWhat);
+                    break;
+                }
+                case "noschoolgraduate":
+                {
+                    SimDescription d = sFotSim.SimDescription;
+                    List<IGameObject> had = sFotSim.Inventory.FindAll<IGameObject>(false);
+                    bool silent = true;
+                    // EA's day change for one Sim, told that the town has no school.
+                    ((FotDay)FotFn(typeof(FotDay), AgingManager.Singleton, typeof(AgingManager), "CommonDayPassedUpdates"))(d.AgingState, null, ref silent, true);
+                    int papers = FotNew(had);
+                    sFotBug = d.GraduationType == GraduationType.NoSchool;
+                    sFotWhat = "a Sim with a school record on the day after the birthday, no school in town: graduation " + d.GraduationType + ", diplomas " + papers;
+                    if (!sFotBug && papers != 1) throw new McpException("graduated without a diploma: " + sFotWhat);
+                    break;
+                }
+            }
+        }
+
+        static string FotRead(int part, out bool bug)
+        {
+            bug = sFotBug;
+            return sFotWhat;
+        }
+
+        static void FotUndo()
+        {
+            foreach (GameObject g in sFotMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
+            sFotMade.Clear();
+            if (sFotKeep && sFotSim != null)
+            {
+                SimDescription d = sFotSim.SimDescription;
+                d.UserDaysInCurrentAge = sFotDays; d.GraduationType = sFotType; d.AlmaMater = sFotMater; d.AlmaMaterName = sFotName; d.CareerManager.GraduatedSchool = null;
+            }
+            sFotSim = null; sFotKeep = false; sFotBug = false; sFotWhat = null; sFotName = null;
+            sFotSet = false; sFotBase = null;
+        }
+    }
+}

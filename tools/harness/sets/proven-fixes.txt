@@ -62,6 +62,7 @@ reachmemofirehh
 # serenadenoise, barcounters (docs/12211), built 2026-12-22: default ON, so not listed.
 # tripgravehome, tripwidow, tripdeadjob, peturnplace, peturnhome (docs/12222), built 2026-12-23: default ON, so not listed.
 # curfewwarnall, dogpaperreader, curfewmovebreak, petpotionowner, gardencredit, callpetshome (docs/12171), built 2026-12-22: default ON, so not listed.
+# nocityhallreward, noschoolgraduate (docs/12140), built 2026-12-22: default ON, so not listed.
 # stairwaitendhh (docs/612 §2, household twin of stairwaitend), built 2026-12-16, not yet run in game (household repro stairwaitendhh-landing pending):
 #   stairwaitendhh
 # docs/967 sibhits (post/sibhits-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):
