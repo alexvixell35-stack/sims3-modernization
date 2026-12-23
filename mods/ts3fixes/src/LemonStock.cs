@@ -33,22 +33,22 @@ namespace Ts3Fixes
     // Check: LemonStockCheck (run | result | force).
     public static partial class Fixes
     {
-        const int kLsFixed = 44200, kLsWould = 44201, kLsErrors = 44202, kLsBack = 44203, kLsTest = 44204;
-        static readonly Type sLsStock = typeof(LemonadeStand).GetNestedType("Stock", BindingFlags.Public | BindingFlags.NonPublic);
-        static readonly Type sLsDefType = sLsStock != null ? sLsStock.GetNestedType("Definition", BindingFlags.Public | BindingFlags.NonPublic) : null;
-        static InteractionDefinition sLsTendDef;
+        const int kLsqFixed = 44200, kLsqWould = 44201, kLsqErrors = 44202, kLsqBack = 44203, kLsqTest = 44204;
+        static readonly Type sLsqStock = typeof(LemonadeStand).GetNestedType("Stock", BindingFlags.Public | BindingFlags.NonPublic);
+        static readonly Type sLsqDefType = sLsqStock != null ? sLsqStock.GetNestedType("Definition", BindingFlags.Public | BindingFlags.NonPublic) : null;
+        static InteractionDefinition sLsqTendDef;
 
         static void ApplyLemonStock()
         {
             if (!ShortcutOn("lemonstock")) return;
-            if (sLsStock == null || sLsDefType == null) { AppliedLog().Add("lemonstock: not found: LemonadeStand.Stock"); return; }
-            Patch(sLsStock, "Run", Type.EmptyTypes, typeof(LsStockHook), "RunHook", "RunOrig");
-            Patch(sLsDefType, "Test", null, typeof(LsTestHook), "TestHook", "TestOrig");
+            if (sLsqStock == null || sLsqDefType == null) { AppliedLog().Add("lemonstock: not found: LemonadeStand.Stock"); return; }
+            Patch(sLsqStock, "Run", Type.EmptyTypes, typeof(LsqStockHook), "RunHook", "RunOrig");
+            Patch(sLsqDefType, "Test", null, typeof(LsqTestHook), "TestHook", "TestOrig");
         }
 
         // Pure: where one stocked item ends up. EA (off): 0 = in the stand's list but half-removed. Fix (on, TryToMove order):
         // 1 = moved into the stand, 2 = put back with the Sim (stand full), 3 = left with the Sim (could not be removed).
-        internal static int LsOutcome(bool on, bool removed, bool added)
+        internal static int LsqOutcome(bool on, bool removed, bool added)
         {
             if (!on) return 0;
             if (!removed) return 3;
@@ -56,7 +56,7 @@ namespace Ts3Fixes
         }
 
         // Is this ingredient one a stand drink needs? (EA's test in Stock.Run and Stock.Definition.Test)
-        static bool LsWanted(IGameObject o, object unused)
+        static bool LsqWanted(IGameObject o, object unused)
         {
             Ingredient i = o as Ingredient;
             if (i == null || i.Data == null) return false;
@@ -67,10 +67,10 @@ namespace Ts3Fixes
             return false;
         }
 
-        static readonly ItemTestFunction sLsWantedFn = LsWanted;
+        static readonly ItemTestFunction sLsqWantedFn = LsqWanted;
 
         // Items in the stand's lists that the stand does not own (what EA's add-then-remove leaves behind).
-        static int LsHalfRemoved(LemonadeStand stand)
+        static int LsqHalfRemoved(LemonadeStand stand)
         {
             Inventory inv = stand != null ? stand.Inventory : null;
             if (inv == null) return 0;
@@ -81,26 +81,26 @@ namespace Ts3Fixes
         }
 
         // The fixed move: every wanted, not-in-use ingredient of the Sim, with EA's TryToMove (remove, add, put back).
-        static void LsMoveAll(Inventory from, Inventory to, int[] c)
+        static void LsqMoveAll(Inventory from, Inventory to, int[] c)
         {
             foreach (Ingredient i in from.FindAll<Ingredient>(true))
             {
-                if (!LsWanted(i, null)) continue;
-                if (to.TryToMove(i)) c[kLsFixed]++;
-                else c[kLsBack]++;
+                if (!LsqWanted(i, null)) continue;
+                if (to.TryToMove(i)) c[kLsqFixed]++;
+                else c[kLsqBack]++;
             }
         }
 
-        static InteractionDefinition LsTendDef()
+        static InteractionDefinition LsqTendDef()
         {
-            if (sLsTendDef != null) return sLsTendDef;
+            if (sLsqTendDef != null) return sLsqTendDef;
             Type t = typeof(LemonadeStand).GetNestedType("Tend", BindingFlags.Public | BindingFlags.NonPublic);
             FieldInfo f = t != null ? t.GetField("Singleton", BindingFlags.Public | BindingFlags.Static) : null;
-            sLsTendDef = f != null ? f.GetValue(null) as InteractionDefinition : null;
-            return sLsTendDef;
+            sLsqTendDef = f != null ? f.GetValue(null) as InteractionDefinition : null;
+            return sLsqTendDef;
         }
 
-        public abstract class LsStockHook : Interaction<Sim, LemonadeStand>
+        public abstract class LsqStockHook : Interaction<Sim, LemonadeStand>
         {
             public bool RunHook()
             {
@@ -108,11 +108,11 @@ namespace Ts3Fixes
                 if (!ShortcutOn("lemonstock"))
                 {
                     int before = 0;
-                    try { before = LsHalfRemoved(Target); } catch (ResetException) { throw; } catch (Exception) { c[kLsErrors]++; }
+                    try { before = LsqHalfRemoved(Target); } catch (ResetException) { throw; } catch (Exception) { c[kLsqErrors]++; }
                     bool r = RunOrig();
-                    try { int after = LsHalfRemoved(Target); if (after > before) c[kLsWould] += after - before; }
+                    try { int after = LsqHalfRemoved(Target); if (after > before) c[kLsqWould] += after - before; }
                     catch (ResetException) { throw; }
-                    catch (Exception) { c[kLsErrors]++; }
+                    catch (Exception) { c[kLsqErrors]++; }
                     return r;
                 }
                 // EA's Run up to the move, unchanged
@@ -124,12 +124,12 @@ namespace Ts3Fixes
                 AnimateSim("TendExit");
                 EndCommodityUpdates(true);
                 StandardExit();
-                try { if (Actor.Inventory != null && Target.Inventory != null) LsMoveAll(Actor.Inventory, Target.Inventory, c); }
+                try { if (Actor.Inventory != null && Target.Inventory != null) LsqMoveAll(Actor.Inventory, Target.Inventory, c); }
                 catch (ResetException) { throw; }
-                catch (Exception) { c[kLsErrors]++; }
+                catch (Exception) { c[kLsqErrors]++; }
                 if (Actor.SimDescription.Child)
                 {
-                    InteractionDefinition tend = LsTendDef();
+                    InteractionDefinition tend = LsqTendDef();
                     if (tend != null) Actor.InteractionQueue.PushAsContinuation(tend, Target, false);
                 }
                 return false;
@@ -137,16 +137,16 @@ namespace Ts3Fixes
             public bool RunOrig() { return false; } // LemonadeStand.Stock.Run
         }
 
-        public class LsTestHook
+        public class LsqTestHook
         {
             public bool TestHook(Sim a, LemonadeStand target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback)
             {
                 if (!ShortcutOn("lemonstock") || a == null || a.Inventory == null) return TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback);
-                PatchCounters()[kLsTest]++;
+                PatchCounters()[kLsqTest]++;
                 // EA: no ingredient at all -> "CantStockEmpty"; else true when one of them is wanted. Find stops at the first hit.
                 // (EA's own Test sets that tooltip; with no ingredient its scan is empty and cheap)
                 if (a.Inventory.Find<Ingredient>(true) == null) return TestOrig(a, target, isAutonomous, ref greyedOutTooltipCallback);
-                return a.Inventory.Find<Ingredient>(sLsWantedFn, null, true) != null;
+                return a.Inventory.Find<Ingredient>(sLsqWantedFn, null, true) != null;
             }
             public bool TestOrig(Sim a, LemonadeStand target, bool isAutonomous, ref GreyedOutTooltipCallback greyedOutTooltipCallback) { return false; } // LemonadeStand.Stock.Definition.Test
         }
@@ -165,15 +165,15 @@ namespace Ts3Fixes
             string sw = "(switch " + (on ? "on" : "off") + ")";
             if (what == "result")
             {
-                string line = "lemonstock result " + sw + ": would 44201=" + c[kLsWould] + ", fixed 44200=" + c[kLsFixed] + ", kept 44203=" + c[kLsBack]
-                    + ", tests 44204=" + c[kLsTest] + ", errors 44202=" + c[kLsErrors];
+                string line = "lemonstock result " + sw + ": would 44201=" + c[kLsqWould] + ", fixed 44200=" + c[kLsqFixed] + ", kept 44203=" + c[kLsqBack]
+                    + ", tests 44204=" + c[kLsqTest] + ", errors 44202=" + c[kLsqErrors];
                 DiagLine(line);
                 return line;
             }
             if (what == "run")
             {
-                bool rows = LsOutcome(false, true, true) == 0 && LsOutcome(true, true, true) == 1 && LsOutcome(true, true, false) == 2 && LsOutcome(true, false, false) == 3;
-                return "lemonstock check " + sw + ": rows=" + rows + ", hook types " + (sLsStock != null && sLsDefType != null) + "; verdict: " + (rows ? "OK" : "UNEXPECTED");
+                bool rows = LsqOutcome(false, true, true) == 0 && LsqOutcome(true, true, true) == 1 && LsqOutcome(true, true, false) == 2 && LsqOutcome(true, false, false) == 3;
+                return "lemonstock check " + sw + ": rows=" + rows + ", hook types " + (sLsqStock != null && sLsqDefType != null) + "; verdict: " + (rows ? "OK" : "UNEXPECTED");
             }
             if (what != "force") return "lemonstock <run|result|force>";
             Sim sim = Sim.ActiveActor;
@@ -193,27 +193,27 @@ namespace Ts3Fixes
                     if (d != null && d.mRequiredIngredient != null && IngredientData.NameToDataMap.TryGetValue(d.mRequiredIngredient, out data) && data != null && !data.IsAbstract) break;
                     else data = null;
             if (data == null) return "lemonstock force " + sw + ": no stand ingredient data; verdict: NOBUG";
-            int f0 = c[kLsFixed], w0 = c[kLsWould], b0 = c[kLsBack], e0 = c[kLsErrors];
+            int f0 = c[kLsqFixed], w0 = c[kLsqWould], b0 = c[kLsqBack], e0 = c[kLsqErrors];
             Ingredient item = null;
             string where = "?";
             try
             {
                 item = Ingredient.Create(data);
                 if (item == null || !sim.Inventory.TryToAdd(item)) return "lemonstock force " + sw + ": could not give " + sim.FullName + " a " + data.Key + "; verdict: NOBUG";
-                if (on) { if (to.TryToMove(item)) c[kLsFixed]++; else c[kLsBack]++; }  // the fix's move, for the created item only
+                if (on) { if (to.TryToMove(item)) c[kLsqFixed]++; else c[kLsqBack]++; }  // the fix's move, for the created item only
                 else
                 {
                     // EA's two calls, in EA's order
                     to.TryToAdd(item);
                     sim.Inventory.TryToRemove(item);
-                    if (item.ItemComp != null && item.ItemComp.InventoryParent != to && to.Contains(item)) c[kLsWould]++;
+                    if (item.ItemComp != null && item.ItemComp.InventoryParent != to && to.Contains(item)) c[kLsqWould]++;
                 }
                 bool inTo = to.Contains(item), inSim = sim.Inventory.Contains(item);
                 bool parentOk = item.ItemComp != null && item.ItemComp.InventoryParent == to;
                 where = "in target list " + inTo + ", parent is target " + parentOk + ", InInventory flag " + item.InInventory + ", still with the Sim " + inSim;
             }
             catch (ResetException) { throw; }
-            catch (Exception e) { c[kLsErrors]++; where = "threw " + e.GetType().Name; }
+            catch (Exception e) { c[kLsqErrors]++; where = "threw " + e.GetType().Name; }
             finally
             {
                 if (item != null && !item.HasBeenDestroyed)
@@ -223,7 +223,7 @@ namespace Ts3Fixes
                     catch (Exception) { }
                 }
             }
-            int fixd = c[kLsFixed] - f0, would = c[kLsWould] - w0, back = c[kLsBack] - b0, err = c[kLsErrors] - e0;
+            int fixd = c[kLsqFixed] - f0, would = c[kLsqWould] - w0, back = c[kLsqBack] - b0, err = c[kLsqErrors] - e0;
             string verdict = err > 0 ? "NOBUG" : on ? (fixd > 0 && would == 0 ? "FIXED" : "NOBUG") : (would > 0 && fixd == 0 ? "BROKEN" : "NOBUG");
             string line2 = "lemonstock force " + sw + ": " + sim.FullName + ", " + data.Key + " -> " + (stand != null ? "lemonade stand" : "fridge inventory (stand-in, no stand in the world)")
                 + ": " + where + "; would +" + would + ", fixed +" + fixd + ", kept +" + back + ", errors +" + err + "; verdict: " + verdict;
