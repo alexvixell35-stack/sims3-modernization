@@ -1014,9 +1014,9 @@ termdonefee_force,ForceUniEndHandlers,Live,none: EA's leaving of the university 
 dropoutfail_force,ForceUniEndVanHandlers,Live,none: EA's van order for a test Sim who dropped out; its meeting point cannot be reached (docs/12307 repro; scratch save only),stress,University Life; ops setup to undo in the university town,handler,live
 groupexit_check,ForceGroupExitHandlers,Live,none: NPCs are brought to a park and begin a group activity which is then broken off (a measurement; groupexit-*-check repros),stress,,handler,live
 ||||||| e0de8efc79
-antitvorder_force,ForceAntiTvOrderHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,none
-ltrupdates_force,ForceLtrUpdatesHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,none
-overtimetone_force,ForceOvertimeToneHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,none
-ptopayevent_force,ForcePtoPayEventHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,none
-repro_svcleavealarm,ReproSvcLeaveAlarmHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,none
-workleadclamp_force,ForceWorkLeadClampHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,none
+antitvorder_force,ForceAntiTvOrderHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,live
+ltrupdates_force,ForceLtrUpdatesHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,live
+overtimetone_force,ForceOvertimeToneHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,live
+ptopayevent_force,ForcePtoPayEventHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,live
+repro_svcleavealarm,ReproSvcLeaveAlarmHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,live
+workleadclamp_force,ForceWorkLeadClampHandlers,Live,none: forced repro of the switch (test saves only),stress,,handler,live
