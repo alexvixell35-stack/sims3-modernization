@@ -45,8 +45,10 @@ namespace Ts3Fixes
     // normally again, and a later order is no longer cut short).
     //
     // disposebase2. More Dispose overrides that never call their base (DISPOSENOBASE; disposebase covers JunkPile,
-    // ShoppingRegister, PetBedReward, BubbleColumn, FogMarker): MosquitoRepellent (an empty Dispose; the can is destroyed
-    // when used up) and FVShoppingRegister (empty) skip GameObject.Dispose; ClothingPedestal skips
+    // ShoppingRegister, PetBedReward, BubbleColumn, FogMarker): FruitVeggieStand ends in FVShoppingRegister.Dispose, which is
+    // empty, so GameObject.Dispose never runs and the lot's autonomy map keeps the deleted stand's "tend" and "buy"; the hook
+    // sits on the stand because Patch refuses an empty body (docs/12298). MosquitoRepellent.Dispose is empty as well, but
+    // the can leaves nothing behind and has no hook. ClothingPedestal skips
     // ShoppingPedestal.Dispose (its repeating on-sale alarm and GameObject.Dispose); PetBowlBottomless skips PetBowl.Dispose
     // (the owner household's HouseholdSimsChanged handler stays subscribed to a dead bowl, and GameObject.Dispose).
     // [verified, decompiled] Fix as disposebase: after the override's own cleanup, the base Dispose runs.
@@ -74,8 +76,7 @@ namespace Ts3Fixes
                 Patch(sOsSnoop, "Run", Type.EmptyTypes, typeof(OsSnoopRunHook), "RunHook", "RunOrig");
                 Patch(sOsSnoop, "Cleanup", Type.EmptyTypes, typeof(OsSnoopCleanupHook), "CleanupHook", "CleanupOrig");
             }
-            Patch(typeof(MosquitoRepellent), "Dispose", Type.EmptyTypes, typeof(BDb2RepellentHook), "DisposeHook", "DisposeOrig");
-            Patch(typeof(FVShoppingRegister), "Dispose", Type.EmptyTypes, typeof(BDb2FvRegisterHook), "DisposeHook", "DisposeOrig");
+            Patch(typeof(FruitVeggieStand), "Dispose", Type.EmptyTypes, typeof(BDb2FvRegisterHook), "DisposeHook", "DisposeOrig");
             Patch(typeof(ClothingPedestal), "Dispose", Type.EmptyTypes, typeof(BDb2PedestalHook), "DisposeHook", "DisposeOrig");
             Patch(typeof(PetBowlBottomless), "Dispose", Type.EmptyTypes, typeof(BDb2BowlHook), "DisposeHook", "DisposeOrig");
         }
@@ -240,16 +241,6 @@ namespace Ts3Fixes
             return false;
         }
         // Each hook derives from the target's base so `base.Dispose()` is a non-virtual call to that base's Dispose.
-        public abstract class BDb2RepellentHook : Sims3.Gameplay.Abstracts.GameObject
-        {
-            public void DisposeHook()
-            {
-                DisposeOrig();
-                if (!Db2Before()) return;
-                try { base.Dispose(); PatchCounters()[7447]++; } catch (Exception) { PatchCounters()[7449]++; }
-            }
-            public void DisposeOrig() { } // receives MosquitoRepellent.Dispose
-        }
         public abstract class BDb2FvRegisterHook : Sims3.Gameplay.Abstracts.GameObject
         {
             public void DisposeHook()
@@ -258,7 +249,7 @@ namespace Ts3Fixes
                 if (!Db2Before()) return;
                 try { base.Dispose(); PatchCounters()[7447]++; } catch (Exception) { PatchCounters()[7449]++; }
             }
-            public void DisposeOrig() { } // receives FVShoppingRegister.Dispose
+            public void DisposeOrig() { } // receives FruitVeggieStand.Dispose; its call to the empty FVShoppingRegister.Dispose does nothing
         }
         public abstract class BDb2PedestalHook : ShoppingPedestal
         {

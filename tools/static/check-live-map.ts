@@ -7,6 +7,7 @@
 //   - the reflection handles each hook class uses (sX.GetValue / SetValue / Invoke on a static FieldInfo, PropertyInfo or
 //     MethodInfo) and how: a primitive cast type, a static read (GetValue(null)), an Invoke argument count.
 // The switch of a hook is the ShortcutOn("...") literal in the hook class, else in its Apply section.
+// When neither names one, it is the switch under which another Apply method of the file sets a static the hook reads.
 // It also lists the "constant gap": a batch Check whose pure decision functions are not called by any hook code (the
 // Check then proves a parallel copy, not the live path).
 // Usage: node tools/static/check-live-map.ts            write CheckLiveMap.cs, print the gap list
@@ -15,6 +16,7 @@
 // EP and store checks (Ep*, Store*) build their EpLive calls by hand and are left out.
 // mutant: ["a counted refusal has no hook class","(p[1] ?? p[2])","(p[1] ?? '')"]
 // mutant: ["a counted refusal is conditional","const top = depth === 0 &&","const top = t.startsWith('Patch(') && depth === 0 &&"]
+// mutant: ["a hook armed by a later Apply is not listed","direct.size ? direct : armedNames(cls, bodies)","direct"]
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import assert from 'node:assert/strict';
@@ -74,10 +76,28 @@ export function scan(files: Map<string, string>) {
     }
     return out;
   };
+  // Hooks that Fixes.Apply() puts in always and a later Apply method of the same file arms: neither the hook class nor its
+  // own Apply section names the switch, the hook only reads a static the other method sets. The switch is then the one of
+  // the innermost if-block round that assignment, else those of the arming Apply body (docs/12298).
+  const armedNames = (cls: string, bodies: string[]) => {
+    const out = new Set<string>();
+    const reads = new Set([...(classBody.get(cls) ?? '').matchAll(/\b(s[A-Z]\w*)\b(?!\s*=[^=])/g)].map((x) => x[1]).filter((x) => !handleKind.has(x)));
+    for (const body of bodies) for (const m of body.matchAll(/\b(s[A-Z]\w*)\s*=[^=]/g)) {
+      if (!reads.has(m[1])) continue;
+      let from = names(body);
+      for (const g of body.matchAll(/\bif \(([^{};]*)\)\s*\{/g)) {
+        const [a, b] = block(body, g.index!);
+        if (a < m.index! && m.index! < b && names(g[1]).size) from = names(g[1]);
+      }
+      for (const w of from) out.add(w);
+    }
+    return out;
+  };
   const hooks = new Map<string, Hook>();
   for (const [f, s] of files) {
     if (SKIP.test(f)) continue;
     const applies = [...s.matchAll(/static void (Apply\w+)\(\)\s*\{/g)];
+    const bodies = applies.map((m) => s.slice(...block(s, m.index!)));
     applies.forEach((m, n) => {
       const [a, b] = block(s, m.index!);
       const body = s.slice(a + 1, b - 1);
@@ -107,7 +127,8 @@ export function scan(files: Map<string, string>) {
             const own = names(classBody.get(cls) ?? '');
             for (const w of calledNames(cls)) own.add(w);
             for (const w of names(t + ' ' + (/^if\b.*\)$/.test(prev) ? prev : ''))) own.add(w);
-            for (const w of own.size ? own : segSw) h.switches.add(w);
+            const direct = own.size ? own : segSw;
+            for (const w of direct.size ? direct : armedNames(cls, bodies)) h.switches.add(w);
             hooks.set(cls, h);
           }
         }
@@ -222,6 +243,17 @@ function selfCheck() {
       Patch(typeof(T), "M2", typeof(BHook), "H2", "O2");
       if (!Patch(typeof(T), "M3", typeof(DHook), "H", "O")) Core.Refused++;
       if (y) if (!Patch(typeof(T), "M4", typeof(DHook), "H4", "O4")) Core.Refused++; }
+    static void ApplyEarly() {
+      Patch(typeof(T), "M5", typeof(EHook), "H", "O");
+      Patch(typeof(T), "M6", typeof(FHook), "H", "O");
+      Patch(typeof(T), "M7", typeof(GHook), "H", "O"); }
+    static void ApplyArm() {
+      if (ShortcutOn("ff")) { sEArmed = true; }
+      if (ShortcutOn("gg")) sOther = 1;
+      sFArmed = true; }
+    public class EHook { public void H() { if (sEArmed) return; } }
+    public class FHook { public void H() { if (sFArmed) return; } }
+    public class GHook { public void H() { if (sNobody == 1) return; } }
     public class DHook { public void H() { if (!ShortcutOn("ee")) return; } }
     public class BHook { public void H() { if (!ShortcutOn("bb")) return; } }
     public class CHook { public void H() { Other.Step(1); } }
@@ -241,6 +273,10 @@ function selfCheck() {
   assert.deepEqual([...scan(f).get('CHook')!.switches].sort(), ['cc', 'dd']);
   const hd = scan(f).get('DHook')!;  // "if (!Patch(...)) Refused++;" is one unconditional swap
   assert.deepEqual([hd.swaps, [...hd.switches]], [1, ['ee']]);
+  // armed by a later Apply: the switch of the if-block round the assignment (ff), without one all of that Apply's; a static
+  // no Apply sets gives none
+  const sw = (c: string) => [...scan(f).get(c)!.switches].sort();
+  assert.deepEqual([sw('EHook'), sw('FHook'), sw('GHook')], [['ff'], ['ff', 'gg'], []]);
   // non-match: T is not a class of ours, so no hook for it
   assert.equal(scan(f).has('T'), false);
   assert.deepEqual([...h.switches], ['aa']);

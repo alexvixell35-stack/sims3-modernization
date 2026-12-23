@@ -38,6 +38,8 @@ namespace Ts3Fixes
             SnRetired(typeof(Sims3.Gameplay.Careers.Gig), "PrepareVenueForShow", "VnGig");
             // UnseenFallbackFinish.cs: in every build up to v0.3.5, since then only with unseenfbfinish on (docs/1016 §13.1)
             SnRetired(typeof(Sims3.Gameplay.Routing.FollowSubPathRouteAction), "PerformAction", "UfFinishActionHook");
+            // OldSib1205.cs: asked for up to v0.3.6, always refused (an empty body, docs/12298)
+            SnRetired(typeof(Sims3.Gameplay.Objects.Misc.MosquitoRepellent), "Dispose", "BDb2RepellentHook");
         }
 
         // A game test fails on this line: without all four hooks a save can hold names only our package knows.

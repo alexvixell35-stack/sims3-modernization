@@ -1077,9 +1077,8 @@ MopFloorHook,not needed,,cannot yield (swap table),?,Patch call not found,Sim.Mo
 NearestLotHook,not needed,,cannot yield (swap table),?,Patch call not found,LotManager.GetNearestLot,NearestLot.cs
 NpcPopRoleHook,not needed,weak,not installed with the v0.3.5 tuning: NOT installed via ApplyTuned if Instantiator.kNpcPopCensus,after,NOT installed via ApplyTuned if Instantiator.kNpcPopCensus,Role.CreateRole; Role.RemoveSimFromRole,NpcPop.cs
 BDb2BowlHook,not needed,,cannot yield (swap table),?,Patch call not found,PetBowlBottomless.Dispose,OldSib1205.cs
-BDb2FvRegisterHook,not needed,,cannot yield (swap table),?,Patch call not found,FVShoppingRegister.Dispose,OldSib1205.cs
+BDb2FvRegisterHook,not needed,,cannot yield (swap table),?,Patch call not found,FruitVeggieStand.Dispose,OldSib1205.cs
 BDb2PedestalHook,not needed,,cannot yield (swap table),?,Patch call not found,ClothingPedestal.Dispose,OldSib1205.cs
-BDb2RepellentHook,not needed,,cannot yield (swap table),?,Patch call not found,MosquitoRepellent.Dispose,OldSib1205.cs
 OdlHook,not needed,,cannot yield (swap table),?,Patch call not found,Opportunity.RemoveAllIncompleteListeners,OppDeadListeners.cs
 OnaHook,not needed,,cannot yield (swap table),?,Patch call not found,OptionsDialog.ApplyGraphicsChanges,OptionsNoopApply.cs
 PfOutcomeHook,not needed,,cannot yield (swap table),?,Patch call not found,HouseParty.GetPartyOutcome; HouseParty.GetPartyOutcomeForSim,PartyFixes.cs

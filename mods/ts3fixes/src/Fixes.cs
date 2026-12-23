@@ -2767,7 +2767,7 @@ namespace Ts3Fixes
                 case "gnomegrabwalk": return Instantiator.kGnomeGrabWalk;  // OldSib1205.cs (docs/986): GrabAngryGnome releases the Run and Sneak requests its Run added (EA takes back only the current style), NPCs
                 case "snoopleak": return Instantiator.kSnoopLeak;  // OldSib1205.cs (docs/986): SnoopForClues releases its snoop walk after a reset and removes its discarded "snoop finished" alarm, NPCs
                 case "oldsibhh": return Instantiator.kOldSibHh;  // household gate of gnomegrabwalk and snoopleak
-                case "disposebase2": return Instantiator.kDisposeBase2;  // OldSib1205.cs (docs/986): base Dispose after MosquitoRepellent / FVShoppingRegister / ClothingPedestal / PetBowlBottomless.Dispose
+                case "disposebase2": return Instantiator.kDisposeBase2;  // OldSib1205.cs (docs/986): base Dispose after FruitVeggieStand / ClothingPedestal / PetBowlBottomless.Dispose
                 case "emptypick2": return Instantiator.kEmptyPick2;  // EmptyPick2.cs (docs/957): an empty pick EA null-checks right after ends on EA's null path instead of resetting the Sim, NPCs
                 case "emptypick2hh": return Instantiator.kEmptyPick2Hh;  // household gate of emptypick2
                 case "gypsyfishpick": return Instantiator.kGypsyFishPick;  // Sib3Fix1205.cs (docs/926): the fortune teller's fish pick stays in range (EA: GetInt inclusive, 1 fish pick in 21 throws and ends the visit's items)

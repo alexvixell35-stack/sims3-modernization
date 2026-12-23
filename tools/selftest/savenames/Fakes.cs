@@ -37,6 +37,7 @@ namespace Sims3.Gameplay.Careers { public class Gig { public void PrepareVenueFo
 namespace Sims3.Gameplay.Routing { public class FollowSubPathRouteAction : global::Ea { public FollowSubPathRouteAction(int i) : base(i) { } public void PerformAction() { } } }  // an Ea: a saved target (code 3)
 namespace Sims3.Gameplay.Abstracts { public class RabbitHole { public void RouteNearEntranceAndEnterRabbitHole() { } } }
 namespace Sims3.Gameplay.DreamsAndPromises { public class ActiveTimerNode { public void RemoveListenerFromTracker() { } } }
+namespace Sims3.Gameplay.Objects.Misc { public class MosquitoRepellent { public void Dispose() { } } }
 
 namespace ScriptCore
 {

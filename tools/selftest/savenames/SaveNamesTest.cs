@@ -173,6 +173,7 @@ static class Test
         Is(M(typeof(Sims3.Gameplay.ActorSystems.InteractionQueue), "InsertInteraction"), SaveNames.Resolve("Ts3Fixes.Fixes+VnQueue", "InsertInteraction", Type.EmptyTypes), "a venue hook that is not installed leads to the game's method");
         // UnseenFallbackFinish.cs (docs/1016 section 13.1): builds up to v0.3.5 always had UfFinishActionHook; since then only with unseenfbfinish on
         Is(M(typeof(Sims3.Gameplay.Routing.FollowSubPathRouteAction), "PerformAction"), SaveNames.Resolve("Ts3Fixes.Fixes+UfFinishActionHook", "PerformAction", Type.EmptyTypes), "UfFinishActionHook: the retired hook class leads to the game's method");
+        Is(M(typeof(Sims3.Gameplay.Objects.Misc.MosquitoRepellent), "Dispose"), SaveNames.Resolve("Ts3Fixes.Fixes+BDb2RepellentHook", "Dispose", Type.EmptyTypes), "BDb2RepellentHook: the retired hook class leads to the game's method");
 
         Swap(run, "RunHook", E, "Run", E);
         Swap(stat, "RunHook", E, "Stat", E);
