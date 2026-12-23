@@ -310170,7 +310170,7 @@
     "bug": "a household in the clipboard has one stored pocket per Sim, in member order. While it is split or merged the game takes each Sim off the member list, but takes his pocket off the other list only when something is in it. After the first empty pocket every later Sim gets the pocket of the one before him, and the rest is deleted (docs/11600)",
     "fix": "ts3fixes EditTownMoves.cs: binsplitpockets (default on, EA bug fix), docs/11600",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Edit Town, a family in the clipboard, and a member with an empty pocket (a pet, a baby, a toddler) before another one. What is lost is lost for good. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Edit Town, a family in the clipboard, and a member with an empty pocket (a pet, a baby, a toddler) before another one. What is lost is lost for good. Built 2026-12-22 from code. r22-rerun1a (2026-12-23) stopped in the setup of the off arm: no verdict. The step now also checks its own count and says where the apples went missing; not run since.",
     "expect": "off: 'verdict: BROKEN' (would 103000 up). on: 'verdict: FIXED' (fixed 103001 up). errors 103002 = 0.",
     "switches": [
       "binsplitpockets"
@@ -310612,7 +310612,7 @@
     "bug": "the move first selects nobody, then moves the Sims one by one, and ends in a catch that swallows every error. After an error nobody is selected, and money, names and the lists of Edit Town are not set (docs/11600)",
     "fix": "ts3fixes EditTownMoves.cs: mergeguard (default on, EA bug fix), docs/11600",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: Any error inside a split or merge, for example from a mod. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: Any error inside a split or merge, for example from a mod. Built 2026-12-22 from code. r22-rerun1a (2026-12-23): off arm BROKEN, then no played household, the on arm did not run. Since then undo selects the played Sim again; not run since. Run it last or alone.",
     "expect": "off: 'verdict: BROKEN' (would 103006 up). on: 'verdict: FIXED' (fixed 103007 up). errors 103008 = 0.",
     "switches": [
       "mergeguard"
@@ -310694,7 +310694,8 @@
           "op": "undo"
         },
         "waitS": 1,
-        "note": "off arm: undo the setup"
+        "mustMatch": "\"played\":true",
+        "note": "off arm: the played Sim is selected again (the move leaves nobody selected), undo the setup"
       },
       {
         "cmd": "patches",
@@ -310746,6 +310747,7 @@
           "op": "undo"
         },
         "waitS": 1,
+        "mustMatch": "\"played\":true",
         "note": "on arm: undo the setup"
       },
       {
@@ -310773,6 +310775,10 @@
       }
     ],
     "regexCases": {
+      "\"played\":true": {
+        "match": ["{\"undone\":true,\"played\":true}"],
+        "noMatch": ["{\"undone\":true,\"played\":false}"]
+      },
       "\\(switch off\\).*verdict: BROKEN": {
         "match": [
           "{\"line\": \"mergeguard force (switch off): a move in Edit Town broke off; nobody is selected any more True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
