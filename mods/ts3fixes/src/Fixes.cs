@@ -822,6 +822,7 @@ namespace Ts3Fixes
             ApplyHomeGames();          // HomeGames.cs (docs/12276): consoletogether, dartsaccuse, dartswalk, dartstie, horseshoewalk; hooks only when on at load
             ApplyWeddingRules();       // WeddingRules.cs (docs/9500): ringsretry, weddinggather, marryrefused, weddingguestpartner, weddingcakepick; hooks only when on at load
             ApplyCareerCarryOn();      // CareerCarryOn.cs (docs/9103): carryonfire, carryonghost, carryonpi, carrychild, carrygnome, carrybanish, carryspirit, carrysnoop, carrydust, carryreport, carryonlog; hooks only when on at load
+            ApplyJobClients();         // JobClients.cs (docs/9202): stylistoffer, stylistnoparent, stylistsolicit, makeoveragain, clienthold, renotraits, renodark, renoreview, selfemployedwish; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2207,6 +2208,7 @@ namespace Ts3Fixes
         // [115913-115927] consoletogether / dartsaccuse / dartswalk / dartstie / horseshoewalk (HomeGames.cs, docs/12276; block 115913-115942): would / fixed / errors each, in that order.
         // [82000-82017] ringsretry / weddinggather / marryrefused / weddingguestpartner / weddingcakepick (WeddingRules.cs, docs/9500; block 82000-82029): would / fixed / errors each, in that order.
         // [78105-78137] carryonfire / carryonghost / carryonpi / carrychild / carrygnome / carrybanish / carryspirit / carrysnoop / carrydust / carryreport / carryonlog (CareerCarryOn.cs, docs/9103; block 78105-78149): would / fixed / errors each, in that order.
+        // [79120-79146] stylistoffer / stylistnoparent / stylistsolicit / makeoveragain / clienthold / renotraits / renodark / renoreview / selfemployedwish (JobClients.cs, docs/9202; block 79120-79179): would / fixed / errors each, in that order.
         const int kCounterSlots = 116153;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3285,6 +3287,15 @@ namespace Ts3Fixes
                 case "carrydust": return Instantiator.kCarrydust;  // CareerCarryOn.cs (docs/9103): an investigator dusts the next marked object, ON (player decision 12-22: less clicking)
                 case "carryreport": return Instantiator.kCarryreport;  // CareerCarryOn.cs (docs/9103): an investigator writes the next stakeout report, ON (player decision 12-22: less clicking)
                 case "carryonlog": return Instantiator.kCarryonlog;  // CareerCarryOn.cs (docs/9103): writes one line for every finished job action: ordered, by itself or carried on, and the minutes idle, off
+                case "stylistoffer": return Instantiator.kStylistoffer;  // JobClients.cs (docs/9202): a makeover offer is announced once its client is free, and goes at the end of the shift, ON (EA bug fix)
+                case "stylistnoparent": return Instantiator.kStylistnoparent;  // JobClients.cs (docs/9202): a noted makeover without a client no longer ends all stylist jobs, ON (EA bug fix: no offers any more)
+                case "stylistsolicit": return Instantiator.kStylistsolicit;  // JobClients.cs (docs/9202): a stylist can ask only those for a job for whom the game can make one, ON (EA bug fix)
+                case "makeoveragain": return Instantiator.kMakeoveragain;  // JobClients.cs (docs/9202): the client of an accepted makeover comes again the next day, ON (EA bug fix, also for saves)
+                case "clienthold": return Instantiator.kClienthold;  // JobClients.cs (docs/9202): the client of a makeover is asked to wait again within a minute, not five, ON (improvement: EA's own look, more often)
+                case "renotraits": return Instantiator.kRenotraits;  // JobClients.cs (docs/9202): the traits you learned about the second client are in the renovation panel, ON (EA bug fix)
+                case "renodark": return Instantiator.kRenodark;  // JobClients.cs (docs/9202): the client says so when new rooms without a lamp cost points, ON (improvement: a missing message)
+                case "renoreview": return Instantiator.kRenoreview;  // JobClients.cs (docs/9202): a client who is called away still gives the review of the renovation, ON (EA bug fix)
+                case "selfemployedwish": return Instantiator.kSelfemployedwish;  // JobClients.cs (docs/9202): the wish and memory of self-employment come only when the Sim really took it up, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

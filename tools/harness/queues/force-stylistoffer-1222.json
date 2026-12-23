@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro stylistoffer-force (2026-12-22): stylistoffer off then on (runtime switch, default on): lets the shift end; off = BROKEN (would 79120), on = FIXED (fixed 79121). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-stylistoffer",
+      "note": "[est 8 min] stylistoffer off then on (runtime switch, default on): lets the shift end; off = BROKEN (would 79120), on = FIXED (fixed 79121).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "stylistoffer-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kStylistoffer(, |$)": 1,
+        "^ts3fixes: stylistoffer result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: stylistoffer result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: stylistoffer result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kStylistoffer(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kStylistoffer, kZzz",
+            "ts3fixes: settings on: kStylistoffer"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kStylistofferX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: stylistoffer result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stylistoffer result (switch off): would 79120=1, fixed 79121=0, errors 79122=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stylistoffer result (switch off): would 79120=0, fixed 79121=0, errors 79122=0",
+            "ts3fixes: stylistoffer result (switch on): would 79120=1, fixed 79121=1, errors 79122=0",
+            "stylistoffer result (switch off): would 79120=1, fixed 79121=0, errors 79122=0"
+          ]
+        },
+        "^ts3fixes: stylistoffer result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stylistoffer result (switch on): would 79120=1, fixed 79121=1, errors 79122=0"
+          ],
+          "noMatch": [
+            "ts3fixes: stylistoffer result (switch on): would 79120=1, fixed 79121=0, errors 79122=0",
+            "ts3fixes: stylistoffer result (switch off): would 79120=1, fixed 79121=0, errors 79122=0",
+            "stylistoffer result (switch on): would 79120=1, fixed 79121=1, errors 79122=0"
+          ]
+        },
+        "^ts3fixes: stylistoffer result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: stylistoffer result (switch on): would 79120=1, fixed 79121=1, errors 79122=2"
+          ],
+          "noMatch": [
+            "ts3fixes: stylistoffer result (switch on): would 79120=1, fixed 79121=1, errors 79122=0",
+            "ts3fixes: stylistoffer result (switch off): would 79120=1, fixed 79121=0, errors 79122=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

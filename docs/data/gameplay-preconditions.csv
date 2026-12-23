@@ -705,3 +705,12 @@ carrysnoop_force,ForceCareerCarryOnHandlers,Live,none: a hired NPC investigator 
 carrydust_force,ForceCareerCarryOnHandlers,Live,none: a hired NPC investigator gets a case step with objects to dust and one order (docs/9103 repro),stress,,handler,none
 carryreport_force,ForceCareerCarryOnHandlers,Live,none: a hired NPC investigator gets two reports to write and one order (docs/9103 repro),stress,,handler,none
 ambcarry_play,ForceCareerCarryOnHandlers,Live,none: a hired NPC gets one job order and works on alone (docs/9103 play repro),stress,,handler,live
+stylistoffer_force,ForceJobClientsHandlers,Live,none: a makeover offer is made for NPCs (docs/9202 repro),stress,,handler,none
+stylistnoparent_force,ForceJobClientsHandlers,Live,none: a noted makeover without a client is made (docs/9202 repro),stress,,handler,none
+stylistsolicit_force,ForceJobClientsHandlers,Live,none: an NPC is asked for a makeover job (docs/9202 repro),stress,,handler,none
+makeoveragain_force,ForceJobClientsHandlers,Live,none: a makeover with an NPC client is made and ended (docs/9202 repro),stress,,handler,none
+clienthold_force,ForceJobClientsHandlers,Live,none: says that there is no forced repro (docs/9202 repro),stress,,handler,none
+renotraits_force,ForceJobClientsHandlers,Live,none: a renovation with NPC clients is made (docs/9202 repro),stress,,handler,none
+renodark_force,ForceJobClientsHandlers,Live,none: says that there is no forced repro (docs/9202 repro),stress,,handler,none
+renoreview_force,ForceJobClientsHandlers,Live,none: says that there is no forced repro (docs/9202 repro),stress,,handler,none
+selfemployedwish_force,ForceJobClientsHandlers,Live,none: says that there is no forced repro (docs/9202 repro),stress,,handler,none

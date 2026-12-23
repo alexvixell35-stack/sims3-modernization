@@ -356,6 +356,15 @@ namespace Ts3Fixes
         [Tunable] public static bool kCarrydust = true;  // ON by default (player decision 12-22: less clicking); carrydust (docs/9103): an investigator dusts the next marked object
         [Tunable] public static bool kCarryreport = true;  // ON by default (player decision 12-22: less clicking); carryreport (docs/9103): an investigator writes the next stakeout report
         [Tunable] public static bool kCarryonlog = false;  // off by default; carryonlog (docs/9103): writes one line for every finished job action: ordered, by itself or carried on, and the minutes idle
+        [Tunable] public static bool kStylistoffer = true;  // ON by default (EA bug fix); stylistoffer (docs/9202): a makeover offer is announced once its client is free, and goes at the end of the shift
+        [Tunable] public static bool kStylistnoparent = true;  // ON by default (EA bug fix: no offers any more); stylistnoparent (docs/9202): a noted makeover without a client no longer ends all stylist jobs
+        [Tunable] public static bool kStylistsolicit = true;  // ON by default (EA bug fix); stylistsolicit (docs/9202): a stylist can ask only those for a job for whom the game can make one
+        [Tunable] public static bool kMakeoveragain = true;  // ON by default (EA bug fix, also for saves); makeoveragain (docs/9202): the client of an accepted makeover comes again the next day
+        [Tunable] public static bool kClienthold = true;  // ON by default (improvement: EA's own look, more often); clienthold (docs/9202): the client of a makeover is asked to wait again within a minute, not five
+        [Tunable] public static bool kRenotraits = true;  // ON by default (EA bug fix); renotraits (docs/9202): the traits you learned about the second client are in the renovation panel
+        [Tunable] public static bool kRenodark = true;  // ON by default (improvement: a missing message); renodark (docs/9202): the client says so when new rooms without a lamp cost points
+        [Tunable] public static bool kRenoreview = true;  // ON by default (EA bug fix); renoreview (docs/9202): a client who is called away still gives the review of the renovation
+        [Tunable] public static bool kSelfemployedwish = true;  // ON by default (EA bug fix); selfemployedwish (docs/9202): the wish and memory of self-employment come only when the Sim really took it up
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

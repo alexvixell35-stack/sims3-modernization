@@ -377,6 +377,15 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCarrydust value="True" />
     <kCarryreport value="True" />
     <kCarryonlog value="False" />
+    <kStylistoffer value="True" />
+    <kStylistnoparent value="True" />
+    <kStylistsolicit value="True" />
+    <kMakeoveragain value="True" />
+    <kClienthold value="True" />
+    <kRenotraits value="True" />
+    <kRenodark value="True" />
+    <kRenoreview value="True" />
+    <kSelfemployedwish value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
