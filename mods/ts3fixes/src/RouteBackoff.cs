@@ -12,6 +12,7 @@ namespace Ts3Fixes
 {
     public static partial class Fixes
     {
+
         static void ApplyRouteBackoff()
         {
             // ScriptCore.Route.Plan is the one funnel for every PlanTo* helper (Sims3.SimIFace.Route) and is not overloaded
@@ -32,6 +33,7 @@ namespace Ts3Fixes
         {
             public RoutePlanResult PlanHook()
             {
+                LpBeforePlan(this); // levelpin: a route-pinned level that is not the floor under the Sim is refreshed first (LevelPin.cs, docs/699)
                 DoorMirror.SyncRoute(this, Vector3.Invalid); // doormirror: push the start/goal lots' doors to ts3native (DoorMirror.cs)
                 uint rflT0 = SrcNowUs(); // routefaillog (RouteFailLog.cs)
                 RouteSrcCall src = RouteSrcBegin(this, 0, Vector3.Invalid); // routesrc: source of this plan (RouteSources.cs, docs/151)
@@ -51,6 +53,37 @@ namespace Ts3Fixes
                 if (ShortcutOn("boattrip")) { try { r = BtAfter(0, Vector3.Invalid, r, rflT0); } finally { KdRescopeEnd(); } }  // boattrip (BoatTrip.cs) + retryscope (RetryScope.cs)
                 IaNote(0, Vector3.Invalid, r, rflT0);  // after BtAfter: iafailmemo sees the final result (boattrip may turn a failed boat plan into a working one)  // note: start and ms are read after BtAfter
                 r = LfsAfterPlan(0, Vector3.Invalid, r);  // ladderfootshoo (LadderFoot.cs, docs/183 §9), off by default
+                r = SnrAfterPlan(this, 0, r);  // stairadj (StairNear.cs, docs/876), off by default
+                r = BuAfterPlan(this, 0, r);  // blockeduse's way out (BlockedUse.cs, docs/686 §10), off by default
+                if (sRmdProbe.Count != 0) RmdNote(Follower != null ? Follower.Target as Sims3.Gameplay.Actors.Sim : null, r);  // reachmemodish's probe result (ReachMemoDish.cs)
+                return r;
+                return r;
+            }
+
+            // RouteBackoffHook.PlanHook as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public RoutePlanResult PlanHook_v034()
+            {
+                DoorMirror.SyncRoute(this, Vector3.Invalid); // doormirror: push the start/goal lots' doors to ts3native (DoorMirror.cs)
+                uint rflT0 = SrcNowUs(); // routefaillog (RouteFailLog.cs)
+                RouteSrcCall src = RouteSrcBegin(this, 0, Vector3.Invalid); // routesrc: source of this plan (RouteSources.cs, docs/151)
+                RoutePlanResult iam;
+                if (IaAnswer(0, Vector3.Invalid, out iam)) { NotePlanResult(Follower, false, this, true); RouteSrcEnd(this, src, false); return iam; }  // iafailmemo: the detectors still count the failure
+                ActPlanBegin(); // actdelay (ActDelay.cs, docs/684): read-only
+                byte urx = UrxBegin();
+                RoutePlanResult r;
+                if (RcBefore(this, 0)) r = FailFast(RoutePlanResultType.FailedBecauseDestinationPortalLocked);  // reachcache (ReachCache.cs, docs/688): every destination room is behind a locked portal
+                else { try { r = UfPlan(0, Vector3.Invalid); } finally { if (urx != 0) UrxEnd(urx); } RcAfter(this, r); } // docs/202 unseenfbplan wraps the whole plan (UnseenFallback.cs)
+                if (!UfTakeNotFail()) NotePlanResult(Follower, r.mType == RoutePlanResultType.Succeeded, this); // the stuck watchdog's route-fail count and success memo (RouteFixes.cs); docs/202: not for a cut plan
+                StuckCheckPlanned(r.mType == RoutePlanResultType.Succeeded); // docs/163 §10 stuck-check outcome counters (FewerPlans.cs)
+                RouteSrcEnd(this, src, r.mType == RoutePlanResultType.Succeeded);
+                ActPlanEnd(r.mType == RoutePlanResultType.Succeeded);
+                RflPlan(this, 0, rflT0, r);
+                if (urx != 0) UrxAfter(urx, 0, Vector3.Invalid, r);
+                if (ShortcutOn("boattrip")) { try { r = BtAfter(0, Vector3.Invalid, r, rflT0); } finally { KdRescopeEnd(); } }  // boattrip (BoatTrip.cs) + retryscope (RetryScope.cs)
+                IaNote(0, Vector3.Invalid, r, rflT0);  // after BtAfter: iafailmemo sees the final result (boattrip may turn a failed boat plan into a working one)  // note: start and ms are read after BtAfter
+                r = LfsAfterPlan(0, Vector3.Invalid, r);  // ladderfootshoo (LadderFoot.cs, docs/183 §9), off by default
+                r = SnrAfterPlan(this, 0, r);  // stairadj (StairNear.cs, docs/876), off by default
                 return BuAfterPlan(this, 0, r);  // blockeduse's way out (BlockedUse.cs, docs/686 §10), off by default
             }
 
@@ -61,6 +94,20 @@ namespace Ts3Fixes
                 RoutePlanResult r;
                 if (PlanBackoffPre(marked, out sim, out r)) return r;
                 return sim != null && ShortcutOn("failrepeat") ? PlanFailRepeat(sim) : PlanBackoffBody(sim);
+            }
+
+            // PlanBackoff as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            RoutePlanResult PlanBackoff_v036(bool marked = false)
+            {
+                int[] c = PatchCounters();
+                c[24]++;
+                IScriptProxy proxy = Follower;
+                Sims3.Gameplay.Actors.Sim sim = proxy != null ? proxy.Target as Sims3.Gameplay.Actors.Sim : null;
+                if (sim != null && ShortcutOn("unseenboat")) UbTrip(sim, marked);  // docs/248: the plan below runs from where it leaves the Sim
+                RoutePlanResult ubl;
+                if (sim != null && ShortcutOn("unseenboatland") && UblLand(sim, out ubl)) return ubl;  // docs/687: land first when no boat trip is much shorter
+                if (ShortcutOn("failrepeat") && sim != null) return PlanFailRepeat(sim);
+                return PlanBackoffBody(sim);
             }
 
             // PlanBackoff's prelude, returns before the plan runs (UfPlan inlines PlanBackoff with it: one interpreter frame less
@@ -288,6 +335,50 @@ namespace Ts3Fixes
                 // moving and the READY poll that follows finds it done: the same drain, no wait. Same poll cap. Cost: a job of
                 // another task that starts right after ours delays this task's collect until it ends. Timing only, no Sim
                 // scope (same as jobyield's StepAside). Counters [1275] polls skipped, [1276] waits with one.
+                // readyowndone (docs/664, default on; needs jobyieldready and a ts3native with JOBBUSY op 3): the same ask on this
+                // plan's own route, so ts3native answers "not busy" once this route's job is done (and READY would force no
+                // footprint drain): the task collects its result at once instead of skipping polls while other Sims' jobs run back
+                // to back. Same result, same collect; only the tick moves. An older ts3native answers false (EA's GetOption: bit
+                // 63 has no name), which is jobyieldready off. Counters [6036] asks, [6037] not busy (READY polled), [6038] busy.
+                bool jr = ShortcutOn("jobyieldready"), ro = jr && ShortcutOn("readyowndone"), skipped = false;
+                int t0 = System.Environment.TickCount, i = 0, tp = t0, maxPoll = 0;
+                uint adT0 = SrcNowUs(); // actdelay (ActDelay.cs)
+                for (; ; i++)
+                {
+                    if (jr && (ro ? ReadyOwnBusy(c) : sYieldProbe.GetOption2(kJobBusy))) { c[1275]++; skipped = true; }
+                    else if (GetOption2(kAsyncReady)) break;
+                    // shortcut: a fixed cap (~10-20 s real time); past it the plan waits natively and is then made
+                    // again synchronously. Upgrade to a time-based cap if long searches ever reach it.
+                    if (i >= kAsyncMaxPolls) { c[58]++; StepAside("poll cap"); break; }
+                    c[57]++;
+                    Simulator.Sleep(0);
+                    // ufplansplit / spotwaitattr (docs/641): the longest single poll = the longest game frame this task slept through
+                    if (splitOn) { int now = System.Environment.TickCount; if (unchecked(now - tp) > maxPoll) maxPoll = unchecked(now - tp); tp = now; }
+                }
+                ActJobWaited(adT0);
+                // ufplansplit (log only): this task's entry (other Sims' plans ran during the polls; they keep their own)
+                UfSplit su;
+                if (splitOn && sUfSplits.TryGetValue(splitTask, out su))
+                { su.WaitStart = t0; su.WaitMs = unchecked(System.Environment.TickCount - t0); su.Polls = i; su.MaxPollMs = maxPoll; su.Seen = true; sUfSplits[splitTask] = su; }
+                if (skipped) c[1276]++;
+            }
+
+            // RouteBackoffHook.AsyncWait as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            void AsyncWait_v034()
+            {
+                int[] c = PatchCounters();
+                c[56]++;
+                RflAsyncMark(); // routefaillog: this plan waits on a ts3native job
+                ulong splitTask = Simulator.CurrentTask.Value;
+                bool splitOn = sUfSplits.ContainsKey(splitTask);
+                // jobyieldready (ON since import 2026-11-19; needs jobyield): no READY poll while JOBBUSY says a job of the sim thread still runs.
+                // READY's DiscPollReady forces a DiscDrain once the oldest deferred footprint is >= 250 ms old, and that drain
+                // waits for the running job with the sim thread stopped. JOBBUSY returns in ts3native's GetOptionHook before
+                // DiscPoll / DiscPollReady and only serves one pending managed call of the job, as READY does, so the job keeps
+                // moving and the READY poll that follows finds it done: the same drain, no wait. Same poll cap. Cost: a job of
+                // another task that starts right after ours delays this task's collect until it ends. Timing only, no Sim
+                // scope (same as jobyield's StepAside). Counters [1275] polls skipped, [1276] waits with one.
                 bool jr = ShortcutOn("jobyieldready"), skipped = false;
                 int t0 = System.Environment.TickCount, i = 0, tp = t0, maxPoll = 0;
                 uint adT0 = SrcNowUs(); // actdelay (ActDelay.cs)
@@ -329,6 +420,27 @@ namespace Ts3Fixes
             // force: routableasync's job takes the pre-call as the watchdog's A1 does (same check, same door / tomb rules)
             bool PreCb(int kind, ref bool pre, bool force)
             {
+                if (pre) return true;
+                Vector3 dest = Vector3.Invalid;
+                bool greet = false;
+                if (!(force || ShortcutOn("preplancb") || WdA1Here() || SpotAsyncHere()))
+                {
+                    if (!ShortcutOn("preplancbgreet")) return true;
+                    dest = PreCbDest(kind);
+                    if (!(greet = GreetDoorsHere(dest))) return true;
+                }
+                pre = true;
+                Sims3.SimIFace.Route.AboutToPlanDelegate cb = Sims3.SimIFace.Route.AboutToPlanCallback;
+                if (cb == null || DestObjectInvalid()) return true;
+                cb(this, PrePlanCbCore.Name(kind), greet ? dest : PreCbDest(kind));
+                PatchCounters()[295]++;
+                return true;
+            }
+
+            // RouteBackoffHook.PreCb as released in v0.3.4, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap,
+            // docs/1021-old-hook-bodies.md). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            bool PreCb_v034(int kind, ref bool pre, bool force)
+            {
                 if (pre || !(force || ShortcutOn("preplancb") || WdA1Here() || SpotAsyncHere())) return true;
                 pre = true;
                 Sims3.SimIFace.Route.AboutToPlanDelegate cb = Sims3.SimIFace.Route.AboutToPlanCallback;
@@ -337,6 +449,29 @@ namespace Ts3Fixes
                 PatchCounters()[295]++;
                 return true;
             }
+            // the point the original passes: Plan / PlanFromPoint the destination, Replan / ReplanFromPoint the last result's
+            Vector3 PreCbDest(int kind) { return kind == 0 || kind == 2 ? GetApproximateOriginalDestination() : PlanResult.mDestination; }
+
+            // docs/185 §5.2 preplancbgreet (default off): with preplancb off, an async job plans without the forbidden doors EA's
+            // callbacks put on the route: SimRoutingComponent.AboutToPlanRouteCallback bans every front door of a residential lot
+            // the Sim does not own and is not greeted on (current or goal lot) and every door of a closed venue it stands on;
+            // TombRoomManager.AboutToPlanRouteCallback bans tomb doors and stairs of the current and goal lot. A paparazzo's
+            // RouteCloseToSim (FindGoodLocation in the celebrity's room) then walks in through the front door, and Sim.RoomChanged
+            // greets it once inside. This switch takes EA's own callback before the START for exactly those plans (EA's callbacks
+            // decide the rest); everything else keeps preplancb's setting.
+            bool GreetDoorsHere(Vector3 dest)
+            {
+                IScriptProxy proxy = Follower;
+                Sims3.Gameplay.Actors.Sim sim = proxy != null ? proxy.Target as Sims3.Gameplay.Actors.Sim : null;
+                if (sim == null || sim.SimDescription == null) return false;
+                Lot cur = sim.LotCurrent;
+                if (cur != null && !cur.IsWorldLot && PrePlanCbCore.DoorBan(cur.IsResidentialLot, cur.IsResidentialOwnedBy(sim), sim.IsGreetedOnLot(cur),
+                    !cur.IsResidentialLot && !cur.IsOpenVenue(), HasTombs(cur))) return true;
+                Lot goal = dest != Vector3.Invalid && dest != Vector3.Origin ? LotManager.GetLotAtPoint(dest) : null;
+                return goal != null && goal != cur && !goal.IsWorldLot
+                    && PrePlanCbCore.DoorBan(goal.IsResidentialLot, goal.IsResidentialOwnedBy(sim), sim.IsGreetedOnLot(goal), false, HasTombs(goal));
+            }
+            static bool HasTombs(Lot lot) { return lot.TombRoomManager != null && lot.TombRoomManager.HasAnyTombRooms(); }
 
             // the original's IsDestObjectInvalid (private; sets the same failed result the original sets right after)
             bool DestObjectInvalid()
@@ -381,9 +516,25 @@ namespace Ts3Fixes
                 IaNote(1, Vector3.Invalid, r, rflT0);
                 if (urx != 0) UrxAfter(urx, 1, Vector3.Invalid, r);
                 r = LfsAfterPlan(1, Vector3.Invalid, r);  // ladderfootshoo (LadderFoot.cs, docs/183 §9), off by default
+                r = SnrAfterPlan(this, 1, r);  // stairadj (StairNear.cs, docs/876), off by default
                 return BuAfterPlan(this, 1, r);  // blockeduse's way out (BlockedUse.cs, docs/686 §10), off by default
             }
-            // (ReplanAsync, its only caller's plan: inlined in UfPlan, issue #92)
+            // kept as in v0.3.6 for a Sim saved asleep in it and for the kept bodies that call it; the live plan is UfPlan's case 1 (issue #92)
+            RoutePlanResult ReplanAsync()
+            {
+                DoorMirror.SyncRoute(this, Vector3.Invalid);
+                bool pre = false;
+                if (!AsyncKindStart(1, Vector3.Origin, ref pre)) { RoutePlanResult d; int ts = UfSyncStart(); if (!GvuDefer(1, out d)) d = ReplanOrig(); UfSyncEnd(ts); return d; }
+                try
+                {
+                    AsyncWait();
+                    List<Door> doors = pre ? PrePlanCbCore.Snapshot(LockedDoors()) : null;
+                    RoutePlanResult r = ReplanOrig();
+                    RestoreDoors(doors);
+                    return r;
+                }
+                finally { GetOption2(kAsyncCancel); }
+            }
             public RoutePlanResult ReplanOrig() { return default(RoutePlanResult); }
 
             public RoutePlanResult PlanFromPointHook(Vector3 startPosition)
@@ -435,6 +586,40 @@ namespace Ts3Fixes
                     finally { GetOption2(kAsyncCancel); }
                 }
                 finally { if (spotMark && UfSend(2)) SpotCutNote(); }
+            }
+
+            // PlanFromPointAsync as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            RoutePlanResult PlanFromPointAsync_v036(Vector3 startPosition)
+            {
+                DoorMirror.SyncRoute(this, startPosition);
+                bool pre = false;
+                // docs/635 spotcut: a spotasync check's job carries the unseen-fallback MARK, so ts3native gives it the
+                // [UnseenFallback] job deadline instead of the watchdog tag's uncut KdUncutCeilMs (ts3native.cpp: a marked job's
+                // t_fbCapUs = ufUs whatever its tag); a cut check answers no verdict (SpotVerdict null, not cached)
+                bool spotMark = SpotCutMark() && UfSend(1);
+                if (spotMark) PatchCounters()[3803]++;
+                try { return PlanFromPointAsyncBody(startPosition, ref pre); }
+                finally { if (spotMark && UfSend(2)) SpotCutNote(); }
+            }
+            // kept as in v0.3.6 for a Sim saved asleep in it and for the kept bodies that call it; the live plan is PlanFromPointAsync (issue #92)
+            RoutePlanResult PlanFromPointAsyncBody(Vector3 startPosition, ref bool pre)
+            {
+                if (!AsyncKindStart(2, startPosition, ref pre))
+                {
+                    // docs/635 spotbusydefer: a spotasync check whose tagged START was refused (the worker holds the routing lock
+                    // for another job) answers "no verdict now" instead of a sync plan that waits on that lock on the sim thread
+                    if (SpotBusyDeferNow() || WdBusyDeferNow()) return FailFast(RoutePlanResultType.FailedBecauseNoPathToDestination);
+                    RoutePlanResult d; int ts = UfSyncStart(); if (!GvuDefer(2, out d)) d = PlanFromPointOrig(startPosition); UfSyncEnd(ts); return d;
+                }
+                try
+                {
+                    AsyncWait();
+                    List<Door> doors = pre ? PrePlanCbCore.Snapshot(LockedDoors()) : null;
+                    RoutePlanResult r = PlanFromPointOrig(startPosition);
+                    RestoreDoors(doors);
+                    return r;
+                }
+                finally { GetOption2(kAsyncCancel); }
             }
             public RoutePlanResult PlanFromPointOrig(Vector3 startPosition) { return default(RoutePlanResult); }
 
@@ -491,13 +676,13 @@ namespace Ts3Fixes
                 bool wd = (a1 || spot) && ForeignEligible();
                 // routableasync (docs/584 §3, default ON; for an A/B with [RouteAsync] Kinds=2): a PlanFromPoint START only from
                 // EA's Sim.IsPointInLotSafelyRoutable (RoutableCacheHook, sInRoutableCheck; our SpotVerdict's calls go through it
-                // too) for an unseen NPC (UfWhy 0: never household, selected or unknown scope); every other PlanFromPoint stays
+                // too) for an unseen Sim (UfWhyCut 0, household Sims too since docs/1024); every other PlanFromPoint stays
                 // sync, as with Kinds=0. [2736] STARTs let through, [2737] refused here, [2738] let through but not started.
                 bool rtGate = kind == 2 && !wd && ShortcutOn("routableasync");
                 if (rtGate)
                 {
                     Sims3.Gameplay.Actors.Sim rs = proxy != null ? proxy.Target as Sims3.Gameplay.Actors.Sim : null;
-                    if (!sInRoutableCheck || sInWdCheck || rs == null || rs.SimDescription == null || rs.SimDescription.IsPet || UfWhy(rs) != 0)
+                    if (!sInRoutableCheck || sInWdCheck || rs == null || rs.SimDescription == null || rs.SimDescription.IsPet || UfWhyCut(rs) != 0)  // docs/1024: a worker answer, household Sims too
                     { PatchCounters()[2737]++; return false; }
                     PatchCounters()[2736]++;
                 }
@@ -611,6 +796,14 @@ namespace Ts3Fixes
             }
             const int kStepAsideMaxMs = 10000;
             static readonly Sims3.SimIFace.Route.RouteOption2 kJobBusy = unchecked((Sims3.SimIFace.Route.RouteOption2)0x8500000000000000UL);
+            const ulong kJobBusyReadyOwn = 3;  // docs/664: JOBBUSY op 3, AsyncWait's READY gate on the plan's own route
+            bool ReadyOwnBusy(int[] c)
+            {
+                c[6036]++;
+                bool busy = GetOption2(kJobBusy | (Sims3.SimIFace.Route.RouteOption2)kJobBusyReadyOwn);
+                c[busy ? 6038 : 6037]++;
+                return busy;
+            }
             // docs/163 §10 PROBE mark (ts3native ScProbeMark): bits 63 + 58 + 57, no name; the game and older ts3native answer false
             static readonly Sims3.SimIFace.Route.RouteOption2 kProbe = unchecked((Sims3.SimIFace.Route.RouteOption2)0x8600000000000000UL);
             void AsyncPoint(int i, float f)
@@ -667,7 +860,7 @@ namespace Ts3Fixes
                 start = Vector3.Invalid; goal = Vector3.Invalid;
                 IScriptProxy f = Follower;
                 Sims3.Gameplay.Actors.Sim sim = f != null ? f.Target as Sims3.Gameplay.Actors.Sim : null;
-                if (sim == null || !IaFailMemo.Eligible(sim.IsSelectable, sim.Household != null, sim.Household == Household.ActiveHousehold)) return null;
+                if (sim == null) return null;  // docs/1024 §4: household Sims too
                 start = kind >= 2 ? from : sim.Position;
                 goal = GetApproximateOriginalDestination();
                 return sim;
@@ -750,7 +943,7 @@ namespace Ts3Fixes
             }
 
             // ---- unseenrelax (contributor, ON since import 2026-11-20, townies only) ----
-            // For an unseen townie (UfWhy 0; never a selectable, active-household or no-household Sim; not a stuck-check, own-check,
+            // For an unseen Sim (UfWhyCut 0, household Sims too since docs/1024; never a no-household Sim; not a stuck-check, own-check,
             // routability probe or unseen-fallback leg plan) the plan runs without three route options, put back right after it
             // (finally): ReplanToFindObstacleWhenPathPlanFails 0x100 (a failing plan runs again only to name the blocker for the
             // route-fail reaction nobody sees), BlockedByPeople 0x4 and BlockedByDynamicFootprints 0x1000. Counters [4078] relaxed
@@ -763,8 +956,8 @@ namespace Ts3Fixes
                 {
                     IScriptProxy f = Follower;
                     Sims3.Gameplay.Actors.Sim sim = f != null ? f.Target as Sims3.Gameplay.Actors.Sim : null;
-                    if (sim == null || sim.IsSelectable || sim.Household == null || sim.Household == Household.ActiveHousehold) return 0;
-                    if (sStuckIn || sInOwnCheck || sInRoutableCheck || sUfInLeg || UfWhy(sim) != 0) return 0;
+                    if (sim == null || sim.Household == null) return 0;  // docs/1024: relaxed route options apply to household Sims too
+                    if (sStuckIn || sInOwnCheck || sInRoutableCheck || sUfInLeg || UfWhyCut(sim) != 0) return 0;
                     bool a = GetOption(Sims3.SimIFace.Route.RouteOption.ReplanToFindObstacleWhenPathPlanFails), p = GetOption(Sims3.SimIFace.Route.RouteOption.BlockedByPeople),
                         d = GetOption(Sims3.SimIFace.Route.RouteOption.BlockedByDynamicFootprints);
                     byte bits = (byte)((a ? 1 : 0) | (p ? 2 : 0) | (d ? 4 : 0));
