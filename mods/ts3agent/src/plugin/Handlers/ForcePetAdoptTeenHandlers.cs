@@ -136,7 +136,9 @@ namespace Ts3Agent
             sFpdtVisit = typeof(Service).GetMethod("CreateSituation", kFpdtAll).Invoke(sFpdtService, new object[] { sFpdtLot, sFpdtWorker, sFpdtCost, sFpdtChild.CreatedSim.ObjectId }) as SocialWorkerPetAdoptionSituation;
             if (sFpdtVisit == null) throw new McpException("setup: EA's service made no visit");
             typeof(Service).GetMethod("AddAssignment", kFpdtAll).Invoke(sFpdtService, new object[] { sFpdtWorker, sFpdtLot, sFpdtVisit });
-            sFpdtWorker.SetPosition(SocialWorkerPetPutUpSituation.FindGoodPetPosOutside(sFpdtWorker, sFpdtLot));
+            Vector3 at = SocialWorkerPetPutUpSituation.FindGoodPetPosOutside(sFpdtWorker, sFpdtLot);
+            if (at == Vector3.Invalid) throw new McpException("setup: no free place outside the house for the worker");
+            sFpdtWorker.SetPosition(at);
             NotificationManager n = NotificationManager.Instance;
             if (n != null) n.ClearAll();
         }
