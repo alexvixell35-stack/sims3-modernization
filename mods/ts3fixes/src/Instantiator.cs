@@ -10,6 +10,19 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kSelfiegains = true;  // ON by default (EA bug fix); selfiegains (docs/12327): a selfie alone gives EA's shipped fun and Socialite influence
+        [Tunable] public static bool kCheergains = true;  // ON by default (EA bug fix); cheergains (docs/12327): practising the school cheer gives EA's shipped fun and Socialite influence
+        [Tunable] public static bool kStreettipgain = true;  // ON by default (EA bug fix); streettipgain (docs/12327): a paid tip for a street artist gives EA's shipped Rebel influence
+        [Tunable] public static bool kCandyfeeds = true;  // ON by default (EA bug fix); candyfeeds (docs/12327): candy feeds by EA's shipped amount
+        [Tunable] public static bool kWhackwatchfun = true;  // ON by default (EA bug fix); whackwatchfun (docs/12327): watching Whack-a-Supernatural gives EA's shipped fun
+        [Tunable] public static bool kSkeletonwatchfun = true;  // ON by default (EA bug fix); skeletonwatchfun (docs/12327): watching somebody at the anatomy skeleton gives EA's shipped fun and social
+        [Tunable] public static bool kAdvisorgains = true;  // ON by default (EA bug fix); advisorgains (docs/12327): the talk with the academic advisor gives EA's shipped social and fun
+        [Tunable] public static bool kGigglesfun = true;  // ON by default (EA bug fix); gigglesfun (docs/12327): donating giggles gives EA's shipped fun
+        [Tunable] public static bool kBlogphotoskill = true;  // ON by default (EA bug fix); blogphotoskill (docs/12327): a new photo on the blog gives EA's shipped Social Networking points
+        [Tunable] public static bool kBioboostcost = false;  // OFF by default (only costs the player something); bioboostcost (docs/12327): alien bio boost and drain cost EA's shipped brain power
+        [Tunable] public static bool kPlasmacost = false;  // OFF by default (only costs the player something); plasmacost (docs/12327): donating plasma costs EA's shipped energy
+        [Tunable] public static bool kSalivacost = false;  // OFF by default (only costs the player something); salivacost (docs/12327): donating saliva costs EA's shipped hunger
+        [Tunable] public static bool kFurnituredirt = false;  // OFF by default (only costs the player something); furnituredirt (docs/12327): rummaging for makeshift furniture costs EA's shipped hygiene
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

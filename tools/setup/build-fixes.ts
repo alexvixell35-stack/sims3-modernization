@@ -27,6 +27,19 @@ const TYPE_XML = 0x0333406c;
 const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
 <base>
   <Current_Tuning>
+    <kSelfiegains value="True" />
+    <kCheergains value="True" />
+    <kStreettipgain value="True" />
+    <kCandyfeeds value="True" />
+    <kWhackwatchfun value="True" />
+    <kSkeletonwatchfun value="True" />
+    <kAdvisorgains value="True" />
+    <kGigglesfun value="True" />
+    <kBlogphotoskill value="True" />
+    <kBioboostcost value="False" />
+    <kPlasmacost value="False" />
+    <kSalivacost value="False" />
+    <kFurnituredirt value="False" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
