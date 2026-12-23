@@ -325,6 +325,7 @@ namespace Ts3Agent
                     a.InteractionQueue.CancelAllInteractions();
                     FtmqTalk(a, b);
                     a.EnterSocializingPosture(b);
+                    Relationship.Get(a, b, true).STC.Update(b, a, CommodityTypes.Insulting, 100f);  // the end of the first talk took the quarrel away
                     if (!Relationship.Get(a, b, true).STC.InNegativeContext) throw new McpException("badtalkreact_force: they do not quarrel again");
                     a.InteractionQueue.CancelAllInteractions();
                     a.InteractionQueue.Add(GoInsideLot.Singleton.CreateInstance(a.LotHome ?? a.LotCurrent, a, new InteractionPriority(InteractionPriorityLevel.High), true, true));
