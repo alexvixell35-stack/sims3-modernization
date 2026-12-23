@@ -36,6 +36,7 @@ namespace Ts3Agent
         static Sim sFlsoOne, sFlsoTwo;
         static Lot sFlsoLot;
         static bool sFlsoGreeted;
+        static readonly List<KeyValuePair<Sim, Vector3>> sFlsoFrom = new List<KeyValuePair<Sim, Vector3>>();  // whom the test moved, and from where
         static SocialInteractionA sFlsoSocial;
         static string sFlsoOutcome;
 
@@ -61,7 +62,7 @@ namespace Ts3Agent
             if (sFlsoTwo == null) throw new McpException("setup: no second adult NPC");
             // Mind Control: EA's test wants both on the alien's own home lot. Postulate Theory: EA shows no balloon over a Sim who is neither on
             // the played household's lot nor on the screen (ThoughtBalloonManager.AddToQueue), so the two meet at the played household's home.
-            sFlsoLot = part == 0 ? sFlsoOne.LotHome : Household.ActiveHousehold == null ? null : Household.ActiveHousehold.LotHome;
+            sFlsoLot = part == 0 ? sFlsoOne.LotHome : Sims3.Gameplay.CAS.Household.ActiveHousehold == null ? null : Sims3.Gameplay.CAS.Household.ActiveHousehold.LotHome;
             if (sFlsoLot == null) throw new McpException("setup: the played household has no home lot");
             if (part == 1)
             {
@@ -93,6 +94,7 @@ namespace Ts3Agent
             {
                 s.InteractionQueue.CancelAllInteractions();
                 if (s.LotCurrent == sFlsoLot) continue;
+                sFlsoFrom.Add(new KeyValuePair<Sim, Vector3>(s, s.Position));
                 Sim other = s == sFlsoOne ? sFlsoTwo : sFlsoOne;
                 if ((other.LotCurrent != sFlsoLot || !GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(other.Position), false) || LotManager.GetLotAtPoint(s.Position) != sFlsoLot)
                     && !GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(sFlsoLot.EntryPoint()), false)) throw new McpException("setup: no room for a test Sim on the lot");
@@ -184,6 +186,8 @@ namespace Ts3Agent
                     sFlsoTwo.BuffManager.RemoveElement(BuffNames.Servitude);
                 }
             }
+            for (int k = sFlsoFrom.Count - 1; k >= 0; k--) if (!sFlsoFrom[k].Key.HasBeenDestroyed) sFlsoFrom[k].Key.SetPosition(sFlsoFrom[k].Value);  // back where they came from
+            sFlsoFrom.Clear();
             sFlsoGenius = sFlsoSet = sFlsoGreeted = false; sFlsoLot = null;
             sFlsoOne = sFlsoTwo = null; sFlsoSocial = null; sFlsoBase = null;
         }

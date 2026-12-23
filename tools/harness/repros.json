@@ -270887,7 +270887,7 @@
     "bug": "Postulate Theory runs as a plain social: the answer of the listener is shown only for a class that is never made (docs/12266)",
     "fix": "ts3fixes LostSocials.cs: theoryballoon (default on, EA bug fix), docs/12266",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim with the Science skill tells somebody a theory: the listener likes or dislikes it, and no balloon says so. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: A Sim with the Science skill tells somebody a theory: the listener likes or dislikes it, and no balloon says so. The two meet at the played household's home: the game shows no balloons elsewhere unless they are on the screen. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 115616 up). on: 'verdict: FIXED' (fixed 115617 up). errors 115618 = 0.",
     "switches": [
       "theoryballoon"
