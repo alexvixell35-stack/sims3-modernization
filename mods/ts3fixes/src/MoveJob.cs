@@ -387,6 +387,7 @@ namespace Ts3Fixes
             if (n == 1 && on)
             {
                 if (working && left < 0L) { to += left; left = 0L; }  // #1765 keeps the days of an earlier stay as a negative number; this is what it does itself when the Sim leaves
+                else if (!working && !known && left > hired) { to = left > now ? now - (left - hired) : to; left = Math.Min(left, now); }  // both days are known, so the time between them is
                 else if (!working) left = MvjDate(left, known, shift, now, now);
                 o.mDateHired = new DateAndTime(to == 0L ? 1L : to);
                 o.mDateLeftOccupation = new DateAndTime(left);
