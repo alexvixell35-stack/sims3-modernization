@@ -346,4 +346,4 @@ presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved t
 serenadeinuse_force,ForceSerenadeEndHandlers,Live,none: an NPC gets EA's serenade order at a piano out of reach (docs/12281 repro),stress,,handler,none
 serenadeputback_force,ForceSerenadeEndHandlers,Live,none: an NPC gets EA's serenade order with a guitar placed for the test and it is cancelled (docs/12281 repro),stress,,handler,none
 tipjarqueued_force,ForceSerenadeEndHandlers,Live,none: an NPC plays for tips at a guitar placed for the test and a second NPC's waiting order is cancelled (docs/12281 repro),stress,,handler,none
-serenadeinuse_saveload,ForceSerenadeEndHandlers,Live,none (read: instruments whose list of users holds a Sim with no order at them; docs/12281),harness,,handler,none
+serenadeinuse_saveload,ForceSerenadeEndHandlers,Live,none (read: instruments whose list of users holds a Sim with no order at them; docs/12281),harness,,handler,live
