@@ -495,6 +495,27 @@ namespace Ts3Agent
             foreach (MotiveDelta d in order.MotiveDeltas) if (d.Motive == CommodityKind.Fun) fun += 1f;
         }
 
+        // A visible trait goes in the open way only (EA's AddHiddenElement refuses it), and one that bars it, or one of a full set, steps aside
+        // until the returned undo runs. Null: refused (pack missing), and everything is as before.
+        static Sims3.Gameplay.Function StwfTrait(TraitManager m, TraitNames t)
+        {
+            List<TraitNames> own = new List<TraitNames>();
+            Sims3.Gameplay.Function back = delegate
+            {
+                if (m.HasElement(t)) m.RemoveElement(t);
+                foreach (TraitNames o in own) if (!m.HasElement(o) && !m.AddElement(o)) m.AddHiddenElement(o);
+            };
+            while (!m.AddElement(t))
+            {
+                Trait other;
+                if (!m.IsConflictingTrait(t, out other)) foreach (Trait x in m.List) if (x.IsVisible) other = x;
+                if (other == null || own.Count == 3) { back(); return null; }
+                own.Add(other.Guid);
+                m.RemoveElement(other.Guid);
+            }
+            return back;
+        }
+
         static IEnumerable<string> StwfWellRun()
         {
             Sim a = StwfPick(delegate (Sim s) { return StwfKitchen(s) && !s.TraitManager.HasElement(TraitNames.Angler); });
@@ -505,9 +526,9 @@ namespace Ts3Agent
             StwfMark();
             StwfFish(well, a, out first, out next, out fun);
             StwfControl("a Sim without the trait waits as before", first == 40f && Math.Abs(next - avg) < 0.01f && fun == 0f);
-            a.TraitManager.AddHiddenElement(TraitNames.Angler);
-            sStwfBack.Add(delegate { if (!a.HasBeenDestroyed) a.TraitManager.RemoveElement(TraitNames.Angler); });
-            if (!a.TraitManager.HasElement(TraitNames.Angler)) throw new McpException("setup: the trait was refused");
+            Sims3.Gameplay.Function lent = StwfTrait(a.TraitManager, TraitNames.Angler);
+            if (lent == null) throw new McpException("setup: the trait was refused");
+            sStwfBack.Add(delegate { if (!a.HasBeenDestroyed) lent(); });
             StwfMark();
             StwfFish(well, a, out first, out next, out fun);
             StwfTake();
