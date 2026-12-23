@@ -49,6 +49,7 @@ namespace Ts3Agent
         static bool sEsfNewSkill, sEsfBroken, sEsfOk;
         static int sEsfFunds, sEsfPlain;
         static Rock sEsfRock;
+        delegate bool EsfAnalyzeFn(Sim s);
         static Trait sEsfGiven, sEsfRemoved;
         static string sEsfDetail;
         static int[] sEsfBase;
@@ -175,11 +176,12 @@ namespace Ts3Agent
                 }
                 throw new McpException("potionfeecut_force: nothing sold in four sales (chance); run it again");
             }
-            FieldInfo single = typeof(Rock).GetNestedType("Analyze", kEsfAll) == null ? null : typeof(Rock).GetNestedType("Analyze", kEsfAll).GetField("Singleton", kEsfAll);
-            if (single == null) throw new McpException("gathererrocks_force: Rock.Analyze not found");
-            sEsfSim.InteractionQueue.CancelAllInteractions();
-            InteractionInstance i = ((InteractionDefinition)single.GetValue(null)).CreateInstance(sEsfRock, sEsfSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-            if (!sEsfSim.InteractionQueue.AddNext(i)) throw new McpException("gathererrocks_force: Analyze was not queued");
+            // EA's own body, run in a task because it plays an animation: the ordered Analyze did not get there in a minute (runs r22-q2, r22-asn6)
+            MethodInfo m = typeof(Rock).GetMethod("AnalyzeMe", kEsfAll, null, new Type[] { typeof(Sim) }, null);
+            if (m == null) throw new McpException("gathererrocks_force: Rock.AnalyzeMe not found");
+            EsfAnalyzeFn analyze = (EsfAnalyzeFn)Delegate.CreateDelegate(typeof(EsfAnalyzeFn), sEsfRock, m);  // bind-ok: EA's concrete, non-generic method on an instance of its own class
+            Sim by = sEsfSim;
+            Simulator.AddObject(new Sims3.UI.OneShotFunctionTask(delegate { analyze(by); }));
         }
 
         // shopstock_saveload {op}: the three things the save must keep and the stock it need not, for a real save and reload.
