@@ -36,7 +36,7 @@ otherwise.
 
 - Cause: only the first run of Paint Still Life sends kPaintedStillLife; Continue is the plain Paint interaction.
 - When: Cancel a still life once and the wish for it is not fulfilled by finishing it. Portraits are safe, because the canvas remembers its subject.
-- Fix: the hook remembers a canvas whose still life ended unfinished and sends EA's event when that canvas is finished by another run. This memory lasts for the session: a still life begun before a save and finished after a load still does not count.
+- Fix: the hook remembers a canvas whose still life ended unfinished and sends EA's event when that canvas is finished by another run. This memory lasts until a world is loaded (another save, a trip): a still life begun before that and finished after it still does not count.
 
 ## takepaintingkeep
 
