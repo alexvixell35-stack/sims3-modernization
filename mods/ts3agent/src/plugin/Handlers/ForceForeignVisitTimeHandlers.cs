@@ -75,8 +75,7 @@ namespace Ts3Agent
                 InteractionInstance call = sFvfCall;
                 Simulator.AddObject(new OneShotFunctionTask(delegate
                 {
-                    // bind-ok: EA's concrete OnCallConnected; Invoke on the hooked method threw TargetException (12-22 load)
-                    try { ((FvfConnFn)Delegate.CreateDelegate(typeof(FvfConnFn), call, m))(); } catch (Exception e) { sFvfErr = (e.InnerException ?? e).GetType().Name; }
+                    try { ((FvfConnFn)Delegate.CreateDelegate(typeof(FvfConnFn), call, m))(); } catch (Exception e) { sFvfErr = (e.InnerException ?? e).GetType().Name; }  // bind-ok: EA's concrete OnCallConnected; Invoke on the hooked method threw TargetException (12-22 load)
                     sFvfDone = true;
                 }));
                 Dictionary<string, object> t = Util.Obj(); t["started"] = true; t["hour"] = SimClock.HoursPassedOfDay; return t;
