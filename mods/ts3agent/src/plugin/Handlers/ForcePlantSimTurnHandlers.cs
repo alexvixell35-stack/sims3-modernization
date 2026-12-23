@@ -30,21 +30,21 @@ namespace Ts3Agent
     {
         static void RegisterForcePlantSimTurn()
         {
-            Dispatcher.Register("plantwoohoonull_force", delegate (Args a) { return PtfRun(a, 0); });
-            Dispatcher.Register("poisonkissturn_force", delegate (Args a) { return PtfRun(a, 1); });
-            Dispatcher.Register("occultcanbecome_force", delegate (Args a) { return PtfRun(a, 2); });
-            Dispatcher.Register("planthaircolor_force", delegate (Args a) { return PtfRun(a, 3); });
-            Dispatcher.Register("plantoutfitwait_force", delegate (Args a) { return PtfRun(a, 4); });
-            Dispatcher.Register("plantsprinkler_force", delegate (Args a) { return PtfRun(a, 5); });
+            Dispatcher.Register("plantwoohoonull_force", delegate (Args a) { return PtfqRun(a, 0); });
+            Dispatcher.Register("poisonkissturn_force", delegate (Args a) { return PtfqRun(a, 1); });
+            Dispatcher.Register("occultcanbecome_force", delegate (Args a) { return PtfqRun(a, 2); });
+            Dispatcher.Register("planthaircolor_force", delegate (Args a) { return PtfqRun(a, 3); });
+            Dispatcher.Register("plantoutfitwait_force", delegate (Args a) { return PtfqRun(a, 4); });
+            Dispatcher.Register("plantsprinkler_force", delegate (Args a) { return PtfqRun(a, 5); });
         }
 
-        static readonly string[] kPtfSwitch = { "plantwoohoonull", "poisonkissturn", "occultcanbecome", "planthaircolor", "plantoutfitwait", "plantsprinkler" };
-        static readonly int[] kPtfWould = { 60040, 60043, 60046, 60049, 60052, 60055 };
-        const BindingFlags kPtfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sPtfBase;
-        static bool sPtfSet;
+        static readonly string[] kPtfqSwitch = { "plantwoohoonull", "poisonkissturn", "occultcanbecome", "planthaircolor", "plantoutfitwait", "plantsprinkler" };
+        static readonly int[] kPtfqWould = { 60040, 60043, 60046, 60049, 60052, 60055 };
+        const BindingFlags kPtfqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sPtfqBase;
+        static bool sPtfqSet;
         // An adult human NPC on a lot, without an occult; made a PlantSim for the test (no outfit is changed).
-        static Sim PtfPick(bool plant, Dictionary<string, object> r, Sim not)
+        static Sim PtfqPick(bool plant, Dictionary<string, object> r, Sim not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && s != not && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.IsPregnant
@@ -60,73 +60,73 @@ namespace Ts3Agent
             throw new McpException("no adult NPC without an occult on a lot (or University Life is not installed)");
         }
 
-        static void PtfDrop(Sim s)
+        static void PtfqDrop(Sim s)
         {
             if (s == null || s.HasBeenDestroyed) return;
             s.InteractionQueue.CancelAllInteractions();
             if (s.OccultManager.HasOccultType(OccultTypes.PlantSim)) s.OccultManager.RemoveOccultType(OccultTypes.PlantSim);
         }
 
-        delegate void PtfVoid();
-        static Sim sPtfSim, sPtfOther;
-        static OccultPlantSim sPtfOccult;
-        static bool sPtfBug, sPtfDone;
-        static string sPtfText, sPtfError;
-        static float sPtfChance = -1f;
-        static readonly FieldInfo sPtfReady = typeof(OccultPlantSim).GetField("mOutfitIsReady", BindingFlags.Instance | BindingFlags.NonPublic);
+        delegate void PtfqVoid();
+        static Sim sPtfqSim, sPtfqOther;
+        static OccultPlantSim sPtfqOccult;
+        static bool sPtfqBug, sPtfqDone;
+        static string sPtfqText, sPtfqError;
+        static float sPtfqChance = -1f;
+        static readonly FieldInfo sPtfqReady = typeof(OccultPlantSim).GetField("mOutfitIsReady", BindingFlags.Instance | BindingFlags.NonPublic);
 
-        static List<ForbiddenFruit> PtfFruit()
+        static List<ForbiddenFruit> PtfqFruit()
         {
             List<ForbiddenFruit> all = new List<ForbiddenFruit>();
-            foreach (Sim s in new Sim[] { sPtfSim, sPtfOther }) if (s != null && !s.HasBeenDestroyed && s.Inventory != null) foreach (ForbiddenFruit f in s.Inventory.FindAll<ForbiddenFruit>(false)) all.Add(f);
+            foreach (Sim s in new Sim[] { sPtfqSim, sPtfqOther }) if (s != null && !s.HasBeenDestroyed && s.Inventory != null) foreach (ForbiddenFruit f in s.Inventory.FindAll<ForbiddenFruit>(false)) all.Add(f);
             return all;
         }
 
-        static void PtfStale() { }
+        static void PtfqStale() { }
 
-        static void PtfTurn()
+        static void PtfqTurn()
         {
-            try { sPtfSim.OccultManager.AddOccultType(OccultTypes.PlantSim, true, false, false, sPtfOccult); }
-            catch (Exception e) { sPtfError = e.GetType().Name + ": " + e.Message; }
-            sPtfDone = true;
+            try { sPtfqSim.OccultManager.AddOccultType(OccultTypes.PlantSim, true, false, false, sPtfqOccult); }
+            catch (Exception e) { sPtfqError = e.GetType().Name + ": " + e.Message; }
+            sPtfqDone = true;
         }
 
-        static void PtfPlay()
+        static void PtfqPlay()
         {
             try
             {
                 Type pt = typeof(Sprinkler).GetNestedType("PlayWithSprinkler", BindingFlags.Public | BindingFlags.NonPublic);
-                InteractionDefinition def = (InteractionDefinition)pt.GetField("Singleton", kPtfAll).GetValue(null);
+                InteractionDefinition def = (InteractionDefinition)pt.GetField("Singleton", kPtfqAll).GetValue(null);
                 Sprinkler[] all = Sims3.Gameplay.Queries.GetObjects<Sprinkler>();
-                InteractionInstance i = def.CreateInstance(all.Length > 0 ? all[0] : new Sprinkler(), sPtfSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                ((PtfVoid)Delegate.CreateDelegate(typeof(PtfVoid), i, pt.GetMethod("StartPlaying", kPtfAll)))();  // bind-ok: EA's concrete method
+                InteractionInstance i = def.CreateInstance(all.Length > 0 ? all[0] : new Sprinkler(), sPtfqSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                ((PtfqVoid)Delegate.CreateDelegate(typeof(PtfqVoid), i, pt.GetMethod("StartPlaying", kPtfqAll)))();  // bind-ok: EA's concrete method
                 float water = 0f;
                 foreach (MotiveDelta m in i.MotiveDeltas) if (m.Motive == CommodityKind.Hygiene) water += m.ChangePerHour;
-                ((PtfVoid)Delegate.CreateDelegate(typeof(PtfVoid), i, pt.GetMethod("FinishPlaying", kPtfAll)))();  // bind-ok: EA's concrete method
-                sPtfBug = water <= 0f;
-                sPtfText = "PlantSim in the sprinkler, water an hour " + water;
+                ((PtfqVoid)Delegate.CreateDelegate(typeof(PtfqVoid), i, pt.GetMethod("FinishPlaying", kPtfqAll)))();  // bind-ok: EA's concrete method
+                sPtfqBug = water <= 0f;
+                sPtfqText = "PlantSim in the sprinkler, water an hour " + water;
             }
-            catch (Exception e) { sPtfError = e.GetType().Name + ": " + e.Message; }
-            sPtfDone = true;
+            catch (Exception e) { sPtfqError = e.GetType().Name + ": " + e.Message; }
+            sPtfqDone = true;
         }
 
-        static object PtfRun(Args a, int part)
+        static object PtfqRun(Args a, int part)
         {
             RequireLive();
-            string sw = kPtfSwitch[part], op = a.Str("op", "read");
+            string sw = kPtfqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { PtfUndo(); sPtfSet = true; PtfSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sPtfSet; PtfUndo(); return r; }
-            if (!sPtfSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { PtfqUndo(); sPtfqSet = true; PtfqSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sPtfqSet; PtfqUndo(); return r; }
+            if (!sPtfqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 60057) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sPtfBase = (int[])c.Clone(); PtfTrigger(part, r); return r; }
+            if (op == "trigger") { sPtfqBase = (int[])c.Clone(); PtfqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sPtfBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kPtfWould[part];
-            int would = c[ws] - sPtfBase[ws], fixd = c[ws + 1] - sPtfBase[ws + 1], err = c[ws + 2] - sPtfBase[ws + 2];
+            if (sPtfqBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kPtfqWould[part];
+            int would = c[ws] - sPtfqBase[ws], fixd = c[ws + 1] - sPtfqBase[ws + 1], err = c[ws + 2] - sPtfqBase[ws + 2];
             bool bug;
-            string detail = PtfRead(part, out bug);
+            string detail = PtfqRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -134,84 +134,84 @@ namespace Ts3Agent
             return r;
         }
 
-        static void PtfSetup(int part, Dictionary<string, object> r)
+        static void PtfqSetup(int part, Dictionary<string, object> r)
         {
-            sPtfSim = PtfPick(part == 0 || part == 2 || part == 3 || part == 5, r, null);
+            sPtfqSim = PtfqPick(part == 0 || part == 2 || part == 3 || part == 5, r, null);
             if (part == 0)
             {
-                sPtfOther = PtfPick(false, r, sPtfSim);
-                if (PtfFruit().Count > 0) throw new McpException("plantwoohoonull_force: an NPC already carries a forbidden fruit");
+                sPtfqOther = PtfqPick(false, r, sPtfqSim);
+                if (PtfqFruit().Count > 0) throw new McpException("plantwoohoonull_force: an NPC already carries a forbidden fruit");
             }
-            if (part == 1 && !sPtfSim.OccultManager.AddOccultType(OccultTypes.Vampire, false, false, false)) throw new McpException("poisonkissturn_force: could not make the NPC a vampire");
+            if (part == 1 && !sPtfqSim.OccultManager.AddOccultType(OccultTypes.Vampire, false, false, false)) throw new McpException("poisonkissturn_force: could not make the NPC a vampire");
             if (part == 4)
             {
-                FieldInfo f = typeof(CASUtils).GetField("sClothingSwapDelegates", kPtfAll);
-                if (f == null || sPtfReady == null) throw new McpException("plantoutfitwait_force: CASUtils.sClothingSwapDelegates or OccultPlantSim.mOutfitIsReady not found");
-                ((Dictionary<ulong, CASUtils.SwapReadyCallback>)f.GetValue(null))[sPtfSim.ObjectId.Value] = PtfStale;  // an outfit change that is still open
-                sPtfOccult = new OccultPlantSim();
+                FieldInfo f = typeof(CASUtils).GetField("sClothingSwapDelegates", kPtfqAll);
+                if (f == null || sPtfqReady == null) throw new McpException("plantoutfitwait_force: CASUtils.sClothingSwapDelegates or OccultPlantSim.mOutfitIsReady not found");
+                ((Dictionary<ulong, CASUtils.SwapReadyCallback>)f.GetValue(null))[sPtfqSim.ObjectId.Value] = PtfqStale;  // an outfit change that is still open
+                sPtfqOccult = new OccultPlantSim();
             }
         }
 
-        static void PtfTrigger(int part, Dictionary<string, object> r)
+        static void PtfqTrigger(int part, Dictionary<string, object> r)
         {
-            SimDescription d = sPtfSim.SimDescription;
+            SimDescription d = sPtfqSim.SimDescription;
             if (part == 0)
             {
-                bool yes = Pregnancy.Start(sPtfSim, sPtfOther);
-                sPtfBug = yes && d.Pregnancy == null && sPtfOther.SimDescription.Pregnancy == null;
-                sPtfText = "Pregnancy.Start said " + yes + ", Sims with a pregnancy " + ((d.Pregnancy != null ? 1 : 0) + (sPtfOther.SimDescription.Pregnancy != null ? 1 : 0)) + ", forbidden fruit " + PtfFruit().Count;
-                if (PtfFruit().Count != 1) throw new McpException("plantwoohoonull_force: EA gave no fruit");
+                bool yes = Pregnancy.Start(sPtfqSim, sPtfqOther);
+                sPtfqBug = yes && d.Pregnancy == null && sPtfqOther.SimDescription.Pregnancy == null;
+                sPtfqText = "Pregnancy.Start said " + yes + ", Sims with a pregnancy " + ((d.Pregnancy != null ? 1 : 0) + (sPtfqOther.SimDescription.Pregnancy != null ? 1 : 0)) + ", forbidden fruit " + PtfqFruit().Count;
+                if (PtfqFruit().Count != 1) throw new McpException("plantwoohoonull_force: EA gave no fruit");
             }
             else if (part == 1)
             {
                 BuffInstance b;
                 if (!BuffManager.BuffDictionary.TryGetValue((ulong)BuffNames.Poisoned, out b)) throw new McpException("poisonkissturn_force: no Poisoned moodlet in this game");
-                sPtfChance = BuffPoisoned.kChanceToTurnPlantSim;
+                sPtfqChance = BuffPoisoned.kChanceToTurnPlantSim;
                 BuffPoisoned.kChanceToTurnPlantSim = 1f;
-                b.mBuff.OnTimeout(sPtfSim.BuffManager, b, Buff.OnTimeoutReasons.kBuffTimedOut);
-                BuffPoisoned.kChanceToTurnPlantSim = sPtfChance; sPtfChance = -1f;
-                sPtfBug = sPtfSim.InteractionQueue.HasInteractionOfType((InteractionDefinition)Sim.BecomePlantSim.Singleton);
-                sPtfText = "poisoned vampire starts to turn into a PlantSim " + sPtfBug;
+                b.mBuff.OnTimeout(sPtfqSim.BuffManager, b, Buff.OnTimeoutReasons.kBuffTimedOut);
+                BuffPoisoned.kChanceToTurnPlantSim = sPtfqChance; sPtfqChance = -1f;
+                sPtfqBug = sPtfqSim.InteractionQueue.HasInteractionOfType((InteractionDefinition)Sim.BecomePlantSim.Singleton);
+                sPtfqText = "poisoned vampire starts to turn into a PlantSim " + sPtfqBug;
             }
             else if (part == 2)
             {
                 int yes = (OccultWerewolf.CanBecomeWerewolf(d, true) ? 1 : 0) + (OccultWitch.CanBecomeWitch(d, true) ? 1 : 0) + (OccultFairy.CanBecomeFairy(d, true) ? 1 : 0) + (OccultVampire.CanBecomeVampire(d, true) ? 1 : 0);
-                sPtfBug = yes > 0;
-                sPtfText = "of EA's four tests, yes for a PlantSim " + yes;
+                sPtfqBug = yes > 0;
+                sPtfqText = "of EA's four tests, yes for a PlantSim " + yes;
             }
             else if (part == 3)
             {
                 uint had = d.HairColors[0].ActiveColor.ARGB, now = had;
                 // EA rolls one of 121 greens: up to three restores if one gives the same
-                for (int i = 0; i < 3 && now == had; i++) { sPtfSim.OccultManager.AddOccultType(OccultTypes.PlantSim, false, false, true); now = d.HairColors[0].ActiveColor.ARGB; }
-                sPtfBug = now != had;
-                sPtfText = "hair colour " + had.ToString("X8") + ", after a restore " + now.ToString("X8");
+                for (int i = 0; i < 3 && now == had; i++) { sPtfqSim.OccultManager.AddOccultType(OccultTypes.PlantSim, false, false, true); now = d.HairColors[0].ActiveColor.ARGB; }
+                sPtfqBug = now != had;
+                sPtfqText = "hair colour " + had.ToString("X8") + ", after a restore " + now.ToString("X8");
             }
-            else Simulator.AddObject(new OneShotFunctionTask(part == 4 ? new Function(PtfTurn) : new Function(PtfPlay)));
+            else Simulator.AddObject(new OneShotFunctionTask(part == 4 ? new Function(PtfqTurn) : new Function(PtfqPlay)));
         }
 
-        static string PtfRead(int part, out bool bug)
+        static string PtfqRead(int part, out bool bug)
         {
-            if (sPtfError != null) throw new McpException("the test action failed: " + sPtfError);
-            if (part == 4) { bug = !sPtfDone; return "two hours after the turn began it still waits for the outfit " + bug; }
-            if (part == 5 && !sPtfDone) throw new McpException("plantsprinkler_force: still playing");
-            bug = sPtfBug;
-            return sPtfText;
+            if (sPtfqError != null) throw new McpException("the test action failed: " + sPtfqError);
+            if (part == 4) { bug = !sPtfqDone; return "two hours after the turn began it still waits for the outfit " + bug; }
+            if (part == 5 && !sPtfqDone) throw new McpException("plantsprinkler_force: still playing");
+            bug = sPtfqBug;
+            return sPtfqText;
         }
 
-        static void PtfUndo()
+        static void PtfqUndo()
         {
-            if (sPtfChance >= 0f) { BuffPoisoned.kChanceToTurnPlantSim = sPtfChance; sPtfChance = -1f; }
-            foreach (ForbiddenFruit f in PtfFruit()) f.Destroy();
-            if (sPtfOccult != null && !sPtfDone) sPtfReady.SetValue(sPtfOccult, true);  // ends EA's wait; the NPC stays a PlantSim
-            else PtfDrop(sPtfSim);
-            if (sPtfSim != null && !sPtfSim.HasBeenDestroyed)
+            if (sPtfqChance >= 0f) { BuffPoisoned.kChanceToTurnPlantSim = sPtfqChance; sPtfqChance = -1f; }
+            foreach (ForbiddenFruit f in PtfqFruit()) f.Destroy();
+            if (sPtfqOccult != null && !sPtfqDone) sPtfqReady.SetValue(sPtfqOccult, true);  // ends EA's wait; the NPC stays a PlantSim
+            else PtfqDrop(sPtfqSim);
+            if (sPtfqSim != null && !sPtfqSim.HasBeenDestroyed)
             {
-                if (sPtfSim.OccultManager.HasOccultType(OccultTypes.Vampire)) sPtfSim.OccultManager.RemoveOccultType(OccultTypes.Vampire);
-                if (sPtfOccult == null) sPtfSim.InteractionQueue.CancelAllInteractions();
+                if (sPtfqSim.OccultManager.HasOccultType(OccultTypes.Vampire)) sPtfqSim.OccultManager.RemoveOccultType(OccultTypes.Vampire);
+                if (sPtfqOccult == null) sPtfqSim.InteractionQueue.CancelAllInteractions();
             }
-            sPtfSim = null; sPtfOther = null; sPtfOccult = null; sPtfBug = false; sPtfDone = false; sPtfText = null; sPtfError = null;
-            sPtfSet = false; sPtfBase = null;
+            sPtfqSim = null; sPtfqOther = null; sPtfqOccult = null; sPtfqBug = false; sPtfqDone = false; sPtfqText = null; sPtfqError = null;
+            sPtfqSet = false; sPtfqBase = null;
         }
     }
 }
