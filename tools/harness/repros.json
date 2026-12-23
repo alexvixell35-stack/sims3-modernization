@@ -270885,9 +270885,9 @@
   {
     "id": "simbroadcastold-force",
     "bug": "a save made before the fix keeps the trigger of every such reset for good (docs/12400)",
-    "fix": "ts3fixes BroadcastReset.cs: simbroadcastold (default off), docs/12400",
+    "fix": "ts3fixes BroadcastReset.cs: simbroadcastold (default on), docs/12400",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: An old save in which the Sims near one Sim keep playing repelled, terrified or shocked although nothing happens. Built 2026-12-22 from code, not yet run in game.",
+    "note": "Case trace: An old save in which the Sims near one Sim keep playing repelled, terrified or shocked although nothing happens. Built 2026-12-22 from code, run in the game 2026-12-23: off BROKEN, on FIXED.",
     "expect": "off: 'verdict: BROKEN' (would 111003 up). on: 'verdict: FIXED' (fixed 111004 up). errors 111005 = 0.",
     "switches": [
       "simbroadcastold"
@@ -271111,9 +271111,9 @@
   {
     "id": "simbroadcastold-save",
     "bug": "save test of simbroadcastold: a leftover trigger in a save goes, a Sim saved in the middle of the action keeps his (docs/12400)",
-    "fix": "ts3fixes BroadcastReset.cs: simbroadcastold (default off), docs/12400",
+    "fix": "ts3fixes BroadcastReset.cs: simbroadcastold (default on), docs/12400",
     "save": "Baseline-BP-Spring",
-    "note": "A save with one leftover and one Sim who really throws up, loaded with the switch off and on. Built 2026-12-22 from code, not yet run in game.",
+    "note": "A save with one leftover and one Sim who really throws up, loaded with the switch off and on. Built 2026-12-22 from code, run in the game 2026-12-23: passed.",
     "expect": "off: leftover true, on: leftover false; running true both times; errors 0",
     "switches": [
       "simbroadcastold"

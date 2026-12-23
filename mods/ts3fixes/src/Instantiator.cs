@@ -11,7 +11,7 @@ namespace Ts3Fixes
     {
         [Tunable] protected static bool kInstantiator = false;
         [Tunable] public static bool kSimbroadcastreset = true;  // ON by default (EA bug fix); simbroadcastreset (docs/12400): a Sim reset while vomiting, howling or streaking no longer makes everybody near him react for good
-        [Tunable] public static bool kSimbroadcastold = false;  // off by default; simbroadcastold (docs/12400): the same for a trigger that sits in the save already
+        [Tunable] public static bool kSimbroadcastold = true;  // simbroadcastold (docs/12400): the same for a trigger that sits in the save already
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

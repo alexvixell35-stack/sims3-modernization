@@ -23,8 +23,7 @@ reachmemofirehh
 
 # ---- excluded (default off, not in the set), by reason
 # simbroadcastreset (docs/12400), built 2026-12-22: default ON, so not listed.
-# simbroadcastold (docs/12400), built 2026-12-22, default off, not yet run in game:
-#   simbroadcastold
+# simbroadcastold (docs/12400), built 2026-12-22: default ON since 2026-12-23 (proven, repro and save test simbroadcastold-save), so not listed.
 # stairwaitendhh (docs/612 §2, household twin of stairwaitend), built 2026-12-16, not yet run in game (household repro stairwaitendhh-landing pending):
 #   stairwaitendhh
 # docs/967 sibhits (post/sibhits-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):

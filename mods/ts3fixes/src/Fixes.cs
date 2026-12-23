@@ -2776,7 +2776,7 @@ namespace Ts3Fixes
                 case "aptpossess": return Instantiator.kAptPossess;
                 case "firedoorkeep": return Instantiator.kFireDoorKeep;
                 case "simbroadcastreset": return Instantiator.kSimbroadcastreset;  // BroadcastReset.cs (docs/12400): a Sim reset while vomiting, howling or streaking no longer makes everybody near him react for good, ON (EA bug fix)
-                case "simbroadcastold": return Instantiator.kSimbroadcastold;  // BroadcastReset.cs (docs/12400): the same for a trigger that sits in the save already, off
+                case "simbroadcastold": return Instantiator.kSimbroadcastold;  // BroadcastReset.cs (docs/12400): the same for a trigger that sits in the save already, on
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

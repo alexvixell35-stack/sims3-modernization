@@ -1,13 +1,13 @@
 # 12400. Reaction triggers that a reset leaves on a Sim (2026-12-22)
 
-Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/BroadcastReset.cs`, checks in `BroadcastResetChecks.cs`. A swap is installed, with an
+Status: `simbroadcastold` proven in game 2026-12-23 (off BROKEN, on FIXED, errors 0; save test passed). The results of the other switches are in the PR. Source `mods/ts3fixes/src/BroadcastReset.cs`, checks in `BroadcastResetChecks.cs`. A swap is installed, with an
 original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
 otherwise.
 
 | Switch | Default | Counters (would / fixed / errors) | What it does |
 |---|---|---|---|
 | `simbroadcastreset` | on | 111000 / 111001 / 111002 | a Sim reset while vomiting, howling or streaking no longer makes everybody near him react for good |
-| `simbroadcastold` | off | 111003 / 111004 / 111005 | the same for a trigger that sits in the save already |
+| `simbroadcastold` | on | 111003 / 111004 / 111005 | the same for a trigger that sits in the save already |
 
 111006-111009 are spare.
 
@@ -21,7 +21,7 @@ otherwise.
 
 - Cause: a save made before the fix keeps the trigger of every such reset for good.
 - When: An old save in which the Sims near one Sim keep playing repelled, terrified or shocked although nothing happens.
-- Fix: one sim-minute after a load one look over all lots ends the same triggers when the action that made them no longer runs. A Sim who was saved in the middle of the action keeps his. OFF until the save test `simbroadcastold-save` has run, because it changes saved data.
+- Fix: one sim-minute after a load one look over all lots ends the same triggers when the action that made them no longer runs. A Sim who was saved in the middle of the action keeps his. It changes saved data, so it was off until the save test `simbroadcastold-save` had passed (2026-12-23): one save with two leftovers and one Sim who really throws up, loaded with the switch off (leftovers stay) and on (leftovers gone); the running action kept its trigger both times. On by default since then. Nothing gets smaller for the player.
 
 ## Overlap
 

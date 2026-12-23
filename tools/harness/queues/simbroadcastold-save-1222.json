@@ -1,11 +1,11 @@
 {
-  "note": "simbroadcastold-save (2026-12-22): A save with one leftover and one Sim who really throws up, loaded with the switch off and on. Built 2026-12-22 from code, not yet run in game.",
+  "note": "simbroadcastold-save (2026-12-22): A save with one leftover and one Sim who really throws up, loaded with the switch off and on. Run in the game 2026-12-23: off the leftover stays, on it is gone, the running action keeps its trigger both times, errors 0.",
   "stopQueueOnFail": false,
   "rewind": "off",
   "jobs": [
     {
       "id": "simbroadcastold-save",
-      "note": "[est 20 min] A save with one leftover and one Sim who really throws up, loaded with the switch off and on. Built 2026-12-22 from code, not yet run in game.",
+      "note": "[est 20 min] A save with one leftover and one Sim who really throws up, loaded with the switch off and on. Run in the game 2026-12-23: off the leftover stays, on it is gone, the running action keeps its trigger both times, errors 0.",
       "asi": "tested",
       "noiseCheck": false,
       "gameArgs": [

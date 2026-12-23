@@ -16,7 +16,7 @@ namespace Ts3Fixes
     // fixed / errors.
     //
     //   simbroadcastreset  [111000-111002] a Sim reset while vomiting, howling, streaking ... no longer makes everybody near react for good
-    //   simbroadcastold    [111003-111005] after a load: the same for a trigger that sits in the save already (OFF: changes saved data, save test first)
+    //   simbroadcastold    [111003-111005] after a load: the same for a trigger that sits in the save already (changes saved data; save test simbroadcastold-save)
     //
     // The actions keep their ReactionBroadcaster in a local variable or a field no Cleanup touches and end it only on the normal way
     // out. The lot keeps it (Lot.mSavedData.mReactions), also in the save. After InteractionQueue.OnReset none of the actions of this
