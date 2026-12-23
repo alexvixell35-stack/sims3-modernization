@@ -38,7 +38,7 @@ otherwise.
 
 - Cause: WaterskiSki.Cleanup never asks whether the skiing began.
 - When: Cancel "Waterski" while it waits in the queue: the Sim is in swimwear at once, and the boat forgets the Sim who is skiing behind it.
-- Fix: clothes change only when this action put the skis on, and the skier behind the boat is kept when he is another Sim. A Waterski run that began ends as before.
+- Fix: clothes change only when this action put the skis on, and the skier behind the boat is kept when he is another Sim, or the same Sim with an earlier Waterski that goes on (this last case is not in the forced repro). A Waterski run that began ends as before.
 
 ## waterskistandin
 

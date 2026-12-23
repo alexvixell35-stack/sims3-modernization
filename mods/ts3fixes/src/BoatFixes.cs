@@ -190,10 +190,27 @@ namespace Ts3Fixes
 
         // ---- waterskiqueued ------------------------------------------------------------------------------------------------
 
+        // The skier's own second order, cancelled before it began while his first one goes on: the boat keeps its skier, and only the part
+        // of the cleanup that all orders share runs.
+        static bool BtfOwnSecond(InteractionInstance i)
+        {
+            try
+            {
+                InteractionInstance c = i.InstanceActor != null && !i.InstanceActor.HasBeenDestroyed ? i.InstanceActor.CurrentInteraction : null;
+                if (!(c is Boat.WaterskiSki) || c == i || i.InteractionStartedAt.Ticks != 0 || c.InteractionStartedAt.Ticks == 0 || c.Target != i.Target || !BtfTry("waterskiqueued", kBtfSki)) return false;
+                ((BtfVoidFn)Bind(typeof(BtfVoidFn), i, typeof(Boat.WaterskiSki).BaseType.GetMethod("Cleanup", kBtfAll, null, Type.EmptyTypes, null)))();
+                BtfDone(true, kBtfSki);
+                return true;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kBtfSki + 2]++; return false; }
+        }
+
         public class BtfSkiHook
         {
             public void CleanupHook()
             {
+                if (BtfOwnSecond((InteractionInstance)(object)this)) return;
                 Sim other = null;
                 BoatSpeedBoat b = null;
                 bool on = false;
