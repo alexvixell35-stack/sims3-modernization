@@ -14161,6 +14161,26 @@
       "what": "fireclip react repair by kind: flee 7980, ring 7981, stay 7982 (no flee place: EA's plan left as it is); registry.ts reserve refuses (maintainer blocks 0-1999 and 6000-6999 are full, 7xxx is outside them), entered by hand",
       "at": "2026-12-20T10:00:00.000Z",
       "worktree": "bugfix-fireclip-stuck-1220"
+    },
+    {
+      "id": "doc-12396",
+      "kind": "doc",
+      "from": 12396,
+      "to": 12396,
+      "by": "questsimsafe1223",
+      "what": "no death of old age for the Sim of a running quest",
+      "at": "2026-12-23T23:45:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-119481",
+      "kind": "fixes",
+      "from": 119481,
+      "to": 119510,
+      "by": "questsimsafe1223",
+      "what": "questsimsafe: would / deaths dropped / errors / daily checks answered no / the same for Sims of other worlds 119481-119485; the rest spare",
+      "at": "2026-12-23T23:45:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

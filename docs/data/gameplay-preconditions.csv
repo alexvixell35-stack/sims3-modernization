@@ -343,3 +343,4 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+questsimsafe_force,ForceQuestSimHandlers,Live,"none (forced repro, test set-up): makes three test Sims on a lot without played Sims, gives the played Sim a quest with one of them, lets the elders die and removes everything",stress,,handler,live

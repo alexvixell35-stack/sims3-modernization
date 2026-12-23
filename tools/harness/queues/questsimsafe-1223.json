@@ -1,0 +1,75 @@
+{
+  "note": "The forced repro of docs/12396 (2026-12-23), off then on. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-questsimsafe",
+      "note": "[est 3 min] questsimsafe off then on: two test elders past their life span, one with a running quest; EA's daily check and death alarm. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "questsimsafe-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kQuestSimSafe(, |$)": 1,
+        "^ts3fixes: questsimsafe result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: questsimsafe result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kQuestSimSafe(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kQuestSimSafe, kZzz",
+            "ts3fixes: settings on: kQuestSimSafe"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kQuestSimSafeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: questsimsafe result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: questsimsafe result (switch off): would 119481=1, fixed 119482=0"
+          ],
+          "noMatch": [
+            "ts3fixes: questsimsafe result (switch off): would 119481=0, fixed 119482=0",
+            "ts3fixes: questsimsafe result (switch on): would 119481=1, fixed 119482=1",
+            "questsimsafe result (switch off): would 119481=1, fixed 119482=0"
+          ]
+        },
+        "^ts3fixes: questsimsafe result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: questsimsafe result (switch on): would 119481=1, fixed 119482=1"
+          ],
+          "noMatch": [
+            "ts3fixes: questsimsafe result (switch on): would 119481=1, fixed 119482=0",
+            "ts3fixes: questsimsafe result (switch off): would 119481=1, fixed 119482=1",
+            "questsimsafe result (switch on): would 119481=1, fixed 119482=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    }
+  ]
+}
