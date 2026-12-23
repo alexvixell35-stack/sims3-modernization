@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+plannerwatchjig_force,ForceHiddenHelpersHandlers,Live,"none (forced repro, docs/12343, test set-up): a new business planner is put into its presenting state, a resident watches it",stress,,handler,live
+wormholejig_force,ForceHiddenHelpersHandlers,Live,"none (forced repro, docs/12343, test set-up): a resident runs the Store wormhole order, the choice of the place is answered by the test",stress,,handler,live
+stormjig_force,ForceHiddenHelpersHandlers,Live,"none (forced repro, docs/12343, test set-up): a meteor shower object without its alarms throws one bolt",stress,,handler,live
+hiddenhelpers_saved,ForceHiddenHelpersHandlers,Live,"none (save test, docs/12343, test set-up): a leftover helper object and a watching resident before a save, counted after the load",stress,,handler,live

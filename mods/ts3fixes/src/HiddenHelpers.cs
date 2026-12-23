@@ -78,13 +78,16 @@ namespace Ts3Fixes
             return found;
         }
 
+        // The planner hides the model once the spot is found. Without a spot EA itself has just destroyed the helper; it goes at the end of the tick.
+        static bool HdnPlaced(SocialJigOnePerson j) { return (j.GetHiddenFlags() & HiddenFlags.Model) != 0; }
+
         // The end of the Sim's order, also by a cancel or a reset. Never throws anything but a reset.
-        static void HdnEnd(string sw, int slot, Sim s)
+        static void HdnEnd(string sw, int slot, Sim s, bool planner)
         {
             try
             {
                 if (s == null) return;
-                foreach (SocialJigOnePerson j in HdnOf(s)) if (HdnCase(sw, slot)) j.Destroy();
+                foreach (SocialJigOnePerson j in HdnOf(s)) if ((!planner || HdnPlaced(j)) && HdnCase(sw, slot)) j.Destroy();
             }
             catch (ResetException) { throw; }
             catch (Exception e) { HdnError(sw, slot, e); }
@@ -95,7 +98,7 @@ namespace Ts3Fixes
             protected bool Hook()
             {
                 try { return Orig(); }
-                finally { HdnEnd("plannerwatchjig", kHdnWatch, ((InteractionInstance)(object)this).InstanceActor as Sim); }
+                finally { HdnEnd("plannerwatchjig", kHdnWatch, ((InteractionInstance)(object)this).InstanceActor as Sim, true); }
             }
             protected bool Orig() { return false; }
         }
@@ -116,7 +119,7 @@ namespace Ts3Fixes
                 {
                     Sim s = sHdnSimA.GetValue(j) as Sim;
                     if (s.HasBeenDestroyed || s.InteractionQueue == null || !HdnUnused(s.InteractionQueue.Count, s.Posture != null && object.ReferenceEquals(s.Posture, s.Standing))) continue;
-                    if ((j.GetHiddenFlags() & HiddenFlags.Model) == 0) continue;  // the planner hides the model, a helper made visible or half built is not its own
+                    if (!HdnPlaced(j)) continue;
                     n++;
                     if (HdnCase("plannerwatchjig", kHdnWatch)) j.Destroy();
                 }
@@ -151,7 +154,7 @@ namespace Ts3Fixes
             protected bool Hook()
             {
                 try { return Orig(); }
-                finally { if (ShortcutOn("wormholejig")) HdnEnd("wormholejig", kHdnWorm, ((InteractionInstance)(object)this).InstanceActor as Sim); }
+                finally { if (ShortcutOn("wormholejig")) HdnEnd("wormholejig", kHdnWorm, ((InteractionInstance)(object)this).InstanceActor as Sim, false); }
             }
             protected bool Orig() { return false; }
         }
