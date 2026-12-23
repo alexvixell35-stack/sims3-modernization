@@ -441,3 +441,5 @@ fleawash_force,ForceMoodlets4Handlers,Live,none: a flea moodlet is given and EA'
 singedtwin_force,ForceMoodlets4Handlers,Live,none: the electric Singed moodlet is given and EA's change of clothes is called (docs/12251 repro),stress,,handler,none
 magnetroof_force,ForceMoodlets4Handlers,Live,none: EA's lightning order is run for a Sim who is no longer outside (docs/12251 repro),stress,,handler,none
 spacesimpay_force,ForceSpaceRidePayHandlers,Live,"none: a space simulator is placed beside a townsperson on a community lot and EA's ride order is given (docs/12253 repro)",stress,"a townsperson with money on a community lot without an owner",handler,live
+tutorwait_force,ForceTutorBroomHandlers,Live,none: two pairs of NPCs are sent to tutor and one side drops out (docs/12254 repro),stress,,handler,none
+broomtipgone_force,ForceTutorBroomHandlers,Live,none: the active Sim watches at a broom arena made for the test and its rider is taken away (docs/12254 repro),stress,,handler,none

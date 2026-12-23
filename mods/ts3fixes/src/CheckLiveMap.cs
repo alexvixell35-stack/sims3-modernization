@@ -112,6 +112,7 @@ namespace Ts3Fixes
                 case "bribeguard": return EpLive(typeof(BrHook), 1, "sBrDict", sBrDict, null);
                 case "bridgeguard": return EpJoin(EpJoin(EpLive(typeof(BridgeGuardHook), 1, "sBgSim", sBgSim, null), EpLive(typeof(BridgeGuardStanceHook), 1)), EpLive(typeof(LoopIdleHook), 0));
                 case "broadcastcatchup": return EpJoin(EpLive(typeof(ChmParentHook), 0), EpLive(typeof(ChmReactHook), 0, "sChmLotData", sChmLotData, null));
+                case "broomtipgone": return EpJoin(EpJoin(EpLive(typeof(TubrPupilEndHook), 0), EpLive(typeof(TubrTipHook), 0, "sTubrRider", sTubrRider, null)), EpLive(typeof(TubrTutorEndHook), 0));
                 case "bsltwguard": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LtwBsHook), 3), EpLive(typeof(LtwCashHook), 1)), EpLive(typeof(LtwCountHook), 2)), EpLive(typeof(LtwRecurseHook), 1)), EpLive(typeof(LtwRetestHook), 0, "sLtwRetestFlag", sLtwRetestFlag, typeof(bool)));
                 case "bsltwguardhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(LtwBsHook), 3), EpLive(typeof(LtwCashHook), 1)), EpLive(typeof(LtwCountHook), 2)), EpLive(typeof(LtwRecurseHook), 1)), EpLive(typeof(LtwRetestHook), 0, "sLtwRetestFlag", sLtwRetestFlag, typeof(bool)));
                 case "bsrefund": return EpLive(typeof(BoardingRefundHook), 2);
@@ -1146,6 +1147,7 @@ namespace Ts3Fixes
                 case "tubbrokenfx": return EpJoin(EpLive(typeof(Rp3GraniteHook), 0), EpLive(typeof(Rp3RimHook), 0));
                 case "turnjigskip": return EpLive(typeof(FpYieldHook), 3);
                 case "turnrealwalk": return EpLive(typeof(SfCuTurnReal), 1);
+                case "tutorwait": return EpJoin(EpJoin(EpLive(typeof(TubrPupilEndHook), 0), EpLive(typeof(TubrTutorEndHook), 0)), EpLive(typeof(TubrWaitHook), 0));
                 case "tvdisclisten": return EpLive(typeof(ShTvHook), 0, "sShTvL", sShTvL, null);
                 case "tvdisclistener": return EpJoin(EpLive(typeof(BTdHook), 1, "sTdListener", sTdListener, null), EpLive(typeof(ShTvHook), 0, "sShTvL", sShTvL, null));
                 case "tvdisclistenhh": return EpLive(typeof(ShTvHook), 0, "sShTvL", sShTvL, null);

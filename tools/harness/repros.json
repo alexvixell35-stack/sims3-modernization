@@ -329251,5 +329251,439 @@
         ]
       }
     }
+  },
+  {
+    "id": "tutorwait-force",
+    "bug": "the tutor's order puts the lesson into the pupil's queue without a link and then waits without an end; when the tutor stops, EA breaks off what the pupil does at that moment and leaves the lesson in his queue (docs/12254)",
+    "fix": "ts3fixes TutorBroom.cs: tutorwait (default on, EA bug fix), docs/12254",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The pupil is still busy when the tutor arrives, and either the lesson is taken out of the pupil's queue or the tutor is called away. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115310 up). on: 'verdict: FIXED' (fixed 115311 up). errors 115312 = 0.",
+    "switches": [
+      "tutorwait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tutorwait": false
+        },
+        "mustMatch": "\"tutorwait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tutorwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two adult NPCs and two pupils, each pair in one place, the pupils busy"
+      },
+      {
+        "cmd": "tutorwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 30,
+        "note": "off arm: both adults are sent to tutor by EA's own call"
+      },
+      {
+        "cmd": "tutorwait_force",
+        "args": {
+          "op": "end"
+        },
+        "mustMatch": "\"ready\":\\s*true",
+        "waitS": 15,
+        "note": "off arm: the first pupil's lesson is taken out of his queue, the second tutor's order is cancelled"
+      },
+      {
+        "cmd": "tutorwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TutorwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tutorwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tutorwait": true
+        },
+        "mustMatch": "\"tutorwait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tutorwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two adult NPCs and two pupils, each pair in one place, the pupils busy"
+      },
+      {
+        "cmd": "tutorwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 30,
+        "note": "on arm: both adults are sent to tutor by EA's own call"
+      },
+      {
+        "cmd": "tutorwait_force",
+        "args": {
+          "op": "end"
+        },
+        "mustMatch": "\"ready\":\\s*true",
+        "waitS": 15,
+        "note": "on arm: the first pupil's lesson is taken out of his queue, the second tutor's order is cancelled"
+      },
+      {
+        "cmd": "tutorwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TutorwaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tutorwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tutorwait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tutorwait": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tutorwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tutorwait force (switch off): first tutor still waits for nobody True; second pupil's present order broken off True, lesson without a tutor left True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tutorwait force (switch on): first tutor still waits for nobody True; second pupil's present order broken off True, lesson without a tutor left True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tutorwait force (switch off): first tutor still waits for nobody True; second pupil's present order broken off True, lesson without a tutor left True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tutorwait force (switch on): first tutor still waits for nobody True; second pupil's present order broken off True, lesson without a tutor left True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tutorwait force (switch off): first tutor still waits for nobody True; second pupil's present order broken off True, lesson without a tutor left True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tutorwait force (switch on): first tutor still waits for nobody True; second pupil's present order broken off True, lesson without a tutor left True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tutorwait\":false": {
+        "match": [
+          "{\"tutorwait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tutorwait\":true}"
+        ]
+      },
+      "\"tutorwait\":true": {
+        "match": [
+          "{\"tutorwait\":true}"
+        ],
+        "noMatch": [
+          "{\"tutorwait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tutorwait result (switch off): would 115310=1, fixed 115311=0, errors 115312=0"
+        ],
+        "noMatch": [
+          "tutorwait result (switch on): would 115310=1, fixed 115311=1, errors 115312=0",
+          "tutorwait result (switch off): would 115310=0, fixed 115311=0, errors 115312=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tutorwait result (switch on): would 115310=1, fixed 115311=1, errors 115312=0"
+        ],
+        "noMatch": [
+          "tutorwait result (switch off): would 115310=1, fixed 115311=0, errors 115312=0",
+          "tutorwait result (switch on): would 115310=1, fixed 115311=1, errors 115312=2",
+          "tutorwait result (switch on): would 115310=1, fixed 115311=0, errors 115312=0"
+        ]
+      },
+      "\"ready\":\\s*true": {
+        "match": [
+          "{\"ready\": true}"
+        ],
+        "noMatch": [
+          "{\"ready\": false}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "broomtipgone-force",
+    "bug": "the spectator at the broom arena looks for the rider only when he stands at the tip jar. If the rider has left meanwhile, he pays all the same and the order then ends with a script error (docs/12254)",
+    "fix": "ts3fixes TutorBroom.cs: broomtipgone (default on, EA bug fix), docs/12254",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A spectator goes to tip a rider, and the ride ends while he walks to the jar. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115313 up). on: 'verdict: FIXED' (fixed 115314 up). errors 115315 = 0.",
+    "switches": [
+      "broomtipgone"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "broomtipgone": false
+        },
+        "mustMatch": "\"broomtipgone\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "broomtipgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim, a rider and a broom arena with a tip jar near him"
+      },
+      {
+        "cmd": "broomtipgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: the active Sim watches; the rider leaves while he walks to the tip jar"
+      },
+      {
+        "cmd": "broomtipgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BroomtipgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "broomtipgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "broomtipgone": true
+        },
+        "mustMatch": "\"broomtipgone\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "broomtipgone_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim, a rider and a broom arena with a tip jar near him"
+      },
+      {
+        "cmd": "broomtipgone_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: the active Sim watches; the rider leaves while he walks to the tip jar"
+      },
+      {
+        "cmd": "broomtipgone_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BroomtipgoneCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "broomtipgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "broomtipgone": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "broomtipgone": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "broomtipgone_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"broomtipgone force (switch off): the rider left during the walk to the tip jar: money gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"broomtipgone force (switch on): the rider left during the walk to the tip jar: money gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"broomtipgone force (switch off): the rider left during the walk to the tip jar: money gone True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"broomtipgone force (switch on): the rider left during the walk to the tip jar: money gone True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"broomtipgone force (switch off): the rider left during the walk to the tip jar: money gone True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"broomtipgone force (switch on): the rider left during the walk to the tip jar: money gone True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"broomtipgone\":false": {
+        "match": [
+          "{\"broomtipgone\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"broomtipgone\":true}"
+        ]
+      },
+      "\"broomtipgone\":true": {
+        "match": [
+          "{\"broomtipgone\":true}"
+        ],
+        "noMatch": [
+          "{\"broomtipgone\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "broomtipgone result (switch off): would 115313=1, fixed 115314=0, errors 115315=0"
+        ],
+        "noMatch": [
+          "broomtipgone result (switch on): would 115313=1, fixed 115314=1, errors 115315=0",
+          "broomtipgone result (switch off): would 115313=0, fixed 115314=0, errors 115315=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "broomtipgone result (switch on): would 115313=1, fixed 115314=1, errors 115315=0"
+        ],
+        "noMatch": [
+          "broomtipgone result (switch off): would 115313=1, fixed 115314=0, errors 115315=0",
+          "broomtipgone result (switch on): would 115313=1, fixed 115314=1, errors 115315=2",
+          "broomtipgone result (switch on): would 115313=1, fixed 115314=0, errors 115315=0"
+        ]
+      }
+    }
   }
 ]
