@@ -54,11 +54,11 @@ namespace Ts3Agent
         }
 
         // An object of this class: a new one out of the world, else one that is in town already.
-        static T FhmObj<T>(params string[] names) where T : GameObject
+        static T FhmObj<T>(ProductVersion pack, params string[] names) where T : GameObject
         {
             foreach (string n in names)
             {
-                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
+                GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n, pack) as GameObject;
                 T t = g as T;
                 if (t != null) { sFhmMade.Add(t); return t; }
                 if (g != null) g.Destroy();
@@ -156,7 +156,7 @@ namespace Ts3Agent
                         if (!GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(at), false)) throw new McpException("lasttip_force: no place on " + far.Name);
                     }
                     sFhmGuitar = GlobalFunctions.CreateObjectOutOfWorld("musicalInstrumentGuitar", ProductVersion.BaseGame) as Sims3.Gameplay.Objects.HobbiesSkills.Guitar;
-                    if (sFhmGuitar == null) sFhmGuitar = FhmObj<Sims3.Gameplay.Objects.HobbiesSkills.Guitar>();
+                    if (sFhmGuitar == null) sFhmGuitar = FhmObj<Sims3.Gameplay.Objects.HobbiesSkills.Guitar>(ProductVersion.BaseGame);
                     else sFhmMade.Add(sFhmGuitar);
                     break;
                 }
@@ -208,7 +208,7 @@ namespace Ts3Agent
                 }
                 case "harpcolorkeep":
                 {
-                    LaserHarp h = FhmObj<LaserHarp>("musicalInstrumentLaserHarp");
+                    LaserHarp h = FhmObj<LaserHarp>(ProductVersion.EP11, "harpLaser");
                     Vector3 blue = new Vector3(0.1f, 0.2f, 0.9f), red = new Vector3(0.9f, 0.1f, 0.1f);
                     h.LaserColor = blue; h.LaserIdleColor = red;
                     h.OnStartup();  // as at a load
@@ -229,7 +229,7 @@ namespace Ts3Agent
                     Type vt = typeof(Sims3.Store.Objects.Violin), pt = vt.GetNestedType("Play", kFhmAll);
                     // the class is there without the Store content; any model will do
                     Sims3.Store.Objects.Violin v = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, "Sims3.Store.Objects.Violin,Sims3StoreObjects", null) as Sims3.Store.Objects.Violin;
-                    if (v == null) v = FhmObj<Sims3.Store.Objects.Violin>("violin", "Violin");
+                    if (v == null) v = FhmObj<Sims3.Store.Objects.Violin>(ProductVersion.BaseGame, "violin", "Violin");
                     else sFhmMade.Add(v);
                     InteractionInstance play = FhmMake(pt, v, sFhmSim);
                     ObjectSound s = new ObjectSound(v.ObjectId, "guitar_loop_lvl1");
