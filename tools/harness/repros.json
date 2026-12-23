@@ -270679,6 +270679,178 @@
     ]
   },
   {
+    "id": "foreigndead-force",
+    "bug": "Phone.Call.CanCallForeignSim has no dead test (CanCallSim does) and dying never clears a mini's Contactable flag, so dead foreign Sims are offered for foreign chat and foreign visitor invitations (docs/3602)",
+    "fix": "ts3fixes ForeignDead.cs: foreigndead (default on, EA bug fix), docs/3602",
+    "save": "any world with an active Sim (the step builds its own foreign Sim record)",
+    "note": "Case trace: GetAllValidForeignCallees -> per foreign MiniSimDescription CanCallForeignSim(actor, mini) (contactable, toddler, future world, pet; no IsDead) -> PhoneSimPicker list -> CallChatForeign / CallInviteOverForeignVisitors. The force step builds a stand-alone dead, contactable adult MiniSimDescription (no constructor, so no genealogy or relationship is touched and it is not in the world's list) and calls EA's CanCallForeignSim with the active Sim. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 35220 up (callable); on fixed 35221 up (refused); errors 35222 = 0.",
+    "switches": [
+      "foreigndead"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "foreigndead": false
+        },
+        "mustMatch": "\"foreigndead\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "foreigndead_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a dead, contactable foreign adult record; caller the active Sim"
+      },
+      {
+        "cmd": "foreigndead_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's CanCallForeignSim"
+      },
+      {
+        "cmd": "foreigndead_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ForeignDeadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foreigndead": true
+        },
+        "mustMatch": "\"foreigndead\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "foreigndead_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a dead, contactable foreign adult record; caller the active Sim"
+      },
+      {
+        "cmd": "foreigndead_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's CanCallForeignSim"
+      },
+      {
+        "cmd": "foreigndead_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ForeignDeadCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed[a-z ]* \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "foreigndead": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "foreigndead": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"foreigndead force (switch off): dead contactable foreign adult, caller Ann Lee; CanCallForeignSim = False; would 0, refused 1, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"foreigndead force (switch on): dead contactable foreign adult, caller Ann Lee; CanCallForeignSim = False; would 0, refused 1, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"foreigndead force (switch off): dead contactable foreign adult, caller Ann Lee; CanCallForeignSim = False; would 0, refused 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"foreigndead force (switch on): dead contactable foreign adult, caller Ann Lee; CanCallForeignSim = False; would 0, refused 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"foreigndead force (switch off): dead contactable foreign adult, caller Ann Lee; CanCallForeignSim = False; would 0, refused 1, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"foreigndead force (switch on): dead contactable foreign adult, caller Ann Lee; CanCallForeignSim = False; would 0, refused 1, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"foreigndead\":false": {
+        "match": [
+          "{\"foreigndead\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"foreigndead\":true}"
+        ]
+      },
+      "\"foreigndead\":true": {
+        "match": [
+          "{\"foreigndead\":true}"
+        ],
+        "noMatch": [
+          "{\"foreigndead\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "foreigndead result (switch off): would 35220=1, fixed 35221=0, errors 35222=0"
+        ],
+        "noMatch": [
+          "foreigndead result (switch on): would 35220=1, fixed 35221=1, errors 35222=0",
+          "foreigndead result (switch off): would 35220=0, fixed 35221=0, errors 35222=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed[a-z ]* \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "foreigndead result (switch on): would 35220=1, fixed 35221=1, errors 35222=0"
+        ],
+        "noMatch": [
+          "foreigndead result (switch off): would 35220=1, fixed 35221=0, errors 35222=0",
+          "foreigndead result (switch on): would 35220=1, fixed 35221=1, errors 35222=2",
+          "foreigndead result (switch on): would 35220=1, fixed 35221=0, errors 35222=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,177 +274035,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "foreigndead-force",
-    "bug": "Phone.Call.CanCallForeignSim has no dead test (CanCallSim does) and dying never clears a mini's Contactable flag, so dead foreign Sims are offered for foreign chat and foreign visitor invitations (docs/3602)",
-    "fix": "ts3fixes ForeignDead.cs: foreigndead (default on, EA bug fix), docs/3602",
-    "save": "any world with an active Sim (the step builds its own foreign Sim record)",
-    "note": "Case trace: GetAllValidForeignCallees -> per foreign MiniSimDescription CanCallForeignSim(actor, mini) (contactable, toddler, future world, pet; no IsDead) -> PhoneSimPicker list -> CallChatForeign / CallInviteOverForeignVisitors. The force step builds a stand-alone dead, contactable adult MiniSimDescription (no constructor, so no genealogy or relationship is touched and it is not in the world's list) and calls EA's CanCallForeignSim with the active Sim. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 35220 up (callable); on fixed 35221 up (refused); errors 35222 = 0.",
-    "switches": [
-      "foreigndead"
-    ],
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "foreigndead": false
-        },
-        "mustMatch": "\"foreigndead\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "foreigndead_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a dead, contactable foreign adult record; caller the active Sim"
-      },
-      {
-        "cmd": "foreigndead_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's CanCallForeignSim"
-      },
-      {
-        "cmd": "foreigndead_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ForeignDeadCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "foreigndead": true
-        },
-        "mustMatch": "\"foreigndead\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "foreigndead_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a dead, contactable foreign adult record; caller the active Sim"
-      },
-      {
-        "cmd": "foreigndead_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's CanCallForeignSim"
-      },
-      {
-        "cmd": "foreigndead_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ForeignDeadCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed[a-z ]* \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "foreigndead": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "foreigndead": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"foreigndead force (switch off): dead contactable foreign adult, caller Ann Lee; CanCallForeignSim = False; would 0, refused 1, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"foreigndead force (switch on): dead contactable foreign adult, caller Ann Lee; CanCallForeignSim = False; would 0, refused 1, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"foreigndead force (switch off): dead contactable foreign adult, caller Ann Lee; CanCallForeignSim = False; would 0, refused 1, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"foreigndead force (switch on): dead contactable foreign adult, caller Ann Lee; CanCallForeignSim = False; would 0, refused 1, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"foreigndead force (switch off): dead contactable foreign adult, caller Ann Lee; CanCallForeignSim = False; would 0, refused 1, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"foreigndead force (switch on): dead contactable foreign adult, caller Ann Lee; CanCallForeignSim = False; would 0, refused 1, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"foreigndead\":false": {
-        "match": [
-          "{\"foreigndead\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"foreigndead\":true}"
-        ]
-      },
-      "\"foreigndead\":true": {
-        "match": [
-          "{\"foreigndead\":true}"
-        ],
-        "noMatch": [
-          "{\"foreigndead\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "foreigndead result (switch off): would 35220=1, fixed 35221=0, errors 35222=0"
-        ],
-        "noMatch": [
-          "foreigndead result (switch on): would 35220=1, fixed 35221=1, errors 35222=0",
-          "foreigndead result (switch off): would 35220=0, fixed 35221=0, errors 35222=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed[a-z ]* \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "foreigndead result (switch on): would 35220=1, fixed 35221=1, errors 35222=0"
-        ],
-        "noMatch": [
-          "foreigndead result (switch off): would 35220=1, fixed 35221=0, errors 35222=0",
-          "foreigndead result (switch on): would 35220=1, fixed 35221=1, errors 35222=2",
-          "foreigndead result (switch on): would 35220=1, fixed 35221=0, errors 35222=0"
-        ]
-      }
-    }
   }
 ]
