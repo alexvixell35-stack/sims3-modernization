@@ -98,4 +98,4 @@ while he babbles, a second play order for the same toddler.
 
 Save test `reportsplaypen-save`, queue `reportsplaypen-save-1223`: a save with both faults, made with the switches off, is loaded with
 them on. Census before: both 1 or more; after the load: 0 and 0, with both counters up; after a second save and load: 0 and 0.
-Saves `Cleanup-Test-BP-reports1` and `-reports2`.
+Saves `Repro-h1223-reports1` and `-reports2`.
