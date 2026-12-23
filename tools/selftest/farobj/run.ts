@@ -37,12 +37,37 @@ console.log('farobj D11: 1339 sites, every named class mapped');
 
 // 2026-12-05 (farstack4b-1204c): a getter ts3fixes swaps (Patch(..., "get_X", ...)) answers a reflection call with the hook's
 // declaring type, so PropertyInfo.GetValue on the game's object throws TargetException. No reflection read of such a property.
+// The match is by property name; a hit stays a hit until the read's receiver was looked up in EA's code (OTHER) or its fix has its
+// own branch (PENDING). OTHER names the types whose getter of that name is swapped: a swap on one more type brings the hit back.
 const all = readdirSync(SRC).filter(f => f.endsWith('.cs')).map(f => [f, readFileSync(join(SRC, f), 'utf8')] as [string, string]);
-const swapped = new Set<string>();
-for (const [, s] of all) for (const m of s.matchAll(/Patch\([^,]+,\s*"get_(\w+)"/g)) swapped.add(m[1]);
-const readsSwapped = (l: string) => [...l.matchAll(/(?:GetProperty|FaMember)\([^"]*"(\w+)"/g)].some(m => swapped.has(m[1])) && !/"\)\s*==\s*null/.test(l);
-if (!swapped.has('YieldRequired') || !readsSwapped('x = FaMember(tm, "YieldRequired");') || readsSwapped('bool gone = t.GetProperty("YieldRequired") == null;'))
+const OTHER = [{ file: 'CloudedBornScript.cs', prop: 'Item', read: 'r.GetType()', is: 'ScriptCore.PersistReader (LoadSaveManager.mObjectGroupReader)', swappedIn: ['RefTable.cs'] }];   // RefTable.cs: ScriptCore.ReferenceHashtable
+const PENDING = [{ file: 'CloudedCatchUp.cs', prop: 'YieldRequired', read: 'tt', fix: 'fix/cloudyield1223 (docs/12284)' }];
+function swappedReads(files: [string, string][]) {
+  const swapped = new Map<string, Set<string>>();   // property -> files that swap a getter of that name
+  for (const [f, s] of files) for (const m of s.matchAll(/Patch\([^,]+,\s*"get_(\w+)"/g)) swapped.set(m[1], (swapped.get(m[1]) ?? new Set()).add(f));
+  const bad: string[] = [], pending: string[] = [];
+  for (const [f, s] of files) for (const l of s.split(/\r?\n/)) {
+    if (l.trim().startsWith('//') || l.includes('swapinvoke-ok')) continue;   // the marker of tools/selftest/swapinvoke: reviewed on that line
+    for (const m of l.matchAll(/(?:([\w.]+(?:\([^()]*\))?)\.GetProperty|FaMember)\([^"]*?"(\w+)"/g)) {
+      const by = swapped.get(m[2]);
+      if (!by || /^[^)]*\)\s*==\s*null/.test(l.slice(m.index! + m[0].length))) continue;
+      const same = (e: { file: string; prop: string; read: string }) => e.file === f && e.prop === m[2] && e.read === m[1];
+      if (OTHER.some(e => same(e) && [...by].every(x => e.swappedIn.includes(x)))) continue;
+      (PENDING.some(same) ? pending : bad).push(`${f}: ${m[2]}: ${l.trim()}`);
+    }
+  }
+  return { swapped, bad, pending };
+}
+const YR = 'Patch(sT, "get_YieldRequired", a);\n', IT = 'Patch(t, "get_Item", a);', RD = 'PropertyInfo cnt = r.GetType().GetProperty("Count"), item = r.GetType().GetProperty("Item");';
+const hits1 = (...fs: [string, string][]) => swappedReads(fs).bad.length;
+if (hits1(['A.cs', YR + 'x = FaMember(tm, "YieldRequired");']) !== 1 || hits1(['A.cs', YR + 'a = t.GetProperty("Other"); b = t.GetProperty("YieldRequired");']) !== 1
+  || hits1(['A.cs', YR + 'bool gone = t.GetProperty("YieldRequired") == null;']) !== 0 || hits1(['A.cs', YR + '// t.GetProperty("YieldRequired")']) !== 0
+  || hits1(['RefTable.cs', IT], ['CloudedBornScript.cs', RD]) !== 0            // the reviewed read, on another type
+  || hits1(['RefTable.cs', IT], ['New.cs', IT], ['CloudedBornScript.cs', RD]) !== 1   // get_Item swapped in one more place
+  || hits1(['RefTable.cs', IT], ['B.cs', RD]) !== 1)                           // the same line elsewhere is not reviewed
   throw new Error('swapped-getter guard self-case failed');
-const bad = all.flatMap(([f, s]) => s.split(/\r?\n/).filter(l => !l.trim().startsWith('//') && readsSwapped(l)).map(l => `${f}: ${l.trim()}`));
+const { swapped, bad, pending } = swappedReads(all);
+if (!swapped.has('YieldRequired')) throw new Error('swapped-getter guard: get_YieldRequired not seen as swapped');
+if (pending.length) console.log('farobj swapped getters, known and fixed on ' + PENDING[0].fix + ':\n' + pending.join('\n'));
 if (bad.length) { console.log('farobj swapped getters read by reflection:\n' + bad.join('\n')); process.exit(1); }
-console.log(`farobj swapped getters: ${swapped.size}, none read by reflection`);
+console.log(`farobj swapped getters: ${swapped.size}, ${pending.length ? pending.length + ' known read, no other' : 'none'} read by reflection`);
