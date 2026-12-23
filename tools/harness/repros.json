@@ -270682,7 +270682,7 @@
     "id": "gaspsurface-force",
     "bug": "EndScubaDive.Run idles DoTimedLoop(kScubaEndScubaDiveIdleTime, 8 sim-min) before Surface even for a Sim out of air (GaspingForAir, 60 sim-min then ScubaDrown) or mauled by a shark; the buff goes only at the posture change after Surface (docs/2159)",
     "fix": "ts3fixes GaspSurface.cs: gaspsurface (default ON, water/beach rule 12-22), docs/2159",
-    "save": "menu (new Isla Paradiso game, first family)",
+    "save": "menu",
     "note": "Case trace: EndScubaDive.Run's only exit-reason test before Surface is the DoTimedLoop (ExitReason.Default); the force step gives the diving active Sim GaspingForAir (EA's own buff, Origin.FromScubaDiving), cancels the dive activity (the posture stays ScubaDiving, EndScubaDive's Test) and pushes EndScubaDive with BuffGaspingForAir's own push shape (UserDirected, not autonomous, AddNext). Off: EA's idle runs (would 28689, about 10 sim-min from push to surface). On: the hook's Finished ends the idle on its first pass (fixed 28688, about 1 sim-min). The hook installs at load (kGaspSurface True in the default package); the arms flip the runtime switch. Built 2026-12-22 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN', sim-min from push about 9. on: 'verdict: FIXED', about 1. errors 0. Counters: off would 28689 up; on fixed 28688 up; errors 28690 = 0.",
     "switches": [
