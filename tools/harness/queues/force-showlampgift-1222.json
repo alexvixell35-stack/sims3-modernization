@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro showlampgift-force (2026-12-22): showlampgift off then on (runtime switch, default on): runs the step after EA's CompletedShowCallback with a legendary result; off = BROKEN (would 61006), on = FIXED (fixed 61007). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-showlampgift",
+      "note": "[est 8 min] showlampgift off then on (runtime switch, default on): runs the step after EA's CompletedShowCallback with a legendary result; off = BROKEN (would 61006), on = FIXED (fixed 61007).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "showlampgift-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kShowLampGift(, |$)": 1,
+        "^ts3fixes: showlampgift result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: showlampgift result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: showlampgift result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kShowLampGift(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kShowLampGift, kZzz",
+            "ts3fixes: settings on: kShowLampGift"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kShowLampGiftX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: showlampgift result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: showlampgift result (switch off): would 61006=1, fixed 61007=0, errors 61008=0"
+          ],
+          "noMatch": [
+            "ts3fixes: showlampgift result (switch off): would 61006=0, fixed 61007=0, errors 61008=0",
+            "ts3fixes: showlampgift result (switch on): would 61006=1, fixed 61007=1, errors 61008=0",
+            "showlampgift result (switch off): would 61006=1, fixed 61007=0, errors 61008=0"
+          ]
+        },
+        "^ts3fixes: showlampgift result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: showlampgift result (switch on): would 61006=1, fixed 61007=1, errors 61008=0"
+          ],
+          "noMatch": [
+            "ts3fixes: showlampgift result (switch on): would 61006=1, fixed 61007=0, errors 61008=0",
+            "ts3fixes: showlampgift result (switch off): would 61006=1, fixed 61007=0, errors 61008=0",
+            "showlampgift result (switch on): would 61006=1, fixed 61007=1, errors 61008=0"
+          ]
+        },
+        "^ts3fixes: showlampgift result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: showlampgift result (switch on): would 61006=1, fixed 61007=1, errors 61008=2"
+          ],
+          "noMatch": [
+            "ts3fixes: showlampgift result (switch on): would 61006=1, fixed 61007=1, errors 61008=0",
+            "ts3fixes: showlampgift result (switch off): would 61006=1, fixed 61007=0, errors 61008=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

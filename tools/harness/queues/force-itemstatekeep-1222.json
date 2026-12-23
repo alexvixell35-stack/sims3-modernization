@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro itemstatekeep-force (2026-12-22): itemstatekeep off then on (runtime switch, default on): writes the kelp to EA's travel stream and makes it again from it; off = BROKEN (would 61003), on = FIXED (fixed 61004). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-itemstatekeep",
+      "note": "[est 8 min] itemstatekeep off then on (runtime switch, default on): writes the kelp to EA's travel stream and makes it again from it; off = BROKEN (would 61003), on = FIXED (fixed 61004).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "itemstatekeep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kItemStateKeep(, |$)": 1,
+        "^ts3fixes: itemstatekeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: itemstatekeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: itemstatekeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kItemStateKeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kItemStateKeep, kZzz",
+            "ts3fixes: settings on: kItemStateKeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kItemStateKeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: itemstatekeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: itemstatekeep result (switch off): would 61003=1, fixed 61004=0, errors 61005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: itemstatekeep result (switch off): would 61003=0, fixed 61004=0, errors 61005=0",
+            "ts3fixes: itemstatekeep result (switch on): would 61003=1, fixed 61004=1, errors 61005=0",
+            "itemstatekeep result (switch off): would 61003=1, fixed 61004=0, errors 61005=0"
+          ]
+        },
+        "^ts3fixes: itemstatekeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: itemstatekeep result (switch on): would 61003=1, fixed 61004=1, errors 61005=0"
+          ],
+          "noMatch": [
+            "ts3fixes: itemstatekeep result (switch on): would 61003=1, fixed 61004=0, errors 61005=0",
+            "ts3fixes: itemstatekeep result (switch off): would 61003=1, fixed 61004=0, errors 61005=0",
+            "itemstatekeep result (switch on): would 61003=1, fixed 61004=1, errors 61005=0"
+          ]
+        },
+        "^ts3fixes: itemstatekeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: itemstatekeep result (switch on): would 61003=1, fixed 61004=1, errors 61005=2"
+          ],
+          "noMatch": [
+            "ts3fixes: itemstatekeep result (switch on): would 61003=1, fixed 61004=1, errors 61005=0",
+            "ts3fixes: itemstatekeep result (switch off): would 61003=1, fixed 61004=0, errors 61005=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

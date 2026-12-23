@@ -879,6 +879,7 @@ namespace Ts3Fixes
             ApplyShowCrowd();          // ShowCrowd.cs (docs/8603): crowdsong, crowdmime, levitatemeter, heckleonce, singerguitar, singagramkids, tipsjig, showidle; hooks only when on at load
             ApplyPerformerDay();       // PerformerDay.cs (docs/10600): gigendclean, giglatestart, singagramdays, engagingmeter, crowdwishown, singercarryon, savedstagego; hooks only when on at load
             ApplyShowGigs();           // ShowGigs.cs (docs/8601): steadygigowner, steadygigvenue, steadygigday, steadygigskip, steadygigtime, gigoldalarm, stagelayoutown; hooks only when on at load
+            ApplyGenieLampFix();       // GenieLampFix.cs (docs/7200): lampkeep, itemstatekeep, showlampgift, lampquestagain, raisedeadlist, ltrorder, geniefreehome; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyNightSpeed();         // NightSpeed.cs (docs/12305): autospeedswitch, alarmpartner (counts either way)
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
@@ -2330,6 +2331,7 @@ namespace Ts3Fixes
         // [73090-73113] crowdsong / crowdmime / levitatemeter / heckleonce / singerguitar / singagramkids / tipsjig / showidle (ShowCrowd.cs, docs/8603; block 73090-73119): would / fixed / errors each, in that order.
         // [93000-93020] gigendclean / giglatestart / singagramdays / engagingmeter / crowdwishown / singercarryon / savedstagego (PerformerDay.cs, docs/10600; block 93000-93029): would / fixed / errors each, in that order.
         // [73030-73050] steadygigowner / steadygigvenue / steadygigday / steadygigskip / steadygigtime / gigoldalarm / stagelayoutown (ShowGigs.cs, docs/8601; block 73030-73059): would / fixed / errors each, in that order.
+        // [61000-61020] lampkeep / itemstatekeep / showlampgift / lampquestagain / raisedeadlist / ltrorder / geniefreehome (GenieLampFix.cs, docs/7200; block 61000-61029): would / fixed / errors each, in that order.
         const int kCounterSlots = 116573;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3625,6 +3627,13 @@ namespace Ts3Fixes
                 case "steadygigtime": return Instantiator.kSteadygigtime;  // ShowGigs.cs (docs/8601): the schedule shows the half hour of a steady gig, ON (EA bug fix)
                 case "gigoldalarm": return Instantiator.kGigoldalarm;  // ShowGigs.cs (docs/8601): the alarms of a cancelled gig do not start the next gig of that day hours early, ON (EA bug fix)
                 case "stagelayoutown": return Instantiator.kStagelayoutown;  // ShowGigs.cs (docs/8601): every performer keeps saved stage set-ups of their own, ON (EA bug fix)
+                case "lampkeep": return Instantiator.kLampKeep;  // GenieLampFix.cs (docs/7200): a genie lamp in an inventory keeps its wishes and its genie across a trip or a move to another town, ON (EA bug fix)
+                case "itemstatekeep": return Instantiator.kItemStateKeep;  // GenieLampFix.cs (docs/7200): a juice keg, a cat toy, mosquito repellent and spoiled mermadic kelp in an inventory keep their state across a trip or a move, ON (EA bug fix)
+                case "showlampgift": return Instantiator.kShowLampGift;  // GenieLampFix.cs (docs/7200): a legendary show brings the genie lamp EA meant as a gift, once in EA's 20 days, ON (EA bug fix)
+                case "lampquestagain": return Instantiator.kLampQuestAgain;  // GenieLampFix.cs (docs/7200): a lamp without wishes whose freeing quest was cancelled or lost offers the freeing again, at no cost, ON (EA bug fix)
+                case "raisedeadlist": return Instantiator.kRaiseDeadList;  // GenieLampFix.cs (docs/7200): the wish to raise the dead is offered only when its window has somebody in it, ON (EA bug fix)
+                case "ltrorder": return Instantiator.kLtrOrder;  // GenieLampFix.cs (docs/7200): an ex or an enemy no longer counts as more than a best friend where EA compares relationships, ON (EA bug fix)
+                case "geniefreehome": return Instantiator.kGenieFreeHome;  // GenieLampFix.cs (docs/7200): a genie freed by a full household becomes a townie with a household of her own, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

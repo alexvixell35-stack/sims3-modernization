@@ -574,6 +574,13 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSteadygigtime value="True" />
     <kGigoldalarm value="True" />
     <kStagelayoutown value="True" />
+    <kLampKeep value="True" />
+    <kItemStateKeep value="True" />
+    <kShowLampGift value="True" />
+    <kLampQuestAgain value="True" />
+    <kRaiseDeadList value="True" />
+    <kLtrOrder value="True" />
+    <kGenieFreeHome value="True" />
     <kInstantiator value="True" />
     <kMurphyhalffree value="True" />
     <kGradguestgone value="True" />

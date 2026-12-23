@@ -251,6 +251,7 @@ reachmemofirehh
 # crowdsong, crowdmime, levitatemeter, heckleonce, singerguitar, singagramkids, tipsjig, showidle (docs/8603), built 2026-12-22: default ON, so not listed.
 # gigendclean, giglatestart, singagramdays, engagingmeter, crowdwishown, singercarryon, savedstagego (docs/10600), built 2026-12-22: default ON, so not listed.
 # steadygigowner, steadygigvenue, steadygigday, steadygigskip, steadygigtime, gigoldalarm, stagelayoutown (docs/8601), built 2026-12-22: default ON, so not listed.
+# lampkeep, itemstatekeep, showlampgift, lampquestagain, raisedeadlist, ltrorder, geniefreehome (docs/7200), built 2026-12-22: default ON, so not listed.
 # stairwaitendhh (docs/612 §2, household twin of stairwaitend), built 2026-12-16, not yet run in game (household repro stairwaitendhh-landing pending):
 #   stairwaitendhh
 # docs/967 sibhits (post/sibhits-1204), default off, built from code, not yet run in game (exempt from forced repro, see fix-repro-check):
