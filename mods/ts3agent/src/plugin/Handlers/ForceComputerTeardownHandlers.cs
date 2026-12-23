@@ -37,20 +37,20 @@ namespace Ts3Agent
             Dispatcher.Register("digsitecleanup_force", delegate (Args a) { return ForceCtPart(a, 2); });
         }
 
-        static readonly string[] kCtfSwitch = { "computerteardown", "bubblebarstop", "digsitecleanup" };
-        static readonly int[] kCtfWould = { 46610, 46614, 46617 }, kCtfFixed = { 46611, 46615, 46618 }, kCtfErr = { 46613, 46616, 46619 };
-        const BindingFlags kCtfAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static readonly FieldInfo sCtfBroadcaster = typeof(BubbleBar).GetField("mBubbleReactBroadcaster", kCtfAll);
-        static readonly MethodInfo sCtfStartBc = typeof(BubbleBar).GetMethod("StartBroadcaster", kCtfAll, null, Type.EmptyTypes, null);
-        static Sim sCtfSim;
-        static GameObject sCtfObj;
-        static InteractionInstance sCtfIi;
-        static int[] sCtfBase;
+        static readonly string[] kCtfqSwitch = { "computerteardown", "bubblebarstop", "digsitecleanup" };
+        static readonly int[] kCtfqWould = { 46610, 46614, 46617 }, kCtfqFixed = { 46611, 46615, 46618 }, kCtfqErr = { 46613, 46616, 46619 };
+        const BindingFlags kCtfqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static readonly FieldInfo sCtfqBroadcaster = typeof(BubbleBar).GetField("mBubbleReactBroadcaster", kCtfqAll);
+        static readonly MethodInfo sCtfqStartBc = typeof(BubbleBar).GetMethod("StartBroadcaster", kCtfqAll, null, Type.EmptyTypes, null);
+        static Sim sCtfqSim;
+        static GameObject sCtfqObj;
+        static InteractionInstance sCtfqIi;
+        static int[] sCtfqBase;
 
-        static InteractionDefinition CtfSingleton(Type owner, string nested)
+        static InteractionDefinition CtfqSingleton(Type owner, string nested)
         {
             Type t = owner.GetNestedType(nested, BindingFlags.Public | BindingFlags.NonPublic);
-            FieldInfo f = t != null ? t.GetField("Singleton", kCtfAll) : null;
+            FieldInfo f = t != null ? t.GetField("Singleton", kCtfqAll) : null;
             InteractionDefinition d = f != null ? f.GetValue(null) as InteractionDefinition : null;
             if (d == null) throw new McpException("teardown force: " + owner.Name + "+" + nested + ".Singleton not found");
             return d;
@@ -59,103 +59,103 @@ namespace Ts3Agent
         static object ForceCtPart(Args a, int part)
         {
             RequireLive();
-            string sw = kCtfSwitch[part], op = a.Str("op", "read");
+            string sw = kCtfqSwitch[part], op = a.Str("op", "read");
             if (op == "setup")
             {
-                CtfUndo();
+                CtfqUndo();
                 foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                    if (s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.SimDescription.TeenOrAbove && !s.IsSelectable && s.LotCurrent != null && !s.LotCurrent.IsWorldLot) { sCtfSim = s; break; }
-                if (sCtfSim == null)
+                    if (s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.SimDescription.TeenOrAbove && !s.IsSelectable && s.LotCurrent != null && !s.LotCurrent.IsWorldLot) { sCtfqSim = s; break; }
+                if (sCtfqSim == null)
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                        if (s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.SimDescription.TeenOrAbove) { sCtfSim = s; break; }
-                if (sCtfSim == null) throw new McpException(sw + "_force: no teen or older Sim in the world");
+                        if (s != null && !s.HasBeenDestroyed && s.InWorld && s.SimDescription != null && s.SimDescription.TeenOrAbove) { sCtfqSim = s; break; }
+                if (sCtfqSim == null) throw new McpException(sw + "_force: no teen or older Sim in the world");
                 if (part == 0)
                 {
                     foreach (Computer pc in Sims3.Gameplay.Queries.GetObjects<Computer>())
-                        if (pc != null && !pc.HasBeenDestroyed && pc.InWorld && pc.UseCount == 0 && pc.LotCurrent != null && !pc.LotCurrent.IsWorldLot) { sCtfObj = pc; break; }
+                        if (pc != null && !pc.HasBeenDestroyed && pc.InWorld && pc.UseCount == 0 && pc.LotCurrent != null && !pc.LotCurrent.IsWorldLot) { sCtfqObj = pc; break; }
                 }
                 else if (part == 1)
                 {
                     foreach (BubbleBar b in Sims3.Gameplay.Queries.GetObjects<BubbleBar>())
-                        if (b != null && !b.HasBeenDestroyed && b.InWorld && b.ActorsUsingMe.Count == 0) { sCtfObj = b; break; }
+                        if (b != null && !b.HasBeenDestroyed && b.InWorld && b.ActorsUsingMe.Count == 0) { sCtfqObj = b; break; }
                 }
                 else
                 {
                     DigSite d = DigSite.CreateDigSite(DigSiteType.Regular, "GenericDigSite", 0);
                     if (d == null) throw new McpException("digsitecleanup_force: DigSite.CreateDigSite returned null");
-                    Vector3 p = sCtfSim.Position + sCtfSim.ForwardVector * 2f, fwd = sCtfSim.ForwardVector;
+                    Vector3 p = sCtfqSim.Position + sCtfqSim.ForwardVector * 2f, fwd = sCtfqSim.ForwardVector;
                     GlobalFunctions.FindGoodLocationNearby(d, ref p, ref fwd);
                     d.SetPosition(p);
                     d.AddToWorld();
-                    sCtfObj = d;
+                    sCtfqObj = d;
                 }
-                if (sCtfObj == null) throw new McpException(sw + "_force: no free " + (part == 0 ? "computer on a lot" : "BubbleBar (the repro's buy_object step buys one)"));
+                if (sCtfqObj == null) throw new McpException(sw + "_force: no free " + (part == 0 ? "computer on a lot" : "BubbleBar (the repro's buy_object step buys one)"));
                 Dictionary<string, object> r = Util.Obj();
-                r["sim"] = sCtfSim.FullName; r["object"] = sCtfObj.GetType().Name;
+                r["sim"] = sCtfqSim.FullName; r["object"] = sCtfqObj.GetType().Name;
                 return r;
             }
-            if (op == "undo") { bool had = sCtfObj != null; CtfUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
-            if (sCtfSim == null || sCtfObj == null) throw new McpException(sw + "_force: run op setup first");
+            if (op == "undo") { bool had = sCtfqObj != null; CtfqUndo(); Dictionary<string, object> u = Util.Obj(); u["undone"] = had; return u; }
+            if (sCtfqSim == null || sCtfqObj == null) throw new McpException(sw + "_force: run op setup first");
             if (op == "trigger")
             {
-                int[] c0 = CtfCounters();
-                sCtfBase = (int[])c0.Clone();
-                InteractionDefinition def = part == 0 ? Computer.BrowseWeb.Singleton : part == 1 ? CtfSingleton(typeof(BubbleBar), "BlowBubbles") : CtfSingleton(typeof(DigSite), "Excavate");
-                sCtfIi = def.CreateInstance(sCtfObj, sCtfSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
-                sCtfIi.StandardEntry();
+                int[] c0 = CtfqCounters();
+                sCtfqBase = (int[])c0.Clone();
+                InteractionDefinition def = part == 0 ? Computer.BrowseWeb.Singleton : part == 1 ? CtfqSingleton(typeof(BubbleBar), "BlowBubbles") : CtfqSingleton(typeof(DigSite), "Excavate");
+                sCtfqIi = def.CreateInstance(sCtfqObj, sCtfqSim, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                sCtfqIi.StandardEntry();
                 if (part == 0)
                 {
-                    Computer.ComputerInteraction ci = (Computer.ComputerInteraction)sCtfIi;
+                    Computer.ComputerInteraction ci = (Computer.ComputerInteraction)sCtfqIi;
                     ci.ComputerInteractionOrigin = Computer.InteractionOrigin.World;
-                    ci.LoopSound = new ObjectSound(sCtfObj.ObjectId, sCtfObj is ComputerCheap ? "comp_run_cheap_lp" : sCtfObj is ComputerExpensive ? "comp_run_exp_lp" : "comp_ltop_run_lp");
+                    ci.LoopSound = new ObjectSound(sCtfqObj.ObjectId, sCtfqObj is ComputerCheap ? "comp_run_cheap_lp" : sCtfqObj is ComputerExpensive ? "comp_run_exp_lp" : "comp_ltop_run_lp");
                 }
                 else if (part == 1)
                 {
-                    if (sCtfStartBc == null) throw new McpException("bubblebarstop_force: BubbleBar.StartBroadcaster not found");
-                    sCtfStartBc.Invoke(sCtfObj, null);
+                    if (sCtfqStartBc == null) throw new McpException("bubblebarstop_force: BubbleBar.StartBroadcaster not found");
+                    sCtfqStartBc.Invoke(sCtfqObj, null);
                 }
-                sCtfIi.Cleanup();
+                sCtfqIi.Cleanup();
                 Dictionary<string, object> t = Util.Obj();
-                t["cleaned"] = true; t["useCountAfter"] = sCtfObj.UseCount;
+                t["cleaned"] = true; t["useCountAfter"] = sCtfqObj.UseCount;
                 return t;
             }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sCtfBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int[] c = CtfCounters();
-            int would = c[kCtfWould[part]] - sCtfBase[kCtfWould[part]], fixd = c[kCtfFixed[part]] - sCtfBase[kCtfFixed[part]], err = c[kCtfErr[part]] - sCtfBase[kCtfErr[part]];
+            if (sCtfqBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int[] c = CtfqCounters();
+            int would = c[kCtfqWould[part]] - sCtfqBase[kCtfqWould[part]], fixd = c[kCtfqFixed[part]] - sCtfqBase[kCtfqFixed[part]], err = c[kCtfqErr[part]] - sCtfqBase[kCtfqErr[part]];
             bool left;
             string what;
-            if (part == 0) { left = ((Computer.ComputerInteraction)sCtfIi).LoopSound != null; what = "loop sound left " + left; }
-            else if (part == 1) { left = sCtfBroadcaster != null && sCtfBroadcaster.GetValue(sCtfObj) != null; what = "broadcaster left " + left; }
-            else { left = !sCtfObj.HasBeenDestroyed; what = "empty dig site left " + left; }
+            if (part == 0) { left = ((Computer.ComputerInteraction)sCtfqIi).LoopSound != null; what = "loop sound left " + left; }
+            else if (part == 1) { left = sCtfqBroadcaster != null && sCtfqBroadcaster.GetValue(sCtfqObj) != null; what = "broadcaster left " + left; }
+            else { left = !sCtfqObj.HasBeenDestroyed; what = "empty dig site left " + left; }
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && left ? "BROKEN" : fixd > 0 && would == 0 && !left ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + sCtfSim.FullName + " on " + sCtfObj.GetType().Name + ", " + what
-                + ", use count " + sCtfObj.UseCount + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            res["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + sCtfqSim.FullName + " on " + sCtfqObj.GetType().Name + ", " + what
+                + ", use count " + sCtfqObj.UseCount + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             res["would"] = would; res["fixed"] = fixd; res["errors"] = err;
             return res;
         }
 
-        static int[] CtfCounters()
+        static int[] CtfqCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 46619) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
             return c;
         }
 
-        static void CtfUndo()
+        static void CtfqUndo()
         {
-            Computer.ComputerInteraction ci = sCtfIi as Computer.ComputerInteraction;
+            Computer.ComputerInteraction ci = sCtfqIi as Computer.ComputerInteraction;
             if (ci != null && ci.LoopSound != null) { ci.LoopSound.Dispose(); ci.LoopSound = null; }
-            BubbleBar bar = sCtfObj as BubbleBar;
+            BubbleBar bar = sCtfqObj as BubbleBar;
             if (bar != null && !bar.HasBeenDestroyed && bar.ActorsUsingMe.Count == 0)
             {
-                MethodInfo stop = typeof(BubbleBar).GetMethod("StopBroadcaster", kCtfAll, null, Type.EmptyTypes, null);
+                MethodInfo stop = typeof(BubbleBar).GetMethod("StopBroadcaster", kCtfqAll, null, Type.EmptyTypes, null);
                 if (stop != null) stop.Invoke(bar, null);
             }
-            if (sCtfObj is DigSite && !sCtfObj.HasBeenDestroyed) sCtfObj.Destroy();
-            sCtfSim = null; sCtfObj = null; sCtfIi = null; sCtfBase = null;
+            if (sCtfqObj is DigSite && !sCtfqObj.HasBeenDestroyed) sCtfqObj.Destroy();
+            sCtfqSim = null; sCtfqObj = null; sCtfqIi = null; sCtfqBase = null;
         }
     }
 }
