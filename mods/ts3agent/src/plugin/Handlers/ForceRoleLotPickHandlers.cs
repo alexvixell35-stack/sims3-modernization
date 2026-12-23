@@ -22,19 +22,19 @@ namespace Ts3Agent
     {
         static void RegisterForceRoleLotPick() { Dispatcher.Register("rolelotpick_force", ForceRoleLotPick); }
 
-        delegate bool RlfRunFn();
-        static int[] sRlfBase, sRlfAfter;
-        static string sRlfFacts;
-        static int sRlfTomb, sRlfVenue, sRlfNone;
+        delegate bool RlfqRunFn();
+        static int[] sRlfqBase, sRlfqAfter;
+        static string sRlfqFacts;
+        static int sRlfqTomb, sRlfqVenue, sRlfqNone;
 
-        static int[] RlfCounters()
+        static int[] RlfqCounters()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 49012) throw new McpException("ts3fixes counters missing or too short (need slot 49012)");
             return c;
         }
 
-        static FieldInfo RlfField(Type t, string n)
+        static FieldInfo RlfqField(Type t, string n)
         {
             FieldInfo f = t.GetField(n, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             if (f == null) throw new McpException("rolelotpick_force: " + t.Name + "." + n + " not found");
@@ -66,16 +66,16 @@ namespace Ts3Agent
                 ConstructorInfo make = typeof(RoleExplorer).GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic, null, Type.EmptyTypes, null);
                 if (make == null) throw new McpException("rolelotpick_force: RoleExplorer() not found");
                 RoleExplorer role = (RoleExplorer)make.Invoke(null);
-                RlfField(typeof(Role), "mWorld").SetValue(role, GameUtils.GetCurrentWorld());
-                RlfField(typeof(Role), "mType").SetValue(role, Role.RoleType.Explorer);
-                RlfField(typeof(Role), "mSim").SetValue(role, npc.SimDescription);
-                RlfField(typeof(Role), "mIsActive").SetValue(role, true);
+                RlfqField(typeof(Role), "mWorld").SetValue(role, GameUtils.GetCurrentWorld());
+                RlfqField(typeof(Role), "mType").SetValue(role, Role.RoleType.Explorer);
+                RlfqField(typeof(Role), "mSim").SetValue(role, npc.SimDescription);
+                RlfqField(typeof(Role), "mIsActive").SetValue(role, true);
                 RoleData data = role.Data;
                 if (data == null) throw new McpException("rolelotpick_force: no explorer role data (World Adventures not installed?)");
-                FieldInfo fm = RlfField(typeof(RoleData), "mMotives"), fl = RlfField(typeof(Lot), "mCommercialSubType");
+                FieldInfo fm = RlfqField(typeof(RoleData), "mMotives"), fl = RlfqField(typeof(Lot), "mCommercialSubType");
                 object oldMotives = fm.GetValue(data), oldKind = fl.GetValue(tomb);
-                int[] c = RlfCounters();
-                sRlfTomb = 0; sRlfVenue = 0; sRlfNone = 0;
+                int[] c = RlfqCounters();
+                sRlfqTomb = 0; sRlfqVenue = 0; sRlfqNone = 0;
                 try
                 {
                     fm.SetValue(data, motives);
@@ -84,18 +84,18 @@ namespace Ts3Agent
                     npc.InteractionQueue.CancelAllInteractions();
                     MethodInfo run = typeof(Sim.GoToLotThatSatisfiesMyRole).GetMethod("Run", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.DeclaredOnly);
                     if (run == null) throw new McpException("rolelotpick_force: GoToLotThatSatisfiesMyRole.Run not found");
-                    sRlfBase = (int[])c.Clone();
+                    sRlfqBase = (int[])c.Clone();
                     for (int i = 0; i < 30; i++)
                     {
                         InteractionInstance ii = ((InteractionDefinition)Sim.GoToLotThatSatisfiesMyRole.Singleton).CreateInstance(npc, npc, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true);
-                        RlfRunFn go = (RlfRunFn)Delegate.CreateDelegate(typeof(RlfRunFn), ii, run);  // bind-ok: bound to the instance, a swapped method refuses Invoke
-                        RlfField(typeof(Role), "mFulfillingLotId").SetValue(role, 0uL);
+                        RlfqRunFn go = (RlfqRunFn)Delegate.CreateDelegate(typeof(RlfqRunFn), ii, run);  // bind-ok: bound to the instance, a swapped method refuses Invoke
+                        RlfqField(typeof(Role), "mFulfillingLotId").SetValue(role, 0uL);
                         go();
-                        ulong id = (ulong)RlfField(typeof(Role), "mFulfillingLotId").GetValue(role);
-                        if (id == 0) sRlfNone++; else if (id == tomb.LotId) sRlfTomb++; else sRlfVenue++;
+                        ulong id = (ulong)RlfqField(typeof(Role), "mFulfillingLotId").GetValue(role);
+                        if (id == 0) sRlfqNone++; else if (id == tomb.LotId) sRlfqTomb++; else sRlfqVenue++;
                         npc.InteractionQueue.CancelAllInteractions();
                     }
-                    sRlfAfter = (int[])c.Clone();
+                    sRlfqAfter = (int[])c.Clone();
                 }
                 finally
                 {
@@ -104,19 +104,19 @@ namespace Ts3Agent
                     npc.SimDescription.AssignedRole = null;
                     npc.InteractionQueue.CancelAllInteractions();
                 }
-                sRlfFacts = "30 explorer lot picks with " + tomb.Name + " as the landmark tomb: " + sRlfTomb + " tomb, " + sRlfVenue + " venue, " + sRlfNone + " none (tuned tomb chance " + RoleExplorer.kChanceToGoToLandmarkTomb + ")";
+                sRlfqFacts = "30 explorer lot picks with " + tomb.Name + " as the landmark tomb: " + sRlfqTomb + " tomb, " + sRlfqVenue + " venue, " + sRlfqNone + " none (tuned tomb chance " + RoleExplorer.kChanceToGoToLandmarkTomb + ")";
                 Dictionary<string, object> r0 = Util.Obj();
-                r0["line"] = "rolelotpick force trigger: " + sRlfFacts;
+                r0["line"] = "rolelotpick force trigger: " + sRlfqFacts;
                 return r0;
             }
             if (op != "read") throw new McpException("rolelotpick_force: op trigger|read");
-            if (sRlfAfter == null) throw new McpException("rolelotpick_force: run op trigger first");
-            int would = sRlfAfter[49010] - sRlfBase[49010], fix = sRlfAfter[49011] - sRlfBase[49011], err = sRlfAfter[49012] - sRlfBase[49012];
+            if (sRlfqAfter == null) throw new McpException("rolelotpick_force: run op trigger first");
+            int would = sRlfqAfter[49010] - sRlfqBase[49010], fix = sRlfqAfter[49011] - sRlfqBase[49011], err = sRlfqAfter[49012] - sRlfqBase[49012];
             bool? on = ModOn("rolelotpick");
-            string v = err > 0 ? "NOBUG" : on != true && would > 0 && fix == 0 ? "BROKEN" : on == true && fix > 0 && would == 0 && sRlfTomb > 0 ? "FIXED" : "NOBUG";
+            string v = err > 0 ? "NOBUG" : on != true && would > 0 && fix == 0 ? "BROKEN" : on == true && fix > 0 && would == 0 && sRlfqTomb > 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "rolelotpick force (switch " + (on == true ? "on" : "off") + "): " + sRlfFacts + "; deltas would 49010=" + would + ", fixed 49011=" + fix + ", errors 49012=" + err + "; verdict: " + v;
-            sRlfAfter = null;
+            res["line"] = "rolelotpick force (switch " + (on == true ? "on" : "off") + "): " + sRlfqFacts + "; deltas would 49010=" + would + ", fixed 49011=" + fix + ", errors 49012=" + err + "; verdict: " + v;
+            sRlfqAfter = null;
             return res;
         }
     }
