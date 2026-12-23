@@ -305,6 +305,18 @@ namespace Ts3Agent
                     a.SocialComponent.LeaveConversation();
                     sFtmqBug = !a.InteractionQueue.HasInteractionOfType(ReactionInteraction.Singleton);
                     sFtmqWhat = "a hot-headed Sim walks away from a quarrel without a word " + sFtmqBug;
+                    // a second quarrel with a more important order waiting: no reaction, and no error counted
+                    if (ModOn("badtalkreact") != true) break;
+                    a.InteractionQueue.CancelAllInteractions();
+                    FtmqTalk(a, b);
+                    a.EnterSocializingPosture(b);
+                    if (!Relationship.Get(a, b, true).STC.InNegativeContext) throw new McpException("badtalkreact_force: they do not quarrel again");
+                    a.InteractionQueue.CancelAllInteractions();
+                    a.InteractionQueue.Add(GoInsideLot.Singleton.CreateInstance(a.LotHome ?? a.LotCurrent, a, new InteractionPriority(InteractionPriorityLevel.High), true, true));
+                    int waits = a.InteractionQueue.Count;
+                    if (waits == 0) throw new McpException("badtalkreact_force: the important order was refused");
+                    a.SocialComponent.LeaveConversation();
+                    sFtmqWhat += "; with an important order waiting (" + waits + ") he reacts " + a.InteractionQueue.HasInteractionOfType(ReactionInteraction.Singleton);
                     break;
                 }
                 case "childleavestalk":

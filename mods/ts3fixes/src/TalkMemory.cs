@@ -259,14 +259,23 @@ namespace Ts3Fixes
         static Sim sTkmFeels;  // EA wants a reaction to a bad talk from this Sim now
         static readonly Dictionary<Sim, ReactionTypes> sTkmLater = new Dictionary<Sim, ReactionTypes>();  // insulted, the talk goes on
 
+        static readonly FieldInfo sTkmLock = typeof(InteractionQueue).GetField("mIsHeadInteractionLocked", kTkmAll);
+
+        // Does this order keep the reaction away? One of the player goes first. One with a higher priority (an NPC's work, going
+        // home): EA's queue throws out everything of a lower priority that stands in front of it (RemoveLowerPriorityInteractions).
+        internal static bool TkmFirst(bool behind, bool byPlayer, bool higher) { return behind && (byPlayer || higher); }
+
         // EA refuses it because the Sim still stands as in a talk; the talk is over, so it comes as his next action. Orders of the
-        // player that wait go first: then there is no reaction.
+        // player and more important ones that wait go first: then there is no reaction.
         static void TkmReactNow(Sim s, ReactionTypes type)
         {
             if (s.HasBeenDestroyed || !s.InWorld || s.IsSleeping || s.Conversation != null || !(s.Posture is Sim.SocializingPosture) || s.CurrentInteraction is IInteractionDoesntAllowReactions || !IdleManager.sReactionAnimations.ContainsKey(type)) return;
-            foreach (InteractionInstance i in s.InteractionQueue.InteractionList) if (i != null && !i.Cancelled && i.GetInteractionParameters().UserDirected && !s.InteractionQueue.IsRunning(i, true)) return;
+            InteractionPriority low = new InteractionPriority(InteractionPriorityLevel.Autonomous);
+            bool locked = sTkmLock == null || (bool)sTkmLock.GetValue(s.InteractionQueue);  // else the reaction goes in front of the first order too
+            foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
+                if (i != null && !i.Cancelled && TkmFirst(!locked || !s.InteractionQueue.IsRunning(i, true), i.GetInteractionParameters().UserDirected, i.GetPriority().CompareTo(low) > 0)) return;
             if (!TkmTry("badtalkreact", kTkmReact)) return;
-            ReactionInteraction r = ReactionInteraction.Singleton.CreateInstance(s, s, new InteractionPriority(InteractionPriorityLevel.Autonomous), true, true) as ReactionInteraction;
+            ReactionInteraction r = ReactionInteraction.Singleton.CreateInstance(s, s, low, true, true) as ReactionInteraction;
             r.SetReactionType(type);
             r.SetThoughtBalloon(string.Empty);
             r.SetThoughtBalloonAxis(ThoughtBalloonAxis.kNeutral);

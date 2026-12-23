@@ -50,7 +50,7 @@ otherwise.
 
 - Cause: EA asks for a reaction at the end of a bad talk and after an insult to a Loser, but every reaction is refused while a Sim is in a talk or still stands as in one, and at both moments he does (`Sim.PlayReaction`).
 - When: Hot-headed Sims never fume, Losers never cry, Neurotic Sims never panic and Divas never huff when a standing talk goes wrong.
-- Fix: when EA asks for the reaction and it is refused only because of the talk, it becomes the next action of the Sim: right away at the end of a bad talk, and after the talk when somebody was insulted in the middle of it. It is EA's reaction with the priority of a Sim's own choice, so any order replaces it, and it is left out when orders of the player are waiting. One reaction per talk. Animals and Sims who sit, swim, ride or sleep are left alone.
+- Fix: when EA asks for the reaction and it is refused only because of the talk, it becomes the next action of the Sim: right away at the end of a bad talk, and after the talk when somebody was insulted in the middle of it. It is EA's reaction with the priority of a Sim's own choice, so any order replaces it, and it is left out when orders of the player or more important ones (an NPC's work, going home) are waiting: the game would throw it out of the queue at once. That case was counted as an error before (4 times in a free-play run of 175 Sim hours, next to 9 reactions). One reaction per talk. Animals and Sims who sit, swim, ride or sleep are left alone.
 
 ## childleavestalk
 

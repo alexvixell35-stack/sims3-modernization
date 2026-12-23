@@ -26,7 +26,8 @@ namespace Ts3Fixes
                 return line;
             }
             if (what != "run") return sw + " <run|result>";
-            bool rows = TkmWorth(0.6f, 0.1f) == 0.1f && TkmWorth(0.01f, 0.1f) == 0.01f && TkmShows(true, true, true, true) && !TkmShows(false, true, true, true) && !TkmShows(true, true, false, true) && !TkmShows(true, true, true, false);
+            bool rows = TkmWorth(0.6f, 0.1f) == 0.1f && TkmWorth(0.01f, 0.1f) == 0.01f && TkmShows(true, true, true, true) && !TkmShows(false, true, true, true) && !TkmShows(true, true, false, true) && !TkmShows(true, true, true, false)
+                && TkmFirst(true, true, false) && TkmFirst(true, false, true) && !TkmFirst(true, false, false) && !TkmFirst(false, true, true);
             return sw + " check (switch " + (on ? "on" : "off") + "): rows=" + rows + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN");
         }
     }
