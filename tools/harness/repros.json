@@ -270679,6 +270679,848 @@
     ]
   },
   {
+    "id": "motodeathpark-force",
+    "bug": "Motorcycle inherits Bicycle.OnReservingSimDisposed, which looks for a bike rack; motorcycles stand in parking spaces and a rack refuses them (docs/8700)",
+    "fix": "ts3fixes MotorcyclePark.cs: motodeathpark (default on, EA bug fix), docs/8700",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim is removed while his motorcycle is out. With no bike rack at home it is sold, although the driveway is empty. With one it is put into the rack, where a player could never place it. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 74000 up). on: 'verdict: FIXED' (fixed 74001 up). errors 74002 = 0.",
+    "switches": [
+      "motodeathpark"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motodeathpark": false
+        },
+        "mustMatch": "\"motodeathpark\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "motodeathpark_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a motorcycle that belongs to a home with a free parking space"
+      },
+      {
+        "cmd": "motodeathpark_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "off arm: tells the motorcycle that the Sim who had it out is gone"
+      },
+      {
+        "cmd": "motodeathpark_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MotodeathparkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "motodeathpark_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motodeathpark": true
+        },
+        "mustMatch": "\"motodeathpark\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "motodeathpark_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a motorcycle that belongs to a home with a free parking space"
+      },
+      {
+        "cmd": "motodeathpark_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 3,
+        "note": "on arm: tells the motorcycle that the Sim who had it out is gone"
+      },
+      {
+        "cmd": "motodeathpark_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MotodeathparkCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "motodeathpark_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motodeathpark": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "motodeathpark": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "motodeathpark_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"motodeathpark force (switch off): after its rider is gone: the motorcycle is in a space or with the family False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"motodeathpark force (switch on): after its rider is gone: the motorcycle is in a space or with the family False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"motodeathpark force (switch off): after its rider is gone: the motorcycle is in a space or with the family False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"motodeathpark force (switch on): after its rider is gone: the motorcycle is in a space or with the family False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"motodeathpark force (switch off): after its rider is gone: the motorcycle is in a space or with the family False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"motodeathpark force (switch on): after its rider is gone: the motorcycle is in a space or with the family False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"motodeathpark\":false": {
+        "match": [
+          "{\"motodeathpark\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"motodeathpark\":true}"
+        ]
+      },
+      "\"motodeathpark\":true": {
+        "match": [
+          "{\"motodeathpark\":true}"
+        ],
+        "noMatch": [
+          "{\"motodeathpark\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "motodeathpark result (switch off): would 74000=1, fixed 74001=0, errors 74002=0"
+        ],
+        "noMatch": [
+          "motodeathpark result (switch on): would 74000=1, fixed 74001=1, errors 74002=0",
+          "motodeathpark result (switch off): would 74000=0, fixed 74001=0, errors 74002=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "motodeathpark result (switch on): would 74000=1, fixed 74001=1, errors 74002=0"
+        ],
+        "noMatch": [
+          "motodeathpark result (switch off): would 74000=1, fixed 74001=0, errors 74002=0",
+          "motodeathpark result (switch on): would 74000=1, fixed 74001=1, errors 74002=2",
+          "motodeathpark result (switch on): would 74000=1, fixed 74001=0, errors 74002=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "motoresetstay-force",
+    "bug": "Bicycle.DoReset leaves only a bike in a bike rack alone; a motorcycle in a parking space is parked at home again (docs/8700)",
+    "fix": "ts3fixes MotorcyclePark.cs: motoresetstay (default on, EA bug fix), docs/8700",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A parked motorcycle is reset (by the game after an error, or by a mod): it jumps home from the lot where its rider left it, and he has to walk. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 74003 up). on: 'verdict: FIXED' (fixed 74004 up). errors 74005 = 0.",
+    "switches": [
+      "motoresetstay"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motoresetstay": false
+        },
+        "mustMatch": "\"motoresetstay\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "motoresetstay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a motorcycle parked on another lot"
+      },
+      {
+        "cmd": "motoresetstay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: makes the call a reset makes"
+      },
+      {
+        "cmd": "motoresetstay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MotoresetstayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "motoresetstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motoresetstay": true
+        },
+        "mustMatch": "\"motoresetstay\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "motoresetstay_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a motorcycle parked on another lot"
+      },
+      {
+        "cmd": "motoresetstay_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: makes the call a reset makes"
+      },
+      {
+        "cmd": "motoresetstay_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MotoresetstayCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "motoresetstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motoresetstay": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "motoresetstay": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "motoresetstay_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"motoresetstay force (switch off): a motorcycle parked on another lot is moved by a reset True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"motoresetstay force (switch on): a motorcycle parked on another lot is moved by a reset True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"motoresetstay force (switch off): a motorcycle parked on another lot is moved by a reset True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"motoresetstay force (switch on): a motorcycle parked on another lot is moved by a reset True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"motoresetstay force (switch off): a motorcycle parked on another lot is moved by a reset True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"motoresetstay force (switch on): a motorcycle parked on another lot is moved by a reset True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"motoresetstay\":false": {
+        "match": [
+          "{\"motoresetstay\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"motoresetstay\":true}"
+        ]
+      },
+      "\"motoresetstay\":true": {
+        "match": [
+          "{\"motoresetstay\":true}"
+        ],
+        "noMatch": [
+          "{\"motoresetstay\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "motoresetstay result (switch off): would 74003=1, fixed 74004=0, errors 74005=0"
+        ],
+        "noMatch": [
+          "motoresetstay result (switch on): would 74003=1, fixed 74004=1, errors 74005=0",
+          "motoresetstay result (switch off): would 74003=0, fixed 74004=0, errors 74005=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "motoresetstay result (switch on): would 74003=1, fixed 74004=1, errors 74005=0"
+        ],
+        "noMatch": [
+          "motoresetstay result (switch off): would 74003=1, fixed 74004=0, errors 74005=0",
+          "motoresetstay result (switch on): would 74003=1, fixed 74004=1, errors 74005=2",
+          "motoresetstay result (switch on): would 74003=1, fixed 74004=0, errors 74005=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "motospacekeep-force",
+    "bug": "ParkingSpace.FadeCarIn keeps the space only for a CarOwnable, although BikeRack keeps its place for every household bike and a motorcycle placed by hand is held too (docs/8700)",
+    "fix": "ts3fixes MotorcyclePark.cs: motospacekeep (default on, EA bug fix), docs/8700",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: After its first trip another vehicle takes the space while the motorcycle is out, and it ends in the pocket of its rider. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 74006 up). on: 'verdict: FIXED' (fixed 74007 up). errors 74008 = 0.",
+    "switches": [
+      "motospacekeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motospacekeep": false
+        },
+        "mustMatch": "\"motospacekeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "motospacekeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a motorcycle and a free parking space at its home"
+      },
+      {
+        "cmd": "motospacekeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: parks it at home and lets the fade end"
+      },
+      {
+        "cmd": "motospacekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MotospacekeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "motospacekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motospacekeep": true
+        },
+        "mustMatch": "\"motospacekeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "motospacekeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a motorcycle and a free parking space at its home"
+      },
+      {
+        "cmd": "motospacekeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: parks it at home and lets the fade end"
+      },
+      {
+        "cmd": "motospacekeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MotospacekeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "motospacekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motospacekeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "motospacekeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "motospacekeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"motospacekeep force (switch off): the home space is held for the motorcycle False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"motospacekeep force (switch on): the home space is held for the motorcycle False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"motospacekeep force (switch off): the home space is held for the motorcycle False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"motospacekeep force (switch on): the home space is held for the motorcycle False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"motospacekeep force (switch off): the home space is held for the motorcycle False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"motospacekeep force (switch on): the home space is held for the motorcycle False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"motospacekeep\":false": {
+        "match": [
+          "{\"motospacekeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"motospacekeep\":true}"
+        ]
+      },
+      "\"motospacekeep\":true": {
+        "match": [
+          "{\"motospacekeep\":true}"
+        ],
+        "noMatch": [
+          "{\"motospacekeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "motospacekeep result (switch off): would 74006=1, fixed 74007=0, errors 74008=0"
+        ],
+        "noMatch": [
+          "motospacekeep result (switch on): would 74006=1, fixed 74007=1, errors 74008=0",
+          "motospacekeep result (switch off): would 74006=0, fixed 74007=0, errors 74008=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "motospacekeep result (switch on): would 74006=1, fixed 74007=1, errors 74008=0"
+        ],
+        "noMatch": [
+          "motospacekeep result (switch off): would 74006=1, fixed 74007=0, errors 74008=0",
+          "motospacekeep result (switch on): would 74006=1, fixed 74007=1, errors 74008=2",
+          "motospacekeep result (switch on): would 74006=1, fixed 74007=0, errors 74008=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "motosnow-force",
+    "bug": "Motorcycle.OnRouteFinished does not call Vehicle.OnRouteFinished, which adds the length of the trip to the wear of the snow (docs/8700)",
+    "fix": "ts3fixes MotorcyclePark.cs: motosnow (default on, EA bug fix), docs/8700",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: With Seasons, every car and bicycle clears the snow from the roads a little, a motorcycle does not. Looks only. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 74009 up). on: 'verdict: FIXED' (fixed 74010 up). errors 74011 = 0.",
+    "switches": [
+      "motosnow"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motosnow": false
+        },
+        "mustMatch": "\"motosnow\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "motosnow_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a motorcycle and a planned route"
+      },
+      {
+        "cmd": "motosnow_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "off arm: ends a trip on it",
+        "until": {
+          "cmd": "motosnow_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "motosnow_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MotosnowCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "motosnow_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motosnow": true
+        },
+        "mustMatch": "\"motosnow\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "motosnow_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a motorcycle and a planned route"
+      },
+      {
+        "cmd": "motosnow_force",
+        "args": {
+          "op": "trigger"
+        },
+        "note": "on arm: ends a trip on it",
+        "until": {
+          "cmd": "motosnow_force",
+          "args": {
+            "op": "over"
+          },
+          "all": [
+            {
+              "path": "over",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "motosnow_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MotosnowCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "motosnow_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "motosnow": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "motosnow": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "motosnow_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"motosnow force (switch off): the ride wears the snow False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"motosnow force (switch on): the ride wears the snow False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"motosnow force (switch off): the ride wears the snow False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"motosnow force (switch on): the ride wears the snow False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"motosnow force (switch off): the ride wears the snow False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"motosnow force (switch on): the ride wears the snow False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"motosnow\":false": {
+        "match": [
+          "{\"motosnow\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"motosnow\":true}"
+        ]
+      },
+      "\"motosnow\":true": {
+        "match": [
+          "{\"motosnow\":true}"
+        ],
+        "noMatch": [
+          "{\"motosnow\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "motosnow result (switch off): would 74009=1, fixed 74010=0, errors 74011=0"
+        ],
+        "noMatch": [
+          "motosnow result (switch on): would 74009=1, fixed 74010=1, errors 74011=0",
+          "motosnow result (switch off): would 74009=0, fixed 74010=0, errors 74011=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "motosnow result (switch on): would 74009=1, fixed 74010=1, errors 74011=0"
+        ],
+        "noMatch": [
+          "motosnow result (switch off): would 74009=1, fixed 74010=0, errors 74011=0",
+          "motosnow result (switch on): would 74009=1, fixed 74010=1, errors 74011=2",
+          "motosnow result (switch on): would 74009=1, fixed 74010=0, errors 74011=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,847 +274705,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "motodeathpark-force",
-    "bug": "Motorcycle inherits Bicycle.OnReservingSimDisposed, which looks for a bike rack; motorcycles stand in parking spaces and a rack refuses them (docs/8700)",
-    "fix": "ts3fixes MotorcyclePark.cs: motodeathpark (default on, EA bug fix), docs/8700",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim is removed while his motorcycle is out. With no bike rack at home it is sold, although the driveway is empty. With one it is put into the rack, where a player could never place it. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 74000 up). on: 'verdict: FIXED' (fixed 74001 up). errors 74002 = 0.",
-    "switches": [
-      "motodeathpark"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "motodeathpark": false
-        },
-        "mustMatch": "\"motodeathpark\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "motodeathpark_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a motorcycle that belongs to a home with a free parking space"
-      },
-      {
-        "cmd": "motodeathpark_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 3,
-        "note": "off arm: tells the motorcycle that the Sim who had it out is gone"
-      },
-      {
-        "cmd": "motodeathpark_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MotodeathparkCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "motodeathpark_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "motodeathpark": true
-        },
-        "mustMatch": "\"motodeathpark\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "motodeathpark_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a motorcycle that belongs to a home with a free parking space"
-      },
-      {
-        "cmd": "motodeathpark_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 3,
-        "note": "on arm: tells the motorcycle that the Sim who had it out is gone"
-      },
-      {
-        "cmd": "motodeathpark_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MotodeathparkCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "motodeathpark_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "motodeathpark": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "motodeathpark": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "motodeathpark_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"motodeathpark force (switch off): after its rider is gone: the motorcycle is in a space or with the family False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"motodeathpark force (switch on): after its rider is gone: the motorcycle is in a space or with the family False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"motodeathpark force (switch off): after its rider is gone: the motorcycle is in a space or with the family False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"motodeathpark force (switch on): after its rider is gone: the motorcycle is in a space or with the family False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"motodeathpark force (switch off): after its rider is gone: the motorcycle is in a space or with the family False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"motodeathpark force (switch on): after its rider is gone: the motorcycle is in a space or with the family False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"motodeathpark\":false": {
-        "match": [
-          "{\"motodeathpark\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"motodeathpark\":true}"
-        ]
-      },
-      "\"motodeathpark\":true": {
-        "match": [
-          "{\"motodeathpark\":true}"
-        ],
-        "noMatch": [
-          "{\"motodeathpark\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "motodeathpark result (switch off): would 74000=1, fixed 74001=0, errors 74002=0"
-        ],
-        "noMatch": [
-          "motodeathpark result (switch on): would 74000=1, fixed 74001=1, errors 74002=0",
-          "motodeathpark result (switch off): would 74000=0, fixed 74001=0, errors 74002=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "motodeathpark result (switch on): would 74000=1, fixed 74001=1, errors 74002=0"
-        ],
-        "noMatch": [
-          "motodeathpark result (switch off): would 74000=1, fixed 74001=0, errors 74002=0",
-          "motodeathpark result (switch on): would 74000=1, fixed 74001=1, errors 74002=2",
-          "motodeathpark result (switch on): would 74000=1, fixed 74001=0, errors 74002=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "motoresetstay-force",
-    "bug": "Bicycle.DoReset leaves only a bike in a bike rack alone; a motorcycle in a parking space is parked at home again (docs/8700)",
-    "fix": "ts3fixes MotorcyclePark.cs: motoresetstay (default on, EA bug fix), docs/8700",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A parked motorcycle is reset (by the game after an error, or by a mod): it jumps home from the lot where its rider left it, and he has to walk. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 74003 up). on: 'verdict: FIXED' (fixed 74004 up). errors 74005 = 0.",
-    "switches": [
-      "motoresetstay"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "motoresetstay": false
-        },
-        "mustMatch": "\"motoresetstay\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "motoresetstay_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a motorcycle parked on another lot"
-      },
-      {
-        "cmd": "motoresetstay_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: makes the call a reset makes"
-      },
-      {
-        "cmd": "motoresetstay_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MotoresetstayCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "motoresetstay_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "motoresetstay": true
-        },
-        "mustMatch": "\"motoresetstay\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "motoresetstay_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a motorcycle parked on another lot"
-      },
-      {
-        "cmd": "motoresetstay_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: makes the call a reset makes"
-      },
-      {
-        "cmd": "motoresetstay_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MotoresetstayCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "motoresetstay_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "motoresetstay": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "motoresetstay": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "motoresetstay_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"motoresetstay force (switch off): a motorcycle parked on another lot is moved by a reset True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"motoresetstay force (switch on): a motorcycle parked on another lot is moved by a reset True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"motoresetstay force (switch off): a motorcycle parked on another lot is moved by a reset True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"motoresetstay force (switch on): a motorcycle parked on another lot is moved by a reset True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"motoresetstay force (switch off): a motorcycle parked on another lot is moved by a reset True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"motoresetstay force (switch on): a motorcycle parked on another lot is moved by a reset True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"motoresetstay\":false": {
-        "match": [
-          "{\"motoresetstay\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"motoresetstay\":true}"
-        ]
-      },
-      "\"motoresetstay\":true": {
-        "match": [
-          "{\"motoresetstay\":true}"
-        ],
-        "noMatch": [
-          "{\"motoresetstay\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "motoresetstay result (switch off): would 74003=1, fixed 74004=0, errors 74005=0"
-        ],
-        "noMatch": [
-          "motoresetstay result (switch on): would 74003=1, fixed 74004=1, errors 74005=0",
-          "motoresetstay result (switch off): would 74003=0, fixed 74004=0, errors 74005=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "motoresetstay result (switch on): would 74003=1, fixed 74004=1, errors 74005=0"
-        ],
-        "noMatch": [
-          "motoresetstay result (switch off): would 74003=1, fixed 74004=0, errors 74005=0",
-          "motoresetstay result (switch on): would 74003=1, fixed 74004=1, errors 74005=2",
-          "motoresetstay result (switch on): would 74003=1, fixed 74004=0, errors 74005=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "motospacekeep-force",
-    "bug": "ParkingSpace.FadeCarIn keeps the space only for a CarOwnable, although BikeRack keeps its place for every household bike and a motorcycle placed by hand is held too (docs/8700)",
-    "fix": "ts3fixes MotorcyclePark.cs: motospacekeep (default on, EA bug fix), docs/8700",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: After its first trip another vehicle takes the space while the motorcycle is out, and it ends in the pocket of its rider. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 74006 up). on: 'verdict: FIXED' (fixed 74007 up). errors 74008 = 0.",
-    "switches": [
-      "motospacekeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "motospacekeep": false
-        },
-        "mustMatch": "\"motospacekeep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "motospacekeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a motorcycle and a free parking space at its home"
-      },
-      {
-        "cmd": "motospacekeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: parks it at home and lets the fade end"
-      },
-      {
-        "cmd": "motospacekeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MotospacekeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "motospacekeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "motospacekeep": true
-        },
-        "mustMatch": "\"motospacekeep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "motospacekeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a motorcycle and a free parking space at its home"
-      },
-      {
-        "cmd": "motospacekeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: parks it at home and lets the fade end"
-      },
-      {
-        "cmd": "motospacekeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MotospacekeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "motospacekeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "motospacekeep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "motospacekeep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "motospacekeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"motospacekeep force (switch off): the home space is held for the motorcycle False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"motospacekeep force (switch on): the home space is held for the motorcycle False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"motospacekeep force (switch off): the home space is held for the motorcycle False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"motospacekeep force (switch on): the home space is held for the motorcycle False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"motospacekeep force (switch off): the home space is held for the motorcycle False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"motospacekeep force (switch on): the home space is held for the motorcycle False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"motospacekeep\":false": {
-        "match": [
-          "{\"motospacekeep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"motospacekeep\":true}"
-        ]
-      },
-      "\"motospacekeep\":true": {
-        "match": [
-          "{\"motospacekeep\":true}"
-        ],
-        "noMatch": [
-          "{\"motospacekeep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "motospacekeep result (switch off): would 74006=1, fixed 74007=0, errors 74008=0"
-        ],
-        "noMatch": [
-          "motospacekeep result (switch on): would 74006=1, fixed 74007=1, errors 74008=0",
-          "motospacekeep result (switch off): would 74006=0, fixed 74007=0, errors 74008=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "motospacekeep result (switch on): would 74006=1, fixed 74007=1, errors 74008=0"
-        ],
-        "noMatch": [
-          "motospacekeep result (switch off): would 74006=1, fixed 74007=0, errors 74008=0",
-          "motospacekeep result (switch on): would 74006=1, fixed 74007=1, errors 74008=2",
-          "motospacekeep result (switch on): would 74006=1, fixed 74007=0, errors 74008=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "motosnow-force",
-    "bug": "Motorcycle.OnRouteFinished does not call Vehicle.OnRouteFinished, which adds the length of the trip to the wear of the snow (docs/8700)",
-    "fix": "ts3fixes MotorcyclePark.cs: motosnow (default on, EA bug fix), docs/8700",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: With Seasons, every car and bicycle clears the snow from the roads a little, a motorcycle does not. Looks only. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 74009 up). on: 'verdict: FIXED' (fixed 74010 up). errors 74011 = 0.",
-    "switches": [
-      "motosnow"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "motosnow": false
-        },
-        "mustMatch": "\"motosnow\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "motosnow_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a motorcycle and a planned route"
-      },
-      {
-        "cmd": "motosnow_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "off arm: ends a trip on it",
-        "until": {
-          "cmd": "motosnow_force",
-          "args": {
-            "op": "over"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 90
-        }
-      },
-      {
-        "cmd": "motosnow_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MotosnowCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "motosnow_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "motosnow": true
-        },
-        "mustMatch": "\"motosnow\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "motosnow_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a motorcycle and a planned route"
-      },
-      {
-        "cmd": "motosnow_force",
-        "args": {
-          "op": "trigger"
-        },
-        "note": "on arm: ends a trip on it",
-        "until": {
-          "cmd": "motosnow_force",
-          "args": {
-            "op": "over"
-          },
-          "all": [
-            {
-              "path": "over",
-              "equals": true
-            }
-          ],
-          "everyS": 1,
-          "maxS": 90
-        }
-      },
-      {
-        "cmd": "motosnow_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.MotosnowCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "motosnow_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "motosnow": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "motosnow": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "motosnow_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"motosnow force (switch off): the ride wears the snow False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"motosnow force (switch on): the ride wears the snow False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"motosnow force (switch off): the ride wears the snow False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"motosnow force (switch on): the ride wears the snow False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"motosnow force (switch off): the ride wears the snow False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"motosnow force (switch on): the ride wears the snow False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"motosnow\":false": {
-        "match": [
-          "{\"motosnow\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"motosnow\":true}"
-        ]
-      },
-      "\"motosnow\":true": {
-        "match": [
-          "{\"motosnow\":true}"
-        ],
-        "noMatch": [
-          "{\"motosnow\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "motosnow result (switch off): would 74009=1, fixed 74010=0, errors 74011=0"
-        ],
-        "noMatch": [
-          "motosnow result (switch on): would 74009=1, fixed 74010=1, errors 74011=0",
-          "motosnow result (switch off): would 74009=0, fixed 74010=0, errors 74011=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "motosnow result (switch on): would 74009=1, fixed 74010=1, errors 74011=0"
-        ],
-        "noMatch": [
-          "motosnow result (switch off): would 74009=1, fixed 74010=0, errors 74011=0",
-          "motosnow result (switch on): would 74009=1, fixed 74010=1, errors 74011=2",
-          "motosnow result (switch on): would 74009=1, fixed 74010=0, errors 74011=0"
-        ]
-      }
-    }
   }
 ]
