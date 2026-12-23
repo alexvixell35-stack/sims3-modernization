@@ -83,3 +83,7 @@ If it is wanted, it is a change of its own, default off, with a save test.
 - `werewolfhours-force` sets the alarms of the bar's helper again with EA's `Initialize` and reads the closing hour from the alarm. Off: 1, the sign says 3. On: 3. It does not wait for the night. Needs Supernatural and Late Night.
 - `bribekickedout-force` puts new ropes beside an NPC on a community lot, makes him the bouncer for the moment of the test, gives a Sim of the household Kicked Out and lets him pay the lowest bribe. Then the list is cleared, he is thrown out again, and EA's callback for a yes to "Ask to get in" runs, with that social put in as the running one. Off: refused both times, the money is taken. On: may enter both times. Controls: without a bribe he is refused, without the moodlet the bribe works, an entry on the list without asking does not let him in. It asks EA's rule; nobody walks through the ropes.
 - `jamstereohours-force` moves the hours of a lot's speakers so that now is outside them, then pauses and releases them as an instrument does. Off: they start. On: they stay off. Controls: inside their hours they start again, and so do speakers that were on at night by an order.
+
+## Another save in the same session
+
+The list of speakers the player had switched on is emptied when the world is left, so an order given in one game no longer starts speakers outside their hours in another. Read in the code, not tried in the game.

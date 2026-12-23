@@ -51,6 +51,7 @@ namespace Ts3Fixes
 
         static void ApplyBarHours()
         {
+            Sims3.SimIFace.World.OnWorldQuitEventHandler += delegate { sBhrPlayed.Clear(); };  // orders of the game played before
             if (ShortcutOn("werewolfhours") && sBhrData != null && sBhrHelpers != null)
             {
                 Patch(typeof(VenueFlowUtility), "GetHourOpenFromData", Type.EmptyTypes, typeof(BhrOpenHook), "OpenHook", "OpenOrig");
