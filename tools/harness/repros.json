@@ -336982,7 +336982,7 @@
     "bug": "HotTubBase.Splash.PushReactions has no caller, so nobody ever reacts to a splash (docs/12263)",
     "fix": "ts3fixes TubSplash.cs: splashreact (ON by default (EA bug fix)), docs/12263",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: the player lets a Sim splash in the hot tub: the others go on relaxing as if nothing had happened. On: the other one reacts, splashes back, the first one reacts to that, and it ends: 14. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: the player lets a Sim splash in the hot tub: the others go on relaxing as if nothing had happened. On: the other one reacts, splashes back, the first one reacts to that, and it ends: 14. While he does, he is ordered to splash once more, as the menu does it; that order is kept and gives another 14: 28. If it were lost it would be 14 and no FIXED. Built 2026-12-23 from code, not yet run in game.",
     "expect": "off: 'verdict: BROKEN' (would 115538 up). on: 'verdict: FIXED' (fixed 115539 up). errors 115540 = 0.",
     "switches": [
       "splashreact"

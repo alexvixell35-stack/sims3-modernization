@@ -55,6 +55,9 @@ namespace Ts3Fixes
         // Does this one react? Never the splasher himself; a splash back is for the first splasher only.
         internal static bool HtsReacts(bool isSplasher, bool isSplashBack, bool isFirstSplasher, bool idleInTub) { return !isSplasher && idleInTub && (!isSplashBack || isFirstSplasher); }
 
+        // Is the next thing in the queue the splash back EA's reaction has just added? A splash the player chose from the tub's menu while the
+        // reaction ran is his order and stays as it is.
+        internal static bool HtsAdded(bool splash, bool wasWaiting, bool fromMenu) { return splash && !wasWaiting && !fromMenu; }
         // The switch for this splash.
         internal static string HtsSwitch(bool autonomous) { return autonomous ? "splashreactauto" : "splashreact"; }
 
@@ -130,6 +133,12 @@ namespace Ts3Fixes
         }
 
         // EA's reaction may end with a splash back. It is noted as one; in answer to a splash back it is taken out again and the Sim relaxes.
+        // The menu (and free will) hands an order the tub's own entry; EA's reaction makes a new entry for its splash back.
+        static bool HtsFromMenu(HotTubBase tub, InteractionInstance i)
+        {
+            foreach (Sims3.Gameplay.Autonomy.InteractionObjectPair p in tub.Interactions) if (ReferenceEquals(p, i.InteractionObjectPair)) return true;
+            return false;
+        }
         public class HtsReactHook
         {
             public bool RunHook()
@@ -142,7 +151,7 @@ namespace Ts3Fixes
                 {
                     Sim s = me.InstanceActor;
                     InteractionInstance next = s != null && !s.HasBeenDestroyed ? s.InteractionQueue.GetNextInteraction() : null;
-                    if (r && next != null && next != before && next.GetType() == sHtsSplash)
+                    if (r && next != null && HtsAdded(next.GetType() == sHtsSplash, next == before, HtsFromMenu((HotTubBase)me.Target, next)))
                     {
                         if (!last) HtsNote(next, (Sim)sHtsSplasher.GetValue(this));
                         else

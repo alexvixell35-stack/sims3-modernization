@@ -32,6 +32,8 @@ repros `ForceTubSplashHandlers.cs`. No tuning value changes. Counters are would 
 - **A splash back ends it.** EA's reaction may end with a splash back, and that would be a splash for everybody again. With 8 seats that is 7 x 0.75 x
   0.3, more than one new splash for each, so it could go on for long. Here only the first splasher reacts to a splash back, and he does not
   splash back a second time: he goes on relaxing. This limit is ours, not EA's.
+  A splash the player orders from the menu while that last reaction runs is not a splash back: it stays in the queue and counts as a new
+  splash. It is told apart by its menu entry (the menu hands over the tub's own `InteractionObjectPair`, EA's reaction makes a new one).
 - **Player orders come first.** Only a Sim who is relaxing in this tub, with nothing else in his queue, reacts. A Sim with an order waiting, one who is
   leaving, whose relaxing has been cancelled, who is asleep, changes seats, cuddles or reacts already does not. EA's method would have put
   the reaction in front of an order of lower rank.
@@ -72,7 +74,7 @@ repros `ForceTubSplashHandlers.cs`. No tuning value changes. Counters are would 
 
 `<switch>-force`, queues `force-<switch>-1223`. Two NPCs get into a real hot tub placed near one of them.
 
-- `splashreact-force`, `splashreactauto-force`: for the test every reaction is good, worth 7 liking and followed by a splash back (values put back
+- `splashreact-force` (which also orders a second splash during the last reaction: 28 on, 14 if that order were lost), `splashreactauto-force`: for the test every reaction is good, worth 7 liking and followed by a splash back (values put back
   afterwards). Liking says how many reactions there were: 0 off, 14 on (the reaction, then the first splasher's answer, then the end). Much
   more than 14 would mean that the chain does not end. `splashreactauto` works at run time without a package of its own, because
   `splashreact` has put the hook in.
