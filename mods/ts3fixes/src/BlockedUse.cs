@@ -812,34 +812,6 @@ namespace Ts3Fixes
                         BuFailRestore(r, h);
                     }
                     if (step == BlockedUseCore.kSnap) return kStYes;
-                    if (step != BlockedUseCore.kClip) return kStStuck;
-                    keep = true;
-                    return kStWalk;
-                }
-                finally { if (!keep) SaveHold.Drop(h); }
-            }
-
-            // BuNear as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
-            int BuNear_v036(Sim sim, Route r, long h, bool ok)
-            {
-                bool keep = false;
-                try
-                {
-                    if (SaveHold.Get<BuCase>(h) == null) return kStEa;
-                    if (!ok)
-                    {
-                        PatchCounters()[kBuNearStopped]++;  // cancelled or stopped on the way: the game's answer for the failed plan
-                        return kStStuck;
-                    }
-                    int step = BlockedUseCore.kKeep;
-                    try { step = BuApproach(sim, r, h); }
-                    catch (ResetException) { throw; }
-                    catch (Exception e)
-                    {
-                        BuError(1, e);
-                        BuFailRestore(r, h);
-                    }
-                    if (step == BlockedUseCore.kSnap) return kStYes;
                     if (step != BlockedUseCore.kClip) return BuCancelled(h) ? kStNo : kStStuck;  // cancelled in the grace: false at once, no unstuck look, no route-fail balloon
                     keep = true;
                     return kStWalk;

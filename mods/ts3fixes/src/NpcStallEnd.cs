@@ -271,7 +271,7 @@ namespace Ts3Fixes
             if (s.IsRouting || s.SimInRabbitHolePosture || s.Parent != null || d.AssignedRole != null || d.ToddlerOrBelow) return false;
             InteractionInstance head = s.InteractionQueue.GetHeadInteraction();
             if (head == null || head.LinkedInteractionInstance != null || NpcStallEndCore.FinishedSet((int)s.ExitReason)) return false;  // linked: a household partner would raise the limit to 12 h
-            return NpcStallEndCore.Decide(false, false, limit + 1, limit, NpcStallEndCore.Kind(NseDefName(head)), false, false, false) == NpcStallEndCore.kEnd;
+            return NpcStallEndCore.Decide(false, false, limit + 1, limit, NpcStallEndCore.Kind(NseDefName(head)), false, false, false, 0) == NpcStallEndCore.kEnd;
         }
 
         static Sim NsfForcePick(Sim prefer, double limit)
