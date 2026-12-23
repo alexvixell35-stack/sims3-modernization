@@ -374,6 +374,8 @@ namespace Ts3Fixes
         [Tunable] public static bool kGroupcarsecond = true;  // ON by default (better car logic); groupcarsecond (docs/9300): riders without a seat take a second household car, or a taxi together, in place of riding unseen
         [Tunable] public static bool kVehrespecttrip = true;  // ON by default (better car logic); vehrespecttrip (docs/9300): a car another member drove to this lot is taken only when no other car will do
         [Tunable] public static bool kGroupfollowback = true;  // ON by default (better car logic); groupfollowback (docs/9300): a rider who loses the trip on the way is told to come after the group
+        [Tunable] public static bool kSkillreturn = true;  // ON by default (less clicking); skillreturn (docs/10102): skill work the player ordered goes on after the Sim has looked after a need or was interrupted, as long as nothing else is queued
+        [Tunable] public static bool kBaitremember = true;  // ON by default (EA bug fix); baitremember (docs/10102): a Sim who runs out of bait remembers it, so "Fish" uses it again once there is new bait
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

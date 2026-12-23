@@ -132,6 +132,7 @@ namespace Ts3Agent
             RegisterForcePhoneDates(); // ForcePhoneDatesHandlers.cs, repros datenoword-force, datetripcancel-force, datemovingon-force, hostoutsidestuck-force, jamcancelstay-force (docs/12279)
             RegisterForceGroupTrip(); // ForceGroupTripHandlers.cs, repro grouptrip-force (docs/9300)
             RegisterForceCarSeats(); // ForceCarSeatsHandlers.cs, repros groupcarseats-force, vehrespecttrip-force (docs/9300)
+            RegisterForceSkillReturn(); // ForceSkillReturnHandlers.cs, repros skillreturn-force (docs/10102)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)

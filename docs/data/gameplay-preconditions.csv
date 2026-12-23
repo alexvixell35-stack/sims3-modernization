@@ -722,3 +722,4 @@ datetripcancel_force,ForcePhoneDatesHandlers,Live,none: the selected Sim sets ou
 datemovingon_force,ForcePhoneDatesHandlers,Live,none: the ten minute check of a phone date is called for a group on another lot (docs/12279 repro),stress,,handler,none
 hostoutsidestuck_force,ForcePhoneDatesHandlers,Live,none: an NPC guest is put on the home lot and the chat with him is broken off (docs/12279 repro),stress,,handler,none
 jamcancelstay_force,ForcePhoneDatesHandlers,Live,none: the selected Sim sets out with an order that carries a jam's failure step and it is cancelled (docs/12279 repro),stress,,handler,none
+skillreturn_force,ForceSkillReturnHandlers,Live,none: an NPC at home is given writing orders that end at once (docs/10102 repro),stress,,handler,none
