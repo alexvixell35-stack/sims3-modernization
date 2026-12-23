@@ -270679,6 +270679,414 @@
     ]
   },
   {
+    "id": "treeaoeleave-force",
+    "bug": "TreeOfProsperity.EvaluateAOE replaces mSimsInAOE only when somebody is in range, so the last Sims to leave keep their motive filled from anywhere in town (docs/6804)",
+    "fix": "ts3fixes ProsperityTree.cs: treeaoeleave (default on, EA bug fix), docs/6804",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: UpdateAOEBenefits walks the list without a distance test; Cleanup does not clear it either. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 57080 up). on: 'verdict: FIXED' (fixed 57081 up). errors 57082 = 0.",
+    "switches": [
+      "treeaoeleave"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "treeaoeleave": false
+        },
+        "mustMatch": "\"treeaoeleave\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "treeaoeleave_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: picks an adult NPC"
+      },
+      {
+        "cmd": "treeaoeleave_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: puts it on the list of a tree nobody is near and lets EA look around (EvaluateAOE)"
+      },
+      {
+        "cmd": "treeaoeleave_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TreeAoeLeaveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "treeaoeleave_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "treeaoeleave": true
+        },
+        "mustMatch": "\"treeaoeleave\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "treeaoeleave_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: picks an adult NPC"
+      },
+      {
+        "cmd": "treeaoeleave_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: puts it on the list of a tree nobody is near and lets EA look around (EvaluateAOE)"
+      },
+      {
+        "cmd": "treeaoeleave_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TreeAoeLeaveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "treeaoeleave_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "treeaoeleave": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "treeaoeleave": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "treeaoeleave_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"treeaoeleave force (switch off): nobody near the tree, Sims still on its list 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"treeaoeleave force (switch on): nobody near the tree, Sims still on its list 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"treeaoeleave force (switch off): nobody near the tree, Sims still on its list 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"treeaoeleave force (switch on): nobody near the tree, Sims still on its list 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"treeaoeleave force (switch off): nobody near the tree, Sims still on its list 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"treeaoeleave force (switch on): nobody near the tree, Sims still on its list 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"treeaoeleave\":false": {
+        "match": [
+          "{\"treeaoeleave\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"treeaoeleave\":true}"
+        ]
+      },
+      "\"treeaoeleave\":true": {
+        "match": [
+          "{\"treeaoeleave\":true}"
+        ],
+        "noMatch": [
+          "{\"treeaoeleave\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "treeaoeleave result (switch off): would 57080=1, fixed 57081=0, errors 57082=0"
+        ],
+        "noMatch": [
+          "treeaoeleave result (switch on): would 57080=1, fixed 57081=1, errors 57082=0",
+          "treeaoeleave result (switch off): would 57080=0, fixed 57081=0, errors 57082=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "treeaoeleave result (switch on): would 57080=1, fixed 57081=1, errors 57082=0"
+        ],
+        "noMatch": [
+          "treeaoeleave result (switch off): would 57080=1, fixed 57081=0, errors 57082=0",
+          "treeaoeleave result (switch on): would 57080=1, fixed 57081=1, errors 57082=2",
+          "treeaoeleave result (switch on): would 57080=1, fixed 57081=0, errors 57082=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "treeaoerate-force",
+    "bug": "SimulateTree passes the hours since the last EvaluateAOE to UpdateAOEBenefits at every quarter-minute pass, so the same minutes are paid again and again (docs/6804)",
+    "fix": "ts3fixes ProsperityTree.cs: treeaoerate (default on, EA bug fix), docs/6804",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: num changes only when IsTimeToEvaluateAOE is true (over two minutes), and kFruitMotiveBonuses is multiplied by the whole difference each time. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 57083 up). on: 'verdict: FIXED' (fixed 57084 up). errors 57085 = 0.",
+    "switches": [
+      "treeaoerate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "treeaoerate": false
+        },
+        "mustMatch": "\"treeaoerate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "treeaoerate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: picks an adult NPC with a Hunger motive"
+      },
+      {
+        "cmd": "treeaoerate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: sets its Hunger to 0 and runs one EA pass (UpdateAOEBenefits) two minutes after the last look around"
+      },
+      {
+        "cmd": "treeaoerate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TreeAoeRateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "treeaoerate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 8,
+        "note": "off arm: undo the setup; the wait keeps the two arms more than four sim minutes apart, so the on arm counts as a first pass"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "treeaoerate": true
+        },
+        "mustMatch": "\"treeaoerate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "treeaoerate_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: picks an adult NPC with a Hunger motive"
+      },
+      {
+        "cmd": "treeaoerate_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: sets its Hunger to 0 and runs one EA pass (UpdateAOEBenefits) two minutes after the last look around"
+      },
+      {
+        "cmd": "treeaoerate_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TreeAoeRateCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "treeaoerate_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "treeaoerate": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "treeaoerate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "treeaoerate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"treeaoerate force (switch off): one quarter-minute pass gives the bonus of 2.00 minutes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"treeaoerate force (switch on): one quarter-minute pass gives the bonus of 2.00 minutes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"treeaoerate force (switch off): one quarter-minute pass gives the bonus of 2.00 minutes; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"treeaoerate force (switch on): one quarter-minute pass gives the bonus of 2.00 minutes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"treeaoerate force (switch off): one quarter-minute pass gives the bonus of 2.00 minutes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"treeaoerate force (switch on): one quarter-minute pass gives the bonus of 2.00 minutes; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"treeaoerate\":false": {
+        "match": [
+          "{\"treeaoerate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"treeaoerate\":true}"
+        ]
+      },
+      "\"treeaoerate\":true": {
+        "match": [
+          "{\"treeaoerate\":true}"
+        ],
+        "noMatch": [
+          "{\"treeaoerate\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "treeaoerate result (switch off): would 57083=1, fixed 57084=0, errors 57085=0"
+        ],
+        "noMatch": [
+          "treeaoerate result (switch on): would 57083=1, fixed 57084=1, errors 57085=0",
+          "treeaoerate result (switch off): would 57083=0, fixed 57084=0, errors 57085=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "treeaoerate result (switch on): would 57083=1, fixed 57084=1, errors 57085=0"
+        ],
+        "noMatch": [
+          "treeaoerate result (switch off): would 57083=1, fixed 57084=0, errors 57085=0",
+          "treeaoerate result (switch on): would 57083=1, fixed 57084=1, errors 57085=2",
+          "treeaoerate result (switch on): would 57083=1, fixed 57084=0, errors 57085=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,413 +274271,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "treeaoeleave-force",
-    "bug": "TreeOfProsperity.EvaluateAOE replaces mSimsInAOE only when somebody is in range, so the last Sims to leave keep their motive filled from anywhere in town (docs/6804)",
-    "fix": "ts3fixes ProsperityTree.cs: treeaoeleave (default on, EA bug fix), docs/6804",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: UpdateAOEBenefits walks the list without a distance test; Cleanup does not clear it either. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 57080 up). on: 'verdict: FIXED' (fixed 57081 up). errors 57082 = 0.",
-    "switches": [
-      "treeaoeleave"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "treeaoeleave": false
-        },
-        "mustMatch": "\"treeaoeleave\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "treeaoeleave_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: picks an adult NPC"
-      },
-      {
-        "cmd": "treeaoeleave_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: puts it on the list of a tree nobody is near and lets EA look around (EvaluateAOE)"
-      },
-      {
-        "cmd": "treeaoeleave_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TreeAoeLeaveCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "treeaoeleave_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "treeaoeleave": true
-        },
-        "mustMatch": "\"treeaoeleave\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "treeaoeleave_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: picks an adult NPC"
-      },
-      {
-        "cmd": "treeaoeleave_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: puts it on the list of a tree nobody is near and lets EA look around (EvaluateAOE)"
-      },
-      {
-        "cmd": "treeaoeleave_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TreeAoeLeaveCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "treeaoeleave_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "treeaoeleave": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "treeaoeleave": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "treeaoeleave_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"treeaoeleave force (switch off): nobody near the tree, Sims still on its list 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"treeaoeleave force (switch on): nobody near the tree, Sims still on its list 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"treeaoeleave force (switch off): nobody near the tree, Sims still on its list 1; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"treeaoeleave force (switch on): nobody near the tree, Sims still on its list 1; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"treeaoeleave force (switch off): nobody near the tree, Sims still on its list 1; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"treeaoeleave force (switch on): nobody near the tree, Sims still on its list 1; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"treeaoeleave\":false": {
-        "match": [
-          "{\"treeaoeleave\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"treeaoeleave\":true}"
-        ]
-      },
-      "\"treeaoeleave\":true": {
-        "match": [
-          "{\"treeaoeleave\":true}"
-        ],
-        "noMatch": [
-          "{\"treeaoeleave\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "treeaoeleave result (switch off): would 57080=1, fixed 57081=0, errors 57082=0"
-        ],
-        "noMatch": [
-          "treeaoeleave result (switch on): would 57080=1, fixed 57081=1, errors 57082=0",
-          "treeaoeleave result (switch off): would 57080=0, fixed 57081=0, errors 57082=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "treeaoeleave result (switch on): would 57080=1, fixed 57081=1, errors 57082=0"
-        ],
-        "noMatch": [
-          "treeaoeleave result (switch off): would 57080=1, fixed 57081=0, errors 57082=0",
-          "treeaoeleave result (switch on): would 57080=1, fixed 57081=1, errors 57082=2",
-          "treeaoeleave result (switch on): would 57080=1, fixed 57081=0, errors 57082=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "treeaoerate-force",
-    "bug": "SimulateTree passes the hours since the last EvaluateAOE to UpdateAOEBenefits at every quarter-minute pass, so the same minutes are paid again and again (docs/6804)",
-    "fix": "ts3fixes ProsperityTree.cs: treeaoerate (default on, EA bug fix), docs/6804",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: num changes only when IsTimeToEvaluateAOE is true (over two minutes), and kFruitMotiveBonuses is multiplied by the whole difference each time. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 57083 up). on: 'verdict: FIXED' (fixed 57084 up). errors 57085 = 0.",
-    "switches": [
-      "treeaoerate"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "treeaoerate": false
-        },
-        "mustMatch": "\"treeaoerate\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "treeaoerate_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: picks an adult NPC with a Hunger motive"
-      },
-      {
-        "cmd": "treeaoerate_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: sets its Hunger to 0 and runs one EA pass (UpdateAOEBenefits) two minutes after the last look around"
-      },
-      {
-        "cmd": "treeaoerate_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TreeAoeRateCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "treeaoerate_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 8,
-        "note": "off arm: undo the setup; the wait keeps the two arms more than four sim minutes apart, so the on arm counts as a first pass"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "treeaoerate": true
-        },
-        "mustMatch": "\"treeaoerate\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "treeaoerate_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: picks an adult NPC with a Hunger motive"
-      },
-      {
-        "cmd": "treeaoerate_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: sets its Hunger to 0 and runs one EA pass (UpdateAOEBenefits) two minutes after the last look around"
-      },
-      {
-        "cmd": "treeaoerate_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TreeAoeRateCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "treeaoerate_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "treeaoerate": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "treeaoerate": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "treeaoerate_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"treeaoerate force (switch off): one quarter-minute pass gives the bonus of 2.00 minutes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"treeaoerate force (switch on): one quarter-minute pass gives the bonus of 2.00 minutes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"treeaoerate force (switch off): one quarter-minute pass gives the bonus of 2.00 minutes; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"treeaoerate force (switch on): one quarter-minute pass gives the bonus of 2.00 minutes; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"treeaoerate force (switch off): one quarter-minute pass gives the bonus of 2.00 minutes; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"treeaoerate force (switch on): one quarter-minute pass gives the bonus of 2.00 minutes; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"treeaoerate\":false": {
-        "match": [
-          "{\"treeaoerate\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"treeaoerate\":true}"
-        ]
-      },
-      "\"treeaoerate\":true": {
-        "match": [
-          "{\"treeaoerate\":true}"
-        ],
-        "noMatch": [
-          "{\"treeaoerate\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "treeaoerate result (switch off): would 57083=1, fixed 57084=0, errors 57085=0"
-        ],
-        "noMatch": [
-          "treeaoerate result (switch on): would 57083=1, fixed 57084=1, errors 57085=0",
-          "treeaoerate result (switch off): would 57083=0, fixed 57084=0, errors 57085=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "treeaoerate result (switch on): would 57083=1, fixed 57084=1, errors 57085=0"
-        ],
-        "noMatch": [
-          "treeaoerate result (switch off): would 57083=1, fixed 57084=0, errors 57085=0",
-          "treeaoerate result (switch on): would 57083=1, fixed 57084=1, errors 57085=2",
-          "treeaoerate result (switch on): would 57083=1, fixed 57084=0, errors 57085=0"
-        ]
-      }
-    }
   }
 ]
