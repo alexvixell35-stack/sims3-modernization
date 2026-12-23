@@ -30,7 +30,7 @@ namespace Ts3Agent
         static Lot sMgfLot;
         static List<Sim> sMgfSims = new List<Sim>();
         static int[] sMgfBase;
-        static string sMgfFacts;
+        static string sMgfFacts1387;
         static int sMgfCancelled;
 
         static void RegisterForceMermaidGoHome() { Dispatcher.Register("mermaidgohome_force", ForceMermaidGoHome); }
@@ -59,7 +59,7 @@ namespace Ts3Agent
             if (op == "setup")
             {
                 if (Household.MermaidHousehold == null) throw new McpException("mermaidgohome_force: this world has no Mermaid household (needs Island Paradise dive lots)");
-                sMgfLot = null; sMgfSims.Clear(); sMgfBase = null; sMgfFacts = null;
+                sMgfLot = null; sMgfSims.Clear(); sMgfBase = null; sMgfFacts1387 = null;
                 int dive = 0;
                 foreach (Lot lot in LotManager.AllLots)
                 {
@@ -92,9 +92,9 @@ namespace Ts3Agent
                         if (ii is GoHereAndScubaDive) { s.InteractionQueue.CancelInteraction(ii, false); sMgfCancelled++; break; }
                 }
                 if (sMgfSims.Count == 0) throw new McpException("mermaidgohome_force: BringMermaidTowniesToDiveLot instantiated no mermaid (returned " + brought + ")");
-                sMgfFacts = "lot " + sMgfLot.Name + ", brought " + brought + " (instantiated " + sMgfSims.Count + "), trips cancelled " + sMgfCancelled;
+                sMgfFacts1387 = "lot " + sMgfLot.Name + ", brought " + brought + " (instantiated " + sMgfSims.Count + "), trips cancelled " + sMgfCancelled;
                 Dictionary<string, object> tr = Util.Obj();
-                tr["facts"] = sMgfFacts;
+                tr["facts"] = sMgfFacts1387;
                 return tr;
             }
             if (op != "read") throw new McpException("mermaidgohome_force: op setup|trigger|read|undo");
@@ -111,7 +111,7 @@ namespace Ts3Agent
             bool? on = ModOn("mermaidgohome");
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 ? "BROKEN" : fixd > 0 && would == 0 && standing == 0 ? "FIXED" : "NOBUG";
             Dictionary<string, object> res = Util.Obj();
-            res["line"] = "mermaidgohome force (switch " + (on == true ? "on" : "off") + "): " + sMgfFacts + ", trips noted " + noted
+            res["line"] = "mermaidgohome force (switch " + (on == true ? "on" : "off") + "): " + sMgfFacts1387 + ", trips noted " + noted
                 + "; left behind and would send home " + would + ", sent home " + fixd + " (leaving " + leaving + ", standing " + standing + "), errors " + err + "; verdict: " + verdict;
             res["would_" + kMgfWould] = would; res["fixed_" + kMgfTrip + "_" + kMgfAdd] = fixd; res["errors_" + kMgfErr] = err;
             return res;
