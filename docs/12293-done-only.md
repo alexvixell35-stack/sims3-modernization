@@ -2,7 +2,8 @@
 
 **Status:** built 2026-12-23 from code, NOT RUN in game. Source `mods/ts3fixes/src/DoneOnly.cs`, checks `DoneOnlyChecks.cs`,
 repros `ForceDoneOnlyHandlers.cs`. No tuning value changes, no numbers of our own in the fixes except the one-tick look in `rabbitwoohoofx`
-(below). Counters are would / fixed / errors. The hooks go in at load, and only for switches that are on then.
+(below). Counters are would / fixed / errors. The hooks always go in at load and read their switch on each
+call; with a switch off they run EA's own body and only count.
 
 | Switch | Default | Slots | What it does |
 |---|---|---|---|

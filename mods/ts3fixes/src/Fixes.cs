@@ -616,7 +616,7 @@ namespace Ts3Fixes
             ApplyUnseenOutfitNoSpin();  // docs/809, ON 2026-11-20, needs unseenoutfitdefer (UnseenOutfitNoSpin.cs)
             ApplyInstProbe();  // docs/325, measurement only, off (InstProbe.cs); last: its Instantiate hooks wrap the others
             ApplyFarSim();  // docs/345 far-Sim shadow (FarSimShadow.cs), off; no hooks, a world-load handler only
-            ApplyDoneOnly();      // docs/12293 (DoneOnly.cs): cleanwishdone, rabbitwoohoofx, scratchwear; hooks only when on at load; before ApplyCleanDefer, whose hook on Toilet.Clean.Run then calls ours
+            ApplyDoneOnly();      // docs/12293 (DoneOnly.cs): cleanwishdone, rabbitwoohoofx, scratchwear; the hooks always go in and read the switch per call; before ApplyCleanDefer, whose hook on Toilet.Clean.Run then calls ours
             ApplyCleanDefer();    // docs/686 §45 (CleanDefer.cs): cleandefer / cleandeferhh / cleandeferlog, off by default; swaps Toilet.Clean.Run
             ApplyBalloonDepth();  // docs/970 �6 (BalloonDepth.cs): balloondepth, off by default; swaps IdleManager.ChooseBalloon
             ApplyFollowVeh();     // docs/886 (FollowVeh.cs): followveh / followvehhh, off by default; swaps SimRoutingComponent.DoRouteWithFollowers

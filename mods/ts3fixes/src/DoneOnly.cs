@@ -39,31 +39,26 @@ namespace Ts3Fixes
         delegate StateMachineClient DnwMachineFn(Sim s, string entry);
         delegate void DnwVoidFn();
 
-        // Before ApplyCleanDefer: its hook on Toilet.Clean.Run then calls the body installed here.
+        // Before ApplyCleanDefer: its hook on Toilet.Clean.Run then calls the body installed here. The hooks always go in and read
+        // their switch on each call: this runs before the package's tuning is set.
         static void ApplyDoneOnly()
         {
-            if (ShortcutOn("cleanwishdone"))
-            {
-                if (DnwHave("cleanwishdone", sDnwTrap, "Toilet+Clean.TriggerTrapCallback")) Patch(typeof(Toilet.Clean), "Run", Type.EmptyTypes, typeof(DnwToiletHook), "RunHook", "RunOrig");
-                if (DnwHave("cleanwishdone", sDnwSinkRoute, "Sink.RouteToSink") && DnwHave("cleanwishdone", sDnwSinkMachine, "Sink.GetStateMachine") && DnwHave("cleanwishdone", sDnwSinkUser, "Sink.mSimUsingSink") && DnwHave("cleanwishdone", sDnwStool, "Sink+CleanSink.mStool"))
-                    Patch(typeof(Sink.CleanSink), "Run", Type.EmptyTypes, typeof(DnwSinkHook), "RunHook", "RunOrig");
-            }
-            if (ShortcutOn("rabbitwoohoofx"))
-            {
-                // every building that has an effect, except ResortTower: its TurnOffWooHooEffect stops nothing
-                Patch(typeof(Arboretum), "TurnOffWooHooEffect", Type.EmptyTypes, typeof(DnwArboretumHook), "OffHook", "OffOrig");
-                Patch(typeof(CityHall), "TurnOffWooHooEffect", Type.EmptyTypes, typeof(DnwCityHallHook), "OffHook", "OffOrig");
-                Patch(typeof(EiffelTower), "TurnOffWooHooEffect", Type.EmptyTypes, typeof(DnwEiffelHook), "OffHook", "OffOrig");
-                Patch(typeof(GypsyCaravan), "TurnOffWooHooEffect", Type.EmptyTypes, typeof(DnwCaravanHook), "OffHook", "OffOrig");
-                Patch(typeof(Mausoleum), "TurnOffWooHooEffect", Type.EmptyTypes, typeof(DnwMausoleumHook), "OffHook", "OffOrig");
-                Patch(typeof(MilitaryBase), "TurnOffWooHooEffect", Type.EmptyTypes, typeof(DnwMilitaryHook), "OffHook", "OffOrig");
-                Patch(typeof(ScienceLab), "TurnOffWooHooEffect", Type.EmptyTypes, typeof(DnwScienceHook), "OffHook", "OffOrig");
-                Patch(typeof(ServoBotArena), "TurnOffWooHooEffect", Type.EmptyTypes, typeof(DnwArenaHook), "OffHook", "OffOrig");
-                Patch(typeof(StellarObservatory), "TurnOffWooHooEffect", Type.EmptyTypes, typeof(DnwStellarHook), "OffHook", "OffOrig");
-                Patch(typeof(Theatre), "TurnOffWooHooEffect", Type.EmptyTypes, typeof(DnwTheatreHook), "OffHook", "OffOrig");
-                Patch(typeof(VaultOfAntiquity), "TurnOffWooHooEffect", Type.EmptyTypes, typeof(DnwVaultHook), "OffHook", "OffOrig");
-            }
-            if (ShortcutOn("scratchwear") && DnwHave("scratchwear", sDnwScratch, "ScratchingPost+Scratch") && DnwHave("scratchwear", sDnwWear, "ScratchingPost.DecrementDurability"))
+            if (DnwHave("cleanwishdone", sDnwTrap, "Toilet+Clean.TriggerTrapCallback")) Patch(typeof(Toilet.Clean), "Run", Type.EmptyTypes, typeof(DnwToiletHook), "RunHook", "RunOrig");
+            if (DnwHave("cleanwishdone", sDnwSinkRoute, "Sink.RouteToSink") && DnwHave("cleanwishdone", sDnwSinkMachine, "Sink.GetStateMachine") && DnwHave("cleanwishdone", sDnwSinkUser, "Sink.mSimUsingSink") && DnwHave("cleanwishdone", sDnwStool, "Sink+CleanSink.mStool"))
+                Patch(typeof(Sink.CleanSink), "Run", Type.EmptyTypes, typeof(DnwSinkHook), "RunHook", "RunOrig");
+            // every building that has an effect, except ResortTower: its TurnOffWooHooEffect stops nothing
+            Patch(typeof(Arboretum), "TurnOffWooHooEffect", Type.EmptyTypes, typeof(DnwArboretumHook), "OffHook", "OffOrig");
+            Patch(typeof(CityHall), "TurnOffWooHooEffect", Type.EmptyTypes, typeof(DnwCityHallHook), "OffHook", "OffOrig");
+            Patch(typeof(EiffelTower), "TurnOffWooHooEffect", Type.EmptyTypes, typeof(DnwEiffelHook), "OffHook", "OffOrig");
+            Patch(typeof(GypsyCaravan), "TurnOffWooHooEffect", Type.EmptyTypes, typeof(DnwCaravanHook), "OffHook", "OffOrig");
+            Patch(typeof(Mausoleum), "TurnOffWooHooEffect", Type.EmptyTypes, typeof(DnwMausoleumHook), "OffHook", "OffOrig");
+            Patch(typeof(MilitaryBase), "TurnOffWooHooEffect", Type.EmptyTypes, typeof(DnwMilitaryHook), "OffHook", "OffOrig");
+            Patch(typeof(ScienceLab), "TurnOffWooHooEffect", Type.EmptyTypes, typeof(DnwScienceHook), "OffHook", "OffOrig");
+            Patch(typeof(ServoBotArena), "TurnOffWooHooEffect", Type.EmptyTypes, typeof(DnwArenaHook), "OffHook", "OffOrig");
+            Patch(typeof(StellarObservatory), "TurnOffWooHooEffect", Type.EmptyTypes, typeof(DnwStellarHook), "OffHook", "OffOrig");
+            Patch(typeof(Theatre), "TurnOffWooHooEffect", Type.EmptyTypes, typeof(DnwTheatreHook), "OffHook", "OffOrig");
+            Patch(typeof(VaultOfAntiquity), "TurnOffWooHooEffect", Type.EmptyTypes, typeof(DnwVaultHook), "OffHook", "OffOrig");
+            if (DnwHave("scratchwear", sDnwScratch, "ScratchingPost+Scratch") && DnwHave("scratchwear", sDnwWear, "ScratchingPost.DecrementDurability"))
             {
                 sDnwPostIn = Patch(sDnwScratch, "Run", Type.EmptyTypes, typeof(DnwScratchHook), "RunHook", "RunOrig");
                 if (sDnwPostIn) Patch(typeof(ScratchingPost), "DecrementDurability", Type.EmptyTypes, typeof(DnwWearHook), "WearHook", "WearOrig");
