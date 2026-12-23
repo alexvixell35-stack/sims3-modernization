@@ -1,0 +1,71 @@
+{
+  "note": "The forced repro of docs/12361 (2026-12-23), off then on in one game session (runtime switch). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-birdeatennotice",
+      "note": "[est 14 min] birdeatennotice off then on (runtime switch, default on): a cat eats the parrot in a bird tree and the small bird in an open cage; off = BROKEN (would 118341), on = FIXED (118342).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "birdeatennotice-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kBirdEatenNotice(, |$)": 1,
+        "^ts3fixes: birdeatennotice result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: birdeatennotice result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kBirdEatenNotice(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kBirdEatenNotice, kZzz",
+            "ts3fixes: settings on: kBirdEatenNotice"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kBirdEatenNoticeX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: birdeatennotice result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: birdeatennotice result (switch off): would 118341=1, fixed 118342=0"
+          ],
+          "noMatch": [
+            "ts3fixes: birdeatennotice result (switch off): would 118341=0, fixed 118342=0",
+            "ts3fixes: birdeatennotice result (switch on): would 118341=1, fixed 118342=1",
+            "birdeatennotice result (switch off): would 118341=1, fixed 118342=0"
+          ]
+        },
+        "^ts3fixes: birdeatennotice result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: birdeatennotice result (switch on): would 118341=1, fixed 118342=1"
+          ],
+          "noMatch": [
+            "ts3fixes: birdeatennotice result (switch on): would 118341=1, fixed 118342=0",
+            "ts3fixes: birdeatennotice result (switch off): would 118341=1, fixed 118342=1",
+            "birdeatennotice result (switch on): would 118341=1, fixed 118342=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

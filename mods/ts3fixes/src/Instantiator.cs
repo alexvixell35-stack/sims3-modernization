@@ -1693,7 +1693,6 @@ namespace Ts3Fixes
         [Tunable] public static float kBoxStallWaitMinutes = 10f;     // boxstallwait: sim-minutes after the horse's Enter / Exit was queued
         [Tunable] public static bool kDanceFloorListGuard = true; // ON in release (Rodney 2026-11-09): DanceFloor.FindAndRouteOntoADanceFloorWithFollower no longer throws "Collection was modified" (DanceFloorDiag.cs, docs/253 §11)
         [Tunable] public static bool kBirdEatenNotice = true;  // ON by default; birdeatennotice (docs/12361): a caged bird eaten by a cat gets EA's death message and event
-        [Tunable] public static bool kPetWatchPriority = true;  // ON by default; petwatchpriority (docs/12361): watching a pet play doesn't break off a Sim who eats, uses the toilet, washes or sleeps by itself
 
         public const string Version = "0.1.1";
 

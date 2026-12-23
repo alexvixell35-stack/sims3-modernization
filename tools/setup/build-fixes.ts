@@ -1673,7 +1673,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kAlarmCmpNoBox value="True" />
     <kSarcMummyNpc value="True" />
     <kBirdEatenNotice value="True" />
-    <kPetWatchPriority value="True" />
   </Current_Tuning>
 </base>
 `;
