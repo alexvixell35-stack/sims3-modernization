@@ -1,0 +1,40 @@
+# 12323: a cancelled waiting order no longer spoils the running one
+
+Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/WaitCancel.cs`, checks in `WaitCancelChecks.cs`. Nine switches, all ON by default, read at every call. No tuning value changes and no number of our own.
+
+**Cause (all switches).** The game runs `Cleanup` for every order that leaves the queue, also for one that never began. Many classes undo there what their `Run` sets, without asking whether this order set it. When the running order belongs to the same Sim, cancelling the waiting one undoes the state of the running one. docs/8303 (#1724) and #1892 handle the case where another Sim is at work.
+
+**Mark for "never began".** `InteractionInstance.InteractionStartedAt` is 0 in a new order. `StartInteraction` sets it, called only from `RunInteractionWithoutCleanup`, which queue orders, transitions and sub-orders all go through. It is saved with the order. An order that ran once and waits again counts as started: EA's Cleanup runs as before.
+
+## linekeep [116966-116968]
+- What you see: the toilet or shower is taken and your Sim waits. You cancel a second order for the same object, and he makes the "can't get there" gesture and drops the first order too.
+- Fix: one guard in `InteractionInstance.RemoveFromLine`. The place is kept when the leaving order never began, the Sim stands in that line, and another order of his is running, in its transition, or being prepared.
+- Places taken before an order begins: tests take none (`WaitForTurn` waits, a test cannot). A computer does, in `PreTransition`, for the order at the head of the queue. If that order then fails, no other order is at work, so its Cleanup still gives the place back. A sub-order has begun by the time it takes a place.
+- Not covered: classes that take the Sim out of the line in their own Cleanup (coffee stand, juice keg and others) and objects whose line is not `SimLine`.
+- simler90's core mod does not replace `RemoveFromLine`, `Cleanup` or the line itself (docs/data/mod-method-diff.csv), so the switch acts the same with and without it.
+- Downside: if an earlier order left a stale place behind, cancelling a waiting order no longer clears it by accident while the Sim is busy.
+
+## Class list: only the Cleanup of the class above runs for an order that never began
+
+| Switch | Slots | Classes | What you see without it |
+|---|---|---|---|
+| `sleepkeep` | 116969-116971 | bed sleep and nap, seat nap, pet surface sleep and nap, toddler sleep, pet bed, fairy house nap, dream pod, altar | a sleeping Sim counts as awake: fast forward drops to normal speed, "woke up" is sent, the Clean Sheets moodlet goes, a running dream ends |
+| `wfhkeep` | 116972-116974 | work from home | the car pool counts a Sim who works at the computer as one to pick up |
+| `rockkeep` | 116975-116977 | rock, read while rocking | the Rocking Out moodlet goes while the Sim rocks on |
+| `swingwatchkeep` | 116978-116980 | baby swing, watch (Store) | the child no longer gets the bonus for being watched |
+| `dollkeep` | 116981-116983 | dollhouse, play | two Sims playing together stop gaining relationship; the slot of another player can be freed |
+| `doorpetkeep` | 116984-116986 | go to the side of a door, go outside | a pet sent through a locked door loses its pass on the way. Locks are not touched |
+| `flirtykeep` | 116987-116989 | kissing booth, Be Flirty | the booth no longer counts as flirty while the Sim flirts |
+| `queuekeep` | 116990-116992 | oil puddle, destroy snow angel, watch scarecrow, cat jungle gym, jungle gym, three pool table orders, four tablet orders (Store) | see below |
+
+- Can a sleeping Sim have a second sleep order? Yes. `BedSleep` refuses only the bed he already sleeps in; a nap in the same bed, another bed, or a second click before he lies down is allowed.
+- `queuekeep`: cancelling a waiting "clean up" makes the oil puddle vanish, and cancelling "destroy" destroys the snow angel. For the others the same Sim loses his place among the watchers or on the jungle gym, his cue, the hiding of the cat inside the tower, or the pause of the technophobe moodlet.
+- The Store classes are looked up by name at load. Without them nothing is hooked.
+- Left out: pool table "play" (its Cleanup unregisters a Sim who never ran, on purpose), boarding school (leaves the job on purpose), show stage, ice cream truck, toy box, high chair, fireplace (not certain).
+
+## Counters
+would / fixed / errors, three slots per switch. For `sleepkeep`, `wfhkeep`, `rockkeep`, `doorpetkeep` and `flirtykeep` they count only cases where there was something to lose; for the other class lists every order that never began.
+
+## Not proven
+- Nothing has run in game. The forced repros come next.
+- What the car pool does with a Sim at the computer, and whether the engine asks at the door again for a planned route, were not checked.

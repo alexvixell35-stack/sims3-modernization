@@ -10,6 +10,15 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kLinekeep = true;  // ON by default (EA bug fix); linekeep (docs/12323): cancelling a waiting order for an object no longer throws the Sim out of the line he is standing in for it
+        [Tunable] public static bool kSleepkeep = true;  // ON by default (EA bug fix); sleepkeep (docs/12323): cancelling a waiting sleep or nap order no longer marks a sleeping Sim as awake
+        [Tunable] public static bool kWfhkeep = true;  // ON by default (EA bug fix); wfhkeep (docs/12323): cancelling a second work-from-home order no longer ends the working-from-home mark of the Sim at work
+        [Tunable] public static bool kRockkeep = true;  // ON by default (EA bug fix); rockkeep (docs/12323): cancelling a waiting rock or read order no longer removes the moodlet of the Sim who is rocking
+        [Tunable] public static bool kSwingwatchkeep = true;  // ON by default (EA bug fix); swingwatchkeep (docs/12323): cancelling a waiting watch order no longer ends the bonus of the child who is being watched in the baby swing
+        [Tunable] public static bool kDollkeep = true;  // ON by default (EA bug fix); dollkeep (docs/12323): cancelling a waiting dollhouse order no longer ends the shared play of the others
+        [Tunable] public static bool kDoorpetkeep = true;  // ON by default (EA bug fix); doorpetkeep (docs/12323): cancelling a waiting order to go through a door no longer takes the pass from the pet or Sim on the way
+        [Tunable] public static bool kFlirtykeep = true;  // ON by default (EA bug fix); flirtykeep (docs/12323): cancelling a waiting Be Flirty order no longer ends the running one at the kissing booth
+        [Tunable] public static bool kQueuekeep = true;  // ON by default (EA bug fix); queuekeep (docs/12323): the same for the oil puddle, snow angel, scarecrow, cat jungle gym, jungle gym, pool table and tablet
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
