@@ -270679,6 +270679,772 @@
     ]
   },
   {
+    "id": "movepension-force",
+    "bug": "The pension of a retired stylist, firefighter or ghost hunter is 0 after a move to another town or the library (docs/12364)",
+    "fix": "ts3fixes MoveJob.cs: movepension (default on, EA bug fix), docs/12364",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a family made for the test goes through EA's own export and import of the library; experience and days with an A (EA's own fields) stay, the job bar stays empty (controls); the second arm also reads the export of the first. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118441 up). on: 'verdict: FIXED' (118442 up).",
+    "switches": [
+      "movepension"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveJobCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movejob check: hooks 6 of 6; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movepension": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"movepension\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "movepension_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "movepension force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveJobCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "movepension result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "movepension_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movepension": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"movepension\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "movepension_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "movepension force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveJobCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "movepension result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "movepension_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "movepension": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "movepension_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"movepension\":false": {
+        "match": [
+          "{\"movepension\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"movepension\":true}"
+        ]
+      },
+      "\"movepension\":true": {
+        "match": [
+          "{\"movepension\":true}"
+        ],
+        "noMatch": [
+          "{\"movepension\":false}"
+        ]
+      },
+      "movepension force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"movepension force (switch off): was earnings 40000/24000 pension 250 age Adult/Elder, is earnings 0/0 pension 0 age 0/0; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movepension force (switch off): was earnings 40000/24000 pension 250 age Adult/Elder, is earnings 0/0 pension 0 age 0/0; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"movepension force (switch on): was earnings 40000/24000 pension 250 age Adult/Elder, is earnings 40000/24000 pension 250 age Adult/Elder; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "movepension force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"movepension force (switch on): was earnings 40000/24000 pension 250 age Adult/Elder, is earnings 40000/24000 pension 250 age Adult/Elder; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movepension force (switch on): was earnings 40000/24000 pension 250 age Adult/Elder, is earnings 0/0 pension 0 age 0/0; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"movepension force (switch off): was earnings 40000/24000 pension 250 age Adult/Elder, is earnings 0/0 pension 0 age 0/0; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "movepension result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"movepension result (switch off): would 118441=1, fixed 118442=0, errors 118443=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movepension result (switch off): would 118441=0, fixed 118442=0, errors 118443=0\"}",
+          "{\"result\": \"movepension result (switch on): would 118441=1, fixed 118442=0, errors 118443=0\"}"
+        ]
+      },
+      "movepension result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"movepension result (switch on): would 118441=0, fixed 118442=1, errors 118443=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movepension result (switch on): would 118441=0, fixed 118442=0, errors 118443=0\"}",
+          "{\"result\": \"movepension result (switch off): would 118441=0, fixed 118442=1, errors 118443=0\"}"
+        ]
+      },
+      "movejob check: hooks 6 of 6; .*verdict: OK": {
+        "match": [
+          "{\"result\": \"movejob check: hooks 6 of 6; fields pension True, dates True, school True; rules True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movejob check: hooks 5 of 6; fields pension True, dates True, school True; rules True; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "movehiredate-force",
+    "bug": "After a move to another town hire dates lie in the future and weekly pay stops (docs/12364)",
+    "fix": "ts3fixes MoveJob.cs: movehiredate (default on, EA bug fix), docs/12364",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a family made for the test goes through EA's own export and import of the library; experience and days with an A (EA's own fields) stay, the job bar stays empty (controls); the second arm also reads the export of the first. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118444 up). on: 'verdict: FIXED' (118445 up).",
+    "switches": [
+      "movehiredate"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveJobCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movejob check: hooks 6 of 6; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movehiredate": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"movehiredate\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "movehiredate_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "movehiredate force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveJobCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "movehiredate result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "movehiredate_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movehiredate": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"movehiredate\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "movehiredate_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "movehiredate force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveJobCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "movehiredate result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "movehiredate_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "movehiredate": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "movehiredate_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"movehiredate\":false": {
+        "match": [
+          "{\"movehiredate\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"movehiredate\":true}"
+        ]
+      },
+      "\"movehiredate\":true": {
+        "match": [
+          "{\"movehiredate\":true}"
+        ],
+        "noMatch": [
+          "{\"movehiredate\":false}"
+        ]
+      },
+      "movehiredate force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"movehiredate force (switch off): old clock 205, new clock 5: was hired 100/40 days ago, is hired -100/-160 days ago; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movehiredate force (switch off): old clock 205, new clock 5: was hired 100/40 days ago, is hired -100/-160 days ago; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"movehiredate force (switch on): old clock 205, new clock 5: was hired 100/40 days ago, is hired 100/40 days ago; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "movehiredate force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"movehiredate force (switch on): old clock 205, new clock 5: was hired 100/40 days ago, is hired 100/40 days ago; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movehiredate force (switch on): old clock 205, new clock 5: was hired 100/40 days ago, is hired -100/-160 days ago; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"movehiredate force (switch off): old clock 205, new clock 5: was hired 100/40 days ago, is hired -100/-160 days ago; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "movehiredate result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"movehiredate result (switch off): would 118444=1, fixed 118445=0, errors 118446=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movehiredate result (switch off): would 118444=0, fixed 118445=0, errors 118446=0\"}",
+          "{\"result\": \"movehiredate result (switch on): would 118444=1, fixed 118445=0, errors 118446=0\"}"
+        ]
+      },
+      "movehiredate result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"movehiredate result (switch on): would 118444=0, fixed 118445=1, errors 118446=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movehiredate result (switch on): would 118444=0, fixed 118445=0, errors 118446=0\"}",
+          "{\"result\": \"movehiredate result (switch off): would 118444=0, fixed 118445=1, errors 118446=0\"}"
+        ]
+      },
+      "movejob check: hooks 6 of 6; .*verdict: OK": {
+        "match": [
+          "{\"result\": \"movejob check: hooks 6 of 6; fields pension True, dates True, school True; rules True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movejob check: hooks 5 of 6; fields pension True, dates True, school True; rules True; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "moveschool-force",
+    "bug": "An A pupil starts at a C after a move to another town (docs/12364)",
+    "fix": "ts3fixes MoveJob.cs: moveschool (default on, EA bug fix), docs/12364",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a family made for the test goes through EA's own export and import of the library; experience and days with an A (EA's own fields) stay, the job bar stays empty (controls); the second arm also reads the export of the first. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118447 up). on: 'verdict: FIXED' (118448 up).",
+    "switches": [
+      "moveschool"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveJobCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movejob check: hooks 6 of 6; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveschool": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"moveschool\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "moveschool_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "moveschool force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveJobCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "moveschool result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moveschool_force",
+        "args": {
+          "op": "class"
+        },
+        "timeoutS": 60,
+        "waitS": 10,
+        "mustMatch": "moveschool class \\(switch off\\): .*classes now 0",
+        "note": "off arm: a pupil of the town in a class goes through export and import"
+      },
+      {
+        "cmd": "moveschool_force",
+        "args": {
+          "op": "joined"
+        },
+        "timeoutS": 60,
+        "mustMatch": "moveschool joined \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm: some Sim minutes later"
+      },
+      {
+        "cmd": "moveschool_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "moveschool": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"moveschool\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "moveschool_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "moveschool force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveJobCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "moveschool result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "moveschool_force",
+        "args": {
+          "op": "class"
+        },
+        "timeoutS": 60,
+        "waitS": 10,
+        "mustMatch": "moveschool class \\(switch on\\): .*classes now 0",
+        "note": "on arm: a pupil of the town in a class goes through export and import"
+      },
+      {
+        "cmd": "moveschool_force",
+        "args": {
+          "op": "joined"
+        },
+        "timeoutS": 60,
+        "mustMatch": "moveschool joined \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm: some Sim minutes later"
+      },
+      {
+        "cmd": "moveschool_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "moveschool": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "moveschool_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"moveschool\":false": {
+        "match": [
+          "{\"moveschool\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"moveschool\":true}"
+        ]
+      },
+      "\"moveschool\":true": {
+        "match": [
+          "{\"moveschool\":true}"
+        ],
+        "noMatch": [
+          "{\"moveschool\":false}"
+        ]
+      },
+      "moveschool force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"moveschool force (switch off): was grade 90 recitals 1, is grade 0 recitals 0; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moveschool force (switch off): was grade 90 recitals 1, is grade 0 recitals 0; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"moveschool force (switch on): was grade 90 recitals 1, is grade 90 recitals 1; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ]
+      },
+      "moveschool force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"moveschool force (switch on): was grade 90 recitals 1, is grade 90 recitals 1; controls ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moveschool force (switch on): was grade 90 recitals 1, is grade 0 recitals 0; controls ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}",
+          "{\"line\": \"moveschool force (switch off): was grade 90 recitals 1, is grade 0 recitals 0; controls ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ]
+      },
+      "moveschool result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"moveschool result (switch off): would 118447=1, fixed 118448=0, errors 118449=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"moveschool result (switch off): would 118447=0, fixed 118448=0, errors 118449=0\"}",
+          "{\"result\": \"moveschool result (switch on): would 118447=1, fixed 118448=0, errors 118449=0\"}"
+        ]
+      },
+      "moveschool result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"moveschool result (switch on): would 118447=0, fixed 118448=1, errors 118449=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"moveschool result (switch on): would 118447=0, fixed 118448=0, errors 118449=0\"}",
+          "{\"result\": \"moveschool result (switch off): would 118447=0, fixed 118448=1, errors 118449=0\"}"
+        ]
+      },
+      "movejob check: hooks 6 of 6; .*verdict: OK": {
+        "match": [
+          "{\"result\": \"movejob check: hooks 6 of 6; fields pension True, dates True, school True; rules True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movejob check: hooks 5 of 6; fields pension True, dates True, school True; rules True; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "moveschool class \\(switch off\\): .*classes now 0": {
+        "match": [
+          "{\"line\": \"moveschool class (switch off): a child in Scouts read back, classes now 0\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moveschool class (switch off): a child in Scouts read back, classes now 1\"}"
+        ]
+      },
+      "moveschool joined \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"moveschool joined (switch off): classes 0, audition already offered False; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moveschool joined (switch off): classes 1, audition already offered True; verdict: FIXED\"}"
+        ]
+      },
+      "moveschool class \\(switch on\\): .*classes now 0": {
+        "match": [
+          "{\"line\": \"moveschool class (switch on): a child in Scouts read back, classes now 0\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moveschool class (switch on): a child in Scouts read back, classes now 1\"}"
+        ]
+      },
+      "moveschool joined \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"moveschool joined (switch on): classes 1, audition already offered True; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"moveschool joined (switch on): classes 0, audition already offered False; verdict: BROKEN\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "movejob-save",
+    "bug": "A family in the library must keep job and school over a restart, and a hire date in the future is repaired after a load (docs/12364)",
+    "fix": "ts3fixes MoveJob.cs: movepension, movehiredate, moveschool (default on, EA bug fix), docs/12364",
+    "save": "Baseline-BP-Spring",
+    "note": "Writes a save of its own (MoveJobSave) and one household file in the library. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "'verdict: OK' before the save and after the load.",
+    "switches": [
+      "movepension",
+      "movehiredate",
+      "moveschool"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveJobCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movejob check: hooks 6 of 6; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "movejob_save",
+        "args": {
+          "op": "plant"
+        },
+        "timeoutS": 60,
+        "mustMatch": "movejob save \\(plant\\): .*verdict: OK",
+        "note": "a family goes into a library file; a job in town is dated in the future"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "MoveJobSave"
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "MoveJobSave.sims3",
+          "reload": true
+        },
+        "waitS": 20,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "movejob_save",
+        "args": {
+          "op": "check"
+        },
+        "timeoutS": 60,
+        "mustMatch": "movejob save \\(check\\): .*verdict: OK",
+        "note": "the file reads the same, the date is repaired (one Sim minute after the load)"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "movejob_save",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "movejob check: hooks 6 of 6; .*verdict: OK": {
+        "match": [
+          "{\"result\": \"movejob check: hooks 6 of 6; fields pension True, dates True, school True; rules True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movejob check: hooks 5 of 6; fields pension True, dates True, school True; rules True; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "movejob save \\(plant\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"movejob save (plant): clock 5; library file written, a job in town is dated 150 days ahead; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movejob save (check): clock 5; x; verdict: OK\"}"
+        ]
+      },
+      "movejob save \\(check\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"movejob save (check): clock 5; jobs dated in the future 0, repaired 1; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movejob save (check): clock 5; jobs dated in the future 1, repaired 0; verdict: WRONG\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",

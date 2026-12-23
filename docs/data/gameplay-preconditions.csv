@@ -343,3 +343,7 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+movepension_force,ForceMoveJobHandlers,Live,"none (forced repro, test set-up): a family made for the test and its copies; undo destroys them",stress,,handler,live
+movehiredate_force,ForceMoveJobHandlers,Live,"none (forced repro, test set-up): a family made for the test and its copies; undo destroys them",stress,,handler,live
+moveschool_force,ForceMoveJobHandlers,Live,"none (forced repro, test set-up): a family made for the test and its copies; undo destroys them",stress,,handler,live
+movejob_save,ForceMoveJobHandlers,Live,"none (forced repro, test set-up): a household file in the library, a hire date in the future and the family text in a save of its own",stress,,handler,live

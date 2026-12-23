@@ -573,6 +573,12 @@ MvhReachHook.OffscreenHook,sMvhToNpcLot,ReachedOffscreen,MoveHang.cs,OffscreenOr
 MvhReachHook.SomeHook,sMvhSomeToActive,ReachedLot,MoveHang.cs,SomeOrig,?,not recomputed (no call graph here),The callbacks of MovingSituation's private child states; `this` is the child state. A callback that does not,"keep, stub remap (SavedStacks.cs)"
 MvhReachHook.AllHook,sMvhAllToActive,ReachedLot,MoveHang.cs,AllOrig,?,not recomputed (no call graph here),The callbacks of MovingSituation's private child states; `this` is the child state. A callback that does not,"keep, stub remap (SavedStacks.cs)"
 MvhReachHook.NpcsHook,sMvhNpcsToActive,ReachedLot,MoveHang.cs,NpcsOrig,?,not recomputed (no call graph here),The callbacks of MovingSituation's private child states; `this` is the child state. A callback that does not,"keep, stub remap (SavedStacks.cs)"
+MvjJobHook.ImportHook,Occupation,ImportContent,MoveJob.cs,ImportOrig,no,no path to a yield in 1 overload(s),MoveJob,keep
+MvjJobHook.ExportHook,Occupation,ExportContent,MoveJob.cs,ExportOrig,no,no path to a yield in 1 overload(s),MoveJob,keep
+MvjCareerHook.ImportHook,Career,ImportContent,MoveJob.cs,ImportOrig,yes,Career::ImportContent > Medical::ImportContent > .. 8 .. > StateMachineClient::RequestState,MoveJob,"keep, stub remap (SavedStacks.cs)"
+MvjCareerHook.ExportHook,Career,ExportContent,MoveJob.cs,ExportOrig,no,no path to a yield in 2 overload(s),MoveJob,keep
+MvjHouseHook.ImportHook,Household,ImportContent,MoveJob.cs,ImportOrig,yes,Household::ImportContent > Household+Members::ImportContent > .. 3 .. > Simulator::Sleep,MoveJob,"keep, stub remap (SavedStacks.cs)"
+MvjHouseHook.ExportHook,Household,ExportContent,MoveJob.cs,ExportOrig,yes,Household::ExportContent > Household+Members::ExportContent > .. 6 .. > StateMachineClient::RequestState,MoveJob,"keep, stub remap (SavedStacks.cs)"
 NttHook.ShowHook,TraitTipsManager,ShowTraitTip,NoTraitTips.cs,ShowOrig,?,not recomputed (no call graph here),NoTraitTips,"keep, stub remap (SavedStacks.cs)"
 OccCureHook.CureHook,BuffFeelingCured,CureTheSim,OccultFix.cs,CureOrig,?,not recomputed (no call graph here),OccultFix,"keep, stub remap (SavedStacks.cs)"
 OccBiteHook.VampHook,BuffVampireBite,OnRemoval,OccultFix.cs,VampOrig,?,not recomputed (no call graph here),OccultFix,"keep, stub remap (SavedStacks.cs)"
