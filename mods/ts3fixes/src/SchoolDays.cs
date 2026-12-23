@@ -65,6 +65,7 @@ namespace Ts3Fixes
                 Patch(typeof(CareerManager), "FixUpCareersAndCareerLocations", Type.EmptyTypes, typeof(SdyMoveHook), "FixUpHook", "FixUpOrig");
                 World.OnWorldQuitEventHandler += delegate { sSdyKept.Clear(); };
             }
+            World.OnWorldQuitEventHandler += delegate { sSdyAsked.Clear(); };  // an earlier save of the same day asks again
             if (ShortcutOn("homeworkbed"))
                 Patch(typeof(BedSleep), "Test", Type.EmptyTypes, typeof(SdyBedHook), "TestHook", "TestOrig");
             if (ShortcutOn("homeworkwithcount") && SdyHave("homeworkwithcount", sSdyDoWith, "Homework+DoHomeworkWith"))
