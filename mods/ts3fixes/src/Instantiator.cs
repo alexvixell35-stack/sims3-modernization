@@ -49,6 +49,7 @@ namespace Ts3Fixes
         [Tunable] public static bool kEvictwait = true;  // ON by default (EA bug fix); evictwait (docs/12170): a second Sim ordered to a busy shower, bath or computer waits for EA's limit, then takes a free one
         [Tunable] public static bool kCookwait = true;  // ON by default (EA bug fix); cookwait (docs/12170): an ordered cook waits for a stove or grill before the half-made dish is put down
         [Tunable] public static bool kCookotherstove = true;  // ON by default (EA bug fix); cookotherstove (docs/12170): an ordered cook takes another free stove or grill when the clicked one is busy
+        [Tunable] public static bool kGradstuckbatch = true;  // ON by default (EA bug fix); gradstuckbatch (docs/12301): a graduate who never gets through no longer blocks every later graduation, also in saves that are blocked already
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

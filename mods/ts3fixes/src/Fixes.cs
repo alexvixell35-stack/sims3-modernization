@@ -728,6 +728,7 @@ namespace Ts3Fixes
             ApplyVampSun();            // VampSun.cs (docs/6603): vampgoinside, vampumbrella, eclipsefog, altarexitwait; hooks only when on at load
             ApplyJobBits();            // JobBits.cs (docs/9703): errandtowork, meetingunlockall, fakesickfired, jobpayevent, casesolvedtext, investwhy, doorlinecancel, drugstextsim, donatetext, careeruiskip; hooks only when on at load
             ApplyWaitTurn();           // WaitTurn.cs (docs/12170): evictwait, cookwait, cookotherstove; hooks only when on at load
+            ApplyGradStuck();          // GradStuck.cs (docs/12301): gradstuckbatch; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2095,6 +2096,7 @@ namespace Ts3Fixes
         //   misc (docs/2368), 12830-12839 spare. Per-slot meanings in docs/registry.md.
         // [16351] firesvcnull, [16352] poolstraypet (FirePool.cs): would-fix (off), the throw the switch would end seen with it off (repro-1221)
         // [112000-112008] evictwait / cookwait / cookotherstove (WaitTurn.cs, docs/12170; block 112000-112029): would / fixed / errors each, in that order.
+        // [110030-110032] gradstuckbatch (GradStuck.cs, docs/12301; block 110030-110059): would / fixed / errors each, in that order.
         const int kCounterSlots = 112030;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2856,6 +2858,7 @@ namespace Ts3Fixes
                 case "evictwait": return Instantiator.kEvictwait;  // WaitTurn.cs (docs/12170): a second Sim ordered to a busy shower, bath or computer waits for EA's limit, then takes a free one, ON (EA bug fix)
                 case "cookwait": return Instantiator.kCookwait;  // WaitTurn.cs (docs/12170): an ordered cook waits for a stove or grill before the half-made dish is put down, ON (EA bug fix)
                 case "cookotherstove": return Instantiator.kCookotherstove;  // WaitTurn.cs (docs/12170): an ordered cook takes another free stove or grill when the clicked one is busy, ON (EA bug fix)
+                case "gradstuckbatch": return Instantiator.kGradstuckbatch;  // GradStuck.cs (docs/12301): a graduate who never gets through no longer blocks every later graduation, also in saves that are blocked already, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)
