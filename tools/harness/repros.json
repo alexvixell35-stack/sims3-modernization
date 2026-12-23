@@ -349312,7 +349312,7 @@
       {
         "cmd": "save_game",
         "args": {
-          "name": "Cleanup-Test-BP-coldfire1"
+          "name": "Repro-h1223-coldfire1"
         },
         "waitS": 5,
         "until": {
@@ -349321,10 +349321,14 @@
             {
               "path": "save_in_progress",
               "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-coldfire1.sims3"
             }
           ],
           "everyS": 2,
-          "maxS": 180
+          "maxS": 300
         },
         "note": "until the save is written"
       },
@@ -349340,7 +349344,7 @@
       {
         "cmd": "load_save",
         "args": {
-          "file": "Cleanup-Test-BP-coldfire1.sims3",
+          "file": "Repro-h1223-coldfire1.sims3",
           "reload": true
         },
         "waitS": 10,
@@ -349353,7 +349357,7 @@
             },
             {
               "path": "load_file",
-              "equals": "Cleanup-Test-BP-coldfire1.sims3"
+              "equals": "Repro-h1223-coldfire1.sims3"
             },
             {
               "path": "sub_state",
@@ -349361,7 +349365,7 @@
             }
           ],
           "everyS": 5,
-          "maxS": 300
+          "maxS": 900
         },
         "note": "load it in the same session"
       },
@@ -349396,7 +349400,7 @@
       {
         "cmd": "save_game",
         "args": {
-          "name": "Cleanup-Test-BP-coldfire2"
+          "name": "Repro-h1223-coldfire2"
         },
         "waitS": 5,
         "until": {
@@ -349405,17 +349409,21 @@
             {
               "path": "save_in_progress",
               "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-h1223-coldfire2.sims3"
             }
           ],
           "everyS": 2,
-          "maxS": 180
+          "maxS": 300
         },
         "note": "until the save is written"
       },
       {
         "cmd": "load_save",
         "args": {
-          "file": "Cleanup-Test-BP-coldfire2.sims3",
+          "file": "Repro-h1223-coldfire2.sims3",
           "reload": true
         },
         "waitS": 10,
@@ -349428,7 +349436,7 @@
             },
             {
               "path": "load_file",
-              "equals": "Cleanup-Test-BP-coldfire2.sims3"
+              "equals": "Repro-h1223-coldfire2.sims3"
             },
             {
               "path": "sub_state",
@@ -349436,7 +349444,7 @@
             }
           ],
           "everyS": 5,
-          "maxS": 300
+          "maxS": 900
         },
         "note": "load it in the same session"
       },
@@ -349449,6 +349457,17 @@
         "timeoutS": 90,
         "note": "after the second load: it did not come back",
         "mustMatch": "census: fireplaces [1-9]\\d*, lit \\d+, out with a fire-danger alarm 0\\b"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-h1223-coldfire1",
+            "Repro-h1223-coldfire2"
+          ]
+        },
+        "optional": true,
+        "note": "remove the scratch saves"
       }
     ],
     "cleanup": [
