@@ -623,3 +623,7 @@ buyorder_force,ForceMealLineHandlers,Live,none: a register and four NPCs are put
 promlimoaddress_force,ForcePromRecitalHandlers,Live,"none: EA announces a prom, its ride starts at another house and EA's pickup is run (docs/12269 repro)",stress,"a teen of the player at home; no prom announced yet",handler,none
 recitalalone_force,ForcePromRecitalHandlers,Live,"none: a teen in a household of her own is made and gets EA's order to attend the recital; undo removes her (docs/12269 repro)",stress,"a school building (Generations)",handler,none
 recitalfamily_force,ForcePromRecitalHandlers,Live,"none: a household with a toddler is made and EA's order to attend the recital is created and read; undo removes it (docs/12269 repro)",stress,"a school building (Generations)",handler,none
+baristapays_force,ForceCoffeeStandHandlers,Live,none: a coffee bar and a test barista may be placed at home and a drink is ordered (docs/12267 repro),stress,,handler,none
+standemptytype_force,ForceCoffeeStandHandlers,Live,none: ice cream is taken off the menu of a festival stand and EA's own choice is called 100 times (docs/12267 repro),stress,,handler,none
+baristacancel_force,ForceCoffeeStandHandlers,Live,none: a coffee bar and a test barista may be placed at home and a snack order is cancelled (docs/12267 repro),stress,,handler,none
+coffeenorecipe_force,ForceCoffeeStandHandlers,Live,none: a test Sim makes coffee after the recipe of EA's order was emptied (docs/12267 repro),stress,,handler,none

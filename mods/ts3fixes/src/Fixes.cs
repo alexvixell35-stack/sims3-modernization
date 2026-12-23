@@ -806,6 +806,7 @@ namespace Ts3Fixes
             ApplyMealEighth();         // MealLine.cs (docs/12268): mealeighth; no hook of its own, the line hook is ApplyShareLanes's
             ApplyBuyOrder();           // MealLine.cs (docs/12268): buyorder; hook only when on at load
             ApplyPromRecital();        // PromRecital.cs (docs/12269): promlimoaddress, recitalalone, recitalfamily; each hook only when on at load
+            ApplyCoffeeStand();        // CoffeeStand.cs (docs/12267): baristapays, standemptytype, baristacancel, coffeenorecipe; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2175,6 +2176,7 @@ namespace Ts3Fixes
         // [115553-115570] jukestay / playlistcancel / playlistfirst / jukecouples / jukesilent / djsilent (JukeboxFix.cs, docs/12264; block 115553-115582): would / fixed / errors each, in that order.
         // [115673-115678] mealeighth / buyorder (MealLine.cs, docs/12268; block 115673-115702): would / fixed / errors each, in that order.
         // [115703-115711] promlimoaddress, recitalalone, recitalfamily (PromRecital.cs, docs/12269; block 115703-115732): would / fixed / errors each, in that order.
+        // [115643-115654] baristapays / standemptytype / baristacancel / coffeenorecipe (CoffeeStand.cs, docs/12267; block 115643-115672): would / fixed / errors each, in that order.
         const int kCounterSlots = 115733;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3179,6 +3181,10 @@ namespace Ts3Fixes
                 case "promlimoaddress": return Instantiator.kPromlimoaddress;  // PromRecital.cs (docs/12269): the prom limousine comes to where the played family lives on the day, ON (EA bug fix)
                 case "recitalalone": return Instantiator.kRecitalalone;  // PromRecital.cs (docs/12269): a child or teen with nobody else of the household in the world can attend his recital, ON (EA bug fix)
                 case "recitalfamily": return Instantiator.kRecitalfamily;  // PromRecital.cs (docs/12269): babies and toddlers are not called to the recital, OFF (who watches the toddlers is open)
+                case "baristapays": return Instantiator.kBaristapays;  // CoffeeStand.cs (docs/12267): a drink ordered by a click on the coffee bar costs the price its menu row shows, ON (EA bug fix)
+                case "standemptytype": return Instantiator.kStandemptytype;  // CoffeeStand.cs (docs/12267): the own choice at a food stand draws only kinds of food that are on the menu now, ON (EA bug fix)
+                case "baristacancel": return Instantiator.kBaristacancel;  // CoffeeStand.cs (docs/12267): an order at the coffee bar cancelled while it is served is not paid, ON (EA bug fix)
+                case "coffeenorecipe": return Instantiator.kCoffeenorecipe;  // CoffeeStand.cs (docs/12267): coffee from the machine always has a recipe, so the cup can get empty, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

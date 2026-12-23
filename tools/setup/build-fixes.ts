@@ -303,6 +303,10 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPromlimoaddress value="True" />
     <kRecitalalone value="True" />
     <kRecitalfamily value="False" />
+    <kBaristapays value="True" />
+    <kStandemptytype value="True" />
+    <kBaristacancel value="True" />
+    <kCoffeenorecipe value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

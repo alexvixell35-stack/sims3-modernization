@@ -16067,6 +16067,26 @@
       "what": "promlimoaddress 115703-115705, recitalalone 115706-115708, recitalfamily 115709-115711, the rest spare",
       "at": "2026-12-23T12:00:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12267",
+      "kind": "doc",
+      "from": 12267,
+      "to": 12267,
+      "by": "coffeestand-1223",
+      "what": "baristapays, standemptytype, baristacancel, coffeenorecipe",
+      "at": "2026-12-23T04:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-115643",
+      "kind": "fixes",
+      "from": 115643,
+      "to": 115672,
+      "by": "coffeestand-1223",
+      "what": "baristapays 115643-115645, standemptytype 115646-115648, baristacancel 115649-115651, coffeenorecipe 115652-115654, the rest spare",
+      "at": "2026-12-23T04:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

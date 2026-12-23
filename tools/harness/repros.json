@@ -345247,5 +345247,821 @@
         ]
       }
     }
+  },
+  {
+    "id": "baristapays-force",
+    "bug": "BaristaBar.BuyDrink.Run makes a new order definition with cost 0: the row on the bar shows a price that is never paid (docs/12267)",
+    "fix": "ts3fixes CoffeeStand.cs: baristapays (default on, EA bug fix), docs/12267",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a player clicks the coffee bar, orders a drink whose row shows a price, and the money stays the same. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115643 up). on: 'verdict: FIXED' (fixed 115644 up). errors 115645 = 0.",
+    "switches": [
+      "baristapays"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "baristapays": false
+        },
+        "mustMatch": "\"baristapays\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "baristapays_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: the active Sim stands at a staffed coffee bar (one of the town, or one placed at home)"
+      },
+      {
+        "cmd": "baristapays_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 150,
+        "note": "off arm: a drink with a price is ordered at the bar"
+      },
+      {
+        "cmd": "baristapays_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BaristapaysCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "baristapays_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "baristapays": true
+        },
+        "mustMatch": "\"baristapays\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "baristapays_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: the active Sim stands at a staffed coffee bar (one of the town, or one placed at home)"
+      },
+      {
+        "cmd": "baristapays_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 150,
+        "note": "on arm: a drink with a price is ordered at the bar"
+      },
+      {
+        "cmd": "baristapays_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BaristapaysCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "baristapays_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "baristapays": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "baristapays": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "baristapays_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"baristapays force (switch off): a drink shown for 8, ordered at the bar: money gone 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"baristapays force (switch on): a drink shown for 8, ordered at the bar: money gone 8; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"baristapays force (switch off): a drink shown for 8, ordered at the bar: money gone 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"baristapays force (switch on): a drink shown for 8, ordered at the bar: money gone 8; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"baristapays force (switch off): a drink shown for 8, ordered at the bar: money gone 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"baristapays force (switch on): a drink shown for 8, ordered at the bar: money gone 8; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"baristapays\":false": {
+        "match": [
+          "{\"baristapays\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"baristapays\":true}"
+        ]
+      },
+      "\"baristapays\":true": {
+        "match": [
+          "{\"baristapays\":true}"
+        ],
+        "noMatch": [
+          "{\"baristapays\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "baristapays result (switch off): would 115643=1, fixed 115644=0, errors 115645=0"
+        ],
+        "noMatch": [
+          "baristapays result (switch on): would 115643=1, fixed 115644=1, errors 115645=0",
+          "baristapays result (switch off): would 115643=0, fixed 115644=0, errors 115645=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "baristapays result (switch on): would 115643=1, fixed 115644=1, errors 115645=0"
+        ],
+        "noMatch": [
+          "baristapays result (switch off): would 115643=1, fixed 115644=0, errors 115645=0",
+          "baristapays result (switch on): would 115643=1, fixed 115644=1, errors 115645=2",
+          "baristapays result (switch on): would 115643=1, fixed 115644=0, errors 115645=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "standemptytype-force",
+    "bug": "BaseFoodStand.GetAutonomousFoodType draws a kind of food without a look at the menu: in winter a guest can draw ice cream, which is not sold, and leaves with nothing (docs/12267)",
+    "fix": "ts3fixes CoffeeStand.cs: standemptytype (default on, EA bug fix), docs/12267",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: guests queue at the festival stand in winter and some leave with nothing. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115646 up). on: 'verdict: FIXED' (fixed 115647 up). errors 115648 = 0.",
+    "switches": [
+      "standemptytype"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "standemptytype": false
+        },
+        "mustMatch": "\"standemptytype\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "standemptytype_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a stand without ice cream on the menu, as in winter; the active Sim is not very hungry"
+      },
+      {
+        "cmd": "standemptytype_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: 100 own choices are drawn"
+      },
+      {
+        "cmd": "standemptytype_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandemptytypeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "standemptytype_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "standemptytype": true
+        },
+        "mustMatch": "\"standemptytype\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "standemptytype_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a stand without ice cream on the menu, as in winter; the active Sim is not very hungry"
+      },
+      {
+        "cmd": "standemptytype_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: 100 own choices are drawn"
+      },
+      {
+        "cmd": "standemptytype_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.StandemptytypeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "standemptytype_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "standemptytype": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "standemptytype": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "standemptytype_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"standemptytype force (switch off): 100 own choices at a stand without ice cream: 36 end with nothing; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"standemptytype force (switch on): 100 own choices at a stand without ice cream: 0 end with nothing; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"standemptytype force (switch off): 100 own choices at a stand without ice cream: 36 end with nothing; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"standemptytype force (switch on): 100 own choices at a stand without ice cream: 0 end with nothing; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"standemptytype force (switch off): 100 own choices at a stand without ice cream: 36 end with nothing; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"standemptytype force (switch on): 100 own choices at a stand without ice cream: 0 end with nothing; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"standemptytype\":false": {
+        "match": [
+          "{\"standemptytype\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"standemptytype\":true}"
+        ]
+      },
+      "\"standemptytype\":true": {
+        "match": [
+          "{\"standemptytype\":true}"
+        ],
+        "noMatch": [
+          "{\"standemptytype\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "standemptytype result (switch off): would 115646=1, fixed 115647=0, errors 115648=0"
+        ],
+        "noMatch": [
+          "standemptytype result (switch on): would 115646=1, fixed 115647=1, errors 115648=0",
+          "standemptytype result (switch off): would 115646=0, fixed 115647=0, errors 115648=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "standemptytype result (switch on): would 115646=1, fixed 115647=1, errors 115648=0"
+        ],
+        "noMatch": [
+          "standemptytype result (switch off): would 115646=1, fixed 115647=0, errors 115648=0",
+          "standemptytype result (switch on): would 115646=1, fixed 115647=1, errors 115648=2",
+          "standemptytype result (switch on): would 115646=1, fixed 115647=0, errors 115648=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "baristacancel-force",
+    "bug": "BaristaBar.BuySnackFromBar.Run takes the money and then looks whether the order was cancelled: paid and not received (docs/12267)",
+    "fix": "ts3fixes CoffeeStand.cs: baristacancel (default on, EA bug fix), docs/12267",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: an order at the coffee bar is clicked away while the barista serves it; the money is gone, the Sim does not eat. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115649 up). on: 'verdict: FIXED' (fixed 115650 up). errors 115651 = 0.",
+    "switches": [
+      "baristacancel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "baristacancel": false
+        },
+        "mustMatch": "\"baristacancel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "baristacancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: the active Sim stands at a staffed coffee bar (one of the town, or one placed at home)"
+      },
+      {
+        "cmd": "baristacancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 150,
+        "note": "off arm: a snack is ordered and cancelled while it is served"
+      },
+      {
+        "cmd": "baristacancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BaristacancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "baristacancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "baristacancel": true
+        },
+        "mustMatch": "\"baristacancel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "baristacancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: the active Sim stands at a staffed coffee bar (one of the town, or one placed at home)"
+      },
+      {
+        "cmd": "baristacancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 150,
+        "note": "on arm: a snack is ordered and cancelled while it is served"
+      },
+      {
+        "cmd": "baristacancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BaristacancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "baristacancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "baristacancel": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "baristacancel": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "baristacancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"baristacancel force (switch off): a snack for 5 cancelled while it is served: money gone 5, still in the hand True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"baristacancel force (switch on): a snack for 5 cancelled while it is served: money gone 0, still in the hand False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"baristacancel force (switch off): a snack for 5 cancelled while it is served: money gone 5, still in the hand True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"baristacancel force (switch on): a snack for 5 cancelled while it is served: money gone 0, still in the hand False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"baristacancel force (switch off): a snack for 5 cancelled while it is served: money gone 5, still in the hand True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"baristacancel force (switch on): a snack for 5 cancelled while it is served: money gone 0, still in the hand False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"baristacancel\":false": {
+        "match": [
+          "{\"baristacancel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"baristacancel\":true}"
+        ]
+      },
+      "\"baristacancel\":true": {
+        "match": [
+          "{\"baristacancel\":true}"
+        ],
+        "noMatch": [
+          "{\"baristacancel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "baristacancel result (switch off): would 115649=1, fixed 115650=0, errors 115651=0"
+        ],
+        "noMatch": [
+          "baristacancel result (switch on): would 115649=1, fixed 115650=1, errors 115651=0",
+          "baristacancel result (switch off): would 115649=0, fixed 115650=0, errors 115651=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "baristacancel result (switch on): would 115649=1, fixed 115650=1, errors 115651=0"
+        ],
+        "noMatch": [
+          "baristacancel result (switch off): would 115649=1, fixed 115650=0, errors 115651=0",
+          "baristacancel result (switch on): would 115649=1, fixed 115650=1, errors 115651=2",
+          "baristacancel result (switch on): would 115649=1, fixed 115650=0, errors 115651=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "coffeenorecipe-force",
+    "bug": "HotBeverageMachine.MakeHotBeverage takes the drink that was set when the row was last named; before the first naming there is none, and such a cup never gets empty (docs/12267)",
+    "fix": "ts3fixes CoffeeStand.cs: coffeenorecipe (default on, EA bug fix), docs/12267",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: right after the start of the game a townie makes coffee and drinks without end. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115652 up). on: 'verdict: FIXED' (fixed 115653 up). errors 115654 = 0.",
+    "switches": [
+      "coffeenorecipe"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coffeenorecipe": false
+        },
+        "mustMatch": "\"coffeenorecipe\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "coffeenorecipe_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: a test Sim, a coffee machine on a counter at home, and no drink in EA's order as after the start of the game"
+      },
+      {
+        "cmd": "coffeenorecipe_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "off arm: the test Sim makes coffee"
+      },
+      {
+        "cmd": "coffeenorecipe_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoffeenorecipeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "coffeenorecipe_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coffeenorecipe": true
+        },
+        "mustMatch": "\"coffeenorecipe\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "coffeenorecipe_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: a test Sim, a coffee machine on a counter at home, and no drink in EA's order as after the start of the game"
+      },
+      {
+        "cmd": "coffeenorecipe_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "on arm: the test Sim makes coffee"
+      },
+      {
+        "cmd": "coffeenorecipe_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CoffeenorecipeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "coffeenorecipe_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coffeenorecipe": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "coffeenorecipe": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "coffeenorecipe_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"coffeenorecipe force (switch off): a townie makes coffee before any row was named: cup without a recipe True, sips left 4, cup gone False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"coffeenorecipe force (switch on): a townie makes coffee before any row was named: cup without a recipe False, sips left 4, cup gone False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"coffeenorecipe force (switch off): a townie makes coffee before any row was named: cup without a recipe True, sips left 4, cup gone False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"coffeenorecipe force (switch on): a townie makes coffee before any row was named: cup without a recipe False, sips left 4, cup gone False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"coffeenorecipe force (switch off): a townie makes coffee before any row was named: cup without a recipe True, sips left 4, cup gone False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"coffeenorecipe force (switch on): a townie makes coffee before any row was named: cup without a recipe False, sips left 4, cup gone False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"coffeenorecipe\":false": {
+        "match": [
+          "{\"coffeenorecipe\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"coffeenorecipe\":true}"
+        ]
+      },
+      "\"coffeenorecipe\":true": {
+        "match": [
+          "{\"coffeenorecipe\":true}"
+        ],
+        "noMatch": [
+          "{\"coffeenorecipe\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "coffeenorecipe result (switch off): would 115652=1, fixed 115653=0, errors 115654=0"
+        ],
+        "noMatch": [
+          "coffeenorecipe result (switch on): would 115652=1, fixed 115653=1, errors 115654=0",
+          "coffeenorecipe result (switch off): would 115652=0, fixed 115653=0, errors 115654=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "coffeenorecipe result (switch on): would 115652=1, fixed 115653=1, errors 115654=0"
+        ],
+        "noMatch": [
+          "coffeenorecipe result (switch off): would 115652=1, fixed 115653=0, errors 115654=0",
+          "coffeenorecipe result (switch on): would 115652=1, fixed 115653=1, errors 115654=2",
+          "coffeenorecipe result (switch on): would 115652=1, fixed 115653=0, errors 115654=0"
+        ]
+      }
+    }
   }
 ]

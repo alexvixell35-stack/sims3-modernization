@@ -69,6 +69,8 @@ namespace Ts3Fixes
                 case "bandjam": return EpLive(typeof(BjHook), 1);
                 case "barcloseorphan": return EpLive(typeof(BarCloseOrphanHook), 1);
                 case "barcounters": return EpJoin(EpLive(typeof(SbrqBarHook), 0), EpLive(typeof(SbrqSerenadeHook), 0, "sSbrqTool", sSbrqTool, null));
+                case "baristacancel": return EpJoin(EpJoin(EpJoin(EpLive(typeof(CofsClickHook), 0, "sCofsRowDrink", sCofsRowDrink, null), EpLive(typeof(CofsCoffeeHook), 0, "sCofsMachineDrink", sCofsMachineDrink, null)), EpLive(typeof(CofsDrinkHook), 0)), EpLive(typeof(CofsSnackHook), 0));
+                case "baristapays": return EpJoin(EpLive(typeof(CofsClickHook), 0, "sCofsRowDrink", sCofsRowDrink, null), EpLive(typeof(CofsCoffeeHook), 0, "sCofsMachineDrink", sCofsMachineDrink, null));
                 case "barorderlog": return EpLive(typeof(BarOrderLogHook), 1);
                 case "barputdownwait": return EpLive(typeof(BpwWaitHook), 1, "sBpwDone", sBpwDone, typeof(bool), "sBpwHandler", sBpwHandler, null);
                 case "bathcleanup": return EpLive(typeof(BBcHook), 0, "sBcInBath", sBcInBath, null);
@@ -198,6 +200,7 @@ namespace Ts3Fixes
                 case "cleanflag": return EpJoin(EpLive(typeof(CfBasketHook), 0), EpLive(typeof(CfPitHook), 0));
                 case "cleanupvfx": return EpLive(typeof(B12CvHook), 1, "sCvList", sCvList, null);
                 case "cloudedborn": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CbAptHooks), 1), EpLive(typeof(CbChestHooks), 1)), EpLive(typeof(CbEpVenueHook), 1)), EpLive(typeof(CbHooks), 4)), EpLive(typeof(CbLotHook), 2)), EpLive(typeof(CbSaveHook), 2)), EpLive(typeof(CbTruckHook), 2));
+                case "coffeenorecipe": return EpJoin(EpLive(typeof(CofsClickHook), 0, "sCofsRowDrink", sCofsRowDrink, null), EpLive(typeof(CofsCoffeeHook), 0, "sCofsMachineDrink", sCofsMachineDrink, null));
                 case "combojob": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ComboJobHook), 1), EpLive(typeof(ComboJobMapTagHook), 1)), EpLive(typeof(ComboOppHook), 2)), EpLive(typeof(ComboOppTestHook), 4));
                 case "comboopp": return EpJoin(EpJoin(EpLive(typeof(ComboOppHook), 2), EpLive(typeof(ComboOppListenerHook), 1, "sRhListenerTargets", sRhListenerTargets, null, "sRhEventTarget", sRhEventTarget, null)), EpLive(typeof(ComboOppTestHook), 4));
                 case "comboprotest": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(ComboOppHook), 2)), EpLive(typeof(ComboOppTestHook), 4)), EpLive(typeof(ComboProtestHook), 1)), EpLive(typeof(EventCrowdRingHook), 1));
@@ -1103,6 +1106,7 @@ namespace Ts3Fixes
                 case "sprinklersnowshelter": return EpJoin(EpLive(typeof(RandPosBasementHook), 1), EpLive(typeof(SprinklerSnowHook), 1));
                 case "sproommatejob": return EpLive(typeof(BSpRoommateHook), 1, "sRjSd", sRjSd, null);
                 case "stairwaitend": return EpLive(typeof(SwePortalHook), 1);
+                case "standemptytype": return EpJoin(EpJoin(EpLive(typeof(CofsClickHook), 0, "sCofsRowDrink", sCofsRowDrink, null), EpLive(typeof(CofsCoffeeHook), 0, "sCofsMachineDrink", sCofsMachineDrink, null)), EpLive(typeof(CofsKindHook), 0));
                 case "starlightreset": return EpJoin(EpLive(typeof(BSlHook), 1), EpLive(typeof(BSlUseHook), 1));
                 case "stations": return EpLive(typeof(StationsHook), 1);
                 case "statueline": return EpLive(typeof(SlHook), 0);
