@@ -270786,7 +270786,21 @@
           "speed": "ultra"
         },
         "waitS": 1,
-        "note": "he travels"
+        "until": {
+          "cmd": "tipsperformer_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "verdict: (FIXED|NOBUG)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 420
+        },
+        "note": "he travels; poll until he performs"
       },
       {
         "cmd": "tipsperformer_force",
@@ -270795,11 +270809,7 @@
         },
         "waitS": 1,
         "note": "on arm verdict",
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "until": {
-          "match": "verdict: (FIXED|NOBUG)",
-          "timeoutS": 420
-        }
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
       },
       {
         "cmd": "reflect_call",

@@ -103,7 +103,7 @@ namespace Ts3Agent
         static void FlvPerformers()
         {
             OccupationNames[] jobs = { OccupationNames.SingerCareer, OccupationNames.MagicianCareer, OccupationNames.PerformanceArtistCareer };
-            foreach (Sim s in Queries.GetObjects<Sim>())
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
                 if (sFlvCast.Count == jobs.Length) break;
                 if (!FlvNpc(s) || !s.SimDescription.YoungAdultOrAbove || s.LotCurrent != s.LotHome || s.IsOutside || s.OccupationAsPerformanceCareer != null || s.SimDescription.IsEP11Bot) continue;
@@ -119,7 +119,7 @@ namespace Ts3Agent
         static Sim FlvStart()
         {
             FlvCall(typeof(NPCShowManager), null, "CreateNPCTipsPerformer")();
-            foreach (Sim s in Queries.GetObjects<Sim>())
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && !s.IsSelectable && s.InteractionQueue != null && s.OccupationAsPerformanceCareer != null && (FlvOrder<PerformanceCareer.PerformerPerformForTips>(s) != null || FlvOrder<GoToLot>(s) != null)) return s;
             return null;
         }
@@ -189,7 +189,7 @@ namespace Ts3Agent
         static void FlvNewsTrigger(int[] c)
         {
             Sim npc = null, own = Sim.ActiveActor;
-            foreach (Sim s in Queries.GetObjects<Sim>()) if (FlvNpc(s) && s.SimDescription.YoungAdultOrAbove) { npc = s; break; }
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (FlvNpc(s) && s.SimDescription.YoungAdultOrAbove) { npc = s; break; }
             if (npc == null || own == null) throw new McpException("setup: no NPC or no active Sim");
             FieldInfo eas = typeof(ImprovedProtestSituation).GetField("mProtestAboutToBeginTNS", kFlvAll);
             // Control first: the player's own protest shows EA's reminder and nothing of ours.
@@ -242,7 +242,7 @@ namespace Ts3Agent
             finally { chance[day] = chanceWas; was.CopyTo(times, 0); lastF.SetValue(null, last); }
             // EA's call for helpers: one NPC on duty, and as control a free one, who is called in both arms.
             Sim duty = null, free = null, boss = null;
-            foreach (Sim s in Queries.GetObjects<Sim>())
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
             {
                 if (s == null || !s.InWorld || !s.IsHuman || s.IsSelectable || s.Service != null || s.InteractionQueue == null || s.LotCurrent == null || s.IsSimInSituationWhichRulesOutMetaAutonomy) continue;
                 if (s.SimDescription.HasActiveRole || s.IsAtWork) { if (duty == null) duty = s; }
@@ -266,7 +266,7 @@ namespace Ts3Agent
             foreach (Lot l in LotManager.AllLots)
             {
                 if (!l.IsCommunityLot || l.CommercialLotSubType != CommercialLotSubType.kSmallPark && l.CommercialLotSubType != CommercialLotSubType.kBigPark || FlvKids(l) > 0) continue;
-                foreach (Sim s in Queries.GetObjects<Sim>())
+                foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 {
                     if (!FlvNpc(s) || !s.SimDescription.Child || s.SimInRabbitHolePosture || s.LotCurrent == l) continue;
                     Vector3 pos, fwd;
