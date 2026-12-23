@@ -270679,6 +270679,151 @@
     ]
   },
   {
+    "id": "gemcutrecord-forced",
+    "bug": "Both gem cut paths (Gem+GetCut.MailedSuccesfully, Gem+CutWithMachine.RunFromInventory) cut the gem first (CutGem stores Cost * multiplier) and then call Collecting.GemCut() and Collecting.UpdateGemRecords(guid, gem.Value * multiplier, cut name): the multiplier is applied twice, so the journal's most valuable cut record is doubled",
+    "fix": "ts3fixes GemCutRecord.cs (gemcutrecord / gemcutrecordhh, default on, docs/2123): GemCut arms the skill for this tick, the next UpdateGemRecords of that skill gets the value divided by the cut's multiplier once; counters 10403 fixed, 10404 would (off or out of scope), 10405 errors",
+    "save": "Baseline-BP",
+    "note": "Case trace (ilspycmd Gem+GetCut.MailedSuccesfully): gem.CutGem(data, null); collecting = Actor.SkillManager.AddElement(Collecting); collecting.GemCut(); EventTracker.SendEvent(CutGemEvent); collecting.UpdateGemRecords(gem.Guid, gem.Value * data.Multiplier, data.Name); RunFromInventory does the same with mGemCutData, no yield between the two calls. The step repro_gemcutrecord runs that tail (AddElement, GemCut, UpdateGemRecords with value * multiplier and the cut's Name) on the selected Sim in one call, so the hooks see EA's armed GemCut then UpdateGemRecords in the same SimClock tick: off counts 10404 and EA's doubled value stays, on counts 10403. The cut is the first sCutData entry with a multiplier other than 1; the guid a gem the Sim's journal holds (record readback), else the first sData gem. The gem itself and the CutGemEvent are left out (they do not reach the record). Household Sim: gemcutrecordhh flipped with gemcutrecord. Base game (Collecting skill), any save. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: gemcutrecord_would >= 1 (record left doubled); on: gemcutrecord_fixed >= 1; gemcutrecord_errors 0",
+    "switches": [
+      "gemcutrecord",
+      "gemcutrecordhh"
+    ],
+    "fixesRequire": "gemcutrecord_would>=1,gemcutrecord_fixed>=1,gemcutrecord_errors<1",
+    "regexCases": {
+      "\"gemcutrecord\":false": {
+        "match": [
+          "{\"applied\":\"ok\",\"gemcutrecord\":false,\"gemcutrecordhh\":false,\"gemcutrecord_fixed\":0,\"gemcutrecord_would\":0,\"gemcutrecord_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"gemcutrecord\":true,\"gemcutrecordhh\":true,\"gemcutrecord_fixed\":0,\"gemcutrecord_would\":0,\"gemcutrecord_errors\":0}"
+        ]
+      },
+      "\"gemcutrecord\":true": {
+        "match": [
+          "{\"applied\":\"ok\",\"gemcutrecord\":true,\"gemcutrecordhh\":true,\"gemcutrecord_fixed\":0,\"gemcutrecord_would\":0,\"gemcutrecord_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"gemcutrecord\":false,\"gemcutrecordhh\":false,\"gemcutrecord_fixed\":0,\"gemcutrecord_would\":0,\"gemcutrecord_errors\":0}"
+        ]
+      },
+      "\"gemcutrecord_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"gemcutrecord\":true,\"gemcutrecordhh\":true,\"gemcutrecord_fixed\":0,\"gemcutrecord_would\":1,\"gemcutrecord_errors\":0}",
+          "{\"applied\":\"ok\",\"gemcutrecord\":true,\"gemcutrecordhh\":true,\"gemcutrecord_fixed\":0,\"gemcutrecord_would\":12,\"gemcutrecord_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"gemcutrecord\":true,\"gemcutrecordhh\":true,\"gemcutrecord_fixed\":0,\"gemcutrecord_would\":0,\"gemcutrecord_errors\":0}"
+        ]
+      },
+      "\"gemcutrecord_fixed\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"gemcutrecord\":true,\"gemcutrecordhh\":true,\"gemcutrecord_fixed\":1,\"gemcutrecord_would\":0,\"gemcutrecord_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"gemcutrecord\":true,\"gemcutrecordhh\":true,\"gemcutrecord_fixed\":0,\"gemcutrecord_would\":0,\"gemcutrecord_errors\":0}"
+        ]
+      },
+      "\"gemcutrecord_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"ok\",\"gemcutrecord\":true,\"gemcutrecordhh\":true,\"gemcutrecord_fixed\":1,\"gemcutrecord_would\":0,\"gemcutrecord_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"gemcutrecord\":true,\"gemcutrecordhh\":true,\"gemcutrecord_fixed\":0,\"gemcutrecord_would\":0,\"gemcutrecord_errors\":1}",
+          "{\"applied\":\"ok\",\"gemcutrecord\":true,\"gemcutrecordhh\":true,\"gemcutrecord_fixed\":0,\"gemcutrecord_would\":0,\"gemcutrecord_errors\":10}"
+        ]
+      },
+      "gemcutrecord: sim=.* passed=": {
+        "match": [
+          "gemcutrecord: sim=Bella Goth guid=Ruby cut=Emerald x1.5 passed=150 record none -> none (in journal: no)"
+        ],
+        "noMatch": [
+          "repro_gemcutrecord: no gem cut with a multiplier other than 1 (RockGemMetalBase.sCutData)"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gemcutrecord": false,
+          "gemcutrecordhh": false
+        },
+        "waitS": 1,
+        "note": "OFF arm: switch read-back (gemcutrecord and gemcutrecordhh off)",
+        "mustMatch": "\"gemcutrecord\":false"
+      },
+      {
+        "cmd": "repro_gemcutrecord",
+        "args": {
+          "sim": "active",
+          "value": 100
+        },
+        "note": "OFF: EA's cut tail on the selected Sim: Collecting.GemCut() then UpdateGemRecords(guid, value * multiplier, cut name) in one tick",
+        "mustMatch": "gemcutrecord: sim=.* passed="
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "OFF: would-fix counted (EA's path ran unchanged)",
+        "mustMatch": "\"gemcutrecord_would\":[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "gemcutrecord": true,
+          "gemcutrecordhh": true
+        },
+        "waitS": 1,
+        "note": "ON arm: switch read-back (gemcutrecord and gemcutrecordhh on)",
+        "mustMatch": "\"gemcutrecord\":true"
+      },
+      {
+        "cmd": "repro_gemcutrecord",
+        "args": {
+          "sim": "active",
+          "value": 100
+        },
+        "note": "ON: EA's cut tail on the selected Sim: Collecting.GemCut() then UpdateGemRecords(guid, value * multiplier, cut name) in one tick",
+        "mustMatch": "gemcutrecord: sim=.* passed="
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "ON: fixed counted",
+        "mustMatch": "\"gemcutrecord_fixed\":[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "ON: errors 0",
+        "mustMatch": "\"gemcutrecord_errors\":0[,}]"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "gemcutrecord": true,
+          "gemcutrecordhh": true
+        },
+        "waitS": 1,
+        "note": "back to the defaults (Instantiator: gemcutrecord / gemcutrecordhh on)"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,150 +274008,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "gemcutrecord-forced",
-    "bug": "Both gem cut paths (Gem+GetCut.MailedSuccesfully, Gem+CutWithMachine.RunFromInventory) cut the gem first (CutGem stores Cost * multiplier) and then call Collecting.GemCut() and Collecting.UpdateGemRecords(guid, gem.Value * multiplier, cut name): the multiplier is applied twice, so the journal's most valuable cut record is doubled",
-    "fix": "ts3fixes GemCutRecord.cs (gemcutrecord / gemcutrecordhh, default on, docs/2123): GemCut arms the skill for this tick, the next UpdateGemRecords of that skill gets the value divided by the cut's multiplier once; counters 10403 fixed, 10404 would (off or out of scope), 10405 errors",
-    "save": "Baseline-BP",
-    "note": "Case trace (ilspycmd Gem+GetCut.MailedSuccesfully): gem.CutGem(data, null); collecting = Actor.SkillManager.AddElement(Collecting); collecting.GemCut(); EventTracker.SendEvent(CutGemEvent); collecting.UpdateGemRecords(gem.Guid, gem.Value * data.Multiplier, data.Name); RunFromInventory does the same with mGemCutData, no yield between the two calls. The step repro_gemcutrecord runs that tail (AddElement, GemCut, UpdateGemRecords with value * multiplier and the cut's Name) on the selected Sim in one call, so the hooks see EA's armed GemCut then UpdateGemRecords in the same SimClock tick: off counts 10404 and EA's doubled value stays, on counts 10403. The cut is the first sCutData entry with a multiplier other than 1; the guid a gem the Sim's journal holds (record readback), else the first sData gem. The gem itself and the CutGemEvent are left out (they do not reach the record). Household Sim: gemcutrecordhh flipped with gemcutrecord. Base game (Collecting skill), any save. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: gemcutrecord_would >= 1 (record left doubled); on: gemcutrecord_fixed >= 1; gemcutrecord_errors 0",
-    "switches": [
-      "gemcutrecord",
-      "gemcutrecordhh"
-    ],
-    "fixesRequire": "gemcutrecord_would>=1,gemcutrecord_fixed>=1,gemcutrecord_errors<1",
-    "regexCases": {
-      "\"gemcutrecord\":false": {
-        "match": [
-          "{\"applied\":\"ok\",\"gemcutrecord\":false,\"gemcutrecordhh\":false,\"gemcutrecord_fixed\":0,\"gemcutrecord_would\":0,\"gemcutrecord_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"gemcutrecord\":true,\"gemcutrecordhh\":true,\"gemcutrecord_fixed\":0,\"gemcutrecord_would\":0,\"gemcutrecord_errors\":0}"
-        ]
-      },
-      "\"gemcutrecord\":true": {
-        "match": [
-          "{\"applied\":\"ok\",\"gemcutrecord\":true,\"gemcutrecordhh\":true,\"gemcutrecord_fixed\":0,\"gemcutrecord_would\":0,\"gemcutrecord_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"gemcutrecord\":false,\"gemcutrecordhh\":false,\"gemcutrecord_fixed\":0,\"gemcutrecord_would\":0,\"gemcutrecord_errors\":0}"
-        ]
-      },
-      "\"gemcutrecord_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"ok\",\"gemcutrecord\":true,\"gemcutrecordhh\":true,\"gemcutrecord_fixed\":0,\"gemcutrecord_would\":1,\"gemcutrecord_errors\":0}",
-          "{\"applied\":\"ok\",\"gemcutrecord\":true,\"gemcutrecordhh\":true,\"gemcutrecord_fixed\":0,\"gemcutrecord_would\":12,\"gemcutrecord_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"gemcutrecord\":true,\"gemcutrecordhh\":true,\"gemcutrecord_fixed\":0,\"gemcutrecord_would\":0,\"gemcutrecord_errors\":0}"
-        ]
-      },
-      "\"gemcutrecord_fixed\":[1-9]": {
-        "match": [
-          "{\"applied\":\"ok\",\"gemcutrecord\":true,\"gemcutrecordhh\":true,\"gemcutrecord_fixed\":1,\"gemcutrecord_would\":0,\"gemcutrecord_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"gemcutrecord\":true,\"gemcutrecordhh\":true,\"gemcutrecord_fixed\":0,\"gemcutrecord_would\":0,\"gemcutrecord_errors\":0}"
-        ]
-      },
-      "\"gemcutrecord_errors\":0[,}]": {
-        "match": [
-          "{\"applied\":\"ok\",\"gemcutrecord\":true,\"gemcutrecordhh\":true,\"gemcutrecord_fixed\":1,\"gemcutrecord_would\":0,\"gemcutrecord_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"gemcutrecord\":true,\"gemcutrecordhh\":true,\"gemcutrecord_fixed\":0,\"gemcutrecord_would\":0,\"gemcutrecord_errors\":1}",
-          "{\"applied\":\"ok\",\"gemcutrecord\":true,\"gemcutrecordhh\":true,\"gemcutrecord_fixed\":0,\"gemcutrecord_would\":0,\"gemcutrecord_errors\":10}"
-        ]
-      },
-      "gemcutrecord: sim=.* passed=": {
-        "match": [
-          "gemcutrecord: sim=Bella Goth guid=Ruby cut=Emerald x1.5 passed=150 record none -> none (in journal: no)"
-        ],
-        "noMatch": [
-          "repro_gemcutrecord: no gem cut with a multiplier other than 1 (RockGemMetalBase.sCutData)"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "note": "live game"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "gemcutrecord": false,
-          "gemcutrecordhh": false
-        },
-        "waitS": 1,
-        "note": "OFF arm: switch read-back (gemcutrecord and gemcutrecordhh off)",
-        "mustMatch": "\"gemcutrecord\":false"
-      },
-      {
-        "cmd": "repro_gemcutrecord",
-        "args": {
-          "sim": "active",
-          "value": 100
-        },
-        "note": "OFF: EA's cut tail on the selected Sim: Collecting.GemCut() then UpdateGemRecords(guid, value * multiplier, cut name) in one tick",
-        "mustMatch": "gemcutrecord: sim=.* passed="
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "waitS": 1,
-        "note": "OFF: would-fix counted (EA's path ran unchanged)",
-        "mustMatch": "\"gemcutrecord_would\":[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "gemcutrecord": true,
-          "gemcutrecordhh": true
-        },
-        "waitS": 1,
-        "note": "ON arm: switch read-back (gemcutrecord and gemcutrecordhh on)",
-        "mustMatch": "\"gemcutrecord\":true"
-      },
-      {
-        "cmd": "repro_gemcutrecord",
-        "args": {
-          "sim": "active",
-          "value": 100
-        },
-        "note": "ON: EA's cut tail on the selected Sim: Collecting.GemCut() then UpdateGemRecords(guid, value * multiplier, cut name) in one tick",
-        "mustMatch": "gemcutrecord: sim=.* passed="
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "waitS": 1,
-        "note": "ON: fixed counted",
-        "mustMatch": "\"gemcutrecord_fixed\":[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "waitS": 1,
-        "note": "ON: errors 0",
-        "mustMatch": "\"gemcutrecord_errors\":0[,}]"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "gemcutrecord": true,
-          "gemcutrecordhh": true
-        },
-        "waitS": 1,
-        "note": "back to the defaults (Instantiator: gemcutrecord / gemcutrecordhh on)"
-      }
-    ]
   }
 ]
