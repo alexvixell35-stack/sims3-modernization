@@ -10,6 +10,11 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kPartybreak = true;  // ON by default (EA bug fix); partybreak (docs/12190): at a juice kegger each object gets EA's 40 percent once, at its first use
+        [Tunable] public static bool kMalepregsafe = true;  // ON by default (EA bug fix); malepregsafe (docs/12190): a man who carries an alien baby cannot be killed, like every other pregnant Sim
+        [Tunable] public static bool kStuffback = true;  // ON by default (EA bug fix); stuffback (docs/12190): "Stuff Taken" goes when everything the burglar took is back
+        [Tunable] public static bool kStolenputback = false;  // off by default; stolenputback (docs/12190): returned goods stand where they stood, when the place is still free
+        [Tunable] public static bool kPuddlestep = true;  // ON by default (EA bug fix); puddlestep (docs/12190): a leak on a blocked tile tries each tile beside it from the right place
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
