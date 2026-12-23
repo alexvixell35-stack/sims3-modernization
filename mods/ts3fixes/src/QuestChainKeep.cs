@@ -98,10 +98,13 @@ namespace Ts3Fixes
             if (PatchCounters()[kQck + 2]++ < 5) DiagLine("questchainkeep: error " + e.GetType().Name + ": " + e.Message);
         }
 
+        // Instance methods, as EA's is: with a static hook on an instance method no call from another assembly finds EA's method any more
+        // (the swap brings the hook's signature along), and the caller ends without a result.
         public class QckHook
         {
-            public static bool AddHook(OpportunityManager self, OpportunityNames guid, OpportunityManager.OpportunityPropagateInfo prevSource, OpportunityManager.OpportunityPropagateInfo prevTarget, List<OpportunityNames> opportunityChain, bool allowReject, out Opportunity opAdded)
+            public bool AddHook(OpportunityNames guid, OpportunityManager.OpportunityPropagateInfo prevSource, OpportunityManager.OpportunityPropagateInfo prevTarget, List<OpportunityNames> opportunityChain, bool allowReject, out Opportunity opAdded)
             {
+                OpportunityManager self = (OpportunityManager)(object)this;
                 List<QckHeld> held = null;
                 if (opportunityChain != null)
                 {
@@ -112,7 +115,7 @@ namespace Ts3Fixes
                 bool added;
                 try
                 {
-                    added = AddOrig(self, guid, prevSource, prevTarget, opportunityChain, allowReject, out opAdded);
+                    added = AddOrig(guid, prevSource, prevTarget, opportunityChain, allowReject, out opAdded);
                     if (held != null) PatchCounters()[kQck + (added ? 1 : 4)]++;
                 }
                 finally { QckPutBack(held); }
@@ -124,7 +127,7 @@ namespace Ts3Fixes
                 }
                 return added;
             }
-            public static bool AddOrig(OpportunityManager self, OpportunityNames guid, OpportunityManager.OpportunityPropagateInfo prevSource, OpportunityManager.OpportunityPropagateInfo prevTarget, List<OpportunityNames> opportunityChain, bool allowReject, out Opportunity opAdded) { opAdded = null; return false; } // receives EA's body
+            public bool AddOrig(OpportunityNames guid, OpportunityManager.OpportunityPropagateInfo prevSource, OpportunityManager.OpportunityPropagateInfo prevTarget, List<OpportunityNames> opportunityChain, bool allowReject, out Opportunity opAdded) { opAdded = null; return false; } // receives EA's body
         }
 
         // run: is the hook in. result: the counters.
