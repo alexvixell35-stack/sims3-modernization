@@ -1,0 +1,87 @@
+{
+ "note": "docs/12375 mealchatorder and dishwasherabsolve, off then on (runtime switches). Built from code, not yet run in game.",
+ "stopQueueOnFail": false,
+ "rewind": "auto",
+ "jobs": [
+  {
+   "id": "mealchatorder",
+   "note": "[est 5 min] mealchatorder off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "mealchatorder-force"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3fixes: mealchatorder result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: mealchatorder result .*errors \\d+=[1-9]": 0
+   },
+   "regexCases": {
+    "^ts3fixes: mealchatorder result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: mealchatorder result (switch on): would 118761=1, fixed 118762=1, errors 118763=0"
+     ],
+     "noMatch": [
+      "ts3fixes: mealchatorder result (switch off): would 118761=1, fixed 118762=0, errors 118763=0",
+      "ts3fixes: mealchatorder result (switch on): would 118761=1, fixed 118762=0, errors 118763=0"
+     ]
+    },
+    "^ts3fixes: mealchatorder result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: mealchatorder result (switch on): would 118761=1, fixed 118762=1, errors 118763=2"
+     ],
+     "noMatch": [
+      "ts3fixes: mealchatorder result (switch on): would 118761=1, fixed 118762=1, errors 118763=0"
+     ]
+    }
+   }
+  },
+  {
+   "id": "dishwasherabsolve",
+   "note": "[est 5 min] dishwasherabsolve off then on",
+   "asi": "tested",
+   "noiseCheck": false,
+   "gameArgs": [
+    "-disablestoryprogression"
+   ],
+   "scriptErrorsMax": 0,
+   "save": "Baseline-BP-Spring",
+   "run": {
+    "repro": "dishwasherabsolve-force"
+   },
+   "timeoutMin": 15,
+   "logRequire": {
+    "^ts3fixes: dishwasherabsolve result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+   },
+   "logForbid": {
+    "^ts3fixes: dishwasherabsolve result .*errors \\d+=[1-9]": 0
+   },
+   "regexCases": {
+    "^ts3fixes: dishwasherabsolve result \\(switch on\\): .*fixed \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: dishwasherabsolve result (switch on): would 118764=1, fixed 118765=1, errors 118766=0"
+     ],
+     "noMatch": [
+      "ts3fixes: dishwasherabsolve result (switch off): would 118764=1, fixed 118765=0, errors 118766=0",
+      "ts3fixes: dishwasherabsolve result (switch on): would 118764=1, fixed 118765=0, errors 118766=0"
+     ]
+    },
+    "^ts3fixes: dishwasherabsolve result .*errors \\d+=[1-9]": {
+     "match": [
+      "ts3fixes: dishwasherabsolve result (switch on): would 118764=1, fixed 118765=1, errors 118766=2"
+     ],
+     "noMatch": [
+      "ts3fixes: dishwasherabsolve result (switch on): would 118764=1, fixed 118765=1, errors 118766=0"
+     ]
+    }
+   }
+  }
+ ]
+}

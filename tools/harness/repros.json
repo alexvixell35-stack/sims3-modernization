@@ -270679,6 +270679,509 @@
     ]
   },
   {
+    "id": "mealchatorder-force",
+    "bug": "after a meal the Sim chose for himself he sits on for company while an order of the player waits (docs/12375)",
+    "fix": "ts3fixes EverydayMeals.cs: mealchatorder (default on, EA bug fix), docs/12375",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12375, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 118761 up). on: 'verdict: FIXED' (fixed 118762 up). errors 118763 = 0.",
+    "switches": [
+      "mealchatorder"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MealchatorderCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "rows and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mealchatorder": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"mealchatorder\":false"
+      },
+      {
+        "cmd": "mealchatorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: set up"
+      },
+      {
+        "cmd": "mealchatorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "mealchatorder_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm verdict",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MealchatorderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "mealchatorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mealchatorder": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"mealchatorder\":true"
+      },
+      {
+        "cmd": "mealchatorder_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: set up"
+      },
+      {
+        "cmd": "mealchatorder_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "mealchatorder_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm verdict",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MealchatorderCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "mealchatorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mealchatorder": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mealchatorder": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mealchatorder_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mealchatorder force (switch off): the sitting-on ends with an order of the player False, with none False, with an own idea False, with an order of the game False, after EA's time True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mealchatorder force (switch on): the sitting-on ends with an order of the player True, with none False, with an own idea False, with an order of the game False, after EA's time True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"mealchatorder force (switch off): the sitting-on ends with an order of the player False, with none False, with an own idea False, with an order of the game False, after EA's time True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mealchatorder force (switch on): the sitting-on ends with an order of the player True, with none False, with an own idea False, with an order of the game False, after EA's time True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mealchatorder force (switch off): the sitting-on ends with an order of the player False, with none False, with an own idea False, with an order of the game False, after EA's time True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"mealchatorder force (switch off): the sitting-on ends with an order of the player False, with none False, with an own idea False, with an order of the game False, after EA's time True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mealchatorder result (switch off): would 118761=1, fixed 118762=0, errors 118763=0"
+        ],
+        "noMatch": [
+          "mealchatorder result (switch on): would 118761=1, fixed 118762=1, errors 118763=0",
+          "mealchatorder result (switch off): would 118761=0, fixed 118762=0, errors 118763=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mealchatorder result (switch on): would 118761=1, fixed 118762=1, errors 118763=0"
+        ],
+        "noMatch": [
+          "mealchatorder result (switch off): would 118761=1, fixed 118762=0, errors 118763=0",
+          "mealchatorder result (switch on): would 118761=1, fixed 118762=1, errors 118763=2",
+          "mealchatorder result (switch on): would 118761=1, fixed 118762=0, errors 118763=0"
+        ]
+      },
+      "\"mealchatorder\":false": {
+        "match": [
+          "{\"mealchatorder\":false}"
+        ],
+        "noMatch": [
+          "{\"mealchatorder\":true}"
+        ]
+      },
+      "\"mealchatorder\":true": {
+        "match": [
+          "{\"mealchatorder\":true}"
+        ],
+        "noMatch": [
+          "{\"mealchatorder\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "mealchatorder check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "mealchatorder check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
+    "id": "dishwasherabsolve-force",
+    "bug": "a finished wash in the dishwasher does not count for a child or teen in trouble (docs/12375)",
+    "fix": "ts3fixes EverydayMeals.cs: dishwasherabsolve (default on, EA bug fix), docs/12375",
+    "save": "Baseline-BP-Spring",
+    "note": "Built 2026-12-23 from code, not yet run in game. What it does not show: docs/12375, Repros.",
+    "expect": "off: 'verdict: BROKEN' (would 118764 up). on: 'verdict: FIXED' (fixed 118765 up). errors 118766 = 0.",
+    "switches": [
+      "dishwasherabsolve"
+    ],
+    "steps": [
+      {
+        "cmd": "buy_object",
+        "args": {
+          "name": "Dishwasher",
+          "nth": 0,
+          "free": true
+        },
+        "waitS": 3,
+        "optional": true,
+        "note": "a dishwasher on the active lot"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DishwasherabsolveCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 1,
+        "note": "rows and EA members",
+        "mustMatch": "verdict: OK"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dishwasherabsolve": false
+        },
+        "waitS": 1,
+        "note": "arm off",
+        "mustMatch": "\"dishwasherabsolve\":false"
+      },
+      {
+        "cmd": "dishwasherabsolve_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "off arm: set up"
+      },
+      {
+        "cmd": "dishwasherabsolve_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: trigger"
+      },
+      {
+        "cmd": "dishwasherabsolve_force",
+        "args": {
+          "op": "break"
+        },
+        "waitS": 4,
+        "note": "off arm: second wash"
+      },
+      {
+        "cmd": "dishwasherabsolve_force",
+        "args": {
+          "op": "stop"
+        },
+        "waitS": 12,
+        "note": "off arm: the second wash is broken off"
+      },
+      {
+        "cmd": "dishwasherabsolve_force",
+        "args": {
+          "op": "calm"
+        },
+        "waitS": 60,
+        "note": "off arm: third wash, no trouble"
+      },
+      {
+        "cmd": "dishwasherabsolve_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "off arm verdict",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DishwasherabsolveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "off arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "dishwasherabsolve_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dishwasherabsolve": true
+        },
+        "waitS": 1,
+        "note": "arm on",
+        "mustMatch": "\"dishwasherabsolve\":true"
+      },
+      {
+        "cmd": "dishwasherabsolve_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 6,
+        "note": "on arm: set up"
+      },
+      {
+        "cmd": "dishwasherabsolve_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: trigger"
+      },
+      {
+        "cmd": "dishwasherabsolve_force",
+        "args": {
+          "op": "break"
+        },
+        "waitS": 4,
+        "note": "on arm: second wash"
+      },
+      {
+        "cmd": "dishwasherabsolve_force",
+        "args": {
+          "op": "stop"
+        },
+        "waitS": 12,
+        "note": "on arm: the second wash is broken off"
+      },
+      {
+        "cmd": "dishwasherabsolve_force",
+        "args": {
+          "op": "calm"
+        },
+        "waitS": 60,
+        "note": "on arm: third wash, no trouble"
+      },
+      {
+        "cmd": "dishwasherabsolve_force",
+        "args": {
+          "op": "read"
+        },
+        "waitS": 1,
+        "note": "on arm verdict",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.DishwasherabsolveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "waitS": 1,
+        "note": "on arm counters (also in ts3native.log)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "dishwasherabsolve_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "dishwasherabsolve": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "dishwasherabsolve": true
+        },
+        "waitS": 1,
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "dishwasherabsolve_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"dishwasherabsolve force (switch off): a finished wash takes 0.0 of EA's 10.0 points, a broken off one 0.0 (running when stopped True), washed first True, washed without trouble True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dishwasherabsolve force (switch on): a finished wash takes 10.0 of EA's 10.0 points, a broken off one 0.0 (running when stopped True), washed first True, washed without trouble True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}",
+          "{\"line\": \"dishwasherabsolve force (switch off): a finished wash takes 0.0 of EA's 10.0 points, a broken off one 0.0 (running when stopped True), washed first True, washed without trouble True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"dishwasherabsolve force (switch on): a finished wash takes 10.0 of EA's 10.0 points, a broken off one 0.0 (running when stopped True), washed first True, washed without trouble True; control ok; would 0, fixed 1, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"dishwasherabsolve force (switch off): a finished wash takes 0.0 of EA's 10.0 points, a broken off one 0.0 (running when stopped True), washed first True, washed without trouble True; control ok; would 1, fixed 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\": \"dishwasherabsolve force (switch off): a finished wash takes 0.0 of EA's 10.0 points, a broken off one 0.0 (running when stopped True), washed first True, washed without trouble True; control ok; would 0, fixed 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "dishwasherabsolve result (switch off): would 118764=1, fixed 118765=0, errors 118766=0"
+        ],
+        "noMatch": [
+          "dishwasherabsolve result (switch on): would 118764=1, fixed 118765=1, errors 118766=0",
+          "dishwasherabsolve result (switch off): would 118764=0, fixed 118765=0, errors 118766=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "dishwasherabsolve result (switch on): would 118764=1, fixed 118765=1, errors 118766=0"
+        ],
+        "noMatch": [
+          "dishwasherabsolve result (switch off): would 118764=1, fixed 118765=0, errors 118766=0",
+          "dishwasherabsolve result (switch on): would 118764=1, fixed 118765=1, errors 118766=2",
+          "dishwasherabsolve result (switch on): would 118764=1, fixed 118765=0, errors 118766=0"
+        ]
+      },
+      "\"dishwasherabsolve\":false": {
+        "match": [
+          "{\"dishwasherabsolve\":false}"
+        ],
+        "noMatch": [
+          "{\"dishwasherabsolve\":true}"
+        ]
+      },
+      "\"dishwasherabsolve\":true": {
+        "match": [
+          "{\"dishwasherabsolve\":true}"
+        ],
+        "noMatch": [
+          "{\"dishwasherabsolve\":false}"
+        ]
+      },
+      "verdict: OK": {
+        "match": [
+          "dishwasherabsolve check (switch on): rows True; verdict: OK"
+        ],
+        "noMatch": [
+          "dishwasherabsolve check (switch on): rows False; verdict: UNEXPECTED"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
