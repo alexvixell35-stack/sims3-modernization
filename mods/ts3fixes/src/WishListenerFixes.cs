@@ -120,6 +120,31 @@ namespace Ts3Fixes
                 }
                 finally { W86UpdateEnd(this, w86Prev, w86PrevLost, ok); }
             }
+
+            // UpdateHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public void UpdateHook_v036()
+            {
+                object w86Prev; bool w86PrevLost;
+                W86UpdateBegin(this, out w86Prev, out w86PrevLost);  // wishupdatelost (Wishes86.cs): shared hook, one patch per method
+                bool ok = false;
+                try
+                {
+                    List<object> woke = DcBeforeUpdate(this);  // dreamcleanup (DreamCleanup.cs): shared hook, one patch per method
+                    if (!ShortcutOn("dnpupdateguard")) UpdateOrig();
+                    else
+                    {
+                        try { UpdateOrig(); }
+                        catch (Exception)
+                        {
+                            int[] c = PatchCounters();
+                            c[2266]++; c[2267]++;
+                        }
+                    }
+                    DcAfterUpdate(this, woke);
+                    ok = true;
+                }
+                finally { W86UpdateEnd(this, w86Prev, w86PrevLost, ok); }
+            }
             public void UpdateOrig() { }
         }
     }

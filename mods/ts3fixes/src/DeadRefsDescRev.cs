@@ -698,6 +698,16 @@ namespace Ts3Fixes
             {
                 DrTravelStep("Pregnancy.StartFromMerge", "enter");
                 MergeOrig(woman, incomingPreg);
+                LsfMergeAfter(woman, incomingPreg);  // tripregnancymerge (LifeStageFix.cs, docs/2037): the trip's pregnancy fields; never throws
+                try { if (woman != null) DdNote(woman.SimDescription); } catch (Exception e) { DrTravelFail("Pregnancy.StartFromMerge", e); }
+                DrTravelStep("Pregnancy.StartFromMerge", "done");
+            }
+
+            // MergeHook as released in v0.3.5, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md, docs/1032). Frozen: its code stays as released (tools/selftest/hookbodies checks it; comments and spacing may change).
+            public static void MergeHook_v035(Sim woman, Pregnancy incomingPreg)
+            {
+                DrTravelStep("Pregnancy.StartFromMerge", "enter");
+                MergeOrig(woman, incomingPreg);
                 try { if (woman != null) DdNote(woman.SimDescription); } catch (Exception e) { DrTravelFail("Pregnancy.StartFromMerge", e); }
                 DrTravelStep("Pregnancy.StartFromMerge", "done");
             }
