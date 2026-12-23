@@ -1,0 +1,75 @@
+{
+  "note": "The forced repro of docs/12390 (2026-12-23), off then on. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-friendopps",
+      "note": "[est 3 min] friendopps off then on: 4 neighbours are made good friends, one disliked, the rest acquaintances; the Sim of an opportunity is drawn 600 times by EA's own step. Controls: strangers, a target relationship and \"get to know\" stay an even draw, nobody outside EA's list, no new relationship. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "friendopps-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFriendOpps(, |$)": 1,
+        "^ts3fixes: friendopps result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: friendopps result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFriendOpps(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFriendOpps, kZzz",
+            "ts3fixes: settings on: kFriendOpps"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFriendOppsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: friendopps result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: friendopps result (switch off): would 119291=1, fixed 119292=0"
+          ],
+          "noMatch": [
+            "ts3fixes: friendopps result (switch off): would 119291=0, fixed 119292=0",
+            "ts3fixes: friendopps result (switch on): would 119291=1, fixed 119292=1",
+            "friendopps result (switch off): would 119291=1, fixed 119292=0"
+          ]
+        },
+        "^ts3fixes: friendopps result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: friendopps result (switch on): would 119291=1, fixed 119292=1"
+          ],
+          "noMatch": [
+            "ts3fixes: friendopps result (switch on): would 119291=1, fixed 119292=0",
+            "ts3fixes: friendopps result (switch off): would 119291=1, fixed 119292=1",
+            "friendopps result (switch on): would 119291=1, fixed 119292=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    }
+  ]
+}

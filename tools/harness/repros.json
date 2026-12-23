@@ -270679,6 +270679,203 @@
     ]
   },
   {
+    "id": "friendopps-force",
+    "bug": "Opportunities come from a friend as rarely as from anyone met once (docs/12390)",
+    "fix": "ts3fixes FriendOpps.cs: friendopps (default on, a choice of ours), docs/12390",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: 4 neighbours are made good friends, one disliked, the rest acquaintances; the Sim of an opportunity is drawn 600 times by EA's own step. Controls: strangers, a target relationship and \"get to know\" stay an even draw, nobody outside EA's list, no new relationship. \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 119291 up). on: 'verdict: FIXED' (119292 up).",
+    "switches": [
+      "friendopps"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendOppsCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "friendopps check: hooks 1 of 1; verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "friendopps": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"friendopps\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "friendopps_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "friendopps force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 120
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendOppsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "friendopps result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "friendopps_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "friendopps": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"friendopps\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "friendopps_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "friendopps force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 120
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FriendOppsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "friendopps result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "friendopps_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "friendopps": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "friendopps_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"friendopps\":false": {
+        "match": [
+          "{\"friendopps\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"friendopps\":true}"
+        ]
+      },
+      "\"friendopps\":true": {
+        "match": [
+          "{\"friendopps\":true}"
+        ],
+        "noMatch": [
+          "{\"friendopps\":false}"
+        ]
+      },
+      "friendopps force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"friendopps force (switch off): 4 friends among 28 Sims met, 600 draws: friends 14.5% (an even draw gives 14.3%); control ok; would 600, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"friendopps force (switch off): horse packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"friendopps force (switch on): 4 friends among 28 Sims met, 600 draws: friends 39.0% (an even draw gives 14.3%); control ok; would 0, fixed 600; verdict: FIXED\"}"
+        ]
+      },
+      "friendopps force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"friendopps force (switch on): 4 friends among 28 Sims met, 600 draws: friends 39.0% (an even draw gives 14.3%); control ok; would 0, fixed 600; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"friendopps force (switch on): horse packed lost, trip lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"friendopps force (switch off): 4 friends among 28 Sims met, 600 draws: friends 14.5% (an even draw gives 14.3%); control ok; would 600, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "friendopps result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"friendopps result (switch off): would 119291=1, fixed 119292=0, errors 119293=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"friendopps result (switch off): would 119291=0, fixed 119292=0, errors 119293=0\"}",
+          "{\"result\": \"friendopps result (switch on): would 119291=1, fixed 119292=0, errors 119293=0\"}"
+        ]
+      },
+      "friendopps result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"friendopps result (switch on): would 119291=0, fixed 119292=1, errors 119293=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"friendopps result (switch on): would 119291=0, fixed 119292=0, errors 119293=0\"}",
+          "{\"result\": \"friendopps result (switch off): would 119291=0, fixed 119292=1, errors 119293=0\"}"
+        ]
+      },
+      "friendopps check: hooks 1 of 1; verdict: OK": {
+        "match": [
+          "{\"result\": \"friendopps check: hooks 1 of 1; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"friendopps check: hooks 0 of 1; verdict: UNEXPECTED\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
