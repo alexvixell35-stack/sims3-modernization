@@ -115,6 +115,19 @@ console.log('hidden objects counted as they are now ok');
   for (const [f, t, inBorn] of muts) if (carryOk(inBorn ? born.replace(f, t) : born, inBorn ? wt : wt.replace(f, t))) { console.log('FAIL ledger carry mutant survived: ' + f); process.exit(1); }
   console.log('§188/§193 ledger carry wired, ' + muts.length + ' mutants killed');
 }
+// householdtargets: ids in household wishes / opportunities hold their lot, the save-load list asks it, a parked household job is still pushed.
+{
+  const rd = (n: string) => readFileSync(join(import.meta.dirname, '../../../mods/ts3fixes/src', n), 'utf8').replace(/\r\n/g, '\n');
+  const src = [rd('CloudedRecloud.cs'), rd('CloudedSaveLoad.cs'), rd('CareerLogic.cs'), rd('CloudedCore.cs')];
+  const need: [number, string][] = [
+    [0, 'if (!lotObjects) HwIdLot(e.Key, lots);'], [0, 'n != null ? n.mObjectId : t.ObjectId'], [0, 'lots[g.LotCurrent] = true;\n        }'],
+    [1, 'hwLots = RcHouseLots(hh, out hwKnown)'], [1, 'if (CloudedCore.HouseholdTargetKeep(hwOn, hwKnown, hwKnown && hwLots.ContainsKey(lot))) { hwKept++; continue; }'],
+    [2, 'targets, GwOwners(c),'], [2, 'c is School ? cm.School : cm.Occupation'], [2, 'parked && RhHhWaitQueued(c)'], [3, 'return on && (!known || reached);']];
+  const ok = (x: string[]) => need.every(([i, t]) => x[i].includes(t));
+  if (!ok(src)) { console.log('FAIL householdtargets wiring'); process.exit(1); }
+  for (const [i, t] of need) if (ok(src.map((x, k) => k === i ? x.replace(t, '') : x))) { console.log('FAIL householdtargets mutant survived: ' + t); process.exit(1); }
+  console.log('householdtargets wired, ' + need.length + ' mutants killed');
+}
 // retired count rules stay gone (docs/1000 §4 "Goes away")
 for (const gone of ['HiddenNow(', 'CarriedHidden(', 'HiddenLeft(', 'sCbSaveHidden', 'sCbHiddenIds', 'SpawnTwins(', 'ReplayTwins(']) if ((born + readFileSync(join(ROOT, 'mods', 'ts3fixes', 'src', 'CloudedCore.cs'), 'utf8')).includes(gone)) { console.log('FAIL retired rule back: ' + gone); process.exit(1); }
 // docs/1000 §4 (§219.2): every kept spawn goes through the one spot rule (no class count, no replay-only path); a pair is a ledger alias.

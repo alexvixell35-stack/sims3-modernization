@@ -97,6 +97,16 @@ console.log(`rhhousehold: readers ${rows}, guards built ${built}, to build ${tod
 // mutants of the core: each must make the test fail
 const core = readFileSync(join(SRC, 'CloudedRhHouseholdCore.cs'), 'utf8');
 const mutants: [string, string, string][] = [
+  ['parked job not pushed', '(bound || targetsOn && parked)', 'bound'],
+  ['left job pushed', 'ownersCareer && hasLevel', 'hasLevel'],
+  ['no level pushed', 'ownersCareer && hasLevel', 'ownersCareer'],
+  ['double wait queued', 'if (targetsOn && parked && waiting) return kPushWaiting;', ''],
+  ['stale switch ignored', 'if (!staleOn) return kPush;', ''],
+  ['late leave logged as ours', 'hoursUntilStart >= lead - 5 / 60.0', 'true'],
+  ['shift start not needed', 'hoursUntilStart > 0 && hoursUntilStart >= lead', 'hoursUntilStart >= lead'],
+  ['missed start of an NPC', 'return household && ownCareer', 'return ownCareer'],
+  ['missed start logged twice', 'shiftRuns && !logged', 'shiftRuns'],
+  ['missed start with the lot in', 'inTime && parked', 'inTime'],
   ['unknown facts cloud', 'if (!f.Known) return', 'if (false) return'],
   ['unclassified reader clouds', 'if (!f.ReadersOk) return', 'if (false) return'],
   ['Sim at work clouds', 'if (f.AtLotOrInside > 0) return', 'if (f.AtLotOrInside > 9) return'],

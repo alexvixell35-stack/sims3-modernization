@@ -504,6 +504,7 @@ namespace Ts3Fixes
                     if (DeadRefUnsafe(false) != null) { c[410]++; return; }
                 }
                 c[405]++;
+                HeldPassEnd();
                 float endH = SimClock.ElapsedTime(TimeUnit.Hours);
                 if (descOpen) { descOpen = false; sDrDescLastH = endH; sDrDescFound = descGot > 0; }
                 if (simOpen) { simOpen = false; sDrSimLastH = endH; sDrSimFound = simGot > 0; }
@@ -697,7 +698,8 @@ namespace Ts3Fixes
             if (preg != null && sPregDad != null)
             {
                 Sim dad = sPregDad.GetValue(preg) as Sim;
-                if (dad != null && dad.HasBeenDestroyed)
+                if (HeldGone(dad)) sHeldDads[dad.SimDescription.SimDescriptionId] = true; // HeldRefs.cs: he returns, DsBuilt links his new body
+                else if (dad != null && dad.HasBeenDestroyed)
                 {
                     sPregDad.SetValue(preg, null);
                     if (sPregCheckDad != null) sPregCheckDad.Invoke(preg, null); // EA's own lookup by DadDescriptionId
@@ -931,19 +933,23 @@ namespace Ts3Fixes
             OwnerBody(o);
         }
 
-        static void OwnerBody(GameObject o)
+        // true = kept for a held Sim (HeldRefs.cs): asked again when it has a body, and after each pass
+        static bool OwnerBody(GameObject o)
         {
-            if (sOwnerOwner == null || sOwnerThief == null) return;
+            if (sOwnerOwner == null || sOwnerThief == null) return false;
             ObjectOwnerComponent c = o.ObjectOwnerComponent;
-            if (c == null) return;
+            if (c == null) return false;
             Sim owner = sOwnerOwner.GetValue(c) as Sim, thief = sOwnerThief.GetValue(c) as Sim;
             bool ownerGone = owner != null && owner.HasBeenDestroyed, thiefGone = thief != null && thief.HasBeenDestroyed;
-            if (!ownerGone && !thiefGone) return;
+            if (!ownerGone && !thiefGone) return false;
             int[] n = PatchCounters();
             Sim liveOwner = ownerGone ? LiveSim(owner) : null, liveThief = thiefGone ? LiveSim(thief) : null;
-            if (ownerGone && liveOwner == null && thief == null) { o.RemoveComponent<ObjectOwnerComponent>(); n[2047]++; return; }
+            bool held = HeldGone(owner) || HeldGone(thief);
+            if (held) HeldOwnerNote(o);
+            if (!held && ownerGone && liveOwner == null && thief == null) { o.RemoveComponent<ObjectOwnerComponent>(); n[2047]++; return false; }
             if (ownerGone && liveOwner != null) { sOwnerOwner.SetValue(c, liveOwner); n[2047]++; }
             if (thiefGone && liveThief != null) { sOwnerThief.SetValue(c, liveThief); n[2047]++; }
+            return held;
         }
 
         // The live Sim object of a gone Sim's description, or null (a destroyed Sim keeps its description).
@@ -958,7 +964,7 @@ namespace Ts3Fixes
             ObjectOwnerComponent c = o != null && !o.HasBeenDestroyed && sOwnerOwner != null ? o.ObjectOwnerComponent : null;
             if (c == null) return 0;
             Sim owner = sOwnerOwner.GetValue(c) as Sim, thief = sOwnerThief.GetValue(c) as Sim;
-            return (owner != null && owner.HasBeenDestroyed ? 1 : 0) + (thief != null && thief.HasBeenDestroyed ? 1 : 0);
+            return (owner != null && owner.HasBeenDestroyed && !HeldGone(owner) ? 1 : 0) + (thief != null && thief.HasBeenDestroyed && !HeldGone(thief) ? 1 : 0); // a held one is no leak
         }
 
         // Agent check for docs/519 (repro object-owner-gone-check), a hard state built and undone, like DeadRefDartCheck:

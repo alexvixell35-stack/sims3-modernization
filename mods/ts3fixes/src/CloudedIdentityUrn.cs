@@ -294,7 +294,7 @@ namespace Ts3Fixes
             for (int i = have.Count - 1; i >= 0; i--)
             {
                 CiUrn e = have[i];
-                Urnstone u = GameObject.GetObject<Urnstone>(new ObjectGuid(e.UrnId));
+                Urnstone u = CiUrnLive(e.UrnId);
                 if (u == null) continue;   // not back yet: stays held, the lookups keep serving it
                 have.RemoveAt(i);
                 sCiHeld.Remove(e.Desc.SimDescriptionId);

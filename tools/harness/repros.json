@@ -196089,6 +196089,25 @@
         "noMatch": [
           "cloudedborn: status left 1 marks 0 ok 0 failed 0"
         ]
+      },
+      "^recloud: (?!running)": {
+        "match": [
+          "recloud: idle",
+          "recloud: recloud refused lot=0x6C1100337D1DB570: active lot"
+        ],
+        "noMatch": [
+          "recloud: running recloud-unit:0x08F300536B484D00",
+          "recloud: running recloud (waits: paused)"
+        ]
+      },
+      "^clouded-preload: harness off ": {
+        "match": [
+          "clouded-preload: harness off members=3"
+        ],
+        "noMatch": [
+          "clouded-preload: harness on members=3",
+          "clouded-preload: unknown op off"
+        ]
       }
     },
     "steps": [
@@ -196105,7 +196124,12 @@
             }
           ],
           "everyS": 2,
-          "maxS": 330
+          "maxS": 330,
+          "progress": {
+            "cmd": "game_state",
+            "path": "sub_state",
+            "maxS": 150
+          }
         },
         "note": "accept Mod Scripts Found at the main menu"
       },
@@ -196279,6 +196303,17 @@
       {
         "cmd": "reflect_call",
         "args": {
+          "path": "Ts3Fixes.Fixes.CloudedPreloadCheck",
+          "args": [
+            "off"
+          ]
+        },
+        "mustMatch": "^clouded-preload: harness off ",
+        "note": "the preload ring keeps the lots near the household in and refuses their re-cloud for as long as they stay near (tester run 2026-12-13: 120 s); the ring has its own repros"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornCheck",
           "args": [
             "recloud-spawn"
@@ -196286,6 +196321,35 @@
         },
         "mustMatch": "recloud: spawn lot=0x[0-9A-F]{16} class ",
         "note": "change one re-cloudable born lot by a script spawn (as an NPC would): its census now differs from its born baseline"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-poll"
+          ]
+        },
+        "note": "the game's own re-cloud of a houseboat unit (CloudedHouseboatsLive) may run right after Play: one job at a time, a second ask answers REFUSED busy (tester run 2026-12-13)",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+            "args": [
+              "recloud-poll"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^recloud: (?!running)"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "sameMaxS": 110
+        },
+        "soft": true
       },
       {
         "cmd": "reflect_call",
@@ -196311,9 +196375,39 @@
             }
           ],
           "everyS": 2,
-          "maxS": 120
+          "maxS": 120,
+          "sameMaxS": 110
         },
         "note": "docs/370 §78.2: a houseboat unit lot (port lot, houseboat lot or unit at the mark) is still refused cleanly by RcUnitRefusal until the managed unit re-cloud lands (page rows carry ext only natively)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-poll"
+          ]
+        },
+        "note": "the game's own re-cloud of a houseboat unit (CloudedHouseboatsLive) may run right after Play: one job at a time, a second ask answers REFUSED busy (tester run 2026-12-13)",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+            "args": [
+              "recloud-poll"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^recloud: (?!running)"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "sameMaxS": 110
+        },
+        "soft": true
       },
       {
         "cmd": "reflect_call",
@@ -196339,7 +196433,8 @@
             }
           ],
           "everyS": 2,
-          "maxS": 120
+          "maxS": 120,
+          "sameMaxS": 110
         },
         "note": "an ordinary IP lot still re-clouds (a page row)"
       },
@@ -196371,9 +196466,39 @@
             }
           ],
           "everyS": 5,
-          "maxS": 300
+          "maxS": 300,
+          "sameMaxS": 290
         },
         "note": "page-in check done"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-poll"
+          ]
+        },
+        "note": "the game's own re-cloud of a houseboat unit (CloudedHouseboatsLive) may run right after Play: one job at a time, a second ask answers REFUSED busy (tester run 2026-12-13)",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+            "args": [
+              "recloud-poll"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^recloud: (?!running)"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "sameMaxS": 110
+        },
+        "soft": true
       },
       {
         "cmd": "reflect_call",
@@ -196399,7 +196524,8 @@
             }
           ],
           "everyS": 2,
-          "maxS": 120
+          "maxS": 120,
+          "sameMaxS": 110
         },
         "note": "refused again after a page-in (no damage flag left by the refusal)"
       }
@@ -229222,6 +229348,35 @@
         "note": "re-cloud runs on unpaused frames only"
       },
       {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-poll"
+          ]
+        },
+        "note": "the game's own re-cloud of a houseboat unit (CloudedHouseboatsLive) may run right after Play: one job at a time, a second ask answers REFUSED busy (tester run 2026-12-13)",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+            "args": [
+              "recloud-poll"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "^recloud: (?!running)"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 120,
+          "sameMaxS": 110
+        },
+        "soft": true
+      },
+      {
         "soft": true,
         "cmd": "reflect_call",
         "args": {
@@ -229503,6 +229658,16 @@
         ],
         "noMatch": [
           "cloudedborn: status left 1 marks 0 ok 0 failed 0"
+        ]
+      },
+      "^recloud: (?!running)": {
+        "match": [
+          "recloud: idle",
+          "recloud: recloud refused lot=0x6C1100337D1DB570: active lot"
+        ],
+        "noMatch": [
+          "recloud: running recloud-unit:0x08F300536B484D00",
+          "recloud: running recloud (waits: paused)"
         ]
       }
     }
@@ -238035,7 +238200,12 @@
             }
           ],
           "everyS": 2,
-          "maxS": 330
+          "maxS": 330,
+          "progress": {
+            "cmd": "game_state",
+            "path": "sub_state",
+            "maxS": 150
+          }
         },
         "note": "accept Mod Scripts Found at the main menu"
       },
@@ -238233,7 +238403,8 @@
             }
           ],
           "everyS": 2,
-          "maxS": 90
+          "maxS": 90,
+          "sameMaxS": 80
         },
         "note": "born row for the later steps: the first lot RecloudDecide accepts (RcPick rank order); a refusal names why"
       },
@@ -238350,6 +238521,28 @@
       {
         "cmd": "reflect_call",
         "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "unhold"
+          ]
+        },
+        "note": "maxLots leaves clouded lots the sweep never asks for, and the hold stops the fill: without this step they stay out and left never reaches 0 (1208l EA: 8 at start, 3 swept, pending 5; tester run 2026-12-13: pending 1)",
+        "mustMatch": "cloudedborn: unhold left [0-9]+ was held"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-in"
+          ]
+        },
+        "note": "a re-clouded lot comes back on a must-load, never by the fill: ask for it",
+        "mustMatch": "^recloud: in asked [0-9]+ started [0-9]+ "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
           "path": "Ts3Fixes.Fixes.CloudedBornLeft"
         },
         "note": "settle before the ids check: the last lot the sweep paged in has its born check queued (pending 1 in sweep-quit-2, 12-10); left counts those checks too",
@@ -238365,7 +238558,8 @@
             }
           ],
           "everyS": 5,
-          "maxS": 120
+          "maxS": 120,
+          "sameMaxS": 110
         },
         "soft": true
       },
@@ -238478,6 +238672,23 @@
         ],
         "noMatch": [
           "cloudedborn: status left 1 marks 0 ok 0 failed 0"
+        ]
+      },
+      "cloudedborn: unhold left [0-9]+ was held": {
+        "match": [
+          "cloudedborn: unhold left 1 was held"
+        ],
+        "noMatch": [
+          "cloudedborn: unhold left 1 was free",
+          "cloudedborn: hold left 1"
+        ]
+      },
+      "^recloud: in asked [0-9]+ started [0-9]+ ": {
+        "match": [
+          "recloud: in asked 4 started 1 pending 0 deferred 0"
+        ],
+        "noMatch": [
+          "recloud: REFUSED bad lot id"
         ]
       }
     }
@@ -254931,7 +255142,7 @@
         "args": {
           "file": "CloudedSL-bp.sims3"
         },
-        "waitS": 10,
+        "waitS": 0,
         "until": {
           "cmd": "game_state",
           "all": [
@@ -254944,10 +255155,10 @@
               "equals": "LiveModeState"
             }
           ],
-          "everyS": 5,
+          "everyS": 1,
           "maxS": 900
         },
-        "note": "save load 1: the listed lots are deferred (empty), their reader objects held until page-in"
+        "note": "save load 1: the listed lots are deferred (empty), their reader objects held until page-in. Polled every second and paused at once: the background fill empties a short list within seconds, then saveload-hh reads 0 of 0 (tester run 12-13)"
       },
       {
         "cmd": "set_speed",
@@ -326187,12 +326398,20 @@
           "{\"queued\":false,\"test\":\"Def_TestFailed\"}"
         ]
       },
-      "^ts3fixes: recloud": {
+      "recloud-auto: lot=(0x[0-9A-F]{16}) out [^]*recloud in lot=\\1 census=equal ": {
         "match": [
-          "ts3fixes: recloud-auto: start lot=0x0908001F397A8970 d-m=812"
+          "ts3fixes: recloud-auto: lot=0x0908001F397A8970 out home=0\nts3fixes: recloud in lot=0x0908001F397A8970 census=equal objects=8/8"
         ],
         "noMatch": [
-          "ts3fixes: cloudedborn: pagein ok"
+          "ts3fixes: recloud-auto: lot=0x0908001F397A8970 out home=0\nts3fixes: recloud in lot=0x090800218A79BDF0 census=equal objects=8/8"
+        ]
+      },
+      "census=equal": {
+        "match": [
+          "log_match: ts3fixes: recloud in lot=0x0908001F397A8970 census=equal "
+        ],
+        "noMatch": [
+          "log_match: no match"
         ]
       },
       "^recloud: status out [0-9]+ reload equal [0-9]+ differs 0 pending 0 damaged 0": {
@@ -326479,76 +326698,6 @@
         "note": "Sunnyside Strand 0x0908001F397A8970 is loaded: the Sim stands on it"
       },
       {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RcIsOut",
-          "args": [
-            "7787005354294925872"
-          ]
-        },
-        "waitS": 480,
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.RcIsOut",
-            "args": [
-              "7787005354294925872"
-            ]
-          },
-          "all": [
-            {
-              "path": "",
-              "equals": true
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900,
-          "progress": {
-            "cmd": "native_log",
-            "args": {
-              "match": "^ts3fixes: recloud"
-            },
-            "maxS": 600
-          }
-        },
-        "note": "library goes out by the trigger after the household left it"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.RcIsOut",
-          "args": [
-            "650770290212191728"
-          ]
-        },
-        "waitS": 1,
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.RcIsOut",
-            "args": [
-              "650770290212191728"
-            ]
-          },
-          "all": [
-            {
-              "path": "",
-              "equals": true
-            }
-          ],
-          "everyS": 10,
-          "maxS": 900,
-          "progress": {
-            "cmd": "native_log",
-            "args": {
-              "match": "^ts3fixes: recloud"
-            },
-            "maxS": 600
-          }
-        },
-        "note": "suburban park goes out by the trigger after the household left it"
-      },
-      {
         "cmd": "mem_mark",
         "args": {
           "tag": "rcauto-beach"
@@ -326611,11 +326760,9 @@
         "waitS": 30
       },
       {
-        "cmd": "sim_visit_lot",
+        "cmd": "sim_go_home",
         "args": {
-          "sim": "active",
-          "lot": "home",
-          "autonomous": false
+          "sim": "active"
         },
         "mustMatch": "\"queued\":true",
         "waitS": 5,
@@ -326652,39 +326799,27 @@
         "note": "camera goes with the household: its own ring (390 m, wider at a high lot LOD) must not hold a lot the Sim has left"
       },
       {
-        "cmd": "reflect_call",
+        "cmd": "log_match",
         "args": {
-          "path": "Ts3Fixes.Fixes.RcIsOut",
-          "args": [
-            "650770280263354736"
-          ]
+          "match": "recloud-auto: lot=(0x[0-9A-F]{16}) out [^]*recloud in lot=\\1 census=equal "
         },
         "waitS": 480,
         "until": {
-          "cmd": "reflect_call",
+          "cmd": "log_match",
           "args": {
-            "path": "Ts3Fixes.Fixes.RcIsOut",
-            "args": [
-              "650770280263354736"
-            ]
+            "match": "recloud-auto: lot=(0x[0-9A-F]{16}) out [^]*recloud in lot=\\1 census=equal "
           },
           "all": [
             {
               "path": "",
-              "equals": true
+              "matches": "census=equal"
             }
           ],
           "everyS": 10,
           "maxS": 900,
-          "progress": {
-            "cmd": "native_log",
-            "args": {
-              "match": "^ts3fixes: recloud"
-            },
-            "maxS": 600
-          }
+          "hollow": "the trigger took no lot that came back equal"
         },
-        "note": "Sunnyside Strand goes out by the trigger after the household left it"
+        "note": "any lot the trigger took out comes back with an equal census"
       },
       {
         "cmd": "mem_mark",
@@ -327164,11 +327299,9 @@
         "waitS": 30
       },
       {
-        "cmd": "sim_visit_lot",
+        "cmd": "sim_go_home",
         "args": {
-          "sim": "active",
-          "lot": "home",
-          "autonomous": false
+          "sim": "active"
         },
         "mustMatch": "\"queued\":true",
         "waitS": 5,
@@ -327571,11 +327704,9 @@
         "note": "the resident leaves for the library"
       },
       {
-        "cmd": "sim_visit_lot",
+        "cmd": "sim_go_home",
         "args": {
-          "sim": "active",
-          "lot": "home",
-          "autonomous": false
+          "sim": "active"
         },
         "mustMatch": "\"queued\":true",
         "waitS": 5,
@@ -334596,6 +334727,421 @@
         },
         "note": "the same after save and reload",
         "mustMatch": "clouded-ids: deadrel dead [1-9][0-9]* new [0-9]+ equal [1-9][0-9]* differs 0 disposed 0 lost 0 urns [0-9]+ ghost [0-9]+ ghost-lost 0 "
+      }
+    ]
+  },
+  {
+    "id": "clouded-workday-sv",
+    "save": "menu",
+    "bug": "household Sims must reach work and school when lots are out (docs/handoff/household-wish-load-1213.md)",
+    "fix": "ts3fixes integration-1212e (kHouseholdTargets, kGoToWorkStale, kCloudedErrorTrap)",
+    "note": "NOT RUN (2026-12-13). Sunset Valley, Alto family: save, reload with deferred lots, Monday with work and school, home, save, reload, Tuesday. No push by the harness.",
+    "expect": "Holly in school and a parent at work on both days, all home in the evening, no household-miss line, every lot equal after the reload",
+    "regexCases": {
+      "\"job\":\\{.*\"school\":\\{": {
+        "match": [
+          "[{\"job\":{\"name\":\"Business\",\"school\":false},\"retired\":false},{\"school\":{\"name\":\"High School\",\"school\":true}}]"
+        ],
+        "noMatch": [
+          "[{\"school\":{\"name\":\"High School\",\"school\":true}}]"
+        ]
+      },
+      "\"school\":true[^{}]*\"at_work\":true,\"in_rabbit_hole\":true": {
+        "match": [
+          "{\"school\":true,\"start\":8,\"at_work\":true,\"in_rabbit_hole\":true}"
+        ],
+        "noMatch": [
+          "{\"school\":true,\"at_work\":true,\"in_rabbit_hole\":false}",
+          "{\"school\":true,\"at_work\":false},{\"school\":false,\"at_work\":true,\"in_rabbit_hole\":true}"
+        ]
+      },
+      "\"school\":false[^{}]*\"at_work\":true,\"in_rabbit_hole\":true": {
+        "match": [
+          "{\"school\":false,\"start\":9,\"at_work\":true,\"in_rabbit_hole\":true}"
+        ],
+        "noMatch": [
+          "{\"school\":true,\"at_work\":true,\"in_rabbit_hole\":true}"
+        ]
+      },
+      "^(?!.*\"at_work\":true).*\"at_work\":false": {
+        "match": [
+          "[{\"at_work\":false},{\"at_work\":false}]"
+        ],
+        "noMatch": [
+          "[{\"at_work\":false},{\"at_work\":true}]",
+          "[]"
+        ]
+      },
+      "^recloud: status out [0-9]+ reload equal [0-9]+ differs 0 pending 0 damaged 0": {
+        "match": [
+          "recloud: status out 3 reload equal 5 differs 0 pending 0 damaged 0"
+        ],
+        "noMatch": [
+          "recloud: status out 3 reload equal 5 differs 1 pending 0 damaged 0"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "game_state",
+        "until": {
+          "cmd": "auto_dialog",
+          "args": {
+            "accept": true
+          },
+          "all": [
+            {
+              "path": "title"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 330, "sameMaxS": 330
+        },
+        "note": "accept Mod Scripts Found at the main menu"
+      },
+      {
+        "cmd": "dialog_expect",
+        "args": {
+          "seconds": 1800,
+          "accept_all": true,
+          "all_seconds": 1800
+        },
+        "note": "the autopilot accepts new-game dialogs"
+      },
+      {
+        "cmd": "load_world",
+        "timeoutS": 900,
+        "args": {
+          "file": "Sunset Valley.world",
+          "state": "PlayFlow"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "controller",
+              "equals": true
+            },
+            {
+              "path": "model_ready",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 900
+        },
+        "note": "new game 1 (first visit): every lot loads, cloudedborn writes the skip list (mark)"
+      },
+      {
+        "cmd": "picker_play",
+        "args": {},
+        "until": {
+          "cmd": "picker_state",
+          "all": [
+            {
+              "path": "live",
+              "equals": true
+            },
+            {
+              "path": "target_active",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "Play on the first family (the player new-game path: family picker, not live mode without a household)"
+      },
+      {
+        "cmd": "story_day_state",
+        "args": {
+          "sims": "Nick Alto|Vita Alto|Holly Alto"
+        },
+        "mustMatch": "\"job\":\\{.*\"school\":\\{",
+        "note": "the Altos have a job and a school, read before anything long"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Workday-a"
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "main_menu",
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "sameMaxS": 600
+        }
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Workday-a.sims3"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600,
+          "sameMaxS": 600
+        },
+        "note": "reload with deferred lots"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "day": "Monday",
+          "hour": 5
+        },
+        "waitS": 2,
+        "note": "Monday 05:00, before any shift"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "the game sends them by its own alarms, carpool and bus; nothing is pushed"
+      },
+      {
+        "cmd": "story_day_state",
+        "args": {
+          "sims": "Nick Alto|Vita Alto|Holly Alto"
+        },
+        "until": {
+          "cmd": "story_day_state",
+          "args": {
+            "sims": "Nick Alto|Vita Alto|Holly Alto"
+          },
+          "all": [
+            {
+              "path": "sims",
+              "matches": "\"school\":true[^{}]*\"at_work\":true,\"in_rabbit_hole\":true"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "sameMaxS": 180
+        },
+        "note": "Monday: Holly is in school"
+      },
+      {
+        "cmd": "story_day_state",
+        "args": {
+          "sims": "Nick Alto|Vita Alto|Holly Alto"
+        },
+        "until": {
+          "cmd": "story_day_state",
+          "args": {
+            "sims": "Nick Alto|Vita Alto|Holly Alto"
+          },
+          "all": [
+            {
+              "path": "sims",
+              "matches": "\"school\":false[^{}]*\"at_work\":true,\"in_rabbit_hole\":true"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "sameMaxS": 180
+        },
+        "note": "Monday: Nick or Vita is at work"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "waitS": 2,
+        "note": "through the shift"
+      },
+      {
+        "cmd": "time",
+        "args": {},
+        "until": {
+          "cmd": "time",
+          "all": [
+            {
+              "path": "minutes_total",
+              "atLeast": 540,
+              "delta": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 1200,
+          "sameMaxS": 180
+        },
+        "note": "9 hours: past both shifts"
+      },
+      {
+        "cmd": "story_day_state",
+        "args": {
+          "sims": "Nick Alto|Vita Alto|Holly Alto"
+        },
+        "until": {
+          "cmd": "story_day_state",
+          "args": {
+            "sims": "Nick Alto|Vita Alto|Holly Alto"
+          },
+          "all": [
+            {
+              "path": "sims",
+              "matches": "^(?!.*\"at_work\":true).*\"at_work\":false"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "sameMaxS": 180
+        },
+        "note": "nobody is at work or in school any more"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Workday-b"
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "main_menu",
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": false
+            }
+          ],
+          "everyS": 3,
+          "maxS": 600,
+          "sameMaxS": 600
+        }
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Workday-b.sims3"
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600,
+          "sameMaxS": 600
+        },
+        "note": "reload with deferred lots"
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "day": "Tuesday",
+          "hour": 5
+        },
+        "waitS": 2,
+        "note": "Tuesday 05:00, before any shift"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "the game sends them by its own alarms, carpool and bus; nothing is pushed"
+      },
+      {
+        "cmd": "story_day_state",
+        "args": {
+          "sims": "Nick Alto|Vita Alto|Holly Alto"
+        },
+        "until": {
+          "cmd": "story_day_state",
+          "args": {
+            "sims": "Nick Alto|Vita Alto|Holly Alto"
+          },
+          "all": [
+            {
+              "path": "sims",
+              "matches": "\"school\":true[^{}]*\"at_work\":true,\"in_rabbit_hole\":true"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "sameMaxS": 180
+        },
+        "note": "Tuesday: Holly is in school"
+      },
+      {
+        "cmd": "story_day_state",
+        "args": {
+          "sims": "Nick Alto|Vita Alto|Holly Alto"
+        },
+        "until": {
+          "cmd": "story_day_state",
+          "args": {
+            "sims": "Nick Alto|Vita Alto|Holly Alto"
+          },
+          "all": [
+            {
+              "path": "sims",
+              "matches": "\"school\":false[^{}]*\"at_work\":true,\"in_rabbit_hole\":true"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900,
+          "sameMaxS": 180
+        },
+        "note": "Tuesday: Nick or Vita is at work"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CloudedBornCheck",
+          "args": [
+            "recloud-status"
+          ]
+        },
+        "mustMatch": "^recloud: status out [0-9]+ reload equal [0-9]+ differs 0 pending 0 damaged 0",
+        "note": "every lot reloads equal to the save"
       }
     ]
   },

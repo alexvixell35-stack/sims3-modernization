@@ -13,6 +13,16 @@ static class DeadRefsTest
 
     static void Main()
     {
+        // HeldRefs.cs: kept only for a Sim that comes back; seasonsdeadsim: a live player Sim keeps its listener
+        for (int b = 0; b < 16; b++)
+        {
+            bool v = (b & 1) != 0, dead = (b & 2) != 0, stub = (b & 4) != 0, far = (b & 8) != 0;
+            bool want = b == 5 || b == 9 || b == 13; // valid, alive, and held by one of the two
+            if (DeadRefsCore.HeldBodiless(v, dead, stub, far) != want) throw new Exception("HeldBodiless " + b);
+            // here: 1 destroyed, 2 player, 4 not its description's Sim, 8 replaced Motives
+            bool drop = v || b == 4 || b == 8 || b == 12;
+            if (DeadRefsCore.SeasonDrop(v, dead, stub, far) != drop) throw new Exception("SeasonDrop " + b);
+        }
         Random rnd = new Random(91);
         for (int round = 0; round < 3000; round++)
         {

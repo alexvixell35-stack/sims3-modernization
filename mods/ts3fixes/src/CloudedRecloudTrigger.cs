@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Sims3.Gameplay.Objects.Vehicles;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
@@ -67,6 +68,7 @@ namespace Ts3Fixes
         static bool RtOn() { return ShortcutOn("cloudedrecloudauto") && !sRtHarnessOff && RecloudOn(); }
 
         // NPC homes: own switch cloudedrecloudhomes; unloaddesim is the rule that lifts a home at the page-out and keeps it out
+        static bool RtCrossOn() { return RtOn() && ShortcutOn("cloudedrecloudroutecross"); }
         static bool RtHomesOn() { return RtOn() && ShortcutOn("cloudedrecloudhomes") && UdOn(); }
 
         // the distances in use, read live at every use: the player can change the Lot LOD distance (the camera ring) in mid-game.
@@ -84,7 +86,7 @@ namespace Ts3Fixes
         static string RtDistText() { return " out-m=" + (int)RtOutM() + " cam-m=" + (int)RtCamM(); }
 
         // RcWorldLoaded: a new world forgets every clock (a re-entered lot starts idle from its first scan)
-        static void RtReset() { sRtBusyAt.Clear(); sRtCoolUntil.Clear(); sRtLots.Clear(); sRtDist[0] = sRtDist[1] = 0; sRtPending = 0; sRtNextScan = 0; sRtNow = false; sRtLast = "none"; sRtRound = null; }
+        static void RtReset() { sRtSum.Clear(); sRtSumAt = 0; sRtBusyAt.Clear(); sRtCoolUntil.Clear(); sRtLots.Clear(); sRtDist[0] = sRtDist[1] = 0; sRtPending = 0; sRtNextScan = 0; sRtNow = false; sRtLast = "none"; sRtRound = null; }
 
         static void RtMax(int slot, long us) { int[] c = PatchCounters(); int v = us > int.MaxValue ? int.MaxValue : (int)us; if (v > c[slot]) c[slot] = v; }
 
@@ -117,6 +119,7 @@ namespace Ts3Fixes
         {
             if (sRtPending != 0) { if (sRcJob != null) return; RtAfter(); }
             if (!RtOn()) { sRtRound = null; return; }
+            RtSumStep(now);
             int[] c = PatchCounters();
             RtRound p = sRtRound;
             if (p == null)
@@ -166,6 +169,7 @@ namespace Ts3Fixes
                 sRtCoolUntil[id] = now + (long)(RecloudTriggerCore.CooldownS(why.EndsWith("(retry)") ? 2 : 1) * 1e6);
                 sRtLast = "pre-refused lot=0x" + id.ToString("X16") + " " + why;
                 DiagLine("recloud-auto: " + sRtLast);
+                RtSumAdd(why, id);
                 return;
             }
             sRtRound = null;
@@ -319,11 +323,61 @@ namespace Ts3Fixes
                     if (s == null || s.HasBeenDestroyed) continue;
                     string r = s.LotCurrent == lot ? "on the lot" : RcSimUses(s, lot);
                     if (r == null && RtRouteTo(s, lot)) r = "route";
+                    if (r == null && RtCrossOn() && RtCrosses(s, lot)) return "a planned route crosses the lot: " + RcSimName(s) + " (retry)";   // docs/416 sec. 8
                     if (r != null) return "a Sim is on the lot or heads there: " + RcSimName(s) + " " + r + " (retry)";
                 }
                 return null;
             }
             catch (Exception x) { return "Sim check threw " + x.GetType().Name + " (unknown scope)"; }
+        }
+
+        // docs/416 sec. 8: lots taken and refused per reason, one line per 10 minutes at most, none when nothing was asked
+        static readonly Dictionary<string, List<ulong>> sRtSum = new Dictionary<string, List<ulong>>();
+        static long sRtSumAt;
+        static void RtSumAdd(string answer, ulong id)
+        {
+            string k = RecloudTriggerCore.Reason(answer);
+            List<ulong> l; if (!sRtSum.TryGetValue(k, out l)) sRtSum[k] = l = new List<ulong>();
+            l.Add(id);
+        }
+        static void RtSumStep(long now)
+        {
+            if (sRtSumAt == 0) sRtSumAt = now;
+            if (sRtSum.Count == 0 || now - sRtSumAt < (long)(RecloudTriggerCore.kSumS * 1e6)) return;
+            DiagLine("recloud-auto: " + RecloudTriggerCore.SumLine(sRtSum, (now - sRtSumAt) / 60000000));
+            sRtSum.Clear(); sRtSumAt = now;
+        }
+
+        // the planned route (the Sim's own, or its vehicle's) touches the lot's box; anything unreadable or carried otherwise = yes
+        static bool RtCrosses(Sim s, Lot lot)
+        {
+            SimRoutingComponent rc = s.SimRoutingComponent;
+            if (rc == null) return true;
+            Vehicle v = s.Parent as Vehicle;
+            if (!rc.IsRouting && v == null) return false;
+            if (s.Parent != null && v == null) return true;   // carried or riding: its carrier's route is not read here
+            float[] box = new float[4];
+            if (!HpBox(lot, out box[0], out box[1], out box[2], out box[3])) return true;
+            Route sr = rc.IsRouting ? rc.GetCurrentRoute() : null, vr = null;
+            bool vehRouting = v != null && v.RoutingComponent != null && v.RoutingComponent.IsRouting;
+            if (vehRouting) vr = v.RoutingComponent.GetCurrentRoute();
+            int plan = CloudedHouseholdCore.RoutePlan(rc.IsRouting, HpSegCount(sr), v != null, vehRouting, HpSegCount(vr));
+            if ((plan & CloudedHouseholdCore.kBlind) != 0) return true;
+            return (plan & CloudedHouseholdCore.kReadSim) != 0 && RtPathHolds(sr, s.Position, box)
+                || (plan & CloudedHouseholdCore.kReadVehicle) != 0 && RtPathHolds(vr, v.Position, box);
+        }
+
+        static bool RtPathHolds(Route r, Vector3 at, float[] box)
+        {
+            uint n = r.GetNumSegments();
+            float[] seg = new float[n * 4];
+            for (uint i = 0; i < n; i++)
+            {
+                Vector3 a, b;
+                if (!r.GetSegmentStartPoint(i, out a) || !r.GetSegmentEndPoint(i, out b)) return true;
+                seg[i * 4] = a.x; seg[i * 4 + 1] = a.z; seg[i * 4 + 2] = b.x; seg[i * 4 + 3] = b.z;
+            }
+            return RecloudTriggerCore.PathHolds(seg, at.x, at.z, r.GetRouteLength(), box);
         }
 
         // the planned route ends on the lot (5 m: mailbox, front path); no readable end = the page-out's own route walk, past its cap = yes
@@ -359,6 +413,7 @@ namespace Ts3Fixes
             }
             else { c[kRt + 3]++; sRtCoolUntil[id] = now + (long)(RecloudTriggerCore.CooldownS(a) * 1e6); }
             string ans = sRcJobAnswer ?? "none";
+            RtSumAdd(a == 0 ? null : ans, id);
             sRtLast = "lot=0x" + id.ToString("X16") + " " + (a == 0 ? "out" : a == 2 ? "retry" : "stays") + outs + " answer=" + (ans.Length > 160 ? ans.Substring(0, 160) : ans) + (a == 0 ? RtDistText() : "");
             DiagLine("recloud-auto: " + sRtLast);
         }

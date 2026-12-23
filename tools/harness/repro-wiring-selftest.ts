@@ -19,10 +19,11 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // t = virtual seconds since the start. val: the polled value (undefined = no answer); sig: the agent signal; tick: host signals
-type Case = { until: any; soft?: boolean; val: (t: number) => number | undefined; sig?: (t: number) => number; tick?: (t: number) => void; log?: string; exit: number; out: RegExp; not?: RegExp };
+type Case = { until: any; soft?: boolean; val: (t: number) => number | undefined; raw?: (t: number) => any; world?: boolean; sig?: (t: number) => number; tick?: (t: number) => void; log?: string; exit: number; out: RegExp; not?: RegExp };
 const SIG = { cmd: 'sig', path: 'n', maxS: 60 }, DONE = [{ path: 'v', atLeast: 1 }];
 const at = (s: number) => (t: number) => t >= s ? 1 : 0, quiet = (s: number) => (t: number) => t >= 40 && t < 140 ? undefined : at(s)(t);
 const MET = (s: number) => new RegExp(`until met after ${s} s[^]*: PASS`);
+const MENU = { cmd: 'auto_dialog', args: { accept: true }, all: [{ path: 'title' }], everyS: 2, maxS: 330 }, GS = { cmd: 'game_state', path: 'sub_state', maxS: 150 }, none = () => ({ open: false });
 const PAIR = 'take sim=A B lot=1\ntake sim=C lot=2\narrive sim=C lot=2\n';
 const LM = { cmd: 'log_match', args: { match: '^take sim=(.+) lot=([0-9]+)$[^]*^arrive sim=\\1 lot=\\2$' }, all: [{ path: '', matches: '^log_match: arrive sim=C' }], maxS: 60 };
 const add = (l: string) => () => fs.appendFileSync(join(process.env.TS3_BIN!, 'ts3native.log'), l);
@@ -39,6 +40,11 @@ const CASES: Record<string, Case> = {
   savesMark: { until: { all: DONE, maxS: 600, progress: { cmd: 'saves_mark', maxS: 60 } }, val: at(200), tick: () => fs.appendFileSync(join(process.env.TS3_USER!, 'Saves', 'A.sims3', 'w.nhd'), 'x'), exit: 0, out: MET(200) },
   silent: { until: { all: DONE, maxS: 600, progress: SIG }, val: quiet(190), exit: 0, out: MET(190) },
   silentSame: { until: { all: DONE, maxS: 600, sameMaxS: 60 }, val: quiet(190), exit: 0, out: MET(190) },
+  menuNone: { until: { ...MENU, progress: GS }, val: at(0), raw: none, exit: 0, out: /no menu dialog in this game[^]*until met after 15\d s/, not: /FAIL/ },
+  menuNoneMax: { until: MENU, val: at(0), raw: none, exit: 0, out: /no menu dialog in this game[^]*until met after 33\d s/, not: /FAIL/ },
+  menuLate: { until: { ...MENU, progress: GS }, val: at(0), raw: t => t < 140 ? none() : { open: true, title: 'Mod Scripts Found' }, exit: 0, out: /until met after 140 s: .*Mod Scripts Found/, not: /no menu dialog/ },
+  menuUntitled: { until: { ...MENU, progress: GS }, val: at(0), raw: () => ({ open: true, title: null }), exit: 1, out: /FAIL: poll until/, not: /until met|no menu dialog/ },
+  menuInWorld: { until: { ...MENU, progress: GS }, val: at(0), raw: none, world: true, exit: 1, out: /FAIL: poll until/, not: /until met|no menu dialog/ },
   badEntry: { until: { all: DONE, maxS: 600, progress: { cmd: 'sig' } }, val: at(50), exit: 1, out: /FAIL: harness: step 0: until\.progress needs/, not: /until met/ },
   longLimit: { until: { all: DONE, maxS: 900, progress: { ...SIG, maxS: 400 } }, val: at(50), exit: 0, out: MET(50) },
   soft: { until: { all: DONE, maxS: 600, progress: SIG }, soft: true, val: at(400), exit: 1, out: /SOFT FAIL step 0 poll: .*no progress[^]*step after [^]*soft failures \(1\)/, not: /until met/ },
@@ -55,6 +61,8 @@ function preload(c: Case): void {
     const json = (x: unknown) => ({ json: async () => x });
     if (u.pathname !== '/agent') return json({ heartbeat: now, worldLoaded: true });
     if (cmd === 'poll') { c.tick?.(t()); const v = c.val(t()); if (v === undefined) throw new Error('no answer'); return json({ ok: true, result: { v } }); }
+    if (cmd === 'auto_dialog' && c.raw) return json({ ok: true, result: c.raw(t()) });
+    if (cmd === 'game_state') return json({ ok: true, result: { in_world: !!c.world, sub_state: null } });
     return json({ ok: true, result: { n: c.sig?.(t()) ?? 0 } });
   }) as any;
   const entry = { id: 'fixture', bug: '-', fix: '-', save: '-', expect: '-', steps: [{ cmd: 'poll', soft: c.soft, until: { cmd: 'poll', everyS: 5, ...c.until } }, { cmd: 'after' }] };

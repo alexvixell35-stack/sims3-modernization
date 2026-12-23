@@ -359,6 +359,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCloudedGenericDecay value="False" />
     <kCloudedGenericProcesses value="False" />
     <kCloudedErrorTrap value="True" />
+    <kCloudedGraveLookup value="True" />
     <kCloudedStoneCleanup value="True" />
     <kCloudedAlarmPark value="True" />
     <kCloudedDesimStub value="True" />
@@ -373,6 +374,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kUnloadDesimFarSave value="True" />
     <kUnloadDesimFarWake value="True" />
     <kUnloadDesimFarBlock value="False" />
+    <kHouseholdTargets value="True" />
     <kCloudedSaveLoadNpc value="True" />
     <kCloudedHouseboats value="True" />
     <kCloudedHbSail value="True" />
@@ -436,6 +438,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kCloudedRecloudDistance value="370" />
     <kCloudedRecloudCamDistance value="390" />
     <kCloudedRecloudHomes value="False" />
+    <kCloudedRecloudRouteCross value="False" />
     <kCloudedModGuardLog value="True" />
     <kCloudedModGuardG1 value="True" />
     <kCloudedModGuardG2 value="True" />
@@ -536,7 +539,7 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kPetPoolOrphan value="True" />
     <kErrorTrapSims value="True" />
     <kCelebrityDeadSim value="True" />
-    <kSeasonsDeadSim value="False" />
+    <kSeasonsDeadSim value="True" />
     <kGhostReactDeadSim value="True" />
     <kCasUiHandlers value="False" />
     <kErrorTrapLookup value="True" />

@@ -1,4 +1,5 @@
 using System;
+using Sims3.Gameplay.CAS;
 using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
@@ -19,7 +20,7 @@ namespace Ts3Fixes
     //   "time to go to work" alarm is persisted but its handle is not, so after a load nothing removes it; when the Sim
     //   quits, is fired or retires before it fires, the old career's callback builds a work interaction from a null
     //   CareerLoc and throws (after a promotion that moved the hours, a stale push at the old time). Fix: the callback
-    //   does nothing when the career is no longer the owner's occupation or has no location or level. Counters [2672]
+    //   does nothing when another career holds the owner's job or school slot, or it has no location or level. Counters [2672]
     //   stale pushes skipped, [2673] errors.
     // Checks: CareerLogicChecks.cs.
     public static partial class Fixes
@@ -88,9 +89,19 @@ namespace Ts3Fixes
         }
 
         // ---- gotoworkstale ----
-        internal static bool GwSkip(bool on, bool stillOwnersJob, bool hasLocation, bool hasLevel)
+        // a school is CareerManager.School, never .Occupation: both are the owner's (a child without a school bus has only this push)
+        static int GwPush(Career c)
         {
-            return on && (!stillOwnersJob || !hasLocation || !hasLevel);
+            SimDescription d = c.OwnerDescription;
+            CareerManager cm = d == null ? null : d.CareerManager;
+            bool targets = ShortcutOn("householdtargets");
+            RhHeld h;
+            // a household career still held outside the manager goes back in, bound or parked, before it is judged
+            if (targets && cm != null && sRhHeld.TryGetValue(d, out h) && (h.Job == c || h.School == c) && !sRhHhParked.ContainsKey(d) && IsPlayerDesc(d))
+                RhHhUnlend(RhGate(d, CloudedRhGateCore.kEnLevel, false));
+            bool parked = targets && RhHhParkedOcc(c);
+            return CloudedRhHouseholdCore.WorkPush(ShortcutOn("gotoworkstale"), targets, GwOwners(c),
+                parked ? false : c.CareerLoc != null, c.CurLevel != null, parked, parked && RhHhWaitQueued(c));
         }
 
         public class GoToWorkStaleHook
@@ -100,16 +111,25 @@ namespace Ts3Fixes
                 try
                 {
                     Career c = (Career)(object)this;
-                    if (ShortcutOn("gotoworkstale") && GwSkip(true, c.OwnerDescription != null && c.OwnerDescription.Occupation == c, c.CareerLoc != null, c.CurLevel != null))
-                    {
-                        PatchCounters()[2672]++;
-                        return;
-                    }
+                    int p = GwPush(c);
+                    if (p == CloudedRhHouseholdCore.kPushStale) PatchCounters()[2672]++;
+                    if (p != CloudedRhHouseholdCore.kPush) return;
                 }
                 catch (Exception) { PatchCounters()[2673]++; }
                 PushOrig();
             }
             public void PushOrig() { }
+        }
+
+        // A school is CareerManager.School, never .Occupation. This alarm is the only thing that sends a child or teen without a
+        // school bus (every NPC one). An empty slot proves nothing: a left job has no location, EA's own test drops a left school.
+        static bool GwOwners(Career c)
+        {
+            SimDescription d = c.OwnerDescription;
+            if (d == null) return false;
+            CareerManager cm = d.CareerManager;
+            Occupation slot = cm == null ? null : c is School ? cm.School : cm.Occupation;
+            return slot == null || slot == c;
         }
     }
 }

@@ -121,6 +121,7 @@ tools/selftest/elevparked/run.ts
 tools/selftest/elevskip/run.ts
 tools/selftest/envlistexact/run.ts
 tools/selftest/errortrapcloud/run.ts
+tools/selftest/gravelookup/run.ts
 tools/selftest/errortrapspread/run.ts
 tools/selftest/eventcost/run.ts
 tools/selftest/facilityplan/run.ts
@@ -504,6 +505,7 @@ tools/selftest/basementsweep/run.ts PURE
 tools/selftest/bathtwin/run.ts PURE
 tools/selftest/boxstallwait/run.ts PURE
 tools/selftest/career2/run.ts PURE
+tools/selftest/gotoworkstale/run.ts PURE
 tools/selftest/celebrityfans/run.ts PURE
 tools/selftest/contribfix1210/run.ts PURE
 tools/selftest/eabugs500/run.ts PURE

@@ -512,6 +512,7 @@ namespace Ts3Fixes
             }
             catch (Exception x) { ShortcutLog("cloudedborn: world load threw " + x.GetType().Name + ": " + x.Message); }
             EtcWorldLoaded(n);   // docs/370 sec. 229
+            GlWorldLoaded();     // docs/370 sec. 229.2
             sCbVenueSet = 0;
             CbActiveLotLine("world-load");   // I-660-53
             string wl = "cloudedborn: world " + GameUtils.GetCurrentWorld() + " born lots " + n + " switch " + ShortcutOn("cloudedborn") + " vacant " + CbVacantOn();

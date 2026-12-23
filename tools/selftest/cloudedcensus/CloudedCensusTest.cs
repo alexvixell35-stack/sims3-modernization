@@ -1961,6 +1961,8 @@ static class CloudedCensusTest
         Check(CloudedCore.HoldObject(true, CloudedCore.kNo) && !CloudedCore.HoldObject(true, CloudedCore.kYes)
             && !CloudedCore.HoldObject(true, CloudedCore.kUnknown) && !CloudedCore.HoldObject(false, CloudedCore.kNo), "hold object");
         // defer list: cloudable community lot or vacant home, no owner; any unknown = not listed (docs/370 10.1, §10.2)
+        Check(CloudedCore.HouseholdTargetKeep(true, true, true) && CloudedCore.HouseholdTargetKeep(true, false, false) && !CloudedCore.HouseholdTargetKeep(true, true, false)
+            && !CloudedCore.HouseholdTargetKeep(false, false, true), "household target lot kept in, unknown kept in, switch off = as before");
         Check(CloudedCore.DeferListable(CloudedCore.kCloudable, CloudedCore.kYes, CloudedCore.kNo, false), "defer listable");
         Check(CloudedCore.DeferListable(CloudedCore.kCloudable, CloudedCore.kNo, CloudedCore.kNo, true), "defer listable: vacant home");
         Check(!CloudedCore.DeferListable(CloudedCore.kActive, CloudedCore.kYes, CloudedCore.kNo, false) && !CloudedCore.DeferListable(CloudedCore.kCloudable, CloudedCore.kNo, CloudedCore.kNo, false)
