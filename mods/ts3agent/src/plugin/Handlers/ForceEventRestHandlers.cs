@@ -158,7 +158,8 @@ namespace Ts3Agent
                 }
                 case "boothflirty":
                 {
-                    sFerqBooth = GlobalFunctions.CreateObjectOutOfWorld("kissingBooth", ProductVersion.EP8) as KissingBooth;
+                    // By its key: the game's two booths (KissingBoothMale, KissingBoothFemale) have plain numbers, not the hash of a name.
+                    sFerqBooth = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(0x98B095, 0x319E4F1D, 0x78000000)) as KissingBooth;
                     if (sFerqBooth != null) sFerqMade = true;
                     else foreach (KissingBooth b in Sims3.Gameplay.Queries.GetObjects<KissingBooth>()) if (b != null && !b.HasBeenDestroyed && !b.InUse) { sFerqBooth = b; break; }
                     if (sFerqBooth == null) throw new McpException("no kissing booth (Seasons is not installed, or none is free in town)");
