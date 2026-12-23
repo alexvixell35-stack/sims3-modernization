@@ -144,7 +144,7 @@ namespace Ts3Fixes
         // BuffPauseLeakCheck run|result|setup|trigger|read|end.
         //   trigger first cleans up a Meditate order that never started (a waiting one that is cancelled): the timer must stay paused.
         //   setup / trigger / read: the forced repro (buffpauseleak-force). setup gives the active Sim Meditative Focus
-        //     (EA's AddElement, when the Sim has none) and pauses it with EA's PauseBuff while no Meditate runs: the
+        //     (EA's AddElementIgnoreDelay, when the Sim has none) and pauses it with EA's PauseBuff while no Meditate runs: the
         //     state after a reset or a load in mid-meditation; trigger runs the load step for that Sim; read: BROKEN =
         //     the timer is still paused, FIXED = running. A buff the step added is removed afterwards.
         public static object BuffPauseLeakCheck(string what)
@@ -184,7 +184,7 @@ namespace Ts3Fixes
                         sBplActor = actor;
                         if (!actor.BuffManager.HasElement(BuffNames.MeditativeFocus))
                         {
-                            actor.BuffManager.AddElement(BuffNames.MeditativeFocus, Origin.FromMeditation);
+                            actor.BuffManager.AddElementIgnoreDelay(BuffNames.MeditativeFocus, int.MaxValue, Origin.FromMeditation);  // EA's data lets this moodlet begin ten minutes late; int.MaxValue: its own value
                             sBplAdded = true;
                         }
                         actor.BuffManager.PauseBuff(BuffNames.MeditativeFocus);
