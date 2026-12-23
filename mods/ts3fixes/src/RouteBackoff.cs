@@ -20,6 +20,7 @@ namespace Ts3Fixes
             Patch(typeof(ScriptCore.Route), "Replan", typeof(RouteBackoffHook), "ReplanHook", "ReplanOrig");
             Patch(typeof(ScriptCore.Route), "PlanFromPoint", typeof(RouteBackoffHook), "PlanFromPointHook", "PlanFromPointOrig");
             Patch(typeof(ScriptCore.Route), "ReplanFromPoint", typeof(RouteBackoffHook), "ReplanFromPointHook", "ReplanFromPointOrig");
+            World.OnWorldQuitEventHandler += delegate { RouteMemoForgetAll(); };  // docs/12249
             ApplyJobYieldRoad();  // step-asides at five more plan sites (JobYieldRoad.cs, docs/800)
         }
 
@@ -958,7 +959,8 @@ namespace Ts3Fixes
         // Unseen townie on foot, not a pet or horse (their routes carry their own follower/owner logic).
         static bool BackoffEligible(Sims3.Gameplay.Actors.Sim sim)
         {
-            return sim.SimDescription != null && !sim.SimDescription.IsPet && TownieUnseen(sim, null);
+            RouteMemoSync();  // docs/12249: asked before every answer and every store; false in build/buy mode
+            return !LotManager.sIsBuildBuyModeOn && sim.SimDescription != null && !sim.SimDescription.IsPet && TownieUnseen(sim, null);
         }
 
         // Drops expired entries; if all are live (a burst of distinct failures), starts over rather than grow.
@@ -982,7 +984,8 @@ namespace Ts3Fixes
         struct FailEntry { public int Tick, Ms; public Vector3 Start; public RoutePlanResult Result; }
         static readonly Dictionary<BackoffKey, FailEntry> sFailRepeat = new Dictionary<BackoffKey, FailEntry>(new BackoffKeyComparer());
 
-        // Follower object id plus the destination's 1 m cell (x, height, z).
+        // Follower object id plus the destination's 1 m cell (x, height, z). The door version of the destination's lot is mixed
+        // into Y (docs/12249): a door locked or unlocked there makes the old entries unfindable, they run out by time.
         struct BackoffKey
         {
             public readonly ulong Sim;
@@ -990,7 +993,7 @@ namespace Ts3Fixes
             public BackoffKey(ulong sim, Vector3 p)
             {
                 Sim = sim;
-                X = (int)Math.Floor(p.x); Y = (int)Math.Floor(p.y); Z = (int)Math.Floor(p.z);
+                X = (int)Math.Floor(p.x); Y = unchecked((int)Math.Floor(p.y) + (RouteMemoDoors(p) << 12)); Z = (int)Math.Floor(p.z);
             }
         }
 

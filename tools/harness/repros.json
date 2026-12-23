@@ -327281,5 +327281,139 @@
         ]
       }
     }
+  },
+  {
+    "id": "paparazziown-check",
+    "bug": "paparazzicooldown (default on) refused paparazzi follows of the player's own celebrity for two sim-hours, and started those two hours also after a follow whose first route failed: no celebrity points, no In The Limelight (docs/12249 §1)",
+    "fix": "ts3fixes PaparazziCooldown.cs: paparazzicooldown (default on), docs/12249 §1",
+    "save": "any save with a selected Sim and two adult townspeople in the world",
+    "note": "PaparazziCooldownCheck makes follow instances that are never run and asks our own rule: own celebrity, another celebrity (control, must be refused), another celebrity after a failed route.",
+    "expect": "'verdict: FIXED'. SETUP is no verdict.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "paparazzicooldown": true
+        },
+        "note": "the default",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PaparazziCooldownCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "waitS": 2,
+        "note": "ask",
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
+  },
+  {
+    "id": "routememo-check",
+    "bug": "backoff, poolfailmemo and objfailmemo (all default on) kept 'no way there' for 30 to 60 sim-minutes after a door was unlocked or build/buy had changed the lot (docs/12249 §2)",
+    "fix": "ts3fixes RouteMemoForget.cs: backoff, poolfailmemo, objfailmemo, reachmemodish (default on), docs/12249 §2",
+    "save": "any save whose active home lot has a door",
+    "note": "RouteMemoCheck stores one answer in each memory under an id no Sim has, raises the lot's door version with EA's own call (door) or the count of build/buy enters (build), asks again and takes the entries out.",
+    "expect": "four lines 'verdict: FIXED' for door and for build; first line 'still refuse True'. SETUP is no verdict.",
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RouteMemoCheck",
+          "args": [
+            "door"
+          ]
+        },
+        "waitS": 2,
+        "note": "a door was locked or unlocked",
+        "mustMatch": "still refuse True(?![\\s\\S]*(BROKEN|SETUP))"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RouteMemoCheck",
+          "args": [
+            "build"
+          ]
+        },
+        "waitS": 2,
+        "note": "build/buy was entered",
+        "mustMatch": "still refuse True(?![\\s\\S]*(BROKEN|SETUP))"
+      }
+    ]
+  },
+  {
+    "id": "servicefadewalk-reaper",
+    "bug": "servicefadewalk (default on) could send the Grim Reaper, already faded out, on a walk to the road for up to 30 sim-minutes instead of letting EA remove him (docs/12249 §4)",
+    "fix": "ts3fixes VhomeFadeWalk.cs SfwOwnFade: servicefadewalk (default on), docs/12249 §4",
+    "save": "any save where the selected Sim stands on a lot with an adult townsperson nearby; do not save afterwards",
+    "note": "EA's Sim.Kill (old age) on the nearest adult townsperson; an alarm follows the Reaper every 0.25 sim-minute until his object is gone. Counter 8714 = walked off by us.",
+    "expect": "state: walked off by us +0, object gone within 2 sim-minutes of the end of his situation, 'verdict: FIXED'. SETUP or WAIT at the end is no verdict.",
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "servicefadewalk": true
+        },
+        "note": "the default",
+        "waitS": 1
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeReaperForce",
+          "args": [
+            "kill"
+          ]
+        },
+        "waitS": 2,
+        "note": "a townsperson dies in view",
+        "mustMatch": "kill: done"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeReaperForce",
+          "args": [
+            "state"
+          ]
+        },
+        "waitS": 2,
+        "note": "wait until the Reaper has left",
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ServiceFadeReaperForce",
+            "args": [
+              "state"
+            ]
+          },
+          "all": [
+            {
+              "path": "",
+              "matches": "verdict: (FIXED|BROKEN)"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 600
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeReaperForce",
+          "args": [
+            "state"
+          ]
+        },
+        "waitS": 1,
+        "note": "the verdict",
+        "mustMatch": "verdict: FIXED"
+      }
+    ]
   }
 ]

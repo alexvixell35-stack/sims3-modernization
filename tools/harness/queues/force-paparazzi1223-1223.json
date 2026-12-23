@@ -1,0 +1,53 @@
+{
+  "note": "Repairs of our own released fixes (docs/12249): paparazzi of the own celebrity, forgotten route memories, the Grim Reaper. Fixed code only, no off half. Not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "regexCases": {},
+  "jobs": [
+    {
+      "id": "paparazziown-check",
+      "note": "[est 4 min] 'verdict: FIXED'. SETUP is no verdict.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "paparazziown-check"
+      },
+      "timeoutMin": 16
+    },
+    {
+      "id": "routememo-check",
+      "note": "[est 4 min] four lines 'verdict: FIXED' for door and for build; first line 'still refuse True'. SETUP is no verdict.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "routememo-check"
+      },
+      "timeoutMin": 16
+    },
+    {
+      "id": "servicefadewalk-reaper",
+      "note": "[est 15 min] state: walked off by us +0, object gone within 2 sim-minutes of the end of his situation, 'verdict: FIXED'. SETUP or WAIT at the end is no verdict.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "servicefadewalk-reaper"
+      },
+      "timeoutMin": 27
+    }
+  ]
+}

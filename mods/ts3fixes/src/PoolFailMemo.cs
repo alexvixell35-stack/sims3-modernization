@@ -22,7 +22,7 @@ namespace Ts3Fixes
     // Log "poolfailmemo: recorded|refused <Sim>, pool 0x<id> ...", capped at 10 a minute.
     public static partial class Fixes
     {
-        static readonly PoolFailMemoCore sPfm = new PoolFailMemoCore();
+        static readonly PoolFailMemoCore sPfm = new PoolFailMemoCore { Moved = RouteMemoMovedId };
         static int sPfmMinute = -1, sPfmLogged;
 
         static void ApplyPoolFailMemo()
@@ -52,6 +52,7 @@ namespace Ts3Fixes
                 GetInPool gip = sim.CurrentInteraction as GetInPool;
                 Pool pool = gip != null ? gip.Target : null;
                 if (pool == null) return;
+                RouteMemoMoved(pool);
                 long life = SimClock.ConvertToTicks(Instantiator.kPoolFailMemoHours, TimeUnit.Hours);
                 int r = sPfm.Record(sim.ObjectId.Value, pool.ObjectId.Value, PfmExempt(sim), (int)res.mType, SimClock.CurrentTicks, life);
                 if (r == PoolFailMemoCore.kExempt) { c[1934]++; return; }

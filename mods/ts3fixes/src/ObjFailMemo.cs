@@ -93,6 +93,7 @@ namespace Ts3Fixes
                 long window = SimClock.ConvertToTicks(OfmHours(Instantiator.kObjFailMemoWindowHours, 2f), TimeUnit.Hours);
                 long block = SimClock.ConvertToTicks(hours, TimeUnit.Hours);
                 int k = Instantiator.kObjFailMemoFails >= 1 && Instantiator.kObjFailMemoFails <= 100 ? Instantiator.kObjFailMemoFails : 2;
+                RouteMemoMoved(t);
                 int fails;
                 int r = sOfm.Record(sim.ObjectId.Value, t.ObjectId.Value, exempt, (int)res.mType, RuntimeHelpers.GetHashCode(ia),
                     SimClock.CurrentTicks, window, block, k, out fails);
@@ -124,6 +125,7 @@ namespace Ts3Fixes
                 ulong sid = sim.ObjectId.Value, oid = t.ObjectId.Value;
                 // first ask without the exempt check (dictionary only); the Sim's scope is read for a blocked pair only
                 if (sOfm.Test(sid, oid, true, false, now) != ObjFailMemoCore.kRefuse) return false;
+                if (RouteMemoMoved(t)) return false;  // a door or build/buy changed the way since (docs/12249)
                 bool on = ShortcutOn("objfailmemo"), hh = ShortcutOn("objfailmemohh");
                 if (!on && !hh) { sOfm.Clear(); return false; }
                 bool player = OfmExempt(sim);

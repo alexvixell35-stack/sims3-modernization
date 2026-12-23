@@ -48,6 +48,10 @@ static class PoolFailMemoTest
         for (ulong i = 2000; m.Count < PoolFailMemoCore.kMax; i++) m.Record(i, 9, false, NoPath, 5000, hour);
         m.Record(3000, 9, false, NoPath, 5000, hour);
         Check(m.Count == 1 && m.Live(3000, 9, 5000), "full of live entries: cleared, new one kept");
+        // docs/12249: the way to the pool changed: every Sim's answer about it goes
+        m.Moved = delegate (ulong p) { return p == 9; };
+        m.Record(3000, 8, false, NoPath, 5000, hour);
+        Check(!m.Live(3000, 9, 5000) && m.Live(3000, 8, 5000) && m.Count == 1, "moved pool forgotten, another kept");
 
         Console.WriteLine(sFails == 0 ? "poolfailmemo selftest: ok" : "poolfailmemo selftest: " + sFails + " FAIL");
         Environment.Exit(sFails == 0 ? 0 : 1);

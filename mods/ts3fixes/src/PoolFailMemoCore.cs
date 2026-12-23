@@ -30,6 +30,9 @@ namespace Ts3Fixes
 
         readonly Dictionary<Key, Entry> mMemo = new Dictionary<Key, Entry>();
 
+        // has the way to this pool changed since the answers about it were stored? (RouteMemoForget.cs, docs/12249; null = never)
+        public Predicate<ulong> Moved;
+
         public int Count { get { return mMemo.Count; } }
 
         public static bool Fails(int result) { return result == kNoPath || result == kNoDestination; }
@@ -52,7 +55,12 @@ namespace Ts3Fixes
             Key k = new Key(sim, pool);
             Entry e;
             if (!mMemo.TryGetValue(k, out e)) return false;
-            if (e.From <= now && now < e.Until) return true;
+            if (e.From <= now && now < e.Until)
+            {
+                if (Moved == null || !Moved(pool)) return true;
+                ForgetPool(pool);
+                return false;
+            }
             mMemo.Remove(k);
             return false;
         }
@@ -70,6 +78,14 @@ namespace Ts3Fixes
                 if (kv.Value.From > now || now >= kv.Value.Until) old.Add(kv.Key);
             for (int i = 0; i < old.Count; i++) mMemo.Remove(old[i]);
             if (mMemo.Count >= kMax) mMemo.Clear();
+        }
+
+        // the pool's surroundings changed (docs/12249): every Sim's answer about it is out of date
+        public void ForgetPool(ulong pool)
+        {
+            List<Key> old = new List<Key>();
+            foreach (KeyValuePair<Key, Entry> kv in mMemo) if (kv.Key.Pool == pool) old.Add(kv.Key);
+            for (int i = 0; i < old.Count; i++) mMemo.Remove(old[i]);
         }
 
         public void Clear() { mMemo.Clear(); }

@@ -5,6 +5,9 @@
 `PaparazziCooldownCore.cs`, self-check `tools/selftest/paparazzicooldown`. Slots 4094-4097 (block 4090-4099,
 docs/registry.md; 4098-4099 free).
 
+**2026-12-23:** docs/1024 had widened this switch to household celebrities; docs/12249 takes that back, so §3's household rule holds
+again for celebrities. A follow whose first route failed starts no cooldown.
+
 ## 1. What the logs show
 
 - Patrick Patel (phase-20261119-0746): 14 route plans in one `RolePaparazzi+FollowCelebrity` [measured, log].

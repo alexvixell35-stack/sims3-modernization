@@ -57,6 +57,11 @@ static class PaparazziCooldownTest
         d.Ended(9, 2, 0);
         Check(d.Callback(9, 1, 2, true, false, 10f, out first) == PaparazziCooldownCore.kRun, "after an end the same token runs EA first");
 
+        // docs/12249: a follow that never reached the celebrity did not begin
+        Check(!PaparazziCooldownCore.Began(0f) && PaparazziCooldownCore.Began(30f), "began: only with a drawn loop time");
+        d.Ended(1, 2, 100); d.Forget(1, 2);
+        Check(!d.Cooling(1, 2, 100, 2 * H), "forgotten pair: allowed");
+
         // bounded
         PaparazziCooldownCore b = new PaparazziCooldownCore();
         for (ulong i = 1; i <= 2000; i++) { b.Ended(i, i + 1, (long)i); b.Callback(i, 1, 1f, true, false, 10f, out first); }
