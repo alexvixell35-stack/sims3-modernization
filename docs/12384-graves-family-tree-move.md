@@ -18,6 +18,8 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/UrnFamily.cs
 - **A second gap in EA's list, also closed.** EA notes a living Sim only when his id changed. The dead are linked by that list alone, so a dead Sim loses every child who kept its id; the child still knows the parent, so the tree is one-sided. This also concerns graves in a pocket and on the lot. The dead on the list are therefore linked with a list that also knows the members who kept their id. It is EA's own step (`Genealogy.PostHouseholdImportFixup`); its later call finds them done.
 - Ids: no living Sim's id changes. A dead Sim gets a new id only when EA's own test says his is taken.
 
+- **Both sides.** After EA has linked the living, each relation a dead Sim has from the file is also entered at the living relative in the household when it is missing there (parent, child, sibling, spouse). Needed for a living Sim who kept his id: EA lets him look for the OLD id of the dead, which is gone or belongs to somebody else. The run of 12-23 showed such a one-sided link in a merge (grave in the pocket: the parent knew the child, the child not the parent). Why EA's list missed him there is **not known**; the test now prints the ids.
+
 ## mergeurnlink
 
 - Cause: `MergeHouseholdFromExportBin` links the family first and makes the pockets afterwards. No grave of the household that comes in is there yet.
@@ -28,7 +30,7 @@ Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/UrnFamily.cs
 
 - Links lost in an earlier move or merge are gone.
 - Relatives who stay behind in the old town are dropped, as EA does.
-- A dead Sim whose id is taken in the new town, while his living child keeps its id: the child looks for the old id and does not find the parent. The dead one knows the child. EA has this for graves in a pocket too.
+- A living Sim keeps two parents at most; a wrong link to a stranger who has the dead Sim's old id is replaced, any other is kept.
 
 ## Overlap
 

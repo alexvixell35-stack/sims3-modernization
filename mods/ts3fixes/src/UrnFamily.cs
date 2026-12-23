@@ -31,7 +31,7 @@ namespace Ts3Fixes
         static readonly MethodInfo sUflFixup = typeof(Genealogy).GetMethod("PostHouseholdImportFixup", kUflAll);
         static readonly MethodInfo sUflCreate = sUflBin == null ? null : sUflBin.GetMethod("CreateSimInventories", kUflAll);
 
-        static bool UflFound() { return sUflBin != null && sUflData != null && sUflFixup != null && sUflCreate != null; }
+        static bool UflFound() { return sUflBin != null && sUflData != null && sUflFixup != null && sUflCreate != null && sUflSpouse != null && sUflPartner != null && sUflSibs != null && sUflClear != null; }
 
         static void ApplyUrnFamily()
         {
@@ -99,6 +99,54 @@ namespace Ts3Fixes
                 UflFixup f = (UflFixup)Bind(typeof(UflFixup), d.Genealogy, sUflFixup);
                 f(all);
             }
+            sUflDead = new List<SimDescription>();
+            foreach (SimDescription d in map.Values) if (d != null && !members.Contains(d)) sUflDead.Add(d);
+        }
+
+        static List<SimDescription> sUflDead;  // the dead just linked; used once, right after EA has linked the living, then dropped
+        static readonly FieldInfo sUflSpouse = typeof(Genealogy).GetField("mSpouse", kUflAll), sUflPartner = typeof(Genealogy).GetField("mPartnerType", kUflAll), sUflSibs = typeof(Genealogy).GetField("mSiblings", kUflAll);
+        static readonly MethodInfo sUflClear = typeof(Genealogy).GetMethod("ClearDerivedData", kUflAll, null, Type.EmptyTypes, null);
+        delegate void UflVoid();
+
+        // The dead knows his relatives now, but a living one can have missed him: EA lets a living Sim who kept his id look for the OLD
+        // id of the dead, which is gone or belongs to somebody else. What the dead has from the file goes to the living side too.
+        static void UflMirror(Household h, List<SimDescription> dead)
+        {
+            foreach (SimDescription d in dead)
+            {
+                Genealogy g = d.Genealogy;
+                if (g == null) continue;
+                foreach (SimDescription m in h.AllSimDescriptions)
+                {
+                    Genealogy k = m == null ? null : m.Genealogy;
+                    if (k == null || k == g || UflPending(m)) continue;
+                    bool put = false;
+                    if (UflHas(g.Children, k)) put = UflPut(k.Parents, g, d.OldSimDescriptionId, 2);
+                    if (UflHas(g.Parents, k)) put |= UflPut(k.Children, g, d.OldSimDescriptionId, int.MaxValue);
+                    if (UflHas(sUflSibs.GetValue(g) as List<Genealogy>, k)) put |= UflPut(sUflSibs.GetValue(k) as List<Genealogy>, g, d.OldSimDescriptionId, int.MaxValue);
+                    object s = sUflSpouse.GetValue(k);
+                    if (sUflSpouse.GetValue(g) == k && s != g && (s == null || UflIsOld((Genealogy)s, d.OldSimDescriptionId)))
+                    {
+                        sUflSpouse.SetValue(k, g);
+                        sUflPartner.SetValue(k, sUflPartner.GetValue(g));
+                        put = true;
+                    }
+                    if (put) ((UflVoid)Bind(typeof(UflVoid), k, sUflClear))();
+                }
+            }
+        }
+
+        static bool UflHas(List<Genealogy> l, Genealogy g) { return l != null && l.Contains(g); }
+        static bool UflIsOld(Genealogy g, ulong old) { return g != null && old != 0 && g.IMiniSimDescription != null && g.IMiniSimDescription.SimDescriptionId == old; }
+
+        // In the place of the one who only has the old id, else added while there is room.
+        static bool UflPut(List<Genealogy> l, Genealogy g, ulong old, int room)
+        {
+            if (l == null || l.Contains(g)) return false;
+            for (int i = 0; i < l.Count; i++) if (UflIsOld(l[i], old)) { l[i] = g; return true; }
+            if (l.Count >= room) return false;
+            l.Add(g);
+            return true;
         }
 
         // ---- urnfamilylink ---------------------------------------------------------------------------------------------------
@@ -120,6 +168,7 @@ namespace Ts3Fixes
         {
             public static void PlaceHook(Household household, Lot lot)
             {
+                sUflDead = null;
                 PlaceOrig(household, lot);
                 try { UflPlaced(household); } catch (Exception) { PatchCounters()[kUflMove + 2]++; }
             }
@@ -172,9 +221,9 @@ namespace Ts3Fixes
         {
             public static PlaceResult MergeHook(ExportBinContents exportBinItem, Lot lot, bool showConfirmDialog)
             {
-                sUflNow = exportBinItem; sUflChest = null; sUflStep = 0;
+                sUflNow = exportBinItem; sUflChest = null; sUflStep = 0; sUflDead = null;
                 try { return MergeOrig(exportBinItem, lot, showConfirmDialog); }
-                finally { sUflNow = null; sUflChest = null; sUflStep = 0; }
+                finally { sUflNow = null; sUflChest = null; sUflStep = 0; sUflDead = null; }
             }
             public static PlaceResult MergeOrig(ExportBinContents exportBinItem, Lot lot, bool showConfirmDialog) { return PlaceResult.ContentFailure; }
         }
@@ -205,7 +254,13 @@ namespace Ts3Fixes
                 object self = this;
                 Household h = self as Household;
                 if (sUflNow != null && h != null && sUflStep == 0 && h == sUflNow.Household && ShortcutOn("mergeurnlink")) UflBefore(h);
+                List<SimDescription> dead = sUflDead;
+                sUflDead = null;
                 LinkOrig();
+                if (dead == null || h == null) return;
+                try { UflMirror(h, dead); }
+                catch (ResetException) { throw; }
+                catch (Exception) { PatchCounters()[(sUflNow != null ? kUflMerge : kUflMove) + 2]++; }
             }
             public void LinkOrig() { }
         }

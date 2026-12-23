@@ -168,6 +168,7 @@ namespace Ts3Agent
         {
             ok = false; n = 0;
             bool up = false, down = false;
+            string who = "";
             foreach (Urnstone u in inv.FindAll<Urnstone>(false))
             {
                 SimDescription d = u.DeadSimsDescription;
@@ -175,9 +176,13 @@ namespace Ts3Agent
                 n++;
                 up = k.Genealogy.Parents.Contains(d.Genealogy);
                 down = d.Genealogy.Children.Contains(k.Genealogy);
+                if (up) continue;
+                who = " (ids of the dead: new " + d.SimDescriptionId.ToString("X") + ", old " + d.OldSimDescriptionId.ToString("X") + "; the child, old id " + k.OldSimDescriptionId.ToString("X") + ", has as parents:";
+                foreach (Genealogy g in k.Genealogy.Parents) who += " " + (g == null || g.IMiniSimDescription == null ? "nobody" : g.IMiniSimDescription.SimDescriptionId.ToString("X"));
+                who += ")";
             }
             ok = n == 1 && up && down;
-            return "graves " + n + ", child knows parent " + up + ", parent knows child " + down;
+            return "graves " + n + ", child knows parent " + up + ", parent knows child " + down + who;
         }
 
         // By name, so that it also works after a load. The names are used by nobody else.
