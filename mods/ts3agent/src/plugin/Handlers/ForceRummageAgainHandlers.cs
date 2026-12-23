@@ -148,6 +148,12 @@ namespace Ts3Agent
                 sFrmgMade.Add(o);
                 if (o is Piano) return o;  // placed by the caller
                 if (!GlobalFunctions.PlaceAtGoodLocation(o, new World.FindGoodLocationParams(at), false)) throw new McpException("setup: no room for the " + t.Name + " near the test Sim");
+                if (Sims3.Gameplay.Controllers.TombRoomManager.IsObjectInAFoggedRoom(o))
+                {
+                    // EA refuses every order in a fogged room: into the open, and the test Sims with it
+                    TstgPlace(o, o.LotCurrent);
+                    foreach (Sim s in new Sim[] { sFrmgOne, sFrmgTwo }) if (s != null) { TstgHold(s, false); TstgBeside(s, o, 6f); }
+                }
                 return o;
             }
             throw new McpException("setup: no " + t.Name + " among the game's products");
@@ -350,6 +356,7 @@ namespace Ts3Agent
 
         static void FrmgUndo()
         {
+            TstgBack();
             if (sFrmgChance >= 0) FrmgChanceField().SetValue(null, sFrmgChance);
             foreach (Sim s in new Sim[] { sFrmgOne, sFrmgTwo })
                 if (s != null && !s.HasBeenDestroyed)
