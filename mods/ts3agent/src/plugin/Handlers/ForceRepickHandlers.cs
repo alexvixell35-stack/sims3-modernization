@@ -33,6 +33,7 @@ namespace Ts3Agent
     //   ReactToFire.PlanToNearestFire called twice (two Runs of the reaction), the fire put out, locks and position restored.
     public static partial class Handlers
     {
+        delegate Sims3.Gameplay.Interfaces.IGameObject RpfPlanFn(Route r);
         static void RegisterForceRepick()
         {
             Dispatcher.Register("repickmemo_force", ForceRepickMemo);
@@ -307,8 +308,9 @@ namespace Ts3Agent
                     MethodInfo m = typeof(FireSource.ReactToFire).GetMethod("PlanToNearestFire", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null, new Type[] { typeof(Route) }, null);
                     if (i == null || m == null) throw new McpException(step + " trigger: ReactToFire instance or PlanToNearestFire not found");
                     Route r1 = s.CreateRoute(), r2 = s.CreateRoute();
-                    m.Invoke(i, new object[] { r1 });
-                    m.Invoke(i, new object[] { r2 });
+                    RpfPlanFn plan = (RpfPlanFn)Delegate.CreateDelegate(typeof(RpfPlanFn), i, m);  // bind-ok: concrete; hooked, so Invoke would throw
+                    plan(r1);
+                    plan(r2);
                     sRpfFacts = s.FullName + " (" + sRpfWho + ") fire in room " + room + " behind " + locks.Count + " locked doors: plan 1 " + r1.PlanResult.mType + ", plan 2 " + r2.PlanResult.mType;
                 }
                 finally
