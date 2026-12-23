@@ -270679,6 +270679,195 @@
     ]
   },
   {
+    "id": "celebpickfilter-force",
+    "bug": "PieMenu.HideNonSocializableCelebritySimsAndPickerIfNecessary restarts its scan from row 0 after each celebrity row it removes (up to n*k CelebrityManager.CanSocialize calls per picker item at pie open, EP3) (docs/4408)",
+    "fix": "ts3fixes CelebPickFilter.cs: celebpickfilter (default on, performance), docs/4408",
+    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim and an active household)",
+    "note": "Case trace: PieMenu (line 450, every enabled picker item not valid for strangers) -> HideNonSocializableCelebritySimsAndPickerIfNecessary: rowInfo.Remove(current) then enumerator = rowInfo.GetEnumerator(), so every removal restarts the walk. The step builds a picker item whose rows mix blocked celebrities with socializable Sims and calls EA's method; both arms must leave the same rows. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (rows removed with a rescan each). on: 'verdict: FIXED' (one pass, same rows left). errors 0. Counters: off would 40083 up; on fixed 40081 up; errors 40082 = 0.",
+    "switches": [
+      "celebpickfilter"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "celebpickfilter": false
+        },
+        "mustMatch": "\"celebpickfilter\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "celebpickfilter_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim and up to 4 adult NPCs made level-1 celebrities the actor may not socialize with (levels restored on undo)"
+      },
+      {
+        "cmd": "celebpickfilter_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's private PieMenu.HideNonSocializableCelebritySimsAndPickerIfNecessary on a picker item mixing those NPCs with socializable rows"
+      },
+      {
+        "cmd": "celebpickfilter_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebPickFilterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "celebpickfilter": true
+        },
+        "mustMatch": "\"celebpickfilter\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "celebpickfilter_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim and up to 4 adult NPCs made level-1 celebrities the actor may not socialize with (levels restored on undo)"
+      },
+      {
+        "cmd": "celebpickfilter_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's private PieMenu.HideNonSocializableCelebritySimsAndPickerIfNecessary on a picker item mixing those NPCs with socializable rows"
+      },
+      {
+        "cmd": "celebpickfilter_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CelebPickFilterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "celebpickfilter": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "celebpickfilter": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "celebpickfilter_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "put the NPCs' celebrity levels back"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"celebpickfilter force (switch off): Ann Lee picker rows 9 -> 5 (expected 5, answer False); rows removed with a rescan each 4, removed in one pass 0, errors 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"celebpickfilter force (switch on): Ann Lee picker rows 9 -> 5 (expected 5, answer False); rows removed with a rescan each 4, removed in one pass 0, errors 0; verdict: FIXED\"}",
+          "{\"line\":\"celebpickfilter force (switch off): Ann Lee picker rows 9 -> 5 (expected 5, answer False); rows removed with a rescan each 4, removed in one pass 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"celebpickfilter force (switch on): Ann Lee picker rows 9 -> 5 (expected 5, answer False); rows removed with a rescan each 4, removed in one pass 0, errors 0; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"celebpickfilter force (switch off): Ann Lee picker rows 9 -> 5 (expected 5, answer False); rows removed with a rescan each 4, removed in one pass 0, errors 0; verdict: BROKEN\"}",
+          "{\"line\":\"celebpickfilter force (switch on): Ann Lee picker rows 9 -> 5 (expected 5, answer False); rows removed with a rescan each 4, removed in one pass 0, errors 0; verdict: NOBUG\"}"
+        ]
+      },
+      "\"celebpickfilter\":false": {
+        "match": [
+          "{\"celebpickfilter\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"celebpickfilter\":true}"
+        ]
+      },
+      "\"celebpickfilter\":true": {
+        "match": [
+          "{\"celebpickfilter\":true}"
+        ],
+        "noMatch": [
+          "{\"celebpickfilter\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "celebpickfilter result (switch off): would 40083=1, fixed 40080=0, fixed hh 40081=0, errors 40082=0"
+        ],
+        "noMatch": [
+          "celebpickfilter result (switch on): would 40083=1, fixed 40080=1, fixed hh 40081=0, errors 40082=0",
+          "celebpickfilter result (switch off): would 40083=0, fixed 40080=0, fixed hh 40081=0, errors 40082=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "celebpickfilter result (switch on): would 40083=1, fixed 40080=1, fixed hh 40081=0, errors 40082=0",
+          "celebpickfilter result (switch on): would 40083=0, fixed 40080=0, fixed hh 40081=2, errors 40082=0"
+        ],
+        "noMatch": [
+          "celebpickfilter result (switch off): would 40083=1, fixed 40080=0, fixed hh 40081=0, errors 40082=0",
+          "celebpickfilter result (switch on): would 40083=1, fixed 40080=1, fixed hh 40081=0, errors 40082=2",
+          "celebpickfilter result (switch on): would 40083=1, fixed 40080=0, fixed hh 40081=0, errors 40082=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,194 +274052,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "celebpickfilter-force",
-    "bug": "PieMenu.HideNonSocializableCelebritySimsAndPickerIfNecessary restarts its scan from row 0 after each celebrity row it removes (up to n*k CelebrityManager.CanSocialize calls per picker item at pie open, EP3) (docs/4408)",
-    "fix": "ts3fixes CelebPickFilter.cs: celebpickfilter (default on, performance), docs/4408",
-    "save": "Baseline-BP-Spring (any world with an instantiated NPC Sim and an active household)",
-    "note": "Case trace: PieMenu (line 450, every enabled picker item not valid for strangers) -> HideNonSocializableCelebritySimsAndPickerIfNecessary: rowInfo.Remove(current) then enumerator = rowInfo.GetEnumerator(), so every removal restarts the walk. The step builds a picker item whose rows mix blocked celebrities with socializable Sims and calls EA's method; both arms must leave the same rows. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (rows removed with a rescan each). on: 'verdict: FIXED' (one pass, same rows left). errors 0. Counters: off would 40083 up; on fixed 40081 up; errors 40082 = 0.",
-    "switches": [
-      "celebpickfilter"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "celebpickfilter": false
-        },
-        "mustMatch": "\"celebpickfilter\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "celebpickfilter_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: the active Sim and up to 4 adult NPCs made level-1 celebrities the actor may not socialize with (levels restored on undo)"
-      },
-      {
-        "cmd": "celebpickfilter_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's private PieMenu.HideNonSocializableCelebritySimsAndPickerIfNecessary on a picker item mixing those NPCs with socializable rows"
-      },
-      {
-        "cmd": "celebpickfilter_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CelebPickFilterCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "celebpickfilter": true
-        },
-        "mustMatch": "\"celebpickfilter\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "celebpickfilter_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: the active Sim and up to 4 adult NPCs made level-1 celebrities the actor may not socialize with (levels restored on undo)"
-      },
-      {
-        "cmd": "celebpickfilter_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's private PieMenu.HideNonSocializableCelebritySimsAndPickerIfNecessary on a picker item mixing those NPCs with socializable rows"
-      },
-      {
-        "cmd": "celebpickfilter_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CelebPickFilterCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "celebpickfilter": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "celebpickfilter": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "celebpickfilter_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "put the NPCs' celebrity levels back"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"celebpickfilter force (switch off): Ann Lee picker rows 9 -> 5 (expected 5, answer False); rows removed with a rescan each 4, removed in one pass 0, errors 0; verdict: BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"celebpickfilter force (switch on): Ann Lee picker rows 9 -> 5 (expected 5, answer False); rows removed with a rescan each 4, removed in one pass 0, errors 0; verdict: FIXED\"}",
-          "{\"line\":\"celebpickfilter force (switch off): Ann Lee picker rows 9 -> 5 (expected 5, answer False); rows removed with a rescan each 4, removed in one pass 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"celebpickfilter force (switch on): Ann Lee picker rows 9 -> 5 (expected 5, answer False); rows removed with a rescan each 4, removed in one pass 0, errors 0; verdict: FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"celebpickfilter force (switch off): Ann Lee picker rows 9 -> 5 (expected 5, answer False); rows removed with a rescan each 4, removed in one pass 0, errors 0; verdict: BROKEN\"}",
-          "{\"line\":\"celebpickfilter force (switch on): Ann Lee picker rows 9 -> 5 (expected 5, answer False); rows removed with a rescan each 4, removed in one pass 0, errors 0; verdict: NOBUG\"}"
-        ]
-      },
-      "\"celebpickfilter\":false": {
-        "match": [
-          "{\"celebpickfilter\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"celebpickfilter\":true}"
-        ]
-      },
-      "\"celebpickfilter\":true": {
-        "match": [
-          "{\"celebpickfilter\":true}"
-        ],
-        "noMatch": [
-          "{\"celebpickfilter\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "celebpickfilter result (switch off): would 40083=1, fixed 40080=0, fixed hh 40081=0, errors 40082=0"
-        ],
-        "noMatch": [
-          "celebpickfilter result (switch on): would 40083=1, fixed 40080=1, fixed hh 40081=0, errors 40082=0",
-          "celebpickfilter result (switch off): would 40083=0, fixed 40080=0, fixed hh 40081=0, errors 40082=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed (hh )?\\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "celebpickfilter result (switch on): would 40083=1, fixed 40080=1, fixed hh 40081=0, errors 40082=0",
-          "celebpickfilter result (switch on): would 40083=0, fixed 40080=0, fixed hh 40081=2, errors 40082=0"
-        ],
-        "noMatch": [
-          "celebpickfilter result (switch off): would 40083=1, fixed 40080=0, fixed hh 40081=0, errors 40082=0",
-          "celebpickfilter result (switch on): would 40083=1, fixed 40080=1, fixed hh 40081=0, errors 40082=2",
-          "celebpickfilter result (switch on): would 40083=1, fixed 40080=0, fixed hh 40081=0, errors 40082=0"
-        ]
-      }
-    }
   }
 ]
