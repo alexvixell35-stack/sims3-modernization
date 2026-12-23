@@ -270729,6 +270729,186 @@
     ]
   },
   {
+    "id": "blogrelisten-forced",
+    "bug": "docs/2116: SocialNetworkingSkill.AddEventListeners returns early when the saved field sBlogAppEventListener is set; after a load EventTracker is empty, so nothing is registered again: no Gotta Blog About moodlet, blog donations never paid",
+    "fix": "ts3fixes BlogRelisten.cs (blogrelisten / blogrelistenhh, default on): drops the saved listener object when it has no kGetMailSuccess registration this session, so EA's AddEventListeners registers it again (app open and the daily donation roll); counters 10300 dropped, 10301 of them at the donation roll, 10302 household exempt, 10303 would (off), 10304 errors",
+    "save": "Baseline-BP (any world with an instantiated NPC and a selected Sim; University Life content for the Social Networking skill)",
+    "note": "Case trace (decompiled): SocialNetworkingSkill.sBlogAppEventListener is an instance field saved with the skill; AddEventListeners: `if (sBlogAppEventListener != null) return;` else new SmartPhoneBlogAppListener(this) and EventTracker.AddListener(kGetMailSuccess, ...) plus the topic events; InitBlogApp (blog app open) calls it, MailADonation pays nothing without the kGetMailSuccess listener. The step gives an NPC and the selected Sim the skill and sets that field to a fresh SmartPhoneBlogAppListener (EA's private constructor) the session's EventTracker does not hold - the state a loaded save leaves - then calls EA's AddEventListeners. Off: EA returns early, the listener stays unregistered (verdict BROKEN), would 10303 counted for both; on (both switches; the selected Sim needs blogrelistenhh): the stale object is dropped, EA registers a new one (verdict FIXED), dropped 10300 = 2. Built 2026-12-21 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN', blogrelisten_would >= 1. on: 'verdict: FIXED', blogrelisten_fixed >= 1, errors 0. 0 script errors.",
+    "switches": [
+      "blogrelisten",
+      "blogrelistenhh"
+    ],
+    "fixesRequire": "blogrelisten_would>=1,blogrelisten_fixed>=1,blogrelisten_errors<1",
+    "regexCases": {
+      "\"blogrelisten\":false": {
+        "match": [
+          "{\"applied\":\"ok\",\"blogrelisten\":false,\"blogrelistenhh\":false}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"blogrelisten\":true,\"blogrelistenhh\":false}"
+        ]
+      },
+      "verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"blogrelisten forced: npc registered False, selected registered False; deltas fixed 10300=0, exempt 10302=0, would 10303=2, errors 10304=0; verdict: BROKEN\",\"verdict\":\"BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"blogrelisten forced: npc registered True, selected registered True; deltas fixed 10300=2, exempt 10302=0, would 10303=0, errors 10304=0; verdict: FIXED\",\"verdict\":\"FIXED\"}"
+        ]
+      },
+      "\"blogrelisten_would\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"blogrelisten\":false,\"blogrelisten_would\":2,\"blogrelisten_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"blogrelisten\":false,\"blogrelisten_would\":0,\"blogrelisten_errors\":0}"
+        ]
+      },
+      "\"blogrelisten\":true": {
+        "match": [
+          "{\"applied\":\"ok\",\"blogrelisten\":true,\"blogrelistenhh\":true}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"blogrelisten\":false,\"blogrelistenhh\":true}"
+        ]
+      },
+      "verdict: FIXED": {
+        "match": [
+          "{\"line\":\"blogrelisten forced: npc registered True, selected registered True; deltas fixed 10300=2, exempt 10302=0, would 10303=0, errors 10304=0; verdict: FIXED\",\"verdict\":\"FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\":\"blogrelisten forced: npc registered False, selected registered False; deltas fixed 10300=0, exempt 10302=0, would 10303=2, errors 10304=0; verdict: BROKEN\",\"verdict\":\"BROKEN\"}"
+        ]
+      },
+      "\"blogrelisten_fixed\":[1-9]": {
+        "match": [
+          "{\"applied\":\"ok\",\"blogrelisten\":true,\"blogrelisten_fixed\":1,\"blogrelisten_errors\":0}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"blogrelisten\":true,\"blogrelisten_fixed\":0,\"blogrelisten_errors\":0}"
+        ]
+      },
+      "\"blogrelisten_errors\":0[,}]": {
+        "match": [
+          "{\"applied\":\"ok\",\"blogrelisten\":true,\"blogrelisten_errors\":0,\"blogrelisten_would\":2}"
+        ],
+        "noMatch": [
+          "{\"applied\":\"ok\",\"blogrelisten\":true,\"blogrelisten_errors\":1}"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "blogrelisten": false,
+          "blogrelistenhh": false
+        },
+        "waitS": 1,
+        "note": "OFF arm: switch read-back",
+        "mustMatch": "\"blogrelisten\":false"
+      },
+      {
+        "cmd": "repro_blogrelisten",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "OFF: NPC + selected Sim: Social Networking skill with a saved, unregistered blog listener (post-load state)"
+      },
+      {
+        "cmd": "repro_blogrelisten",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "OFF: EA's AddEventListeners (blog app open)"
+      },
+      {
+        "cmd": "repro_blogrelisten",
+        "args": {
+          "op": "read"
+        },
+        "note": "OFF: read the kGetMailSuccess registration",
+        "mustMatch": "verdict: BROKEN"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "OFF: would-fix counted",
+        "mustMatch": "\"blogrelisten_would\":[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "blogrelisten": true,
+          "blogrelistenhh": true
+        },
+        "waitS": 1,
+        "note": "ON arm: switch read-back",
+        "mustMatch": "\"blogrelisten\":true"
+      },
+      {
+        "cmd": "repro_blogrelisten",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "ON: NPC + selected Sim: Social Networking skill with a saved, unregistered blog listener (post-load state)"
+      },
+      {
+        "cmd": "repro_blogrelisten",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "ON: EA's AddEventListeners (blog app open)"
+      },
+      {
+        "cmd": "repro_blogrelisten",
+        "args": {
+          "op": "read"
+        },
+        "note": "ON: read the kGetMailSuccess registration",
+        "mustMatch": "verdict: FIXED"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "ON: fixed counted (NPC)",
+        "mustMatch": "\"blogrelisten_fixed\":[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {},
+        "waitS": 1,
+        "note": "ON: errors 0",
+        "mustMatch": "\"blogrelisten_errors\":0[,}]"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "blogrelisten": true,
+          "blogrelistenhh": true
+        },
+        "note": "back to the defaults (Instantiator: both on)"
+      }
+    ]
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273913,185 +274093,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "blogrelisten-forced",
-    "bug": "docs/2116: SocialNetworkingSkill.AddEventListeners returns early when the saved field sBlogAppEventListener is set; after a load EventTracker is empty, so nothing is registered again: no Gotta Blog About moodlet, blog donations never paid",
-    "fix": "ts3fixes BlogRelisten.cs (blogrelisten / blogrelistenhh, default on): drops the saved listener object when it has no kGetMailSuccess registration this session, so EA's AddEventListeners registers it again (app open and the daily donation roll); counters 10300 dropped, 10301 of them at the donation roll, 10302 household exempt, 10303 would (off), 10304 errors",
-    "save": "Baseline-BP (any world with an instantiated NPC and a selected Sim; University Life content for the Social Networking skill)",
-    "note": "Case trace (decompiled): SocialNetworkingSkill.sBlogAppEventListener is an instance field saved with the skill; AddEventListeners: `if (sBlogAppEventListener != null) return;` else new SmartPhoneBlogAppListener(this) and EventTracker.AddListener(kGetMailSuccess, ...) plus the topic events; InitBlogApp (blog app open) calls it, MailADonation pays nothing without the kGetMailSuccess listener. The step gives an NPC and the selected Sim the skill and sets that field to a fresh SmartPhoneBlogAppListener (EA's private constructor) the session's EventTracker does not hold - the state a loaded save leaves - then calls EA's AddEventListeners. Off: EA returns early, the listener stays unregistered (verdict BROKEN), would 10303 counted for both; on (both switches; the selected Sim needs blogrelistenhh): the stale object is dropped, EA registers a new one (verdict FIXED), dropped 10300 = 2. Built 2026-12-21 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN', blogrelisten_would >= 1. on: 'verdict: FIXED', blogrelisten_fixed >= 1, errors 0. 0 script errors.",
-    "switches": [
-      "blogrelisten",
-      "blogrelistenhh"
-    ],
-    "fixesRequire": "blogrelisten_would>=1,blogrelisten_fixed>=1,blogrelisten_errors<1",
-    "regexCases": {
-      "\"blogrelisten\":false": {
-        "match": [
-          "{\"applied\":\"ok\",\"blogrelisten\":false,\"blogrelistenhh\":false}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"blogrelisten\":true,\"blogrelistenhh\":false}"
-        ]
-      },
-      "verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"blogrelisten forced: npc registered False, selected registered False; deltas fixed 10300=0, exempt 10302=0, would 10303=2, errors 10304=0; verdict: BROKEN\",\"verdict\":\"BROKEN\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"blogrelisten forced: npc registered True, selected registered True; deltas fixed 10300=2, exempt 10302=0, would 10303=0, errors 10304=0; verdict: FIXED\",\"verdict\":\"FIXED\"}"
-        ]
-      },
-      "\"blogrelisten_would\":[1-9]": {
-        "match": [
-          "{\"applied\":\"ok\",\"blogrelisten\":false,\"blogrelisten_would\":2,\"blogrelisten_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"blogrelisten\":false,\"blogrelisten_would\":0,\"blogrelisten_errors\":0}"
-        ]
-      },
-      "\"blogrelisten\":true": {
-        "match": [
-          "{\"applied\":\"ok\",\"blogrelisten\":true,\"blogrelistenhh\":true}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"blogrelisten\":false,\"blogrelistenhh\":true}"
-        ]
-      },
-      "verdict: FIXED": {
-        "match": [
-          "{\"line\":\"blogrelisten forced: npc registered True, selected registered True; deltas fixed 10300=2, exempt 10302=0, would 10303=0, errors 10304=0; verdict: FIXED\",\"verdict\":\"FIXED\"}"
-        ],
-        "noMatch": [
-          "{\"line\":\"blogrelisten forced: npc registered False, selected registered False; deltas fixed 10300=0, exempt 10302=0, would 10303=2, errors 10304=0; verdict: BROKEN\",\"verdict\":\"BROKEN\"}"
-        ]
-      },
-      "\"blogrelisten_fixed\":[1-9]": {
-        "match": [
-          "{\"applied\":\"ok\",\"blogrelisten\":true,\"blogrelisten_fixed\":1,\"blogrelisten_errors\":0}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"blogrelisten\":true,\"blogrelisten_fixed\":0,\"blogrelisten_errors\":0}"
-        ]
-      },
-      "\"blogrelisten_errors\":0[,}]": {
-        "match": [
-          "{\"applied\":\"ok\",\"blogrelisten\":true,\"blogrelisten_errors\":0,\"blogrelisten_would\":2}"
-        ],
-        "noMatch": [
-          "{\"applied\":\"ok\",\"blogrelisten\":true,\"blogrelisten_errors\":1}"
-        ]
-      }
-    },
-    "steps": [
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "note": "live game"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "blogrelisten": false,
-          "blogrelistenhh": false
-        },
-        "waitS": 1,
-        "note": "OFF arm: switch read-back",
-        "mustMatch": "\"blogrelisten\":false"
-      },
-      {
-        "cmd": "repro_blogrelisten",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "OFF: NPC + selected Sim: Social Networking skill with a saved, unregistered blog listener (post-load state)"
-      },
-      {
-        "cmd": "repro_blogrelisten",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "OFF: EA's AddEventListeners (blog app open)"
-      },
-      {
-        "cmd": "repro_blogrelisten",
-        "args": {
-          "op": "read"
-        },
-        "note": "OFF: read the kGetMailSuccess registration",
-        "mustMatch": "verdict: BROKEN"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "waitS": 1,
-        "note": "OFF: would-fix counted",
-        "mustMatch": "\"blogrelisten_would\":[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "blogrelisten": true,
-          "blogrelistenhh": true
-        },
-        "waitS": 1,
-        "note": "ON arm: switch read-back",
-        "mustMatch": "\"blogrelisten\":true"
-      },
-      {
-        "cmd": "repro_blogrelisten",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "ON: NPC + selected Sim: Social Networking skill with a saved, unregistered blog listener (post-load state)"
-      },
-      {
-        "cmd": "repro_blogrelisten",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "ON: EA's AddEventListeners (blog app open)"
-      },
-      {
-        "cmd": "repro_blogrelisten",
-        "args": {
-          "op": "read"
-        },
-        "note": "ON: read the kGetMailSuccess registration",
-        "mustMatch": "verdict: FIXED"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "waitS": 1,
-        "note": "ON: fixed counted (NPC)",
-        "mustMatch": "\"blogrelisten_fixed\":[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {},
-        "waitS": 1,
-        "note": "ON: errors 0",
-        "mustMatch": "\"blogrelisten_errors\":0[,}]"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "blogrelisten": true,
-          "blogrelistenhh": true
-        },
-        "note": "back to the defaults (Instantiator: both on)"
-      }
-    ]
   }
 ]
