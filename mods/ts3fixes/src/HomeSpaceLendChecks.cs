@@ -13,21 +13,21 @@ namespace Ts3Fixes
             {
                 bool hh = what == "hhresult";
                 string sw = hh ? "homespacelendhh" : "homespacelend";
-                int would = hh ? kHslWouldHh : kHslWould, done = hh ? kHslLentHh : kHslLent;
-                string line = sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): would " + would + "=" + c[would] + ", fixed " + done + "=" + c[done] + ", errors " + kHslErrors + "=" + c[kHslErrors];
+                int would = hh ? kHslqWouldHh : kHslqWould, done = hh ? kHslqLentHh : kHslqLent;
+                string line = sw + " result (switch " + (ShortcutOn(sw) ? "on" : "off") + "): would " + would + "=" + c[would] + ", fixed " + done + "=" + c[done] + ", errors " + kHslqErrors + "=" + c[kHslqErrors];
                 DiagLine(line);
                 return line;
             }
             if (what != "run") return "homespacelend <run|result|hhresult>";
-            // HslCan(spaceOnOwnerLot, reservedForOther, spaceEmpty, reservedSameOwner, reservedAway, reservedBusy, sizeOk)
-            bool rows = HslCan(true, true, true, true, true, false, true) && !HslCan(false, true, true, true, true, false, true)
-                && !HslCan(true, false, true, true, true, false, true) && !HslCan(true, true, false, true, true, false, true)
-                && !HslCan(true, true, true, false, true, false, true) && !HslCan(true, true, true, true, false, false, true)
-                && !HslCan(true, true, true, true, true, true, true) && !HslCan(true, true, true, true, true, false, false);
+            // HslqCan(spaceOnOwnerLot, reservedForOther, spaceEmpty, reservedSameOwner, reservedAway, reservedBusy, sizeOk)
+            bool rows = HslqCan(true, true, true, true, true, false, true) && !HslqCan(false, true, true, true, true, false, true)
+                && !HslqCan(true, false, true, true, true, false, true) && !HslqCan(true, true, false, true, true, false, true)
+                && !HslqCan(true, true, true, false, true, false, true) && !HslqCan(true, true, true, true, false, false, true)
+                && !HslqCan(true, true, true, true, true, true, true) && !HslqCan(true, true, true, true, true, false, false);
             bool on = ShortcutOn("homespacelend"), hhOn = ShortcutOn("homespacelendhh");
-            return "homespacelend check (homespacelend " + (on ? "on" : "off") + ", homespacelendhh " + (hhOn ? "on" : "off") + "): rows=" + rows + ", hooked=" + sHslHooked
-                + "; verdict: " + (!rows ? "UNEXPECTED" : on && hhOn ? "FIXED" : "BROKEN") + "; lent " + c[kHslLent] + ", household lent " + c[kHslLentHh]
-                + ", would " + c[kHslWould] + ", household would " + c[kHslWouldHh] + ", errors " + c[kHslErrors];
+            return "homespacelend check (homespacelend " + (on ? "on" : "off") + ", homespacelendhh " + (hhOn ? "on" : "off") + "): rows=" + rows + ", hooked=" + sHslqHooked
+                + "; verdict: " + (!rows ? "UNEXPECTED" : on && hhOn ? "FIXED" : "BROKEN") + "; lent " + c[kHslqLent] + ", household lent " + c[kHslqLentHh]
+                + ", would " + c[kHslqWould] + ", household would " + c[kHslqWouldHh] + ", errors " + c[kHslqErrors];
         }
     }
 }

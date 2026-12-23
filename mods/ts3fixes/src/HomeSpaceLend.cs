@@ -30,26 +30,26 @@ namespace Ts3Fixes
     // Check: HomeSpaceLendChecks.cs.
     public static partial class Fixes
     {
-        const int kHslLent = 29570, kHslWould = 29571, kHslLentHh = 29572, kHslWouldHh = 29573, kHslErrors = 29574;
+        const int kHslqLent = 29570, kHslqWould = 29571, kHslqLentHh = 29572, kHslqWouldHh = 29573, kHslqErrors = 29574;
 
-        static bool sHslHooked;
+        static bool sHslqHooked;
 
         static void ApplyHomeSpaceLend()
         {
             if (!ShortcutOn("homespacelend") && !ShortcutOn("homespacelendhh")) return;
-            sHslHooked = Patch(typeof(Vehicle), "TryParkCarInSpace", new Type[] { typeof(Lot), typeof(IUsesParkingSpace) }, typeof(HslHook), "TryHook", "TryOrig");
-            AppliedLog().Add("tuned: kHomeSpaceLend / kHomeSpaceLendHousehold on: Vehicle.TryParkCarInSpace " + (sHslHooked ? "patched" : "MISSING"));
+            sHslqHooked = Patch(typeof(Vehicle), "TryParkCarInSpace", new Type[] { typeof(Lot), typeof(IUsesParkingSpace) }, typeof(HslqHook), "TryHook", "TryOrig");
+            AppliedLog().Add("tuned: kHomeSpaceLend / kHomeSpaceLendHousehold on: Vehicle.TryParkCarInSpace " + (sHslqHooked ? "patched" : "MISSING"));
         }
 
-        public class HslHook
+        public class HslqHook
         {
             public bool TryHook(Lot targetlot, IUsesParkingSpace vehicle)
             {
                 if (TryOrig(targetlot, vehicle)) return true;
                 ParkingSpace ps = null;
-                try { if (targetlot != null && vehicle != null) ps = HslLend(Sims3.Gameplay.Queries.GetObjects<ParkingSpace>(targetlot), vehicle); }
+                try { if (targetlot != null && vehicle != null) ps = HslqLend(Sims3.Gameplay.Queries.GetObjects<ParkingSpace>(targetlot), vehicle); }
                 catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kHslErrors]++; ps = null; }
+                catch (Exception) { PatchCounters()[kHslqErrors]++; ps = null; }
                 if (ps == null) return false;
                 ps.ParkVehicle(vehicle);  // EA's line after its own pick
                 return true;
@@ -58,13 +58,13 @@ namespace Ts3Fixes
         }
 
         // Pure (also used by the check): may this space be lent to the car?
-        internal static bool HslCan(bool spaceOnOwnerLot, bool reservedForOther, bool spaceEmpty, bool reservedSameOwner, bool reservedAway, bool reservedBusy, bool sizeOk)
+        internal static bool HslqCan(bool spaceOnOwnerLot, bool reservedForOther, bool spaceEmpty, bool reservedSameOwner, bool reservedAway, bool reservedBusy, bool sizeOk)
         {
             return spaceOnOwnerLot && reservedForOther && spaceEmpty && reservedSameOwner && reservedAway && !reservedBusy && sizeOk;
         }
 
         // The space to lend, its reservation already released; null = nothing to lend (EA's result stands).
-        static ParkingSpace HslLend(ParkingSpace[] spaces, IUsesParkingSpace vehicle)
+        static ParkingSpace HslqLend(ParkingSpace[] spaces, IUsesParkingSpace vehicle)
         {
             int[] c = PatchCounters();
             try
@@ -84,22 +84,22 @@ namespace Ts3Fixes
                     bool alive = rc != null && !rc.HasBeenDestroyed;
                     bool away = alive && (rc.InInventory || (rc.Parent is ParkingSpace && rc.Parent != ps && rc.LotCurrent != owner));
                     bool busy = alive && (rc.InUse || rc.Driver != null || ((IOwnableVehicle)rc).PendingUse);
-                    if (!HslCan(ps.LotCurrent == owner, res != null && res != vehicle, ps.GetParkedVehicle() == null, alive && rc.GetOwnerLot() == owner, away, busy,
+                    if (!HslqCan(ps.LotCurrent == owner, res != null && res != vehicle, ps.GetParkedVehicle() == null, alive && rc.GetOwnerLot() == owner, away, busy,
                         (large || !(ps is LargeParkingSpace)) && (wide || !(ps is WideParkingSpace)))) continue;
                     float d = (ps.Position - vehicle.Position).LengthSqr();
                     if (d < bestD) { best = ps; bestD = d; }
                 }
                 if (best == null) return null;
                 bool player = owner.Household == Household.ActiveHousehold;
-                if (!ShortcutOn(player ? "homespacelendhh" : "homespacelend")) { c[player ? kHslWouldHh : kHslWould]++; return null; }
+                if (!ShortcutOn(player ? "homespacelendhh" : "homespacelend")) { c[player ? kHslqWouldHh : kHslqWould]++; return null; }
                 IUsesParkingSpace was = best.ReservedVehicle;
                 best.UnReserveSpot(was);
-                c[player ? kHslLentHh : kHslLent]++;
+                c[player ? kHslqLentHh : kHslqLent]++;
                 VlLog("homespacelend", "homespacelend: " + VlName(best) + " on " + owner.Name + " was held for " + VlName(was) + " (not coming): lent to " + VlName(vehicle));
                 return best;
             }
             catch (ResetException) { throw; }
-            catch (Exception) { c[kHslErrors]++; return null; }
+            catch (Exception) { c[kHslqErrors]++; return null; }
         }
     }
 }
