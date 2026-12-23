@@ -66,7 +66,7 @@ namespace Ts3Agent
             string sw = kFgrbSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
             if (op == "setup") { FgrbUndo(); sFgrbSet = true; FgrbSetup(part); return r; }
-            if (op == "undo") { r["undone"] = sFgrbSet; FgrbUndo(); return r; }
+            if (op == "undo") { r["undone"] = sFgrbSet; r["window_closed"] = FgrbShut(); FgrbUndo(); return r; }
             if (!sFgrbSet) throw new McpException(sw + "_force: run op setup first");
             int ws = kFgrbFirst + 3 * part;
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
@@ -282,6 +282,60 @@ namespace Ts3Agent
             if (!i.Test()) throw new McpException("setup: EA does not let the Sim call about a move now");
             if (!s.InteractionQueue.Add(i)) throw new McpException("setup: the order was not taken");
             sFgrbOrder = i;
+            FgrbGuard(s, i);
+        }
+
+        // The order pauses the game with its question and then with the move window; nobody is there to click them away when a step fails.
+        // After undo, or when nobody has undone it in time (the harness died), both are closed until the call is over.
+        const int kFgrbWindowMs = 180000;  // our own number, real time: one arm needs about a minute
+
+        static void FgrbGuard(Sim s, InteractionInstance i)
+        {
+            int start = System.Environment.TickCount;
+            Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(delegate
+            {
+                while (!s.HasBeenDestroyed && (FgrbQueued(s, i) || s.CurrentInteraction == i || FgrbMoveWindow() != null && (sFgrbOrder == null || sFgrbOrder == i)))
+                {
+                    if (sFgrbOrder == i && System.Environment.TickCount - start > kFgrbWindowMs)
+                    {
+                        sFgrbOrder = null;
+                        s.InteractionQueue.CancelInteraction(i.Id, ExitReason.CanceledByScript);
+                    }
+                    if (sFgrbOrder != i) FgrbShut();
+                    Simulator.Sleep(0u);
+                }
+            }));
+        }
+
+        static WindowBase FgrbMoveWindow()
+        {
+            object d = typeof(MoveDialog).GetField("sDialog", kFgrbAll).GetValue(null);
+            return d == null ? null : typeof(ModalDialog).GetField("mModalDialogWindow", kFgrbAll).GetValue(d) as WindowBase;
+        }
+
+        // Clicks "no" in EA's question or "cancel" in the move window. Any other window is left alone. True: one was closed.
+        static bool FgrbShut()
+        {
+            WindowBase top = UIManager.GetModalWindow();
+            if (top == null) return false;
+            WindowBase move = FgrbMoveWindow();
+            uint button = move != null && Handle(move) == Handle(top) ? 2u : 0u;
+            if (button == 0u)
+            {
+                List<string> texts = new List<string>();
+                CollectTexts(top, texts, 0);
+                if (texts.Contains(Localization.LocalizeString("Ui/Caption/Roommates:MovingDismissConfirmation"))) button = 3u;
+            }
+            if (button == 0u) return false;
+            foreach (KeyValuePair<WindowBase, object> b in DialogButtons(top))
+            {
+                if (b.Key.ID != button) continue;
+                UIButtonClickEventArgs e = new UIButtonClickEventArgs();
+                e.Init(kButtonClick, b.Key, b.Key, (int)button, 0, 0, 0f, 0f, 0f, 0f, false, null);
+                b.Value.GetType().GetMethod("Invoke", new Type[] { typeof(WindowBase), typeof(UIEventArgs) }).Invoke(b.Value, new object[] { b.Key, e });
+                return true;
+            }
+            return false;
         }
 
         // Why no window is there: the call still goes on, or it ended and EA's own conditions for the window say no.
