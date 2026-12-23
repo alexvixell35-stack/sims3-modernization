@@ -182,7 +182,7 @@ namespace Ts3Fixes
         // portals with their own rule in Sim.OnPortalPathPlan (age, posture, traits, the running interaction)
         static bool DshSpecial(GameObject p)
         {
-            return p is FirefighterPole || p is IBoxStall || p is IHorseJump || p is ElevatorDoors || p is DivingBoard || p is Ladder;
+            return p is FirefighterPole || p is IBoxStall || p is IHorseJump || p is ElevatorDoors || p is DivingBoard || p is Ladder || PaOwnRule(p);  // PaOwnRule: portalask (docs/987)
         }
 
         // the ask (lot, routing object, portal object, rooms) was just answered "unlocked" by the game's callback
@@ -229,6 +229,17 @@ namespace Ts3Fixes
                     DoorGenMemoNote(lotId, routingObjectId, portalObjectId, roomFrom, roomTo);  // DoorGen.cs, docs/585 §9
                 if (r == (uint)PortalLockedCallbackResults.PortalLocked)
                     RcpLocked(lotId, routingObjectId, portalObjectId, roomFrom, roomTo, initialLocked);  // RouteCausePortal.cs (routecauselog)
+                return r;
+            }
+
+            // CbHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021-old-hook-bodies.md). Frozen: its code stays as released.
+            public static uint CbHook_v036(ulong lotId, ulong routingObjectId, ulong portalObjectId, short roomFrom, short roomTo, bool initialLocked)
+            {
+                uint r = CbOrig(lotId, routingObjectId, portalObjectId, roomFrom, roomTo, initialLocked);
+                if (sDoorShareOn && sDoorShareNative && r == (uint)PortalLockedCallbackResults.PortalUnlocked)
+                    DshNote(lotId, routingObjectId, portalObjectId, roomFrom, roomTo);
+                if (sDoorGenOn && r == (uint)PortalLockedCallbackResults.PortalUnlocked)
+                    DoorGenMemoNote(lotId, routingObjectId, portalObjectId, roomFrom, roomTo);  // DoorGen.cs, docs/585 §9
                 return r;
             }
             public static uint CbOrig(ulong lotId, ulong routingObjectId, ulong portalObjectId, short roomFrom, short roomTo, bool initialLocked) { return 0; }

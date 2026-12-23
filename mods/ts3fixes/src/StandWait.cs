@@ -36,8 +36,8 @@ namespace Ts3Fixes
     // Nothing is teleported or skipped and no check is dropped; a wait whose plan also fails without people (locked door,
     // object in the way) keeps the game's wait.
     //
-    // Scope: standwaitfix covers Sims the player does not control; household and selected Sims (as waiter or as the
-    // pushed Sim) need standwaitfixhh as well. With the switches off the hooks only
+    // Scope: standwaitfix covers every Sim, household and selected too, as waiter or as the pushed Sim (docs/1024;
+    // standwaitfixhh no longer read). With the switches off the hooks only
     // count: blocked cycles, waits that ran to the timeout, and what the fix would have done (compare mode).
     // standwaitlog writes one line per wait that had blocked cycles. Counters 4300-4319. Check: StandWaitCheck.
     // A blocked cycle whose plan failed on a locked destination portal goes to StandWaitLocked.cs first (standwaitlocked,
@@ -59,6 +59,9 @@ namespace Ts3Fixes
             public bool Yielded, Passed, Exempt, On, PushAcceptedLast;
             // StandWaitSocial.cs: failed people-free passes of a social, the cycle it gave up in / would have
             public int SocFails, SocGaveUp, SocWould;
+            // StandWaitNoDest.cs: people-free passes that found no destination (in a row / in all), the cycle it gave up in / would have
+            public int NoDestRun, NoDestPasses, NoDestGaveUp, NoDestWould;
+            public bool NoDestExempt;
             public bool SocExempt;
             public bool SpsCounted;  // ShareLanes.cs: simpass judged this wait past the grace
             // StandWaitLocked.cs: cycles with a locked destination portal / of them a privacy lock / such cycles in a row
@@ -248,7 +251,7 @@ namespace Ts3Fixes
                 if (st.Blocked > c[kSwfLongest]) c[kSwfLongest] = st.Blocked;
                 st.Plan = res.mType + " blocker " + res.mBlockerType;
 
-                bool fixOn = ShortcutOn("standwaitfix"), hhOn = ShortcutOn("standwaitfixhh");
+                bool fixOn = ShortcutOn("standwaitfix"), hhOn = true;  // docs/1024: wait resolution, no teleport, so every Sim (standwaitfixhh unused)
                 bool on = fixOn && SwfInScope(sim, hhOn);
                 st.On = on;
                 if (fixOn && !on) { st.Exempt = true; c[kSwfExempt]++; }
@@ -301,13 +304,14 @@ namespace Ts3Fixes
                     else
                     {
                         c[kSwfProbes]++; st.Probes++;
-                        bool ok = false;
+                        bool ok = false, noDest = false;
                         path.SetOption(Route.RouteOption.BlockedByPeople, false);
                         try
                         {
-                            RoutePlanResult free = path.Replan();
-                            ok = free.Succeeded();
-                            if (!ok && SwdAnswer(free) != StandWaitDeadCore.kAnsOther) st.FreeDeadCycle = st.Blocked;  // standwaitdead: no way without people either
+                            RoutePlanResult pass = path.Replan();
+                            ok = pass.Succeeded();
+                            noDest = pass.mType == RoutePlanResultType.FailedBecauseNoDestinationSpecified;
+                            if (!ok && SwdAnswer(pass) != StandWaitDeadCore.kAnsOther) st.FreeDeadCycle = st.Blocked;  // standwaitdead: no way without people either
                         }
                         finally { if (!ok) path.SetOption(Route.RouteOption.BlockedByPeople, true); }  // the wait goes on as the game left it
                         if (ok)
@@ -324,6 +328,8 @@ namespace Ts3Fixes
                         if (on) StandWaitCore.PassFailed(st.Blocked, ref st.NextPass, Instantiator.kStandWaitPassEvery);
                         // docs/686 §30 (StandWaitSocial.cs): a social's spot out of reach without people too ends the wait as the timeout does
                         if (on && SwsPassFailed(st, sim, sim.HasExitReason(ExitReason.CancelExternal | ExitReason.MidRoutePushRequested), c)) return false;
+                        // docs/955 §2 (StandWaitNoDest.cs): no destination even without people, for any other interaction, ends it the same way
+                        if (on && SwnPassFailed(st, sim, noDest, sim.HasExitReason(ExitReason.CancelExternal | ExitReason.MidRoutePushRequested), c)) return false;
                     }
                 }
 
@@ -388,7 +394,7 @@ namespace Ts3Fixes
                     + ", fix " + (st.On ? "on" : st.Exempt ? "exempt" : "off")
                     + (st.On ? ": yield cycle " + st.YieldCycle + ", pushed " + st.Pushed + " in " + st.PushCycles + " cycles, pass cycle " + st.PassCycle + " (" + st.Probes + " plans)"
                              : ": would yield cycle " + st.WouldYield + ", push " + st.WouldPush + ", pass cycle " + st.WouldPass)
-                    + ", timeout cycles left " + left + SwsEnd(st) + SwlEnd(st, kind, left, c) + SwdEnd(st)
+                    + ", timeout cycles left " + left + SwsEnd(st) + SwnEnd(st) + SwlEnd(st, kind, left, c) + SwdEnd(st)
                     + ", near: " + (st.Who.Length > 0 ? st.Who : "nobody");
                 if (ShortcutOn("standwaitlog") && c[kSwfLines] < Instantiator.kStandWaitLogLines && DiagLine(sSwfLast)) c[kSwfLines]++;
             }
