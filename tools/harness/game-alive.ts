@@ -574,7 +574,7 @@ if (process.argv[1]?.endsWith('game-alive.ts') && process.argv.includes('--self-
   }
   { // 2026-11-06 ip-jit-verify: slow menu under [MonoJit] Mode=2; the dialog wait must outlast it, and a load must survive an unanswered poll
     const src = readFileSync(join(import.meta.dirname, 'cycle.ts'), 'utf8');
-    assert.ok(src.includes('!sawWarning ? Date.now() - t0 < 300000'), 'cycle.ts: menu wait below 300 s');
+    assert.ok(src.includes('TS3_MENU_DIALOG_WAIT_S ?? (hidden ? 5 : 300))') && src.includes('mj !== 2;') && src.includes('!sawWarning ? Date.now() - t0 < dialogWaitMs'), 'cycle.ts: menu wait below 300 s (5 s only with S3SS hiding the dialog, never under MonoJit Mode=2)');
     assert.ok(src.includes("/no reply|still pending/.test"), 'cycle.ts: load_save must retry on a pending poll');
   }
   { // docs/236 round 4: launcher-stage hang = flat committed MB under LAUNCH_HANG_MB in two samples in a row after the first
