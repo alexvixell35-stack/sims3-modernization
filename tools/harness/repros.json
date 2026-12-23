@@ -273906,7 +273906,7 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 25,
+        "waitS": 45,
         "note": "off arm: another NPC gives it one Simoleon (EA's Give Simoleons)"
       },
       {
@@ -273958,7 +273958,7 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 25,
+        "waitS": 45,
         "note": "on arm: another NPC gives it one Simoleon (EA's Give Simoleons)"
       },
       {
@@ -274111,7 +274111,7 @@
           "op": "trigger"
         },
         "waitS": 45,
-        "note": "off arm: the chat, with her half cancelled while she walks"
+        "note": "off arm: the chat, with her half cancelled while he waits for her"
       },
       {
         "cmd": "bonechatend_force",
@@ -274163,7 +274163,7 @@
           "op": "trigger"
         },
         "waitS": 45,
-        "note": "on arm: the chat, with her half cancelled while she walks"
+        "note": "on arm: the chat, with her half cancelled while he waits for her"
       },
       {
         "cmd": "bonechatend_force",

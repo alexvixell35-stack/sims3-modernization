@@ -7,6 +7,7 @@ using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Autonomy;
 using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Controllers;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.Gameplay.Objects.Environment;
@@ -37,7 +38,7 @@ namespace Ts3Agent
         }
 
         static Sim sFspA, sFspB;
-        static bool sFspBone, sFspCut;
+        static bool sFspBone, sFspCut, sFspSeen, sFspFast;
         static Vector3 sFspHome;
         static FortuneTellerCareer sFspJob;
         static int[] sFspBase;
@@ -52,28 +53,50 @@ namespace Ts3Agent
         }
 
         // A spot and a heading where EA's search for one Sim keeps the place and the search for the pair jig has to move at least 30 cm.
-        static bool FspTightSpot(Sim target)
+        // Beside furniture first: an open lot has no such spot at random places (forced run of 2026-12-22). The first Sim's lot first: only a short walk.
+        static string FspTightSpot(Sim first, Sim target)
         {
             SocialJigTwoPerson jig = Sims3.Gameplay.GlobalFunctions.CreateObjectOutOfWorld("SocialJigTwoPerson") as SocialJigTwoPerson;
-            if (jig == null) return false;
+            if (jig == null) return "EA's pair jig could not be created (" + Simulator.sCreateObjectError + ")";
+            int asked = 0, noSim = 0, noPair = 0, same = 0;
             try
             {
-                Lot lot = Household.ActiveHousehold != null && Household.ActiveHousehold.LotHome != null ? Household.ActiveHousehold.LotHome : target.LotCurrent;
-                for (int i = 0; i < 400; i++)
+                List<Lot> lots = new List<Lot>();
+                foreach (Lot l in new Lot[] { first.LotCurrent, target.LotCurrent, Household.ActiveHousehold != null ? Household.ActiveHousehold.LotHome : null })
+                    if (l != null && !l.IsWorldLot && !lots.Contains(l)) lots.Add(l);
+                foreach (Lot lot in lots)
                 {
-                    Vector3 p = lot.GetRandomPosition(true, false);
-                    if (p == Vector3.Invalid) continue;
-                    Vector3 f = RandomUtil.GetRandomDirXZ(), p1 = p, f1 = f;
-                    if (!Sims3.Gameplay.GlobalFunctions.FindGoodLocationNearby(target, ref p1, ref f1)) continue;
-                    Vector3 p2 = p1, f2 = f1;
-                    if (!Sims3.Gameplay.GlobalFunctions.FindGoodLocationNearby(jig, ref p2, ref f2) || (p2 - p1).LengthSqr() < 0.09f) continue;
-                    target.SetPosition(p1);
-                    target.SetForward(f1);
-                    return true;
+                    List<Vector3> from = new List<Vector3>();
+                    foreach (GameObject o in lot.GetObjects<GameObject>())
+                        if (o != null && o.InWorld && !(o is Sim) && !(o is Lot) && o.Parent == null && from.Count < 300) from.Add(o.Position);
+                    for (int i = 0; i < 200; i++) from.Add(lot.GetRandomPosition(true, false));
+                    foreach (Vector3 p in from)
+                    {
+                        if (p == Vector3.Invalid || TombRoomManager.IsPointInAFoggedRoom(p)) continue;
+                        asked++;
+                        Vector3 f = RandomUtil.GetRandomDirXZ(), p1 = p, f1 = f;
+                        if (!Sims3.Gameplay.GlobalFunctions.FindGoodLocationNearby(target, ref p1, ref f1) || TombRoomManager.IsPointInAFoggedRoom(p1)) { noSim++; continue; }
+                        Vector3 p2 = p1, f2 = f1;
+                        if (!Sims3.Gameplay.GlobalFunctions.FindGoodLocationNearby(jig, ref p2, ref f2)) { noPair++; continue; }
+                        if ((p2 - p1).LengthSqr() < 0.09f) { same++; continue; }
+                        target.SetPosition(p1);
+                        target.SetForward(f1);
+                        return null;
+                    }
                 }
-                return false;
+                return "no spot where a Sim fits and a pair has to move (" + lots.Count + " lots, " + asked + " places: no room for the Sim " + noSim + ", none for a pair " + noPair + ", both fit " + same + ")";
             }
             finally { jig.Destroy(); }
+        }
+
+        // AddNext answers no without a word: ask EA's test first and tell its reason.
+        static void FspPush(string sw, Sim s, InteractionInstance i)
+        {
+            InteractionInstanceParameters p = i.GetInteractionParameters();
+            GreyedOutTooltipCallback tip = null;
+            InteractionTestResult why = i.InteractionDefinition.Test(ref p, ref tip);
+            if (!InteractionDefinitionUtilities.IsPass(why) || !s.InteractionQueue.AddNext(i))
+                throw new McpException(sw + "_force: EA refuses " + i.GetType().Name + " for " + s.FullName + ": " + why + (tip != null ? " (" + tip() + ")" : ""));
         }
 
         static object ForceFsp(Args a, int part)
@@ -97,11 +120,20 @@ namespace Ts3Agent
                     {
                         sFspHome = sFspB.Position;
                         sFspA.InteractionQueue.CancelAllInteractions(); sFspB.InteractionQueue.CancelAllInteractions();
-                        if (!FspTightSpot(sFspB)) throw new McpException("pairjigspot_force: no spot on the home lot where a Sim fits and a pair does not");
+                        string no = FspTightSpot(sFspA, sFspB);
+                        if (no != null) throw new McpException("pairjigspot_force: " + no);
                     }
                     else if (part == 1)
                     {
                         sFspA.InteractionQueue.CancelAllInteractions(); sFspB.InteractionQueue.CancelAllInteractions();
+                        if (sFspA.LotCurrent != sFspB.LotCurrent || sFspA.RoomId != sFspB.RoomId)
+                        {
+                            // from another lot or room the walk alone outlasts the step
+                            if (sFspA.Posture != sFspA.Standing) throw new McpException("bonechatend_force: " + sFspA.FullName + " is far from " + sFspB.FullName + " and not standing (posture " + sFspA.Posture + ")");
+                            Vector3 at = sFspB.Position, face = Vector3.UnitZ;
+                            if (!Sims3.Gameplay.GlobalFunctions.FindGoodLocationNearby(sFspA, ref at, ref face)) throw new McpException("bonechatend_force: no free spot beside " + sFspB.FullName);
+                            sFspA.SetPosition(at); sFspA.SetForward(face);
+                        }
                         sFspB.SimDescription.IsBonehilda = true; sFspBone = true;
                     }
                     else
@@ -126,11 +158,11 @@ namespace Ts3Agent
                 {
                     Type give = typeof(Sim).GetNestedType("GiveAwaySimoleons", kFspAll).GetNestedType("Definition", kFspAll);
                     InteractionDefinition d = (InteractionDefinition)Activator.CreateInstance(give, kFspAll, null, new object[] { "test", 1, null }, null);
-                    r["queued"] = sFspA.InteractionQueue.AddNext(d.CreateInstance(sFspB, sFspA, user, false, true));
+                    FspPush("pairjigspot", sFspA, d.CreateInstance(sFspB, sFspA, user, false, true));
                 }
                 else if (part == 1)
                 {
-                    r["queued"] = sFspA.InteractionQueue.AddNext(BonehildaCoffin.ChatWithBonehilda.Singleton.CreateInstance(sFspB, sFspA, user, false, true));
+                    FspPush("bonechatend", sFspA, BonehildaCoffin.ChatWithBonehilda.Singleton.CreateInstance(sFspB, sFspA, user, false, true));
                     Simulator.AddObject(new Sims3.Gameplay.OneShotFunctionTask(FspCutHerHalf));
                 }
                 else
@@ -144,7 +176,7 @@ namespace Ts3Agent
             bool broken, ok;
             string detail;
             if (part == 0) { broken = would > 0; ok = fixd > 0; detail = "pair place tested " + (would + fixd > 0) + ", moved to one that fits " + ok; }
-            else if (part == 1) { broken = sFspCut && would > 0; ok = sFspCut && fixd > 0; detail = "her half cancelled " + sFspCut + ", chat played without her " + (would > 0); }
+            else if (part == 1) { broken = sFspCut && would > 0; ok = sFspCut && fixd > 0; detail = "her half cancelled " + sFspCut + (sFspCut ? "" : sFspFast ? " (she arrived in the same tick)" : sFspSeen ? " (the chat ended before he reached her)" : " (his chat never ran)") + ", chat played without her " + (would > 0); }
             else { broken = sFspJob.IsHostingConvention; ok = !broken; detail = "hosting flag after the work test " + broken; }
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && broken ? "BROKEN" : fixd > 0 && would == 0 && ok ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (ModOn(sw) == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -152,7 +184,8 @@ namespace Ts3Agent
             return r;
         }
 
-        // Cancels Bonehilda's half as soon as the player's Sim has queued it (at most about 60 real seconds).
+        // Cancels Bonehilda's half once the player's Sim has arrived and waits for her (at most about 60 real seconds). She always stands
+        // nearer to her side of the jig than he does to his, so until then her arrival is taken back: she counts as still on her way.
         static void FspCutHerHalf()
         {
             FieldInfo h = typeof(BonehildaCoffin.ChatWithBonehilda).GetField("mBonehildaInstance", kFspAll);
@@ -162,8 +195,10 @@ namespace Ts3Agent
                 if (sFspA == null || sFspA.HasBeenDestroyed || sFspB == null) return;
                 BonehildaCoffin.ChatWithBonehilda now = sFspA.CurrentInteraction as BonehildaCoffin.ChatWithBonehilda;
                 InteractionInstance half = now != null ? h.GetValue(now) as InteractionInstance : null;
-                if (half == null || !now.RouteComplete) continue;
-                if (((BonehildaCoffin.ChatWithBonehilda)half).RouteComplete) return;  // she was faster: no case
+                if (now != null) sFspSeen = true;
+                if (half == null) continue;
+                if (!now.RouteComplete) { ((BonehildaCoffin.ChatWithBonehilda)half).RouteComplete = false; continue; }
+                if (((BonehildaCoffin.ChatWithBonehilda)half).RouteComplete) { sFspFast = true; return; }  // both in the same tick: no case, run it again
                 sFspCut = true;
                 sFspB.InteractionQueue.CancelInteraction(half.Id, ExitReason.CanceledByScript);
                 return;
@@ -179,7 +214,7 @@ namespace Ts3Agent
                 if (sFspBone) sFspB.SimDescription.IsBonehilda = false;
                 if (sFspHome != Vector3.Zero) sFspB.SetPosition(sFspHome);
             }
-            sFspA = null; sFspB = null; sFspBone = false; sFspCut = false; sFspHome = Vector3.Zero; sFspJob = null; sFspBase = null;
+            sFspA = null; sFspB = null; sFspBone = false; sFspCut = false; sFspSeen = false; sFspFast = false; sFspHome = Vector3.Zero; sFspJob = null; sFspBase = null;
         }
     }
 }
