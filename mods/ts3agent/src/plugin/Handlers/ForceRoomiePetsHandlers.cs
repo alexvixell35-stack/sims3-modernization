@@ -47,7 +47,6 @@ namespace Ts3Agent
         static bool sFrmpSet, sFrmpBad;
         static string sFrmpLine;
         static readonly List<Sim> sFrmpHome = new List<Sim>(), sFrmpTraited = new List<Sim>();
-        static readonly List<Vector3> sFrmpWas = new List<Vector3>();
         static Sim sFrmpKitten, sFrmpStranger;
         static readonly List<GameObject> sFrmpMade = new List<GameObject>();
         static ulong[] sFrmpIds;  // roommate who leaves, his housemate, roommate who stays, his housemate: ids, so they may outlive a load
@@ -120,8 +119,7 @@ namespace Ts3Agent
             {
                 if (!FrmpTeen(d) || d.CreatedSim.Parent != null) continue;
                 Sim s = d.CreatedSim;
-                sFrmpHome.Add(s); sFrmpWas.Add(s.Position);
-                if (s.LotCurrent != h.LotHome) { s.InteractionQueue.CancelAllInteractions(); s.SetPosition(h.LotHome.EntryPoint() + new Vector3(0.7f * sFrmpHome.Count, 0f, 0f)); }
+                sFrmpHome.Add(s);
                 if (!s.TraitManager.HasElement(TraitNames.AnimalLover) && s.TraitManager.AddHiddenElement(TraitNames.AnimalLover)) sFrmpTraited.Add(s);
             }
             SimDescription cat = GeneticsPet.MakeRandomPet(CASAgeGenderFlags.Child, CASAgeGenderFlags.Female, CASAgeGenderFlags.Cat);
@@ -181,8 +179,16 @@ namespace Ts3Agent
         {
             int home = 0, other, otherMark, callerMark;
             Lot lot = sFrmpHome[0].LotHome;
-            foreach (Sim s in sFrmpHome) if (!s.HasBeenDestroyed && s.LotCurrent == lot) home++;
-            if (home < 2 || sFrmpHome[0].LotCurrent != lot) throw new McpException("setup: fewer than two of the family are at home, or the caller is not");
+            // in the same tick as the draw: brought home a few seconds earlier, they walk off again to what they had planned
+            string where = "";
+            foreach (Sim s in sFrmpHome)
+            {
+                if (s.HasBeenDestroyed) { where += " gone"; continue; }
+                if (s.LotCurrent != lot) FrspStand(s, lot.EntryPoint());
+                if (s.LotCurrent == lot) home++;
+                where += " " + (s.LotCurrent == lot);
+            }
+            if (home < 2 || sFrmpHome[0].HasBeenDestroyed || sFrmpHome[0].LotCurrent != lot) throw new McpException("setup: fewer than two of the family are at home, or the caller is not (caller first:" + where + ")");
             // control: the caller lives elsewhere (moved out): the draw stays EA's, nobody is left out
             FrmpDrawPets(sFrmpStranger, out other, out otherMark, out callerMark);
             if (other != kFrmpDraws || c[116253] != sFrmpBase[116253] || c[116254] != sFrmpBase[116254]) throw new McpException("control: a caller who does not live here changed the draw");
@@ -286,20 +292,14 @@ namespace Ts3Agent
             public override bool AllowsRouting() { return false; }
         }
 
-        static GameObject FrmpReal(Type t, string hint, Vector3 near)
+        // By resource key, not by a search in the buy catalogue: the trailer is not sold there.
+        static GameObject FrmpReal(Type t, uint id, uint group, Vector3 near)
         {
-            foreach (BuildBuyProduct p in Catalog())
-            {
-                if ((p.ObjectInstanceName ?? "").ToLowerInvariant().IndexOf(hint) < 0) continue;
-                GameObject o = null;
-                try { o = GlobalFunctions.CreateObjectOutOfWorld(p.ProductResourceKey) as GameObject; } catch (Exception) { }
-                if (o == null) continue;
-                if (!t.IsInstanceOfType(o)) { o.Destroy(); continue; }
-                sFrmpMade.Add(o);
-                if (!GlobalFunctions.PlaceAtGoodLocation(o, new World.FindGoodLocationParams(near), false)) throw new McpException("setup: no room for the " + t.Name);
-                return o;
-            }
-            throw new McpException("setup: no " + t.Name + " in the catalogue (pack missing?)");
+            GameObject o = GlobalFunctions.CreateObjectOutOfWorld(new ResourceKey(id, 0x319E4F1Du, group)) as GameObject;
+            if (o == null || !t.IsInstanceOfType(o)) { if (o != null) o.Destroy(); throw new McpException("setup: the game makes no " + t.Name + " (pack missing?)"); }
+            sFrmpMade.Add(o);
+            FrspPlace(o, near, true);
+            return o;
         }
 
         static void FrmpWooSetup()
@@ -309,8 +309,8 @@ namespace Ts3Agent
                 sFrmpHome.Clear();
                 foreach (SimDescription d in h.SimDescriptions) if (FrmpTeen(d) && d.YoungAdultOrAbove) sFrmpHome.Add(d.CreatedSim);
                 if (sFrmpHome.Count < 2) continue;
-                FrmpReal(typeof(Tent), "tent", h.LotHome.EntryPoint());
-                FrmpReal(typeof(ActorTrailer), "trailer", h.LotHome.EntryPoint());
+                FrmpReal(typeof(Tent), 0x98972Au, 0x08000000u, h.LotHome.EntryPoint());  // World Adventures
+                FrmpReal(typeof(ActorTrailer), 0x98A156u, 0x28000000u, h.LotHome.EntryPoint());  // Late Night
                 return;
             }
             throw new McpException("setup: no NPC family with two adults");
@@ -374,7 +374,7 @@ namespace Ts3Agent
                 }
             }
             foreach (Sim s in sFrmpTraited) if (s != null && !s.HasBeenDestroyed) s.TraitManager.RemoveElement(TraitNames.AnimalLover);
-            for (int i = 0; i < sFrmpWas.Count; i++) if (!sFrmpHome[i].HasBeenDestroyed) sFrmpHome[i].SetPosition(sFrmpWas[i]);
+            FrspBack();
             foreach (GameObject o in sFrmpMade)
             {
                 if (o == null || o.HasBeenDestroyed) continue;
@@ -383,7 +383,7 @@ namespace Ts3Agent
                 if (b != null) { f.SetValue(o, null); b.Dispose(); }
                 o.Destroy();  // EA drops the trailer's from the lot's list when the object is gone
             }
-            sFrmpMade.Clear(); sFrmpHome.Clear(); sFrmpWas.Clear(); sFrmpTraited.Clear();
+            sFrmpMade.Clear(); sFrmpHome.Clear(); sFrmpTraited.Clear();
             sFrmpKitten = sFrmpStranger = null;
             sFrmpSet = false; sFrmpBase = null; sFrmpLine = null;
         }
