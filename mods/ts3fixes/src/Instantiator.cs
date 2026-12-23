@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kMenutestends = true;  // ON by default (EA bug fix); menutestends (docs/12225): opening the menu of the store's grill, oven, lemonade stand, produce stand or register no longer ends what a tired or full-bladder Sim is doing, and the grey reason names the need
+        [Tunable] public static bool kHolodiscuser = true;  // ON by default (EA bug fix); holodiscuser (docs/12225): a Holo Disc that lies in the world asks the Sim who uses it which forms are unlocked, not its last user
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes

@@ -273863,5 +273863,413 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "menutestends-force",
+    "bug": "the motive check that these objects use while a Sim works at them also gives him an exit reason, and their availability tests call the same check. A test runs whenever the menu is built, for any Sim who may be busy with something else, and that exit reason ends nearly every action, sleep included. The grey text says \"in too bad a mood\", but the check never looks at the mood (docs/12225)",
+    "fix": "ts3fixes MenuTest.cs: menutestends (default on, EA bug fix), docs/12225",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A Sim who is Tired, Sleepy, has to pee or is in distress is doing something, and the player clicks a teppanyaki grill, wood fire oven, lemonade stand, produce stand or its register. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114250 up). on: 'verdict: FIXED' (fixed 114251 up). errors 114252 = 0.",
+    "switches": [
+      "menutestends"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "menutestends": false
+        },
+        "mustMatch": "\"menutestends\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "menutestends_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an idle NPC without distress"
+      },
+      {
+        "cmd": "menutestends_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the NPC gets the full-bladder moodlet and EA's own menu tests of the teppanyaki grill, the lemonade stand and the register are asked"
+      },
+      {
+        "cmd": "menutestends_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MenutestendsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "menutestends_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "menutestends": true
+        },
+        "mustMatch": "\"menutestends\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "menutestends_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an idle NPC without distress"
+      },
+      {
+        "cmd": "menutestends_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the NPC gets the full-bladder moodlet and EA's own menu tests of the teppanyaki grill, the lemonade stand and the register are asked"
+      },
+      {
+        "cmd": "menutestends_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MenutestendsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "menutestends_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "menutestends": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "menutestends": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "menutestends_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"menutestends force (switch off): a Sim with a full bladder, menu of grill, lemonade stand and register: actions ended 3, reason bad mood 3, reason bladder 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"menutestends force (switch on): a Sim with a full bladder, menu of grill, lemonade stand and register: actions ended 3, reason bad mood 3, reason bladder 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"menutestends force (switch off): a Sim with a full bladder, menu of grill, lemonade stand and register: actions ended 3, reason bad mood 3, reason bladder 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"menutestends force (switch on): a Sim with a full bladder, menu of grill, lemonade stand and register: actions ended 3, reason bad mood 3, reason bladder 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"menutestends force (switch off): a Sim with a full bladder, menu of grill, lemonade stand and register: actions ended 3, reason bad mood 3, reason bladder 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"menutestends force (switch on): a Sim with a full bladder, menu of grill, lemonade stand and register: actions ended 3, reason bad mood 3, reason bladder 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"menutestends\":false": {
+        "match": [
+          "{\"menutestends\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"menutestends\":true}"
+        ]
+      },
+      "\"menutestends\":true": {
+        "match": [
+          "{\"menutestends\":true}"
+        ],
+        "noMatch": [
+          "{\"menutestends\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "menutestends result (switch off): would 114250=1, fixed 114251=0, errors 114252=0"
+        ],
+        "noMatch": [
+          "menutestends result (switch on): would 114250=1, fixed 114251=1, errors 114252=0",
+          "menutestends result (switch off): would 114250=0, fixed 114251=0, errors 114252=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "menutestends result (switch on): would 114250=1, fixed 114251=1, errors 114252=0"
+        ],
+        "noMatch": [
+          "menutestends result (switch off): would 114250=1, fixed 114251=0, errors 114252=0",
+          "menutestends result (switch on): would 114250=1, fixed 114251=1, errors 114252=2",
+          "menutestends result (switch on): would 114250=1, fixed 114251=0, errors 114252=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "holodiscuser-force",
+    "bug": "the form test gets the Sim who is clicked for, but asks the skill of the owner of the pocket the disc is in, or else of its last user. A disc on a table or the floor has no owner, and a new one has no last user either (docs/12225)",
+    "fix": "ts3fixes MenuTest.cs: holodiscuser (default on, EA bug fix), docs/12225",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A disc lies in the world. A skilled Sim who has not used it last reads \"Advanced Technology level N needed\" on every form he has unlocked. A beginner can pick every form the last user has, and turn the disc on with it. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 114253 up). on: 'verdict: FIXED' (fixed 114254 up). errors 114255 = 0.",
+    "switches": [
+      "holodiscuser"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "holodiscuser": false
+        },
+        "mustMatch": "\"holodiscuser\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "holodiscuser_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a new disc, a Sim with a form unlocked and one without"
+      },
+      {
+        "cmd": "holodiscuser_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the form choice is tested for each of them with the other one as last user, then the beginner turns the disc on with that form"
+      },
+      {
+        "cmd": "holodiscuser_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HolodiscuserCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "holodiscuser_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "holodiscuser": true
+        },
+        "mustMatch": "\"holodiscuser\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "holodiscuser_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a new disc, a Sim with a form unlocked and one without"
+      },
+      {
+        "cmd": "holodiscuser_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the form choice is tested for each of them with the other one as last user, then the beginner turns the disc on with that form"
+      },
+      {
+        "cmd": "holodiscuser_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HolodiscuserCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "holodiscuser_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "holodiscuser": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "holodiscuser": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "holodiscuser_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"holodiscuser force (switch off): a disc in the world, last used by the other one: skilled Sim may pick the form False, beginner may True, beginner turns it on with that form True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"holodiscuser force (switch on): a disc in the world, last used by the other one: skilled Sim may pick the form False, beginner may True, beginner turns it on with that form True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"holodiscuser force (switch off): a disc in the world, last used by the other one: skilled Sim may pick the form False, beginner may True, beginner turns it on with that form True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"holodiscuser force (switch on): a disc in the world, last used by the other one: skilled Sim may pick the form False, beginner may True, beginner turns it on with that form True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"holodiscuser force (switch off): a disc in the world, last used by the other one: skilled Sim may pick the form False, beginner may True, beginner turns it on with that form True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"holodiscuser force (switch on): a disc in the world, last used by the other one: skilled Sim may pick the form False, beginner may True, beginner turns it on with that form True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"holodiscuser\":false": {
+        "match": [
+          "{\"holodiscuser\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"holodiscuser\":true}"
+        ]
+      },
+      "\"holodiscuser\":true": {
+        "match": [
+          "{\"holodiscuser\":true}"
+        ],
+        "noMatch": [
+          "{\"holodiscuser\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "holodiscuser result (switch off): would 114253=1, fixed 114254=0, errors 114255=0"
+        ],
+        "noMatch": [
+          "holodiscuser result (switch on): would 114253=1, fixed 114254=1, errors 114255=0",
+          "holodiscuser result (switch off): would 114253=0, fixed 114254=0, errors 114255=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "holodiscuser result (switch on): would 114253=1, fixed 114254=1, errors 114255=0"
+        ],
+        "noMatch": [
+          "holodiscuser result (switch off): would 114253=1, fixed 114254=0, errors 114255=0",
+          "holodiscuser result (switch on): would 114253=1, fixed 114254=1, errors 114255=2",
+          "holodiscuser result (switch on): would 114253=1, fixed 114254=0, errors 114255=0"
+        ]
+      }
+    }
   }
 ]
