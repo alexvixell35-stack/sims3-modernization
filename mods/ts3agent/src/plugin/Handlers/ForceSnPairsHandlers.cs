@@ -38,7 +38,7 @@ namespace Ts3Agent
         }
 
         static Sim sFspA, sFspB;
-        static bool sFspBone, sFspCut, sFspSeen, sFspFast;
+        static bool sFspBuff, sFspBone, sFspCut, sFspSeen, sFspFast;
         static Vector3 sFspHome;
         static FortuneTellerCareer sFspJob;
         static int[] sFspBase;
@@ -156,6 +156,12 @@ namespace Ts3Agent
                 InteractionPriority user = new InteractionPriority(InteractionPriorityLevel.UserDirected);
                 if (part == 0)
                 {
+                    // EA's tuning offers Give Simoleons only to a Sim with this moodlet (Into the Future)
+                    if (!sFspA.BuffManager.HasElement(BuffNames.HonoredPhilanthropist))
+                    {
+                        sFspBuff = sFspA.BuffManager.AddElement(BuffNames.HonoredPhilanthropist, Origin.FromTimeStatue);
+                        if (!sFspA.BuffManager.HasElement(BuffNames.HonoredPhilanthropist)) throw new McpException("pairjigspot_force: setup: " + sFspA.FullName + " did not get the moodlet EA asks for (Into the Future not installed?)");
+                    }
                     Type give = typeof(Sim).GetNestedType("GiveAwaySimoleons", kFspAll).GetNestedType("Definition", kFspAll);
                     InteractionDefinition d = (InteractionDefinition)Activator.CreateInstance(give, kFspAll, null, new object[] { "test", 1, null }, null);
                     FspPush("pairjigspot", sFspA, d.CreateInstance(sFspB, sFspA, user, false, true));
@@ -208,13 +214,14 @@ namespace Ts3Agent
         static void FspUndo()
         {
             if (sFspA != null && !sFspA.HasBeenDestroyed && sFspB != null) sFspA.InteractionQueue.CancelAllInteractions();
+            if (sFspBuff && sFspA != null && !sFspA.HasBeenDestroyed) sFspA.BuffManager.RemoveElement(BuffNames.HonoredPhilanthropist);
             if (sFspB != null && !sFspB.HasBeenDestroyed)
             {
                 sFspB.InteractionQueue.CancelAllInteractions();
                 if (sFspBone) sFspB.SimDescription.IsBonehilda = false;
                 if (sFspHome != Vector3.Zero) sFspB.SetPosition(sFspHome);
             }
-            sFspA = null; sFspB = null; sFspBone = false; sFspCut = false; sFspSeen = false; sFspFast = false; sFspHome = Vector3.Zero; sFspJob = null; sFspBase = null;
+            sFspA = null; sFspB = null; sFspBuff = false; sFspBone = false; sFspCut = false; sFspSeen = false; sFspFast = false; sFspHome = Vector3.Zero; sFspJob = null; sFspBase = null;
         }
     }
 }

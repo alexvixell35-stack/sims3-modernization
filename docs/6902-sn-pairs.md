@@ -54,4 +54,5 @@ Forced repros `<switch>-force`, each with queue `force-<switch>-1222` and agent 
 read `verdict: BROKEN` with `would` up, on `verdict: FIXED` with `fixed` up, errors 0. `pairjigspot` and `bonechatend` are judged by their
 counters, which rise only in the fault case. `undo` takes every test change back.
 
-Repro built, not yet run in game.
+`pairjigspot` was started in game on 2026-12-23 and got no verdict: EA's tuning offers Give Simoleons only to a Sim with the moodlet Honored
+Philanthropist. The step now gives the moodlet first (needs Into the Future) and `undo` takes it back. That form has not been run yet.
