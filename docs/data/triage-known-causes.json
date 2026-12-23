@@ -1,0 +1,269 @@
+{
+ "_doc": "Known causes of clouded-job FAILs for tools/harness/triage-diff.ts (docs/378). on=verdict: `match` is tested on one failed check of the queue verdict (a SOFT FAIL / FAIL line, or one `log /re/` part of an events-not-fired or forbidden line, prefixed `events not fired: ` / `forbidden log lines: `); on=lot: `match` is tested on every ts3native line naming that lot (joined by newlines, `ts3fixes: ` prefix kept). `when` (optional) must also match somewhere in the run's facts (verdict, ts3native.log, the job log slice). verdict: known = a bug, fixed in `fix` (KNOWN while at least one listed commit is not in the job's build; all in the build = regression, needs an agent); expected = ruled EA behaviour; collateral = follows from another failed check of the same run (explained only when that one is); byLots = explained when every differing lot it covers is. First matching entry wins, so specific entries come before generic ones. cases.match are real lines from the 2026-12-05/06 clouded-integ-1205c runs; the self-check asserts each one classifies as its own entry.",
+ "causes": [
+  {
+   "id": "rhaway-yield-reflect", "on": "verdict", "verdict": "known", "fix": ["2aaad27e8"],
+   "class": "hollow repro: game-1 control failed (ProSports join yields under a plain reflect_call, NotSupportedException)",
+   "match": "prosports join ok=False why=NotSupportedException",
+   "cases": { "match": ["FAIL: repro step reflect_call answer does not match /cloudedborn: prosports join ok=True bound=True/: cloudedborn: prosports join ok=False why=NotSupportedException"] }
+  },
+  {
+   "id": "repro-bad-set-speed", "on": "verdict", "verdict": "known", "fix": ["2aaad27e8"],
+   "class": "hollow repro: game-1 control failed (set_speed value the agent refuses)",
+   "match": "^FAIL: step failed$", "when": "speed must be pause, normal, fast, ultra or skip",
+   "cases": { "match": ["FAIL: step failed"], "when": ["20:16:50 step set_speed {\"speed\":\"fastest\"}: ERROR speed must be pause, normal, fast, ultra or skip"] }
+  },
+  {
+   "id": "recloud-refused-hollow", "on": "verdict", "verdict": "known", "fix": ["60178b55b", "e07560015", "aa00672ac"],
+   "class": "re-cloud targets refused (route in flight / near a household Sim), no born row: hollow re-cloud and spawn steps",
+   "match": "recloud: in asked 0 started 0|no born lot took the harness spawn|no born row at the save: both re-cloud targets refused",
+   "cases": { "match": [
+     "SOFT FAIL step 14 reflect_call: FAIL: repro step reflect_call answer does not match /recloud: in asked [1-9][0-9]* started [1-9]/: recloud: in asked 0 started 0 pending 0",
+     "SOFT FAIL step 18 reflect_call: 14:04:15 FAIL: hollow repro: no born lot took the harness spawn in 120 s (the last answer names each lot's skip reason); reflect_call until [{\"path\":\"\",\"matches\":\"cloudedborn: spawn lot=0x[",
+     "FAIL: hollow repro: no born row at the save: both re-cloud targets refused or paged in (the re-cloud poll answers name why); reflect_call until [{\"path\":\"\",\"matches\":\"cloudedborn: status left [1-9]\"}] not met in 30 s: \"cl"],
+     "noMatch": ["ts3fixes: recloud: in asked 1 started 1 pending 1"] }
+  },
+  {
+   "id": "status-left-after-play", "on": "verdict", "verdict": "known", "fix": ["aa00672ac"],
+   "class": "stale gate: Play pages every NPC home since 6b53d70d2, so `status left [1-9]` after Play cannot hold (left 0 is valid)",
+   "match": "does not match /cloudedborn: status left \\[1-9\\]/: cloudedborn: status left 0 ",
+   "cases": { "match": ["FAIL: repro step reflect_call answer does not match /cloudedborn: status left [1-9]/: cloudedborn: status left 0 marks 1 ok 21 failed 2 refills 0 forced 40 manifests 0 unknown 0 differs 0 sitpending 0 checks 2"] }
+  },
+  {
+   "id": "rewind-exe-stale", "on": "verdict", "verdict": "known", "fix": ["eac45eadd"],
+   "class": "harness setup: stale rewind-spike.exe (preflight now refuses it)",
+   "match": "rewindRequire snapshot: skipped: rewind-spike\\.exe older than",
+   "cases": { "match": ["FAIL: rewindRequire snapshot: skipped: rewind-spike.exe older than tools\\harness\\rewind\\rewind-spike.cpp or its headers: run tools\\harness\\rewind\\build.cmd"] }
+  },
+  {
+   "id": "roundtrip-row-baseline", "on": "verdict", "verdict": "known", "fix": ["386b17e11"],
+   "class": "wrong baseline row: lots played live compared with the world-file row (EA live churn: cars, jigs, weather stone)",
+   "match": "roundtrip listed \\d+ equal \\d+ differs [1-9]\\d* pending \\d+ ruled \\d+ \\[",
+   "cases": { "match": ["SOFT FAIL step 27 reflect_call: FAIL: repro step reflect_call answer does not match /cloudedborn: roundtrip listed [1-9][0-9]* equal [1-9][0-9]* differs 0 pending 0/: cloudedborn: roundtrip listed 46 equal 27 differs 19 pending 0 ruled 0 [0x6C11001CBF267060 objects 82/81 census aa047fa1/aa047fa1"],
+     "noMatch": ["cloudedborn: roundtrip listed 46 equal 45 differs 1 pending 0 ruled 0 via save 45 pagein 1 row 0 [0x6C11001ADE9027C0 save objects 284/284"] }
+  },
+  {
+   "id": "roundtrip-no-reload-row", "on": "verdict", "verdict": "known", "fix": ["5aecaee04"],
+   "class": "no-reload session judged every lot by the world-file row (EA churn on lots paged in and played live)",
+   "match": "roundtrip listed \\d+ equal \\d+ differs [1-9]\\d* pending \\d+ ruled \\d+ via save 0 pagein 0 row [1-9]",
+   "cases": { "match": ["SOFT FAIL step 21 reflect_call: FAIL: repro step reflect_call answer does not match /cloudedborn: roundtrip listed [1-9][0-9]* equal [1-9][0-9]* differs 0 pending 0/: cloudedborn: roundtrip listed 28 equal 18 differs 10 pending 0 ruled 0 via save 0 pagein 0 row 28 [0x5DE500554047DE10 objects 520/516 census d57b0534/8c1ee3ec"] }
+  },
+  {
+   "id": "roundtrip-by-lots", "on": "verdict", "verdict": "byLots", "lots": "rt",
+   "class": "round trip differs: explained by its lots",
+   "match": "roundtrip listed \\d+ equal \\d+ differs [1-9]",
+   "cases": { "match": ["SOFT FAIL step 27 reflect_call: FAIL: repro step reflect_call answer does not match /cloudedborn: roundtrip listed [1-9][0-9]* equal [1-9][0-9]* differs 0 pending 0/: cloudedborn: roundtrip listed 46 equal 45 differs 1 pending 0 ruled 0 via save 45 pagein 1 row 0 [0x6C11001ADE9027C0 save objects 284/284 census a58d6049/5e69b812 inv 47/47]"] }
+  },
+  {
+   "id": "mark-world-regex-stale", "on": "verdict", "verdict": "known", "fix": ["3cf002a22"],
+   "class": "stale regex: mark-world line gained keep-lots/proxy-lots fields",
+   "match": "^events not fired: log /\\^ts3fixes: cloudedborn: mark world \\\\S\\+ lots \\\\d\\+ vacant-later",
+   "cases": { "match": ["events not fired: log /^ts3fixes: cloudedborn: mark world \\S+ lots \\d+ vacant-later \\S+ no-count \\d+ ensure-only \\d+ refused: / 0 lines (want >= 1)"] }
+  },
+  {
+   "id": "log-cap-dropped", "on": "verdict", "verdict": "known", "fix": ["3cf002a22"],
+   "class": "log cap dropped line: ts3native per-prefix key table full, line fell into the capped overflow bucket",
+   "match": "^events not fired: log /", "when": "\\(overflow keys\\) lines capped at \\d+",
+   "cases": { "match": ["events not fired: log /^ts3fixes: clouded summary: world=\\S+ lots=[1-9][0-9]* equal=\\d+ differs=\\d+ pending=\\d+ kept=\\d+ hidden=\\d+ twins=\\d+ unpaired=\\d+ classes=/ 0 lines (want >= 1)"], "when": ["ts3fixes: (overflow keys) lines capped at 400"] }
+  },
+  {
+   "id": "tomb-targetexception", "on": "verdict", "verdict": "known", "fix": ["5fb871f74"],
+   "class": "TargetException: MethodInfo.Invoke on a hooked (swapped) method in the page-in replay tomb step",
+   "match": "^forbidden log lines: log /cloudedborn: \\.\\* threw/", "when": "replay lot=0x[0-9A-F]{16} step tomb threw TargetException",
+   "cases": { "match": ["forbidden log lines: log /cloudedborn: .* threw/ 1 lines (want <= 0)"], "when": ["ts3fixes: cloudedborn: replay lot=0x6C11001AFEEEF710 step tomb threw TargetException: Unable to invoke an invalid target."] }
+  },
+  {
+   "id": "differs-by-lots", "on": "verdict", "verdict": "byLots", "lots": "differs",
+   "class": "page-in check differs: explained by its lots",
+   "match": "^forbidden log lines: log /\\^ts3fixes: cloudedborn: (differs lot=|pagein lot=.*census=differs)",
+   "cases": { "match": ["forbidden log lines: log /^ts3fixes: cloudedborn: differs lot=/ 2 lines (want <= 0)", "forbidden log lines: log /^ts3fixes: cloudedborn: pagein lot=0x[0-9A-F]{16} why=.* census=differs/ 1 lines (want <= 0)"] }
+  },
+  {
+   "id": "apartment-marker-refused", "on": "verdict", "verdict": "known", "fix": ["60669b8a2"],
+   "class": "apartment target refused at the mark (pins: PublicRoomMarker): HasVirtualResidentialSlots set only after the new-game mark",
+   "match": "^events not fired: log /cloudedborn: apartment-replay lot=", "when": "cloudedborn: refused lot=0x[0-9A-F]{16} .*pins: PublicRoomMarker",
+   "cases": { "match": ["events not fired: log /cloudedborn: apartment-replay lot=0xF5900033BA9E8B40 / 0 lines (want >= 1)"], "when": ["ts3fixes: cloudedborn: refused lot=0xF5900033BA9E8B40 objects=176 rules: pinned object | pins: PublicRoomMarker"] }
+  },
+  {
+   "id": "roundtrip-collateral", "on": "verdict", "verdict": "collateral",
+   "class": "same failure as the round trip check (its events/forbidden echo)",
+   "match": "^(forbidden log lines: log /cloudedborn: roundtrip(-diff)? |events not fired: log /cloudedborn: roundtrip listed )",
+   "cases": { "match": ["forbidden log lines: log /cloudedborn: roundtrip .* differs [1-9]/ 1 lines (want <= 0)", "events not fired: log /cloudedborn: roundtrip listed [1-9][0-9]* equal [1-9][0-9]* differs 0 pending 0/ 0 lines (want >= 1)", "forbidden log lines: log /cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects [0-9]+/[0-9]+ native [0-9]+ sims [0-9]+ diff / 21 lines (want <= 0)"] }
+  },
+  {
+   "id": "game2-flow-collateral", "on": "verdict", "verdict": "collateral",
+   "class": "game-2 born flow cut short by an earlier failure (manifest, born list, counters, spawn, kept, hold, holder, pairing, catch-up lines never logged)",
+   "match": "^events not fired: log /(clouded: born (manifest-written|manifest-read|list|pagein-native)|cloudedborn: (counters|hold left|status left|holder \\w+ ok|time portal replay)|\\^ts3fixes: cloudedborn: (kept|spawn|pagein|arch-t|pairing)|\\^ts3fixes: clouded summary|\\^ts3fixes: clouded-catchup|clouded-catchup: state)",
+   "cases": { "match": ["events not fired: log /clouded: born manifest-written lots=[1-9]/ 0 lines (want >= 1)", "events not fired: log /clouded: born list .* lots=[1-9]/ 0 lines (want >= 1)", "events not fired: log /cloudedborn: hold left [1-9]/ 0 lines (want >= 1)",
+     "events not fired: log /cloudedborn: holder tube ok/ 0 lines (want >= 1)", "events not fired: log /^ts3fixes: cloudedborn: pairing lot=0x[0-9A-F]{16} path=defer defer=0x[0-9A-F]+$/ 0 lines (want >= 1)",
+     "events not fired: log /^ts3fixes: clouded-catchup: lot=0x[0-9A-F]{16} mechanisms=(\\S*,)?Plant\\.EvaluatePlantGrowth:[1-9]/ 0 lines (want >= 1)"] }
+  },
+  {
+   "id": "wbd-replaced", "on": "lot", "verdict": "known", "fix": ["60669b8a2"],
+   "class": "replaced world-builder data object (EA ReplaceWithCorrectInstanceIfNecessary) settled after the replay",
+   "match": "WorldBuilderData|wbd-pending",
+   "cases": { "match": ["ts3fixes: cloudedborn: roundtrip-diff lot=0x6C11003475223B90 via=save objects 53/54 held 0/0 native 53/54 sims 0/0 diff missing WorldBuilderData+WorldBuilderDataObject leveldiff -WorldBuilderData+WorldBuilderDataObject@L0 invdiff none", "ts3fixes: cloudedborn: wbd-pending lot=0xF5900033BA9E8AF0 left=1 passes=600 objects=92/91"] }
+  },
+  {
+   "id": "oow-toys", "on": "lot", "verdict": "known", "fix": ["5d08012c0"],
+   "class": "world-file out-of-world ToyBoxToy objects: page-in did not run EA's CleanupObjectsNotOnLot (MaxInt level)",
+   "match": "[+-](Boat|Car|Pony|Rabbit|Rocket)@L2147483647",
+   "cases": { "match": ["ts3fixes: cloudedborn: differs lot=0x6C11001B51A4D8B0 rc=-21 objects=291/259 census 1a2b3c4d/5e6f7a8b worth 125012/124948 random=0 diff extra Boatx9,Carx5,Ponyx7,Rabbitx5,Rocketx6 leveldiff +Boat@L2147483647 x9,+Car@L2147483647 x5"] }
+  },
+  {
+   "id": "held-count-outside-vector", "on": "lot", "verdict": "known", "fix": ["55eea2d5f"],
+   "class": "inventory-held count rule: Held subtracted items no longer in the lot vector (after inv-home)",
+   "match": "via=save objects \\d+/\\d+ held 0/[1-9]\\d* [^\\n]*@L2147483647",
+   "cases": { "match": ["ts3fixes: cloudedborn: roundtrip-diff lot=0x6C11001FE4606BD0 via=save objects 278/278 held 0/48 native 278/278 sims 0/0 diff missing BookGeneralx24,BookSkillx18,BookToddlerx6 leveldiff -BookGeneral@L2147483647 x24"] }
+  },
+  {
+   "id": "inventory-maxint", "on": "lot", "verdict": "known", "fix": ["2d8fc3d2b", "92ed4b5fe"],
+   "class": "inventory-held MaxInt: container items left in the lot vector by our page-in (EA loads keep them in the global manager)",
+   "match": "via=save [^\\n]*diff missing [^\\n]*-\\w+@L2147483647",
+   "cases": { "match": ["ts3fixes: cloudedborn: roundtrip-diff lot=0x6C11001FE4606BD0 via=save objects 278/326 native 278/326 sims 0/0 diff missing BookGeneralx24,BookSkillx18,BookToddlerx6 leveldiff -BookGeneral@L2147483647 x24,-BookSkill@L2147483647 x18"] }
+  },
+  {
+   "id": "sim-phone-census", "on": "lot", "verdict": "known", "fix": ["92ed4b5fe"],
+   "class": "Sim content in the census: per-Sim PhoneSmart in a Sim's inventory (native lists it, script does not)",
+   "match": "-PhoneSmart@L0",
+   "cases": { "match": ["ts3fixes: cloudedborn: roundtrip-diff lot=0x6C11001D738A2AE0 via=save objects 226/226 native 229/229 sims 5/5 diff missing PhoneSmart leveldiff -PhoneSmart@L0"] }
+  },
+  {
+   "id": "simheld-at-reload", "on": "lot", "verdict": "known", "fix": ["c3e00b4e0"],
+   "class": "Sim-held: object placed at the save, carried by a Sim at the reload (NPC trash bag)",
+   "match": "via=save objects (\\d+)/\\1 held 0/0 native (\\d+)/\\2 sims [1-9]\\d*/[1-9]\\d* diff missing \\w+ leveldiff -\\w+@L\\d+ invdiff none",
+   "cases": { "match": ["ts3fixes: cloudedborn: roundtrip-diff lot=0x6C11001ADE9027C0 via=save objects 284/284 held 0/0 native 284/284 sims 1/1 diff missing TrashPile leveldiff -TrashPile@L0 invdiff none"],
+     "noMatch": ["ts3fixes: cloudedborn: roundtrip-diff lot=0xF59000345CBEA780 via=save objects 82/83 held 0/0 native 82/83 sims 1/1 diff missing TreePlumbPurple leveldiff -TreePlumbPurple@L0 invdiff none"] }
+  },
+  {
+   "id": "roundtrip-before-queued-check", "on": "lot", "verdict": "known", "fix": ["88a818f59"],
+   "class": "round trip judged a lot by its row while its page-in check was still queued (status left 0 .. checks 1): the arch twins CbFinish drops were still on the lot (docs/370 §89)",
+   "match": "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} objects \\d+/\\d+ native \\d+ sims \\d+ diff extra (Pool|Stairs)x\\d+[^\\n]*\\n[\\s\\S]*cloudedborn: arch-twins lot=0x[0-9A-F]{16} arch=\\d+ layer=\\d+ dropped=[1-9]",
+   "cases": { "match": ["ts3fixes: cloudedborn: roundtrip-diff lot=0x6C11001AFEEEF710 objects 155/153 native 157 sims 0 diff extra Poolx2 leveldiff +Pool@L-1 x2\nts3fixes: cloudedborn: arch-twins lot=0x6C11001AFEEEF710 arch=2 layer=2 dropped=2 busy=0 wbd=0"],
+     "noMatch": ["ts3fixes: cloudedborn: roundtrip-diff lot=0x6C11001AFEEEF710 objects 155/153 native 157 sims 0 diff extra Poolx2 leveldiff +Pool@L-1 x2", "ts3fixes: cloudedborn: arch-twins lot=0x6C11001AFEEEF710 arch=2 layer=2 dropped=2 busy=0 wbd=0"] }
+  },
+  {
+   "id": "recloud-reload-hidden-beside", "on": "lot", "verdict": "known", "fix": ["31cce82bf", "102b9bd4c"],
+   "class": "re-clouded lot paged at the save: a load-time native-only object beside the page counted at the reload-in (docs/370 §88)",
+   "match": "recloud reload-in lot=0x[0-9A-F]{16} census=differs objects=\\d+/\\d{2,} kept-out=\\d+( beside-out=\\d+)? missing \\[\\] extra \\[<no script>(, <no script>)*\\]",
+   "cases": { "match": ["ts3fixes: cloudedborn: recloud reload-in lot=0x6C11001AFEEEF710 census=differs objects=155/154 kept-out=1 missing [] extra [<no script>]"],
+     "noMatch": ["ts3fixes: cloudedborn: recloud reload-in lot=0x6C11001AFEEEF710 census=differs objects=154/2 kept-out=1 missing [Sims3.Gameplay.Objects.Environment.WeatherStone] extra [<no script>, <no script>]", "ts3fixes: cloudedborn: recloud reload-in lot=0x6C11001AFEEEF710 census=equal objects=154/154 kept-out=1"] }
+  },
+  {
+   "id": "recloud-paged-save-census", "on": "lot", "verdict": "known", "fix": ["5d08012c0"],
+   "class": "re-clouded lot still paged at the save: save census taken from the 2 objects beside the page (refused save page-in)",
+   "match": "recloud reload-in lot=0x[0-9A-F]{16} census=differs objects=\\d+/\\d kept-out",
+   "cases": { "match": ["ts3fixes: cloudedborn: recloud reload-in lot=0x6C11001AFEEEF710 census=differs objects=154/2 kept-out=1 missing [Sims3.Gameplay.Objects.Environment.WeatherStone] extra [<no script>, <no script>]"] }
+  },
+  {
+   "id": "recloud-row-born-formula", "on": "lot", "verdict": "known", "fix": ["386b17e11", "5d08012c0"],
+   "class": "re-cloud row judged by the born formula after the reload (worth N/0, diff none)",
+   "match": "cloudedborn: differs lot=0x[0-9A-F]{16} rc=-21 (rcrow )?objects=\\d+/\\d+ census \\w+/\\w+ worth \\d+/0 random=\\d+ diff none",
+   "cases": { "match": ["ts3fixes: cloudedborn: differs lot=0x6C11001AFEEEF710 rc=-21 objects=152/153 census 0f1c1211/b31b51f6 worth 77874/0 random=0 diff none leveldiff none classes SmokeDetector,Mailbox"] }
+  },
+  {
+   "id": "weatherstone-after-pagein", "on": "lot", "verdict": "known", "fix": ["cfd6fef90"],
+   "class": "weather stone placed on a born lot after its page-in (kCloudedWeatherStone path, why=weather stone) and before its check: counted as lot content, not a kept spawn; fixed builds log `cloudedborn: kept ... classes WeatherStone late` (docs/370 §90)",
+   "match": "cloudedborn: differs lot=0x[0-9A-F]{16} rc=-21 objects=\\d+/\\d+ census \\w+/\\w+ worth (\\d+)/\\1 random=0 diff extra WeatherStone leveldiff \\+WeatherStone@L0 classes",
+   "cases": { "match": ["ts3fixes: cloudedborn: differs lot=0x7D6F0014C9E07310 rc=-21 objects=12/11 census 2fbd5446/47de302f worth 59065/59065 random=0 diff extra WeatherStone leveldiff +WeatherStone@L0 classes RabbitHoleDoorJigx4,WeatherStone,PlantBoxwood,TreePalmDate,SearchLightRabbitHolex4,Stadium", "ts3fixes: cloudedborn: differs lot=0xF59000346014B4C0 rc=-21 objects=43/41 census bdb62b01/ab23dada worth 41210/41210 random=0 diff extra WeatherStone leveldiff +WeatherStone@L0 classes RabbitHoleDoorJigx2"],
+     "noMatch": ["ts3fixes: cloudedborn: kept lot=0x7D6F0014C9E07310 spawns=1 hidden=0 classes WeatherStone late", "ts3fixes: cloudedborn: differs lot=0xF59000346014B4C0 rc=-21 objects=43/41 census bdb62b01/ab23dada worth 41210/41210 random=0 diff extra WeatherStone,Mailbox leveldiff +WeatherStone@L0 classes RabbitHoleDoorJigx2"] }
+  },
+  {
+   "id": "kept-spawn-save-roundtrip", "on": "lot", "verdict": "known", "fix": ["5bf80b574"],
+   "class": "save round trip: a weather stone kept as a spawn at the save (left out of the save snap) counted as lot content after the reload; native equal, no new object. Fixed builds log `cloudedborn: load-snap kept-at-save` (docs/370 §91)",
+   "match": "cloudedborn: roundtrip-diff lot=0x[0-9A-F]{16} via=save objects (\\d+)/\\d+ held \\d+/\\d+ native (\\d+)/\\2 sims \\d+/\\d+ simheld \\d+/\\d+ diff extra WeatherStone leveldiff \\+WeatherStone@L\\d+ invdiff none",
+   "cases": { "match": ["ts3fixes: cloudedborn: roundtrip-diff lot=0xF57B0023FE0B9190 via=save objects 4/3 held 0/0 native 4/4 sims 0/0 simheld 0/0 diff extra WeatherStone leveldiff +WeatherStone@L0 invdiff none"],
+     "noMatch": ["ts3fixes: cloudedborn: roundtrip-diff lot=0xF57B0023FE0B9190 via=save objects 5/3 held 0/0 native 5/4 sims 0/0 simheld 0/0 diff extra WeatherStone leveldiff +WeatherStone@L0 invdiff none", "ts3fixes: cloudedborn: roundtrip-diff lot=0xF57B0023FE0B9190 via=save objects 5/3 held 0/0 native 4/4 sims 0/0 simheld 0/0 diff extra WeatherStone,Mailbox leveldiff +WeatherStone@L0,+Mailbox@L0 invdiff none"] }
+  },
+  {
+   "id": "desim-events-not-fired", "on": "verdict", "verdict": "expected",
+   "class": "test-only miss: de-sim stub lines not fired while the round trip is green (de-sim Sims are stubs, no NPC home out at the scan; repro fixed by bugfix/npchome-desim-repro-1206). Not a game bug, no agent needed",
+   "match": "events not fired: log /clouded-desim: \\(lot\\|pagein-for\\|walkoff\\|state\\|fade\\)/ 0 lines",
+   "cases": { "match": ["FAIL: events not fired: log /clouded-desim: (lot|pagein-for|walkoff|state|fade)/ 0 lines (want >= 1)","events not fired: log /clouded-desim: (lot|pagein-for|walkoff|state|fade)/ 0 lines (want >= 1)"] }
+  },
+  {
+   "id": "recloud-refused-household-near", "on": "verdict", "verdict": "expected",
+   "class": "test-only miss: re-cloud refused for a household-near lot (correct: lots near a household Sim never cloud). The repro picked an NPC home near the household; RcPickNpc now picks one RecloudDecide accepts (bugfix/recloud-npc-pick-1206). Not a game bug, no agent needed",
+   "match": "no loaded NPC home re-clouded in \\d+ s .*recloud refused lot=0x[0-9A-F]{16}: near a household Sim",
+   "cases": { "match": ["hollow repro: no loaded NPC home re-clouded in 120 s (the answer names the refusal) \"recloud: recloud refused lot=0x6C11001D738A2AE0: near a household Sim\""],
+    "noMatch": ["hollow repro: no loaded NPC home re-clouded in 120 s (the answer names the refusal) \"recloud: REFUSED no loaded NPC home\"", "recloud: recloud refused lot=0x6C11001D738A2AE0: near the camera"] }
+  },
+  {
+   "id": "hhplan-no-far-clouded-lot", "on": "verdict", "verdict": "expected",
+   "class": "test-only miss: hhplan repro found no far clouded lot (a re-clouded venue pages itself back in on Sim arrival and the second pick was the route lot again; Play pages every NPC home in; repro fixed by bugfix/hhplan-far-lot-1206). Not a game bug, no agent needed",
+   "match": "hhcam no far clouded lot",
+   "cases": { "match": ["repro step reflect_call answer does not match /clouded-household: hhcam lot=.. dist=../: clouded-household: hhcam no far clouded lot"],
+    "noMatch": ["clouded-household: hhcam lot=0x090800218A79BDF0 dist=412", "clouded-household: hhroute no go-here"] }
+  },
+  {"id": "repro-target-lot-must-load", "on": "verdict", "verdict": "expected", "class": "test-only miss: the repro's target lot is must-load (an untagged venue type is never clouded, docs/376 coverage gap), so the step expecting it clouded sees born=False. Repro fix: catchuppick skips untagged venues (bugfix/laned-alarm-lot-1206). Not a game bug, no agent needed", "match": "clouded-catchup: state lot=0x[0-9A-F]{16} .*born=False", "when": "cloudedborn: pagein lot=0x[0-9A-F]{16} why=must-load: untagged venue type", "cases": {"match": ["clouded-catchup: state lot=0x090800218A79BDF0 plants=4 stages=Mature:2,Harvest:2 ... born=False day=2.52 on=True"], "when": ["cloudedborn: pagein lot=0x090800218A79BDF0 why=must-load: untagged venue type (counted from objects at world load) rc=0"], "noMatch": ["clouded-catchup: state lot=0x090800218A79BDF0 plants=4 stages=Mature:2,Harvest:2 born=True day=2.52 on=True"]}},
+  {"id": "holder-piano-no-born-community", "on": "verdict", "verdict": "expected", "class": "test-only miss: holder piano FAIL no born community piano (after the reload only the re-clouded residential lot is born, and no marked Bridgeport lot with a Piano is a community lot; use-check then read the Sim's own interaction). Repro fixed by removing the steps (bugfix/bp-roundtrip2-1206); piano is covered by clouded-holdersr2-1205. Not a game bug, no agent needed",
+   "match": "holder piano FAIL no born community piano",
+   "cases": { "match": ["holder piano FAIL no born community piano"], "noMatch": ["holder piano PASS community piano born", "holder bench FAIL no born community bench"] }
+  },
+  {"id": "prestart-pagein-check-lost", "on": "lot", "verdict": "known", "fix": ["fc5d20a2c"],"class": "born lot paged in before the world-loaded event (travel / save load, a Sim placed on it: venue-missed backstop); CbWorldLoaded dropped its queued check, so the no-reload round trip judged it by the world-file row after live play (HoloPet / hover car churn). Fixed builds keep the check (a `cloudedborn: pagein lot=` line for the lot), docs/370 §92", "match": "^(?![\\s\\S]*cloudedborn: pagein lot=)(?=[\\s\\S]*clouded: born pagein-native lot=0x[0-9A-F]{16} rc=(?:0|-21) )[\\s\\S]*(?:answer: 0x[0-9A-F]{16} objects \\d+/\\d+ census|roundtrip-diff lot=0x[0-9A-F]{16} objects \\d+/\\d+ native)", "cases": {"match": ["clouded: born pagein-native lot=0x5DE500554047DE10 rc=-21 objects=519 vanilla=516 census=ok defer=0x107 left=11\nanswer: 0x5DE500554047DE10 objects 520/516 census d57b0534/8c1ee3ec"],"noMatch": ["answer: 0x5DE500554047DE10 objects 520/516 census d57b0534/8c1ee3ec", "clouded: born pagein-native lot=0x5DE50055511F82E0 rc=-21 objects=377 vanilla=379 census=ok defer=0x107 left=5\nts3fixes: cloudedborn: pagein lot=0x5DE50055511F82E0 why=must-load: near a household Sim rc=0 ms=256.6 passes=61 objects=379 vanilla=379 random=0 worth=265423 vanilla-worth=265423 census=equal\nanswer: 0x5DE50055511F82E0 objects 381/379 census 100b91ba/b247afa7"]}},
+  {
+   "id": "store-census-fill-held",
+   "on": "verdict",
+   "verdict": "known",
+   "fix": [
+    "6b69c7290"
+   ],
+   "class": "hollow repro: clouded-store-census-* set the step-7 fill hold and dropped the save/reload that cleared it (a rewind snapshot also keeps it), so the left-0 wait hung on lots no must-load reached; fixed repros run CloudedBornCheck unhold after the NPC pick",
+   "match": "reflect_call until \\[\\{\"path\":\"\",\"equals\":0\\}\\] not met in \\d+ s: [1-9]|does not match /cloudedborn: status left 0 /|answer does not match /cloudedborn: roundtrip listed .*: cloudedborn: roundtrip listed \\d+ equal \\d+ differs 0 pending [1-9]",
+   "when": "(?<![\\s\\S])(?![\\s\\S]*cloudedborn: unhold left)[\\s\\S]*cloudedborn: hold left [1-9]",
+   "cases": {
+    "match": [
+     "SOFT FAIL step 14 reflect_call: 10:11:57 FAIL: reflect_call until [{\"path\":\"\",\"equals\":0}] not met in 1200 s: 2",
+     "SOFT FAIL step 15 reflect_call: FAIL: repro step reflect_call answer does not match /cloudedborn: status left 0 /: cloudedborn: status left 2 marks 1 ok 41 failed 0 refills 0 forced 41 manifests 0 unknown 0 differs 0 sitpending 0 checks 0"
+    ],
+    "noMatch": [
+     "SOFT FAIL step 14 reflect_call: 10:11:57 FAIL: reflect_call until [{\"path\":\"\",\"equals\":0}] not met in 1200 s: 0",
+     "SOFT FAIL step 16 reflect_call: FAIL: repro step reflect_call answer does not match /cloudedborn: roundtrip listed [1-9][0-9]* equal [1-9][0-9]* differs 0 pending 0/: cloudedborn: roundtrip listed 43 equal 42 differs 1 pending 0 ruled 0 via save 0 pagein 43 row 0"
+    ],
+    "when": [
+     "ts3fixes: cloudedborn: hold left 6"
+    ]
+   }
+  },
+  {
+   "id": "born-urn-h3-disagree",
+   "on": "verdict",
+   "verdict": "known",
+   "fix": [
+    "474877741"
+   ],
+   "class": "our bug: under kCloudedBornUrns the H3 initializer list still pinned classes named Urnstone (H7 was lifted), so urn subclasses skipped the per-urn hold and the class-list cross-check logged a disagree line (docs/370 §71.4)",
+   "match": "forbidden log lines: log /\\^ts3fixes: cloudedhooks: disagree /",
+   "when": "(?<![\\s\\S])(?![\\s\\S]*cloudedhooks: disagree type=(?!\\S*Urnstone)\\S+)[\\s\\S]*cloudedhooks: disagree type=\\S*Urnstone\\S* classlist=none hooks=Urnstone",
+   "cases": {
+    "match": [
+     "forbidden log lines: log /^ts3fixes: cloudedhooks: disagree / 1 lines (want <= 0)"
+    ],
+    "noMatch": [
+     "forbidden log lines: log /^ts3fixes: cloudedborn: refused / 1 lines (want <= 0)"
+    ],
+    "when": [
+     "ts3fixes: cloudedhooks: disagree type=Sims3.Gameplay.Objects.UrnstoneHuman classlist=none hooks=Urnstone"
+    ]
+   }
+  },
+  {
+   "id": "rh-lots-paged-live-untagged", "on": "verdict", "verdict": "known", "fix": ["7c9cbdf99"],
+   "class": "hollow repro from our bug: CbScan re-read the venue sub type live and a born lot reads kCommercialUndefined, so every born rabbit-hole lot paged in at Play as must-load: untagged venue type; no rabbit hole stayed out (rhout False), the kCloudedRhAway hooks never ran",
+   "match": "cloudedborn: rhaway on True sites \\d+ away 0 rhout False ",
+   "cases": { "match": ["SOFT FAIL step 17 reflect_call: FAIL: repro step reflect_call answer does not match /cloudedborn: rhaway on True sites 4 away [1-9]\\d* /: cloudedborn: rhaway on True sites 4 away 0 rhout False prosports 0 bound 0"], "noMatch": ["SOFT FAIL step 17 reflect_call: FAIL: repro step reflect_call answer does not match /cloudedborn: rhaway on True sites 4 away [1-9]\\d* /: cloudedborn: rhaway on True sites 4 away 0 rhout True prosports 0 bound 0"] }
+  },
+  {
+   "id": "careers-compare-week-apart", "on": "verdict", "verdict": "known", "fix": ["7c9cbdf99"],
+   "class": "test design: clouded-rhaway-sv-sp compared careers-base at game 1 Play with careers after a sim-week of game 2 (two new games: StoryProgression jobs and age-up schools diverge); the strict compare now runs at game 2 Play with held 0",
+   "match": "does not match /cloudedborn: careers equal \\[1-9\\]\\[0-9\\]\\* differs 0 missing 0/: ",
+   "cases": { "match": ["FAIL: repro step reflect_call answer does not match /cloudedborn: careers equal [1-9][0-9]* differs 0 missing 0/: cloudedborn: careers equal 85 differs 12 missing 0 jobs 63 held 0"], "noMatch": ["FAIL: repro step reflect_call answer does not match /cloudedborn: careers equal [1-9][0-9]* differs 0 missing 0 jobs \\d+ held 0 /: cloudedborn: careers equal 85 differs 1 missing 0 jobs 63 held 0"] }
+  },
+  {
+   "id": "pagein-preStart-outside-plus1", "on": "lot", "verdict": "known", "fix": ["949b43dc3"],
+   "class": "load-time page-in, ids > objects: a pre-start page-in puts the listed Outside objects (docs/370 s94) in the lot vector; census and worth equal, +1 object (fixed: the check counts Count+Outside at both ends)",
+   "match": "differs lot=0x[0-9A-F]{16} rc=-21 objects=\\d+/\\d+ census ([0-9a-f]{8})/\\1 worth (\\d+)/\\2 random=0 diff none leveldiff none",
+   "cases": { "match": ["ts3fixes: cloudedborn: differs lot=0xF5900033BA9E8C10 rc=-21 objects=168/167 census d53bbc0e/d53bbc0e worth 76326/76326 random=0 diff none leveldiff none classes MailboxWall,FridgeModerate"], "noMatch": ["ts3fixes: cloudedborn: differs lot=0x6C11001B51A4D8B0 rc=-21 objects=291/259 census 1a2b3c4d/5e6f7a8b worth 125012/124948 random=0 diff extra Boatx9 leveldiff +Boat@L2147483647 x9"] }
+  }
+ ]
+}

@@ -29,10 +29,10 @@ export type Snap = {
   handles: [number, string, number][]; threads: [number, string, number][]; regions: Region[]; hashes: Record<string, string>;
 };
 
-const shell = () => { try { execFileSync('pwsh', ['-NoProfile', '-Command', 'exit 0'], { stdio: 'ignore', timeout: 30000 }); return 'pwsh'; } catch { return 'powershell'; } };
+const shell = () => { try { execFileSync('pwsh', ['-NoProfile', '-Command', 'exit 0'], { windowsHide: true, stdio: 'ignore', timeout: 30000 }); return 'pwsh'; } catch { return 'powershell'; } };
 
 export function pidOf(name: string): number {
-  const out = execFileSync('tasklist', ['/FI', `IMAGENAME eq ${name}`, '/FO', 'CSV', '/NH'], { encoding: 'utf8', timeout: 30000 });
+  const out = execFileSync('tasklist', ['/FI', `IMAGENAME eq ${name}`, '/FO', 'CSV', '/NH'], { windowsHide: true, encoding: 'utf8', timeout: 30000 });
   const m = out.match(/^"[^"]+","(\d+)"/m);
   if (!m) throw new Error(`${name} not running`);
   return +m[1];
@@ -147,7 +147,15 @@ async function selfCheck() {
   // toy outlives slow snaps under load (11-17: a 30 s toy exited mid-check while a game job ran)
   const toy = spawn('C:\\Windows\\SysWOW64\\ping.exe', ['-n', '300', '127.0.0.1'], { stdio: 'ignore', windowsHide: true });
   try {
-    await new Promise(r => setTimeout(r, 800));
+    // wait until the toy finished loading (handle + thread count equal on two snaps), not a fixed sleep: under load a
+    // half-started toy changes handles between snaps (flake 2026-12-03; was a fixed 800 ms; re-enable nothing, this is the fix)
+    let prev = '', settled = false;
+    for (let i = 0; i < 20 && !settled; i++) {
+      await new Promise(r => setTimeout(r, 300));
+      const p = snap(toy.pid!, join(dir, 'w.json'), false), k = `${p.handleCount}/${p.threads.length}`;
+      settled = k === prev && p.handles.length >= 1; prev = k;
+    }
+    assert.ok(settled, `toy never settled (${prev})`);
     const a = snap(toy.pid!, join(dir, 'a.json')), b = snap(toy.pid!, join(dir, 'b.json'));
     assert.equal(a.wow64, true, 'toy is 32-bit');
     assert.ok(a.threads.length >= 1 && a.regions.length > 10 && a.totals.image > 0 && a.totals.private > 0);
@@ -164,7 +172,11 @@ async function selfCheck() {
     assert.ok(d.pages.compared > 0 && d.pages.changedPct < 50, `toy churn ${JSON.stringify(d.pages)}`);
     // diff logic on a synthetic change: one thread, one handle, one allocation, one page
     const c: Snap = structuredClone(a);
-    c.threads.push([999999, '0x0', 1]); c.handles.push([0xfff0, 'Mutant', 0]); c.regions.push(['0x7F000000', 65536, '0x7F000000', 'C', 4, 'P', null]);
+    // synthetic base must not be a real allocation base of the toy: diff keys allocations by base, and WOW64 sometimes has one at
+    // 0x7F000000 (selftest-all FAIL 2026-12-03: allocated 0 / 0 MB), so take the first free 64 KB base below it
+    const used = new Set(a.regions.map(r => big(r[2]))); let fb = 0x7F000000n; while (used.has(fb)) fb -= 0x10000n;
+    const fbs = '0x' + fb.toString(16).toUpperCase().padStart(8, '0');
+    c.threads.push([999999, '0x0', 1]); c.handles.push([0xfff0, 'Mutant', 0]); c.regions.push([fbs, 65536, fbs, 'C', 4, 'P', null]);
     const [k0, h0] = Object.entries(c.hashes)[0]; const buf = Buffer.from(h0, 'base64'); buf.writeBigUInt64LE(12345n, 0); c.hashes[k0] = buf.toString('base64');
     const dc = diff(a, c);
     assert.deepEqual([dc.threads.created, dc.handles.opened, dc.handles.openedByType.Mutant, dc.regions.allocated, dc.regions.allocatedMB, dc.pages.changed], [1, 1, 1, 1, 0.1, 1]);

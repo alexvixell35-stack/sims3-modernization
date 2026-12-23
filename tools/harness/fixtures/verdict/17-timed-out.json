@@ -1,0 +1,23 @@
+{
+ "note": "timedOut:true with a PASS line",
+ "queue": "fx",
+ "job": {
+  "id": "a"
+ },
+ "row": {
+  "job": "a",
+  "pass": false,
+  "exitCode": 1,
+  "start": "fresh",
+  "crashed": false,
+  "timedOut": true,
+  "verdict": [
+   "PASS: profile 10 min"
+  ]
+ },
+ "expect": {
+  "kind": "FAIL",
+  "suggest": "suggest OFF",
+  "agent": true
+ }
+}

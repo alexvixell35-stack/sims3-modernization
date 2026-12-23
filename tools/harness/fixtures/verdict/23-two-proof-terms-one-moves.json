@@ -1,0 +1,41 @@
+{
+ "note": "a>=1,b>=1 with only a moving is not PASS",
+ "queue": "fx",
+ "job": {
+  "id": "a",
+  "run": {
+   "profile": {
+    "minutes": 5,
+    "fixesRequire": "aaa_one>=1,bbb_two>=1"
+   }
+  }
+ },
+ "row": {
+  "job": "a",
+  "pass": true,
+  "exitCode": 0,
+  "start": "fresh",
+  "crashed": false,
+  "timedOut": false,
+  "verdict": [
+   "PASS: profile 5 min"
+  ],
+  "fixActivity": {
+   "counters": {
+    "aaa_one": {
+     "before": 0,
+     "after": 4
+    },
+    "bbb_two": {
+     "before": 2,
+     "after": 2
+    }
+   }
+  }
+ },
+ "expect": {
+  "kind": "HOLLOW",
+  "suggest": "RERUN",
+  "agent": true
+ }
+}

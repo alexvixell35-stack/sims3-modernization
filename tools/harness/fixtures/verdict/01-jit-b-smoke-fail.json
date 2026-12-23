@@ -1,0 +1,32 @@
+{
+ "note": "jit-release-smoke-1129 bp-jit1129b-smoke: 2 new script errors (StackOverflowException in NRaas ErrorTrap) = FAIL",
+ "queue": "jit-release-smoke-1129",
+ "job": {
+  "id": "bp-jit1129b-smoke"
+ },
+ "row": {
+  "job": "bp-jit1129b-smoke",
+  "pass": false,
+  "exitCode": 0,
+  "start": "fresh",
+  "verdict": [
+   "PASS: <repo>\\probe-out\\save-reload\\BP-play-2026-11-29T1011Z.json",
+   "PASS: repro events fired",
+   "PASS: no forbidden log lines",
+   "REPORT: 0 script errors matching Attempting to yield in a non-yielding context",
+   "FAIL: 2 new script errors (max 0, 2 known EA ignored): ScriptError_<host>__11-29-2026__18-12-06__29F1B9BC.xml, ScriptError_<host>__11-29-2026__18-17-28__ACCDA795.xml"
+  ],
+  "crashed": false,
+  "timedOut": false,
+  "noise": "medium",
+  "na": false,
+  "counters": {
+   "delta": {}
+  }
+ },
+ "expect": {
+  "kind": "FAIL",
+  "suggest": "suggest OFF",
+  "agent": true
+ }
+}

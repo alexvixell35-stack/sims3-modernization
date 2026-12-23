@@ -36,10 +36,12 @@ namespace Ts3Fixes
     // Nothing is teleported or skipped and no check is dropped; a wait whose plan also fails without people (locked door,
     // object in the way) keeps the game's wait.
     //
-    // Scope: standwaitfix covers Sims the player does not control; household and selected Sims (as waiter or as the
-    // pushed Sim) need standwaitfixhh as well. With the switches off the hooks only
+    // Scope: standwaitfix covers every Sim, household and selected too, as waiter or as the pushed Sim (docs/1024;
+    // standwaitfixhh no longer read). With the switches off the hooks only
     // count: blocked cycles, waits that ran to the timeout, and what the fix would have done (compare mode).
     // standwaitlog writes one line per wait that had blocked cycles. Counters 4300-4319. Check: StandWaitCheck.
+    // A blocked cycle whose plan failed on a locked destination portal goes to StandWaitLocked.cs first (standwaitlocked,
+    // docs/686 §7): a privacy lock ends the wait after kStandWaitLockedCycles cycles.
     public static partial class Fixes
     {
         const int kSwfWaits = 4300, kSwfBlockedCycles = 4301, kSwfBlockedWaits = 4302, kSwfTimeouts = 4303, kSwfYields = 4304, kSwfWouldYield = 4305,
@@ -55,7 +57,19 @@ namespace Ts3Fixes
             public int Cycles, Blocked, RunBlocked, PushCycles, Pushed, LastPushCycle, NextPass, Delays, YieldCycle, PassCycle, Probes;
             public int WouldYield, WouldPush, WouldPass;
             public bool Yielded, Passed, Exempt, On, PushAcceptedLast;
+            // StandWaitSocial.cs: failed people-free passes of a social, the cycle it gave up in / would have
+            public int SocFails, SocGaveUp, SocWould;
+            // StandWaitNoDest.cs: people-free passes that found no destination (in a row / in all), the cycle it gave up in / would have
+            public int NoDestRun, NoDestPasses, NoDestGaveUp, NoDestWould;
+            public bool NoDestExempt;
+            public bool SocExempt;
             public bool SpsCounted;  // ShareLanes.cs: simpass judged this wait past the grace
+            // StandWaitLocked.cs: cycles with a locked destination portal / of them a privacy lock / such cycles in a row
+            public int Locked, Privacy, LockRun, LockKind, GaveUpCycle, WouldGiveUp, ClearedCycle;
+            public bool GaveUp, LockOn, LockExempt;
+            public string LockText = "";
+            public bool ClwCounted;  // ClipWait.cs: this wait is in its counters
+            public bool PrxCounted;  // PetRelax.cs: this wait is in its kept / would counters
             public readonly ulong[] Named = new ulong[kSwfMaxBlockers];
             public int NamedN;
             public string Plan = "", Mutual = "";
@@ -100,14 +114,15 @@ namespace Ts3Fixes
             public bool CycleHook(object controller, object userData)
             {
                 bool failedBefore = SwfPlanFailed(mInterruptedPath);
-                // simpass (ShareLanes.cs, docs/686 §8.8), off by default: a wait that goes on past the grace with only Sims in the way ends
-                return SwfCycle(this, mRoutingSim, mInterruptedPath, failedBefore, CycleOrig(controller, userData)) && SpsObstacleCycle(this, mRoutingSim, mInterruptedPath);
+                // simpass (ShareLanes.cs, docs/686 §8.8) and clipwait (ClipWait.cs, §9), off by default: a wait that goes on past the grace with only Sims in the way ends
+                return SwfCycle(this, mRoutingSim, mInterruptedPath, failedBefore, CycleOrig(controller, userData)) && SpsObstacleCycle(this, mRoutingSim, mInterruptedPath)
+                    && ClwObstacleCycle(this, mRoutingSim, mInterruptedPath);
             }
             public bool CycleOrig(object controller, object userData) { return true; } // receives StandAndWaitCycleHandler's original body
 
             public RouteAction.ActionResult PerformHook()
             {
-                // simpass (ShareLanes.cs, docs/686 §8), off by default: only Sims in the way near a portal = walk on, no wait
+                // simpass (ShareLanes.cs, docs/686 §8) and petrelax (PetRelax.cs, §11), off by default: only Sims or pets in the way near a portal = walk on, no wait
                 if (SpsAction(mRoutingSim, mInterruptedPath)) return RouteAction.ActionResult.ContinueAndFollowPath;
                 SwfBegin(this, mRoutingSim);
                 try { return PerformOrig(); }
@@ -220,7 +235,8 @@ namespace Ts3Fixes
                 RoutePlanResult res = path.PlanResult;
                 if (!keep || !failedBefore || res.Succeeded())
                 {
-                    st.RunBlocked = 0; st.NamedN = 0;
+                    if (st.LockRun > 0 && res.Succeeded()) SwlCleared(st, c);  // the lock ended while the Sim waited
+                    st.RunBlocked = 0; st.NamedN = 0; st.LockRun = 0;
                     return keep;
                 }
                 st.Blocked++; st.RunBlocked++;
@@ -229,10 +245,14 @@ namespace Ts3Fixes
                 if (st.Blocked > c[kSwfLongest]) c[kSwfLongest] = st.Blocked;
                 st.Plan = res.mType + " blocker " + res.mBlockerType;
 
-                bool fixOn = ShortcutOn("standwaitfix"), hhOn = ShortcutOn("standwaitfixhh");
+                bool fixOn = ShortcutOn("standwaitfix"), hhOn = true;  // docs/1024: wait resolution, no teleport, so every Sim (standwaitfixhh unused)
                 bool on = fixOn && SwfInScope(sim, hhOn);
                 st.On = on;
                 if (fixOn && !on) { st.Exempt = true; c[kSwfExempt]++; }
+
+                if (res.mType != RoutePlanResultType.FailedBecauseDestinationPortalLocked) st.LockRun = 0;
+                else if (SwlCycle(st, sim, path, on && sim.HasExitReason(ExitReason.CancelExternal | ExitReason.MidRoutePushRequested), c))
+                    return false;  // not "elected to exit": the game's own end of a wait that ran out (route failed)
 
                 int n = SwfBlockers(sim, path, res, hhOn || !fixOn);  // compare mode counts what both switches would do
                 st.NamedN = n;
@@ -278,9 +298,14 @@ namespace Ts3Fixes
                     else
                     {
                         c[kSwfProbes]++; st.Probes++;
-                        bool ok = false;
+                        bool ok = false, noDest = false;
                         path.SetOption(Route.RouteOption.BlockedByPeople, false);
-                        try { ok = path.Replan().Succeeded(); }
+                        try
+                        {
+                            RoutePlanResult pass = path.Replan();
+                            ok = pass.Succeeded();
+                            noDest = pass.mType == RoutePlanResultType.FailedBecauseNoDestinationSpecified;
+                        }
                         finally { if (!ok) path.SetOption(Route.RouteOption.BlockedByPeople, true); }  // the wait goes on as the game left it
                         if (ok)
                         {
@@ -294,6 +319,10 @@ namespace Ts3Fixes
                         }
                         if (shl) c[kShlPortalStillLocked]++;  // locked without people too: a real lock, the wait goes on
                         if (on) StandWaitCore.PassFailed(st.Blocked, ref st.NextPass, Instantiator.kStandWaitPassEvery);
+                        // docs/686 §30 (StandWaitSocial.cs): a social's spot out of reach without people too ends the wait as the timeout does
+                        if (on && SwsPassFailed(st, sim, sim.HasExitReason(ExitReason.CancelExternal | ExitReason.MidRoutePushRequested), c)) return false;
+                        // docs/955 §2 (StandWaitNoDest.cs): no destination even without people, for any other interaction, ends it the same way
+                        if (on && SwnPassFailed(st, sim, noDest, sim.HasExitReason(ExitReason.CancelExternal | ExitReason.MidRoutePushRequested), c)) return false;
                     }
                 }
 
@@ -341,7 +370,7 @@ namespace Ts3Fixes
                 int[] c = PatchCounters();
                 float elapsed = SimClock.ElapsedTime(TimeUnit.Minutes, st.Start), duration = SimRoutingComponent.DefaultStandAndWaitDuration;
                 bool planOk = path != null && path.PlanResult.Succeeded();
-                int kind = StandWaitCore.EndKind(st.Blocked, st.Yielded, st.Passed, planOk, st.LastPushCycle, elapsed, duration, false);
+                int kind = StandWaitCore.EndKind(st.Blocked, st.Yielded, st.Passed, planOk, st.LastPushCycle, elapsed, duration, st.GaveUp);
                 int left = StandWaitCore.TimeoutCyclesLeft(st.Cycles, elapsed, duration);
                 if (kind == StandWaitCore.kEndTimeout) c[kSwfTimeouts]++;
                 if (kind == StandWaitCore.kEndYield || kind == StandWaitCore.kEndPass || kind == StandWaitCore.kEndPush) { c[kSwfResolved]++; c[kSwfCyclesLeft] += left; }
@@ -351,7 +380,7 @@ namespace Ts3Fixes
                     + ", fix " + (st.On ? "on" : st.Exempt ? "exempt" : "off")
                     + (st.On ? ": yield cycle " + st.YieldCycle + ", pushed " + st.Pushed + " in " + st.PushCycles + " cycles, pass cycle " + st.PassCycle + " (" + st.Probes + " plans)"
                              : ": would yield cycle " + st.WouldYield + ", push " + st.WouldPush + ", pass cycle " + st.WouldPass)
-                    + ", timeout cycles left " + left
+                    + ", timeout cycles left " + left + SwsEnd(st) + SwnEnd(st) + SwlEnd(st, kind, left, c)
                     + ", near: " + (st.Who.Length > 0 ? st.Who : "nobody");
                 if (ShortcutOn("standwaitlog") && c[kSwfLines] < Instantiator.kStandWaitLogLines && DiagLine(sSwfLast)) c[kSwfLines]++;
             }

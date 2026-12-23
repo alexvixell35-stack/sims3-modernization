@@ -330,6 +330,7 @@ static __declspec(naked) void NpmPcStub() {
     }
 }
 static bool NpmPcInstall() {
+    #pragma warning(suppress : 4127)  // the address is a constant in this build (0 only in a build with no mapped table)
     if (!kNpmPcSite || !kNpmPcBack || !kNpmPlanRet) return false;  // a build with no mapped address (EA 1.69 table: 0): record only
     u8* site = (u8*)(uintptr_t)kNpmPcSite;
     if (!Matches(site, kNpmPcBytes, sizeof(kNpmPcBytes))) return false;
@@ -476,7 +477,7 @@ static u8 NpmPlan(void* world, void* edx, int* outList, int* starts, int* goals,
     if (cmd) InterlockedIncrement(&c.cmdExempt);
     if (lift) InterlockedIncrement(&c.hhLifted);
     LARGE_INTEGER t0;
-    if (cmd || (!npc && !lift && HhExempt(true))) {
+    if (cmd || (!npc && !lift)) {
         InterlockedIncrement(&c.exempt);
         QueryPerformanceCounter(&t0);
         const u8 r0 = CallPlanEo(world, edx, outList, starts, goals, agent, doPlan, opts, out1, out2, guidLo, guidHi);

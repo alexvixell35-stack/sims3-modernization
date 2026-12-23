@@ -1,0 +1,52 @@
+{
+  "_doc": "CI tool logs (probe-out/ci/tick.log, poller.log): small, reading them saves tokens (Rodney 12-16). 2026-12-14: allowScripts = every own tool script (tools/, tools/harness/, audit/): naming a log path as its argument is fine. Patterns for .claude/hooks/log-read-guard.ts (AGENTS.md Token discipline (7)). Paths are normalized to forward slashes; a '*' in a token is replaced by 'x' before testing. Off switch per machine: create .claude/log-guard-off (gitignored; the Lenovo does).",
+  "logPatterns": [
+    "(^|/)[^/]*ts3native[^/]*\\.(log|txt)$",
+    "(^|/)[^/]*ts3fixes[^/]*\\.(log|txt)$",
+    "(^|/)ScriptError[^/]*\\.xml$",
+    "(^|/)(crash|hang)[^/]*\\.(txt|log|json|xml)$",
+    "(^|/)crash-?reports?/",
+    "\\.(dmp|mdmp)$",
+    "(^|/)(ApexRadiance_LOG|bridge32|bridge64|earlyfix)[^/]*\\.(txt|log)$",
+    "(^|/)probe-out/.+\\.(log|jsonl|dmp|xml|txt)$",
+    "(^|/)ts3-runs/.+\\.(log|jsonl|txt|xml)$",
+    "(^|/)userlogs/",
+    "(^|/)(queue|chain)[^/]*\\.(log|jsonl)$",
+    "(^|/)repro[^/]*\\.jsonl$",
+    "(^|/)to-lenovo(/|$)"
+  ],
+  "dropPatterns": ["(^|/)to-lenovo(/|$)"],
+  "lenovoDrop": "C:/ts3-exchange/to-lenovo",
+  "allowPaths": [
+    "(^|/)probe-out/ci/(tick|poller)\\.log$",
+    "(^|/)probe-out/log-requests/",
+    "(^|/)probe-out/[^/]*/?selftest[^/]*$",
+    "(^|/)NOTE-[^/]*\\.txt$",
+    "(^|/)probe-out/(gate|fm|selftest)/(?![^/]*(ts3native|ts3fixes|scripterror|crash|hang|probe|repro))[^/]*$",
+    "(^|/)\\.claude/[^/]*selftest[^/]*/(?![^/]*(ts3native|ts3fixes|scripterror|crash|hang|probe|repro))[^/]*$",
+    "(^|/)probe-out/(?![^/]*(ts3native|ts3fixes|scripterror|crash|hang|probe|repro))[^/]+\\.(log|txt|out)$",
+    "(^|/)probe-out/(.*/)?(?![^/]*(ts3native|ts3fixes|scripterror|crash|hang|probe|repro))[^/]*\\.(out|cjs|mjs|js|ts|done|stop|pid|lock)$",
+    "(^|/)\\.claude/(?![^/]*(ts3native|ts3fixes|scripterror|crash|hang|probe|repro))[^/]*(selftest|gate|mutants?)[^/]*$",
+    "(^|/)probe-out/(.*/)?(?![^/]*(ts3native|ts3fixes|scripterror|crash|hang|probe|repro))[^/]*\\.(sh|json|o|md|ps1)$",
+    "(^|/)probe-out/(?!queue/)(.*/)?(?![^/]*(ts3native|ts3fixes|scripterror|crash|hang|probe|repro))[^/]*(pipe|selftest|gate|mutants?)[^/]*\\.(log|txt|out|o)$",
+    "(^|/)(?![^/]*(ts3native|ts3fixes|scripterror|crash|hang|probe|repro))chain[^/]*\\.(log|out|sh|json|jsonl|stop)$",
+    "(^|/)(?![^/]*(ts3native|ts3fixes|scripterror|crash|hang|probe|repro))([^/]*[-_])?(waiter|driver|mutants?)([-_.][^/]*)?\\.(log|txt|out|json)$",
+    "(^|/)(?![^/]*(ts3native|ts3fixes|scripterror|crash|hang|probe|repro))gate([-_.][^/]*)?\\.(log|txt|out|json)$",
+    "(^|/)(?![^/]*(ts3native|ts3fixes|scripterror|crash|hang|probe|repro))[^/]*\\.result(\\.[a-z]+)?$",
+    "(^|/)probe-out/queue/(?![^/]*(ts3native|ts3fixes|scripterror|crash|hang|probe|repro))[^/]*(state|result)[^/]*\\.(txt|json|out|md)$",
+    "(^|/)(job-running|ai-pause-pct)[^/]*$",
+    "(^|/)\\.claude/(?![^/]*(ts3native|ts3fixes|scripterror|crash|hang|probe|repro))[^/]*\\.(log|out|sh)$"
+  ],
+  "guardedDirs": ["(^|/)probe-out(/|$)", "(^|/)ts3-runs(/|$)", "(^|/)userlogs(/|$)"],
+  "allowScripts": [
+    "(^|/)(tools|audit)/(harness/)?[^/]+\\.ts$",
+    "(^|/)\\.claude/hooks/[^/]+\\.ts$"
+  ],
+  "grantMinutes": 10,
+  "logLinesPerHour": 30,
+  "shortPieceLines": 50,
+  "shortPiecesPerFile": 6,
+  "nightStartPht": 20,
+  "nightEndPht": 8,
+  "usageCapPercent": 95
+}
