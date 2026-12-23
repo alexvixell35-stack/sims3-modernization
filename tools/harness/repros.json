@@ -270679,6 +270679,1068 @@
     ]
   },
   {
+    "id": "imfrrealwait-force",
+    "bug": "OccultImaginaryFriend.OfferToTurnReal.Run waits for the friend's Done or Cancelled, AcceptOfferToTurnReal.Run waits for CanTransform, and neither loop has another exit (docs/7302)",
+    "fix": "ts3fixes ImaginaryStuck.cs: imfrrealwait (default on, EA bug fix), docs/7302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: CanTransform is set only by animation event 102 of the owner's state machine; both wait loops ignore exit reasons, and OfferToTurnReal holds Gameflow.DisableSave until its clean-up. That the event can fail to come is inferred. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 62040 up). on: 'verdict: FIXED' (fixed 62041 up). errors 62042 = 0.",
+    "switches": [
+      "imfrrealwait"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrrealwait": false
+        },
+        "mustMatch": "\"imfrrealwait\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "imfrrealwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC and a test friend in the middle of Turn Real, the animation event missing"
+      },
+      {
+        "cmd": "imfrrealwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs one look of the Turn Real watch after 60 sim-minutes"
+      },
+      {
+        "cmd": "imfrrealwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ImfrRealWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "imfrrealwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrrealwait": true
+        },
+        "mustMatch": "\"imfrrealwait\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "imfrrealwait_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC and a test friend in the middle of Turn Real, the animation event missing"
+      },
+      {
+        "cmd": "imfrrealwait_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs one look of the Turn Real watch after 60 sim-minutes"
+      },
+      {
+        "cmd": "imfrrealwait_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ImfrRealWaitCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "imfrrealwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrrealwait": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrrealwait": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "imfrrealwait_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"imfrrealwait force (switch off): friend after 60 minutes: Started; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"imfrrealwait force (switch on): friend after 60 minutes: Started; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"imfrrealwait force (switch off): friend after 60 minutes: Started; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"imfrrealwait force (switch on): friend after 60 minutes: Started; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"imfrrealwait force (switch off): friend after 60 minutes: Started; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"imfrrealwait force (switch on): friend after 60 minutes: Started; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"imfrrealwait\":false": {
+        "match": [
+          "{\"imfrrealwait\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"imfrrealwait\":true}"
+        ]
+      },
+      "\"imfrrealwait\":true": {
+        "match": [
+          "{\"imfrrealwait\":true}"
+        ],
+        "noMatch": [
+          "{\"imfrrealwait\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "imfrrealwait result (switch off): would 62040=1, fixed 62041=0, errors 62042=0"
+        ],
+        "noMatch": [
+          "imfrrealwait result (switch on): would 62040=1, fixed 62041=1, errors 62042=0",
+          "imfrrealwait result (switch off): would 62040=0, fixed 62041=0, errors 62042=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "imfrrealwait result (switch on): would 62040=1, fixed 62041=1, errors 62042=0"
+        ],
+        "noMatch": [
+          "imfrrealwait result (switch off): would 62040=1, fixed 62041=0, errors 62042=0",
+          "imfrrealwait result (switch on): would 62040=1, fixed 62041=1, errors 62042=2",
+          "imfrrealwait result (switch on): would 62040=1, fixed 62041=0, errors 62042=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "imfrdollkeep-force",
+    "bug": "OccultImaginaryFriend.RetrieveDoll reads Simulator.GetProxy(mDollId).Target without a null test (docs/7302)",
+    "fix": "ts3fixes ImaginaryStuck.cs: imfrdollkeep (default on, EA bug fix), docs/7302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: GetProxy gives null for a destroyed object; the twin MakeReal tests it. The throw ends TurnIntoDoll before the friend is removed, so it comes back at the owner's next sleep. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 62043 up). on: 'verdict: FIXED' (fixed 62044 up). errors 62045 = 0.",
+    "switches": [
+      "imfrdollkeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrdollkeep": false
+        },
+        "mustMatch": "\"imfrdollkeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "imfrdollkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a test friend whose doll was destroyed"
+      },
+      {
+        "cmd": "imfrdollkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's RetrieveDoll for a friend whose doll is gone"
+      },
+      {
+        "cmd": "imfrdollkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ImfrDollKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "imfrdollkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrdollkeep": true
+        },
+        "mustMatch": "\"imfrdollkeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "imfrdollkeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a test friend whose doll was destroyed"
+      },
+      {
+        "cmd": "imfrdollkeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's RetrieveDoll for a friend whose doll is gone"
+      },
+      {
+        "cmd": "imfrdollkeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ImfrDollKeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "imfrdollkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrdollkeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrdollkeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "imfrdollkeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"imfrdollkeep force (switch off): friend without his doll turns back: script error; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"imfrdollkeep force (switch on): friend without his doll turns back: script error; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"imfrdollkeep force (switch off): friend without his doll turns back: script error; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"imfrdollkeep force (switch on): friend without his doll turns back: script error; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"imfrdollkeep force (switch off): friend without his doll turns back: script error; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"imfrdollkeep force (switch on): friend without his doll turns back: script error; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"imfrdollkeep\":false": {
+        "match": [
+          "{\"imfrdollkeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"imfrdollkeep\":true}"
+        ]
+      },
+      "\"imfrdollkeep\":true": {
+        "match": [
+          "{\"imfrdollkeep\":true}"
+        ],
+        "noMatch": [
+          "{\"imfrdollkeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "imfrdollkeep result (switch off): would 62043=1, fixed 62044=0, errors 62045=0"
+        ],
+        "noMatch": [
+          "imfrdollkeep result (switch on): would 62043=1, fixed 62044=1, errors 62045=0",
+          "imfrdollkeep result (switch off): would 62043=0, fixed 62044=0, errors 62045=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "imfrdollkeep result (switch on): would 62043=1, fixed 62044=1, errors 62045=0"
+        ],
+        "noMatch": [
+          "imfrdollkeep result (switch off): would 62043=1, fixed 62044=0, errors 62045=0",
+          "imfrdollkeep result (switch on): would 62043=1, fixed 62044=1, errors 62045=2",
+          "imfrdollkeep result (switch on): would 62043=1, fixed 62044=0, errors 62045=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "imfrlivefail-force",
+    "bug": "ImaginaryDoll.TurnLive.Run returns false in four places without removing the actor (docs/7302)",
+    "fix": "ts3fixes ImaginaryStuck.cs: imfrlivefail (default on, EA bug fix), docs/7302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The actor was made with opacity 0 outside the world. MakeLive returns early while CreatedSim exists, so no later try is made. EA's cancel branch destroys him. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 62046 up). on: 'verdict: FIXED' (fixed 62047 up). errors 62048 = 0.",
+    "switches": [
+      "imfrlivefail"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrlivefail": false
+        },
+        "mustMatch": "\"imfrlivefail\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "imfrlivefail_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a test friend"
+      },
+      {
+        "cmd": "imfrlivefail_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the step after a failed Turn Live"
+      },
+      {
+        "cmd": "imfrlivefail_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ImfrLiveFailCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "imfrlivefail_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrlivefail": true
+        },
+        "mustMatch": "\"imfrlivefail\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "imfrlivefail_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a test friend"
+      },
+      {
+        "cmd": "imfrlivefail_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the step after a failed Turn Live"
+      },
+      {
+        "cmd": "imfrlivefail_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ImfrLiveFailCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "imfrlivefail_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrlivefail": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrlivefail": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "imfrlivefail_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"imfrlivefail force (switch off): unseen friend left on the lot True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"imfrlivefail force (switch on): unseen friend left on the lot True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"imfrlivefail force (switch off): unseen friend left on the lot True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"imfrlivefail force (switch on): unseen friend left on the lot True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"imfrlivefail force (switch off): unseen friend left on the lot True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"imfrlivefail force (switch on): unseen friend left on the lot True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"imfrlivefail\":false": {
+        "match": [
+          "{\"imfrlivefail\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"imfrlivefail\":true}"
+        ]
+      },
+      "\"imfrlivefail\":true": {
+        "match": [
+          "{\"imfrlivefail\":true}"
+        ],
+        "noMatch": [
+          "{\"imfrlivefail\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "imfrlivefail result (switch off): would 62046=1, fixed 62047=0, errors 62048=0"
+        ],
+        "noMatch": [
+          "imfrlivefail result (switch on): would 62046=1, fixed 62047=1, errors 62048=0",
+          "imfrlivefail result (switch off): would 62046=0, fixed 62047=0, errors 62048=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "imfrlivefail result (switch on): would 62046=1, fixed 62047=1, errors 62048=0"
+        ],
+        "noMatch": [
+          "imfrlivefail result (switch off): would 62046=1, fixed 62047=0, errors 62048=0",
+          "imfrlivefail result (switch on): would 62046=1, fixed 62047=1, errors 62048=2",
+          "imfrlivefail result (switch on): would 62046=1, fixed 62047=0, errors 62048=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "imfrdollout-force",
+    "bug": "OnOwnerBecameUnselectable and ForceHouseholdImaginaryFriendsBackToInventory put the doll into the owner's inventory, and TurnLive waits as long as it is there (docs/7302)",
+    "fix": "ts3fixes ImaginaryStuck.cs: imfrdollout (default on, EA bug fix), docs/7302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The reminder in DailyAlarmCallback runs only before the first time alive, so the player gets no hint. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 62049 up). on: 'verdict: FIXED' (fixed 62050 up). errors 62051 = 0.",
+    "switches": [
+      "imfrdollout"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrdollout": false
+        },
+        "mustMatch": "\"imfrdollout\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "imfrdollout_force",
+        "args": {
+          "op": "home"
+        },
+        "note": "a teen or adult of the household is awake, at home and inside (woken or brought in when nobody is)",
+        "until": {
+          "cmd": "imfrdollout_force",
+          "args": {
+            "op": "home"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "imfrdollout_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a household Sim at home with a test friend who carries the doll"
+      },
+      {
+        "cmd": "imfrdollout_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs EA's household-left step and then EA's next try to come alive"
+      },
+      {
+        "cmd": "imfrdollout_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ImfrDollOutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "imfrdollout_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrdollout": true
+        },
+        "mustMatch": "\"imfrdollout\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "imfrdollout_force",
+        "args": {
+          "op": "home"
+        },
+        "note": "a teen or adult of the household is awake, at home and inside (woken or brought in when nobody is)",
+        "until": {
+          "cmd": "imfrdollout_force",
+          "args": {
+            "op": "home"
+          },
+          "all": [
+            {
+              "path": "ready",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 90
+        }
+      },
+      {
+        "cmd": "imfrdollout_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a household Sim at home with a test friend who carries the doll"
+      },
+      {
+        "cmd": "imfrdollout_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs EA's household-left step and then EA's next try to come alive"
+      },
+      {
+        "cmd": "imfrdollout_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ImfrDollOutCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "imfrdollout_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrdollout": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "imfrdollout": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "imfrdollout_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"imfrdollout force (switch off): doll still in the owner's inventory after the household came back True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"imfrdollout force (switch on): doll still in the owner's inventory after the household came back True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"imfrdollout force (switch off): doll still in the owner's inventory after the household came back True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"imfrdollout force (switch on): doll still in the owner's inventory after the household came back True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"imfrdollout force (switch off): doll still in the owner's inventory after the household came back True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"imfrdollout force (switch on): doll still in the owner's inventory after the household came back True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"imfrdollout\":false": {
+        "match": [
+          "{\"imfrdollout\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"imfrdollout\":true}"
+        ]
+      },
+      "\"imfrdollout\":true": {
+        "match": [
+          "{\"imfrdollout\":true}"
+        ],
+        "noMatch": [
+          "{\"imfrdollout\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "imfrdollout result (switch off): would 62049=1, fixed 62050=0, errors 62051=0"
+        ],
+        "noMatch": [
+          "imfrdollout result (switch on): would 62049=1, fixed 62050=1, errors 62051=0",
+          "imfrdollout result (switch off): would 62049=0, fixed 62050=0, errors 62051=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "imfrdollout result (switch on): would 62049=1, fixed 62050=1, errors 62051=0"
+        ],
+        "noMatch": [
+          "imfrdollout result (switch off): would 62049=1, fixed 62050=0, errors 62051=0",
+          "imfrdollout result (switch on): would 62049=1, fixed 62050=1, errors 62051=2",
+          "imfrdollout result (switch on): would 62049=1, fixed 62050=0, errors 62051=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cleanupbase-force",
+    "bug": "ImaginaryDoll.TurnLive.Cleanup, AcceptOfferToTurnReal.Cleanup and MailImaginaryFriendRgm.Cleanup do not call base.Cleanup (docs/7302)",
+    "fix": "ts3fixes ImaginaryStuck.cs: cleanupbase (default on, EA bug fix), docs/7302",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: InteractionInstance.Cleanup ends commodity updates and walk styles and gives the use lock back. TurnLive itself waits for !Target.InUse. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 62052 up). on: 'verdict: FIXED' (fixed 62053 up). errors 62054 = 0.",
+    "switches": [
+      "cleanupbase"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanupbase": false
+        },
+        "mustMatch": "\"cleanupbase\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cleanupbase_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a test friend whose Turn Live has taken the doll in use"
+      },
+      {
+        "cmd": "cleanupbase_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the clean-up of a cut Turn Live"
+      },
+      {
+        "cmd": "cleanupbase_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CleanupBaseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cleanupbase_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanupbase": true
+        },
+        "mustMatch": "\"cleanupbase\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cleanupbase_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a test friend whose Turn Live has taken the doll in use"
+      },
+      {
+        "cmd": "cleanupbase_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the clean-up of a cut Turn Live"
+      },
+      {
+        "cmd": "cleanupbase_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CleanupBaseCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cleanupbase_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanupbase": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanupbase": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cleanupbase_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cleanupbase force (switch off): doll still in use after a cut Turn Live True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cleanupbase force (switch on): doll still in use after a cut Turn Live True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"cleanupbase force (switch off): doll still in use after a cut Turn Live True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cleanupbase force (switch on): doll still in use after a cut Turn Live True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cleanupbase force (switch off): doll still in use after a cut Turn Live True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"cleanupbase force (switch on): doll still in use after a cut Turn Live True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"cleanupbase\":false": {
+        "match": [
+          "{\"cleanupbase\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cleanupbase\":true}"
+        ]
+      },
+      "\"cleanupbase\":true": {
+        "match": [
+          "{\"cleanupbase\":true}"
+        ],
+        "noMatch": [
+          "{\"cleanupbase\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "cleanupbase result (switch off): would 62052=1, fixed 62053=0, errors 62054=0"
+        ],
+        "noMatch": [
+          "cleanupbase result (switch on): would 62052=1, fixed 62053=1, errors 62054=0",
+          "cleanupbase result (switch off): would 62052=0, fixed 62053=0, errors 62054=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "cleanupbase result (switch on): would 62052=1, fixed 62053=1, errors 62054=0"
+        ],
+        "noMatch": [
+          "cleanupbase result (switch off): would 62052=1, fixed 62053=0, errors 62054=0",
+          "cleanupbase result (switch on): would 62052=1, fixed 62053=1, errors 62054=2",
+          "cleanupbase result (switch on): would 62052=1, fixed 62053=0, errors 62054=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1067 +274925,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "imfrrealwait-force",
-    "bug": "OccultImaginaryFriend.OfferToTurnReal.Run waits for the friend's Done or Cancelled, AcceptOfferToTurnReal.Run waits for CanTransform, and neither loop has another exit (docs/7302)",
-    "fix": "ts3fixes ImaginaryStuck.cs: imfrrealwait (default on, EA bug fix), docs/7302",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: CanTransform is set only by animation event 102 of the owner's state machine; both wait loops ignore exit reasons, and OfferToTurnReal holds Gameflow.DisableSave until its clean-up. That the event can fail to come is inferred. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 62040 up). on: 'verdict: FIXED' (fixed 62041 up). errors 62042 = 0.",
-    "switches": [
-      "imfrrealwait"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "imfrrealwait": false
-        },
-        "mustMatch": "\"imfrrealwait\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "imfrrealwait_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC and a test friend in the middle of Turn Real, the animation event missing"
-      },
-      {
-        "cmd": "imfrrealwait_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs one look of the Turn Real watch after 60 sim-minutes"
-      },
-      {
-        "cmd": "imfrrealwait_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ImfrRealWaitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "imfrrealwait_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "imfrrealwait": true
-        },
-        "mustMatch": "\"imfrrealwait\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "imfrrealwait_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC and a test friend in the middle of Turn Real, the animation event missing"
-      },
-      {
-        "cmd": "imfrrealwait_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs one look of the Turn Real watch after 60 sim-minutes"
-      },
-      {
-        "cmd": "imfrrealwait_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ImfrRealWaitCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "imfrrealwait_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "imfrrealwait": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "imfrrealwait": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "imfrrealwait_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"imfrrealwait force (switch off): friend after 60 minutes: Started; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"imfrrealwait force (switch on): friend after 60 minutes: Started; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"imfrrealwait force (switch off): friend after 60 minutes: Started; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"imfrrealwait force (switch on): friend after 60 minutes: Started; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"imfrrealwait force (switch off): friend after 60 minutes: Started; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"imfrrealwait force (switch on): friend after 60 minutes: Started; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"imfrrealwait\":false": {
-        "match": [
-          "{\"imfrrealwait\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"imfrrealwait\":true}"
-        ]
-      },
-      "\"imfrrealwait\":true": {
-        "match": [
-          "{\"imfrrealwait\":true}"
-        ],
-        "noMatch": [
-          "{\"imfrrealwait\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "imfrrealwait result (switch off): would 62040=1, fixed 62041=0, errors 62042=0"
-        ],
-        "noMatch": [
-          "imfrrealwait result (switch on): would 62040=1, fixed 62041=1, errors 62042=0",
-          "imfrrealwait result (switch off): would 62040=0, fixed 62041=0, errors 62042=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "imfrrealwait result (switch on): would 62040=1, fixed 62041=1, errors 62042=0"
-        ],
-        "noMatch": [
-          "imfrrealwait result (switch off): would 62040=1, fixed 62041=0, errors 62042=0",
-          "imfrrealwait result (switch on): would 62040=1, fixed 62041=1, errors 62042=2",
-          "imfrrealwait result (switch on): would 62040=1, fixed 62041=0, errors 62042=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "imfrdollkeep-force",
-    "bug": "OccultImaginaryFriend.RetrieveDoll reads Simulator.GetProxy(mDollId).Target without a null test (docs/7302)",
-    "fix": "ts3fixes ImaginaryStuck.cs: imfrdollkeep (default on, EA bug fix), docs/7302",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: GetProxy gives null for a destroyed object; the twin MakeReal tests it. The throw ends TurnIntoDoll before the friend is removed, so it comes back at the owner's next sleep. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 62043 up). on: 'verdict: FIXED' (fixed 62044 up). errors 62045 = 0.",
-    "switches": [
-      "imfrdollkeep"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "imfrdollkeep": false
-        },
-        "mustMatch": "\"imfrdollkeep\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "imfrdollkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with a test friend whose doll was destroyed"
-      },
-      {
-        "cmd": "imfrdollkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs EA's RetrieveDoll for a friend whose doll is gone"
-      },
-      {
-        "cmd": "imfrdollkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ImfrDollKeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "imfrdollkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "imfrdollkeep": true
-        },
-        "mustMatch": "\"imfrdollkeep\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "imfrdollkeep_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with a test friend whose doll was destroyed"
-      },
-      {
-        "cmd": "imfrdollkeep_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs EA's RetrieveDoll for a friend whose doll is gone"
-      },
-      {
-        "cmd": "imfrdollkeep_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ImfrDollKeepCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "imfrdollkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "imfrdollkeep": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "imfrdollkeep": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "imfrdollkeep_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"imfrdollkeep force (switch off): friend without his doll turns back: script error; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"imfrdollkeep force (switch on): friend without his doll turns back: script error; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"imfrdollkeep force (switch off): friend without his doll turns back: script error; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"imfrdollkeep force (switch on): friend without his doll turns back: script error; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"imfrdollkeep force (switch off): friend without his doll turns back: script error; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"imfrdollkeep force (switch on): friend without his doll turns back: script error; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"imfrdollkeep\":false": {
-        "match": [
-          "{\"imfrdollkeep\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"imfrdollkeep\":true}"
-        ]
-      },
-      "\"imfrdollkeep\":true": {
-        "match": [
-          "{\"imfrdollkeep\":true}"
-        ],
-        "noMatch": [
-          "{\"imfrdollkeep\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "imfrdollkeep result (switch off): would 62043=1, fixed 62044=0, errors 62045=0"
-        ],
-        "noMatch": [
-          "imfrdollkeep result (switch on): would 62043=1, fixed 62044=1, errors 62045=0",
-          "imfrdollkeep result (switch off): would 62043=0, fixed 62044=0, errors 62045=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "imfrdollkeep result (switch on): would 62043=1, fixed 62044=1, errors 62045=0"
-        ],
-        "noMatch": [
-          "imfrdollkeep result (switch off): would 62043=1, fixed 62044=0, errors 62045=0",
-          "imfrdollkeep result (switch on): would 62043=1, fixed 62044=1, errors 62045=2",
-          "imfrdollkeep result (switch on): would 62043=1, fixed 62044=0, errors 62045=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "imfrlivefail-force",
-    "bug": "ImaginaryDoll.TurnLive.Run returns false in four places without removing the actor (docs/7302)",
-    "fix": "ts3fixes ImaginaryStuck.cs: imfrlivefail (default on, EA bug fix), docs/7302",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The actor was made with opacity 0 outside the world. MakeLive returns early while CreatedSim exists, so no later try is made. EA's cancel branch destroys him. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 62046 up). on: 'verdict: FIXED' (fixed 62047 up). errors 62048 = 0.",
-    "switches": [
-      "imfrlivefail"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "imfrlivefail": false
-        },
-        "mustMatch": "\"imfrlivefail\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "imfrlivefail_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with a test friend"
-      },
-      {
-        "cmd": "imfrlivefail_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs the step after a failed Turn Live"
-      },
-      {
-        "cmd": "imfrlivefail_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ImfrLiveFailCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "imfrlivefail_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "imfrlivefail": true
-        },
-        "mustMatch": "\"imfrlivefail\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "imfrlivefail_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with a test friend"
-      },
-      {
-        "cmd": "imfrlivefail_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs the step after a failed Turn Live"
-      },
-      {
-        "cmd": "imfrlivefail_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ImfrLiveFailCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "imfrlivefail_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "imfrlivefail": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "imfrlivefail": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "imfrlivefail_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"imfrlivefail force (switch off): unseen friend left on the lot True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"imfrlivefail force (switch on): unseen friend left on the lot True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"imfrlivefail force (switch off): unseen friend left on the lot True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"imfrlivefail force (switch on): unseen friend left on the lot True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"imfrlivefail force (switch off): unseen friend left on the lot True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"imfrlivefail force (switch on): unseen friend left on the lot True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"imfrlivefail\":false": {
-        "match": [
-          "{\"imfrlivefail\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"imfrlivefail\":true}"
-        ]
-      },
-      "\"imfrlivefail\":true": {
-        "match": [
-          "{\"imfrlivefail\":true}"
-        ],
-        "noMatch": [
-          "{\"imfrlivefail\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "imfrlivefail result (switch off): would 62046=1, fixed 62047=0, errors 62048=0"
-        ],
-        "noMatch": [
-          "imfrlivefail result (switch on): would 62046=1, fixed 62047=1, errors 62048=0",
-          "imfrlivefail result (switch off): would 62046=0, fixed 62047=0, errors 62048=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "imfrlivefail result (switch on): would 62046=1, fixed 62047=1, errors 62048=0"
-        ],
-        "noMatch": [
-          "imfrlivefail result (switch off): would 62046=1, fixed 62047=0, errors 62048=0",
-          "imfrlivefail result (switch on): would 62046=1, fixed 62047=1, errors 62048=2",
-          "imfrlivefail result (switch on): would 62046=1, fixed 62047=0, errors 62048=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "imfrdollout-force",
-    "bug": "OnOwnerBecameUnselectable and ForceHouseholdImaginaryFriendsBackToInventory put the doll into the owner's inventory, and TurnLive waits as long as it is there (docs/7302)",
-    "fix": "ts3fixes ImaginaryStuck.cs: imfrdollout (default on, EA bug fix), docs/7302",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The reminder in DailyAlarmCallback runs only before the first time alive, so the player gets no hint. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 62049 up). on: 'verdict: FIXED' (fixed 62050 up). errors 62051 = 0.",
-    "switches": [
-      "imfrdollout"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "imfrdollout": false
-        },
-        "mustMatch": "\"imfrdollout\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "imfrdollout_force",
-        "args": {
-          "op": "home"
-        },
-        "note": "a teen or adult of the household is awake, at home and inside (woken or brought in when nobody is)",
-        "until": {
-          "cmd": "imfrdollout_force",
-          "args": {
-            "op": "home"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 90
-        }
-      },
-      {
-        "cmd": "imfrdollout_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a household Sim at home with a test friend who carries the doll"
-      },
-      {
-        "cmd": "imfrdollout_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs EA's household-left step and then EA's next try to come alive"
-      },
-      {
-        "cmd": "imfrdollout_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ImfrDollOutCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "imfrdollout_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "imfrdollout": true
-        },
-        "mustMatch": "\"imfrdollout\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "imfrdollout_force",
-        "args": {
-          "op": "home"
-        },
-        "note": "a teen or adult of the household is awake, at home and inside (woken or brought in when nobody is)",
-        "until": {
-          "cmd": "imfrdollout_force",
-          "args": {
-            "op": "home"
-          },
-          "all": [
-            {
-              "path": "ready",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 90
-        }
-      },
-      {
-        "cmd": "imfrdollout_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a household Sim at home with a test friend who carries the doll"
-      },
-      {
-        "cmd": "imfrdollout_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs EA's household-left step and then EA's next try to come alive"
-      },
-      {
-        "cmd": "imfrdollout_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ImfrDollOutCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "imfrdollout_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "imfrdollout": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "imfrdollout": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "imfrdollout_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"imfrdollout force (switch off): doll still in the owner's inventory after the household came back True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"imfrdollout force (switch on): doll still in the owner's inventory after the household came back True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"imfrdollout force (switch off): doll still in the owner's inventory after the household came back True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"imfrdollout force (switch on): doll still in the owner's inventory after the household came back True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"imfrdollout force (switch off): doll still in the owner's inventory after the household came back True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"imfrdollout force (switch on): doll still in the owner's inventory after the household came back True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"imfrdollout\":false": {
-        "match": [
-          "{\"imfrdollout\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"imfrdollout\":true}"
-        ]
-      },
-      "\"imfrdollout\":true": {
-        "match": [
-          "{\"imfrdollout\":true}"
-        ],
-        "noMatch": [
-          "{\"imfrdollout\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "imfrdollout result (switch off): would 62049=1, fixed 62050=0, errors 62051=0"
-        ],
-        "noMatch": [
-          "imfrdollout result (switch on): would 62049=1, fixed 62050=1, errors 62051=0",
-          "imfrdollout result (switch off): would 62049=0, fixed 62050=0, errors 62051=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "imfrdollout result (switch on): would 62049=1, fixed 62050=1, errors 62051=0"
-        ],
-        "noMatch": [
-          "imfrdollout result (switch off): would 62049=1, fixed 62050=0, errors 62051=0",
-          "imfrdollout result (switch on): would 62049=1, fixed 62050=1, errors 62051=2",
-          "imfrdollout result (switch on): would 62049=1, fixed 62050=0, errors 62051=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "cleanupbase-force",
-    "bug": "ImaginaryDoll.TurnLive.Cleanup, AcceptOfferToTurnReal.Cleanup and MailImaginaryFriendRgm.Cleanup do not call base.Cleanup (docs/7302)",
-    "fix": "ts3fixes ImaginaryStuck.cs: cleanupbase (default on, EA bug fix), docs/7302",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: InteractionInstance.Cleanup ends commodity updates and walk styles and gives the use lock back. TurnLive itself waits for !Target.InUse. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 62052 up). on: 'verdict: FIXED' (fixed 62053 up). errors 62054 = 0.",
-    "switches": [
-      "cleanupbase"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cleanupbase": false
-        },
-        "mustMatch": "\"cleanupbase\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "cleanupbase_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a test friend whose Turn Live has taken the doll in use"
-      },
-      {
-        "cmd": "cleanupbase_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs the clean-up of a cut Turn Live"
-      },
-      {
-        "cmd": "cleanupbase_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CleanupBaseCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "cleanupbase_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cleanupbase": true
-        },
-        "mustMatch": "\"cleanupbase\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "cleanupbase_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a test friend whose Turn Live has taken the doll in use"
-      },
-      {
-        "cmd": "cleanupbase_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs the clean-up of a cut Turn Live"
-      },
-      {
-        "cmd": "cleanupbase_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CleanupBaseCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "cleanupbase_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "cleanupbase": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "cleanupbase": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "cleanupbase_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"cleanupbase force (switch off): doll still in use after a cut Turn Live True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"cleanupbase force (switch on): doll still in use after a cut Turn Live True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"cleanupbase force (switch off): doll still in use after a cut Turn Live True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"cleanupbase force (switch on): doll still in use after a cut Turn Live True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"cleanupbase force (switch off): doll still in use after a cut Turn Live True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"cleanupbase force (switch on): doll still in use after a cut Turn Live True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"cleanupbase\":false": {
-        "match": [
-          "{\"cleanupbase\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"cleanupbase\":true}"
-        ]
-      },
-      "\"cleanupbase\":true": {
-        "match": [
-          "{\"cleanupbase\":true}"
-        ],
-        "noMatch": [
-          "{\"cleanupbase\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "cleanupbase result (switch off): would 62052=1, fixed 62053=0, errors 62054=0"
-        ],
-        "noMatch": [
-          "cleanupbase result (switch on): would 62052=1, fixed 62053=1, errors 62054=0",
-          "cleanupbase result (switch off): would 62052=0, fixed 62053=0, errors 62054=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "cleanupbase result (switch on): would 62052=1, fixed 62053=1, errors 62054=0"
-        ],
-        "noMatch": [
-          "cleanupbase result (switch off): would 62052=1, fixed 62053=0, errors 62054=0",
-          "cleanupbase result (switch on): would 62052=1, fixed 62053=1, errors 62054=2",
-          "cleanupbase result (switch on): would 62052=1, fixed 62053=0, errors 62054=0"
-        ]
-      }
-    }
   }
 ]
