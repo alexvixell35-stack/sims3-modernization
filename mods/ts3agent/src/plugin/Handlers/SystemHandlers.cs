@@ -11,6 +11,7 @@ namespace Ts3Agent
             Dispatcher.Register("commands", ListCommands);
             Dispatcher.Register("notify", Notify); // kit benchmark start / end notice (docs/315)
             RegisterReflect();
+            RegisterForceCareerBack(); // ForceCareerBackHandlers.cs, repros raidback-force, newsstoryagent-force, newsstorykeep-force, careerback-saveload (docs/12330)
             RegisterSims();
             RegisterControl();
             RegisterBuild();

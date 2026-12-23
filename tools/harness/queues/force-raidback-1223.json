@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro raidback-force (2026-12-23): raidback off then on (runtime switch, default on): an NPC one level below the raid reward; promoted, demoted and promoted again; then the level with the police car a second time; off = BROKEN (would 117221), on = FIXED (fixed 117222). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-raidback",
+      "note": "[est 8 min] raidback off then on (runtime switch, default on): an NPC one level below the raid reward; promoted, demoted and promoted again; then the level with the police car a second time; off = BROKEN (would 117221), on = FIXED (fixed 117222).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "raidback-force"
+      },
+      "timeoutMin": 20,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kRaidback(, |$)": 1,
+        "^ts3fixes: raidback result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: raidback result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: raidback result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kRaidback(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kRaidback, kZzz",
+            "ts3fixes: settings on: kRaidback"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kRaidbackX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: raidback result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: raidback result (switch off): would 117221=1, fixed 117222=0, errors 117223=0"
+          ],
+          "noMatch": [
+            "ts3fixes: raidback result (switch off): would 117221=0, fixed 117222=0, errors 117223=0",
+            "ts3fixes: raidback result (switch on): would 117221=1, fixed 117222=1, errors 117223=0",
+            "raidback result (switch off): would 117221=1, fixed 117222=0, errors 117223=0"
+          ]
+        },
+        "^ts3fixes: raidback result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: raidback result (switch on): would 117221=1, fixed 117222=1, errors 117223=0"
+          ],
+          "noMatch": [
+            "ts3fixes: raidback result (switch on): would 117221=1, fixed 117222=0, errors 117223=0",
+            "ts3fixes: raidback result (switch off): would 117221=1, fixed 117222=0, errors 117223=0",
+            "raidback result (switch on): would 117221=1, fixed 117222=1, errors 117223=0"
+          ]
+        },
+        "^ts3fixes: raidback result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: raidback result (switch on): would 117221=1, fixed 117222=1, errors 117223=2"
+          ],
+          "noMatch": [
+            "ts3fixes: raidback result (switch on): would 117221=1, fixed 117222=1, errors 117223=0",
+            "ts3fixes: raidback result (switch off): would 117221=1, fixed 117222=0, errors 117223=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

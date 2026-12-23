@@ -29,6 +29,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
   <Current_Tuning>
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
+    <kRaidback value="True" />
+    <kNewsstoryagent value="True" />
+    <kNewsstorykeep value="True" />
     <kBuildingTripShortcut value="True" />
     <kLotTripShortcut value="True" />
     <kBroadcasterThrottle value="True" />

@@ -270679,6 +270679,868 @@
     ]
   },
   {
+    "id": "raidback-force",
+    "bug": "LawEnforcement.OnPromoteDemote clears the raid flag when level 10 is left, and the reward that sets it is given only above the highest level ever reached (docs/12330)",
+    "fix": "ts3fixes CareerBack.cs: raidback (default on, EA bug fix), docs/12330",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: an International Super Spy is demoted once and works up again: Raid is missing at the Criminal Hideout for good. Control: the first promotion is EA's alone, and the second one brings no object, no bonus and no second police car. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117221 up). on: 'verdict: FIXED' (fixed 117222 up). errors 117223 = 0.",
+    "switches": [
+      "raidback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "raidback": false
+        },
+        "mustMatch": "\"raidback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "raidback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC one level below the raid reward"
+      },
+      {
+        "cmd": "raidback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: promoted, demoted and promoted again; then the level with the police car a second time"
+      },
+      {
+        "cmd": "raidback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RaidbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "raidback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "raidback": true
+        },
+        "mustMatch": "\"raidback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "raidback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC one level below the raid reward"
+      },
+      {
+        "cmd": "raidback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: promoted, demoted and promoted again; then the level with the police car a second time"
+      },
+      {
+        "cmd": "raidback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.RaidbackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "raidback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "raidback": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "raidback": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "raidback_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"raidback force (switch off): first promotion: raid True, ours 0; after the demotion False; promoted again False; objects 3 > 3, money 900 > 900, police cars 0 > 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"raidback force (switch on): first promotion: raid True, ours 0; after the demotion False; promoted again True; objects 3 > 3, money 900 > 900, police cars 0 > 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"raidback force (switch off): first promotion: raid True, ours 0; after the demotion False; promoted again False; objects 3 > 3, money 900 > 900, police cars 0 > 0; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"raidback force (switch on): first promotion: raid True, ours 0; after the demotion False; promoted again True; objects 3 > 3, money 900 > 900, police cars 0 > 0; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"raidback force (switch off): first promotion: raid True, ours 0; after the demotion False; promoted again False; objects 3 > 3, money 900 > 900, police cars 0 > 0; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"raidback force (switch on): first promotion: raid True, ours 0; after the demotion False; promoted again True; objects 3 > 3, money 900 > 900, police cars 0 > 0; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"raidback\":false": {
+        "match": [
+          "{\"raidback\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"raidback\":true}"
+        ]
+      },
+      "\"raidback\":true": {
+        "match": [
+          "{\"raidback\":true}"
+        ],
+        "noMatch": [
+          "{\"raidback\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "raidback result (switch off): would 117221=1, fixed 117222=0, errors 117223=0"
+        ],
+        "noMatch": [
+          "raidback result (switch on): would 117221=1, fixed 117222=1, errors 117223=0",
+          "raidback result (switch off): would 117221=0, fixed 117222=0, errors 117223=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "raidback result (switch on): would 117221=1, fixed 117222=1, errors 117223=0"
+        ],
+        "noMatch": [
+          "raidback result (switch off): would 117221=1, fixed 117222=0, errors 117223=0",
+          "raidback result (switch on): would 117221=1, fixed 117222=1, errors 117223=2",
+          "raidback result (switch on): would 117221=1, fixed 117222=0, errors 117223=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "newsstoryagent-force",
+    "bug": "the test of the chat topic accepts only the Star News Anchor's reward name, so the topic that the Special Agent's level gives is thrown away at the first chat (docs/12330)",
+    "fix": "ts3fixes CareerBack.cs: newsstoryagent (default on, EA bug fix), docs/12330",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a police officer becomes Special Agent, and Tell Intriguing News Story never shows up. The range 8 to 10 is our choice. Control: below the level the topic is gone in both arms. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117224 up). on: 'verdict: FIXED' (fixed 117225 up). errors 117226 = 0.",
+    "switches": [
+      "newsstoryagent"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newsstoryagent": false
+        },
+        "mustMatch": "\"newsstoryagent\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "newsstoryagent_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC one level below Special Agent"
+      },
+      {
+        "cmd": "newsstoryagent_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: promoted three times, then demoted three times; what a chat throws out is thrown out at each step"
+      },
+      {
+        "cmd": "newsstoryagent_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NewsstoryagentCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "newsstoryagent_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newsstoryagent": true
+        },
+        "mustMatch": "\"newsstoryagent\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "newsstoryagent_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC one level below Special Agent"
+      },
+      {
+        "cmd": "newsstoryagent_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: promoted three times, then demoted three times; what a chat throws out is thrown out at each step"
+      },
+      {
+        "cmd": "newsstoryagent_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NewsstoryagentCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "newsstoryagent_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newsstoryagent": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "newsstoryagent": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "newsstoryagent_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"newsstoryagent force (switch off): topic below the level False; given True, at the first chat False, next level False, last level False; demoted below False; would 3, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"newsstoryagent force (switch on): topic below the level False; given True, at the first chat True, next level True, last level True; demoted below False; would 0, fixed 9, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"newsstoryagent force (switch off): topic below the level False; given True, at the first chat False, next level False, last level False; demoted below False; would 3, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"newsstoryagent force (switch on): topic below the level False; given True, at the first chat True, next level True, last level True; demoted below False; would 0, fixed 9, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"newsstoryagent force (switch off): topic below the level False; given True, at the first chat False, next level False, last level False; demoted below False; would 3, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"newsstoryagent force (switch on): topic below the level False; given True, at the first chat True, next level True, last level True; demoted below False; would 0, fixed 9, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"newsstoryagent\":false": {
+        "match": [
+          "{\"newsstoryagent\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"newsstoryagent\":true}"
+        ]
+      },
+      "\"newsstoryagent\":true": {
+        "match": [
+          "{\"newsstoryagent\":true}"
+        ],
+        "noMatch": [
+          "{\"newsstoryagent\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "newsstoryagent result (switch off): would 117224=1, fixed 117225=0, errors 117226=0"
+        ],
+        "noMatch": [
+          "newsstoryagent result (switch on): would 117224=1, fixed 117225=1, errors 117226=0",
+          "newsstoryagent result (switch off): would 117224=0, fixed 117225=0, errors 117226=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "newsstoryagent result (switch on): would 117224=1, fixed 117225=1, errors 117226=0"
+        ],
+        "noMatch": [
+          "newsstoryagent result (switch off): would 117224=1, fixed 117225=0, errors 117226=0",
+          "newsstoryagent result (switch on): would 117224=1, fixed 117225=1, errors 117226=2",
+          "newsstoryagent result (switch on): would 117224=1, fixed 117225=0, errors 117226=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "newsstorykeep-force",
+    "bug": "the Star News Anchor's chat topic is added once, at the first promotion to level 10, into a list of 8 where newer topics push it out (docs/12330)",
+    "fix": "ts3fixes CareerBack.cs: newsstorykeep (default on, EA bug fix), docs/12330",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: the anchor's Tell Intriguing News Story is gone after a demotion and a new promotion, or after enough other topics. Control: the first promotion is EA's alone. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 117227 up). on: 'verdict: FIXED' (fixed 117228 up). errors 117229 = 0.",
+    "switches": [
+      "newsstorykeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newsstorykeep": false
+        },
+        "mustMatch": "\"newsstorykeep\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "newsstorykeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC one level below Star News Anchor"
+      },
+      {
+        "cmd": "newsstorykeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "off arm: promoted, demoted and promoted again; then newer topics push the topic out and the job's start-up of a load runs"
+      },
+      {
+        "cmd": "newsstorykeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NewsstorykeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "newsstorykeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newsstorykeep": true
+        },
+        "mustMatch": "\"newsstorykeep\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "newsstorykeep_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC one level below Star News Anchor"
+      },
+      {
+        "cmd": "newsstorykeep_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 2,
+        "note": "on arm: promoted, demoted and promoted again; then newer topics push the topic out and the job's start-up of a load runs"
+      },
+      {
+        "cmd": "newsstorykeep_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.NewsstorykeepCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "newsstorykeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newsstorykeep": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "newsstorykeep": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "newsstorykeep_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"newsstorykeep force (switch off): first promotion: topic True, ours 0; after the demotion False; promoted again False; pushed out, then loaded False; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"newsstorykeep force (switch on): first promotion: topic True, ours 0; after the demotion False; promoted again True; pushed out, then loaded True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"newsstorykeep force (switch off): first promotion: topic True, ours 0; after the demotion False; promoted again False; pushed out, then loaded False; would 2, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"newsstorykeep force (switch on): first promotion: topic True, ours 0; after the demotion False; promoted again True; pushed out, then loaded True; would 0, fixed 2, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"newsstorykeep force (switch off): first promotion: topic True, ours 0; after the demotion False; promoted again False; pushed out, then loaded False; would 2, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"newsstorykeep force (switch on): first promotion: topic True, ours 0; after the demotion False; promoted again True; pushed out, then loaded True; would 0, fixed 2, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"newsstorykeep\":false": {
+        "match": [
+          "{\"newsstorykeep\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"newsstorykeep\":true}"
+        ]
+      },
+      "\"newsstorykeep\":true": {
+        "match": [
+          "{\"newsstorykeep\":true}"
+        ],
+        "noMatch": [
+          "{\"newsstorykeep\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "newsstorykeep result (switch off): would 117227=1, fixed 117228=0, errors 117229=0"
+        ],
+        "noMatch": [
+          "newsstorykeep result (switch on): would 117227=1, fixed 117228=1, errors 117229=0",
+          "newsstorykeep result (switch off): would 117227=0, fixed 117228=0, errors 117229=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "newsstorykeep result (switch on): would 117227=1, fixed 117228=1, errors 117229=0"
+        ],
+        "noMatch": [
+          "newsstorykeep result (switch off): would 117227=1, fixed 117228=0, errors 117229=0",
+          "newsstorykeep result (switch on): would 117227=1, fixed 117228=1, errors 117229=2",
+          "newsstorykeep result (switch on): would 117227=1, fixed 117228=0, errors 117229=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "careerback-saveload",
+    "bug": "saves from before the fix hold a spy without the raid flag and an anchor without the chat topic (docs/12330)",
+    "fix": "ts3fixes CareerBack.cs: raidback, newsstoryagent, newsstorykeep (default on, EA bug fixes), docs/12330",
+    "save": "Baseline-BP-Spring",
+    "note": "One real save and one load: with the switches off two NPCs lose raid and topics as in an old save; the switches go on, the save is loaded, and the job's own start-up gives both back. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "before the save: verdict BROKEN. after the load: verdict KEPT.",
+    "switches": [
+      "raidback",
+      "newsstoryagent",
+      "newsstorykeep"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "raidback": false
+        },
+        "mustMatch": "\"raidback\":false",
+        "waitS": 1,
+        "note": "raidback off: the state of an old save"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newsstoryagent": false
+        },
+        "mustMatch": "\"newsstoryagent\":false",
+        "waitS": 1,
+        "note": "newsstoryagent off: the state of an old save"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newsstorykeep": false
+        },
+        "mustMatch": "\"newsstorykeep\":false",
+        "waitS": 1,
+        "note": "newsstorykeep off: the state of an old save"
+      },
+      {
+        "cmd": "careerback_save",
+        "args": {
+          "op": "setup"
+        },
+        "mustMatch": "before the save: .*verdict: BROKEN",
+        "waitS": 1,
+        "note": "a spy without raid and topic, an anchor without the topic"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Repro-crb1223-old"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-crb1223-old.sims3"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "raidback": true
+        },
+        "mustMatch": "\"raidback\":true",
+        "waitS": 1,
+        "note": "raidback on before the load"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newsstoryagent": true
+        },
+        "mustMatch": "\"newsstoryagent\":true",
+        "waitS": 1,
+        "note": "newsstoryagent on before the load"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "newsstorykeep": true
+        },
+        "mustMatch": "\"newsstorykeep\":true",
+        "waitS": 1,
+        "note": "newsstorykeep on before the load"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Repro-crb1223-old.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Repro-crb1223-old.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load the save in the same session"
+      },
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 3,
+        "note": "popups cleared"
+      },
+      {
+        "cmd": "careerback_save",
+        "args": {
+          "op": "loaded"
+        },
+        "mustMatch": "after the load: .*verdict: KEPT",
+        "note": "raid flag and topics after the load"
+      },
+      {
+        "cmd": "delete_scratch",
+        "args": {
+          "saves": [
+            "Repro-crb1223-old"
+          ]
+        },
+        "note": "the scratch save goes",
+        "optional": true
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "raidback": true,
+          "newsstoryagent": true,
+          "newsstorykeep": true
+        },
+        "note": "switches back to the default"
+      },
+      {
+        "cmd": "careerback_save",
+        "args": {
+          "op": "undo"
+        },
+        "note": "the test Sims leave their jobs"
+      }
+    ],
+    "regexCases": {
+      "\"raidback\":true": {
+        "match": [
+          "{\"raidback\":true,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"raidback\":false,\"x\":1}"
+        ]
+      },
+      "\"raidback\":false": {
+        "match": [
+          "{\"raidback\":false,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"raidback\":true,\"x\":1}"
+        ]
+      },
+      "\"newsstoryagent\":true": {
+        "match": [
+          "{\"newsstoryagent\":true,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"newsstoryagent\":false,\"x\":1}"
+        ]
+      },
+      "\"newsstoryagent\":false": {
+        "match": [
+          "{\"newsstoryagent\":false,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"newsstoryagent\":true,\"x\":1}"
+        ]
+      },
+      "\"newsstorykeep\":true": {
+        "match": [
+          "{\"newsstorykeep\":true,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"newsstorykeep\":false,\"x\":1}"
+        ]
+      },
+      "\"newsstorykeep\":false": {
+        "match": [
+          "{\"newsstorykeep\":false,\"x\":1}"
+        ],
+        "noMatch": [
+          "{\"newsstorykeep\":true,\"x\":1}"
+        ]
+      },
+      "before the save: .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"careerback before the save: agent level 10 raid False topic False, anchor level 10 topic False; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"careerback before the save: agent level 10 raid False topic False, anchor level 10 topic False; verdict: NOBUG\"}"
+        ]
+      },
+      "after the load: .*verdict: KEPT": {
+        "match": [
+          "{\"line\": \"careerback after the load: agent level 10 raid True topic True, anchor level 10 topic True; verdict: KEPT\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"careerback after the load: agent level 10 raid False topic False, anchor level 10 topic False; verdict: LOST\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
