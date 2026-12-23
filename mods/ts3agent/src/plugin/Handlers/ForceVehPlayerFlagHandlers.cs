@@ -83,6 +83,7 @@ namespace Ts3Agent
                 VpfAdd(sVpfCar, sVpfB);
                 VpfAdd(sVpfCar, sVpfA);
                 Sim prev = PlumbBob.SelectedActor;
+                Util.SelectGuard(prev, a);
                 PlumbBob.SelectActor(null);
                 try
                 {
