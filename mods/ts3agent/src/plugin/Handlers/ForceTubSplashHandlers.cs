@@ -43,6 +43,8 @@ namespace Ts3Agent
         static float sFhtsLiking;
         static readonly Sim[] sFhtsSims = new Sim[2];
         static HotTubBase sFhtsTub;
+        static Lot sFhtsLot;
+        static readonly List<Sim> sFhtsGreeted = new List<Sim>();
         static readonly List<GameObject> sFhtsMade = new List<GameObject>();
         static readonly List<KeyValuePair<FieldInfo, object>> sFhtsOld = new List<KeyValuePair<FieldInfo, object>>();
         delegate void FhtsLotFn(Sim s, Lot oldLot, Lot newLot);
@@ -120,6 +122,10 @@ namespace Ts3Agent
         {
             sFhtsSims[0] = FhtsPick();
             sFhtsSims[1] = FhtsPick(sFhtsSims);
+            // the second one beside the first and welcome there: from another lot he had to cross the town first
+            sFhtsLot = sFhtsSims[0].LotCurrent;
+            foreach (Sim s in sFhtsSims) if (!s.IsGreetedOnLot(sFhtsLot)) { s.GreetSimOnLot(sFhtsLot); sFhtsGreeted.Add(s); }
+            if (!GlobalFunctions.PlaceAtGoodLocation(sFhtsSims[1], new World.FindGoodLocationParams(sFhtsSims[0].Position), false)) throw new McpException("no room for the second Sim near the first");
             sFhtsTub = (HotTubBase)FhtsReal(typeof(HotTubBase), "hottub");
             foreach (Sim s in sFhtsSims)
                 if (!s.InteractionQueue.Add(FhtsOrder(HotTubBase.GetIn.Singleton, sFhtsTub, s, InteractionPriorityLevel.UserDirected, false))) throw new McpException("the order to get in was not taken");
@@ -127,6 +133,10 @@ namespace Ts3Agent
 
         static void FhtsSeated()
         {
+            // whoever stands about without an order gets it again
+            foreach (Sim s in sFhtsSims)
+                if (s.CurrentInteraction == null && !(s.Posture is HotTubPosture) && s.InteractionQueue.Count == 0)
+                    s.InteractionQueue.Add(FhtsOrder(HotTubBase.GetIn.Singleton, sFhtsTub, s, InteractionPriorityLevel.UserDirected, false));
             foreach (Sim s in sFhtsSims)
                 if (!(s.Posture is HotTubPosture) || s.Posture.Container != sFhtsTub || !(s.CurrentInteraction is HotTubBase.Relax))
                     throw new McpException("not both sit in the tub yet (setup failure, no verdict): one does " + (s.CurrentInteraction == null ? "nothing" : s.CurrentInteraction.GetType().FullName));
@@ -220,6 +230,8 @@ namespace Ts3Agent
             foreach (Sim s in sFhtsSims) if (s != null && !s.HasBeenDestroyed && sFhtsMade.Count > 0) s.SetObjectToReset();  // out of the tub before it goes
             foreach (GameObject o in sFhtsMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
             sFhtsMade.Clear();
+            foreach (Sim s in sFhtsGreeted) if (!s.HasBeenDestroyed) s.RemoveSimGreetedOnLot(sFhtsLot);
+            sFhtsGreeted.Clear(); sFhtsLot = null;
             sFhtsSims[0] = sFhtsSims[1] = null;
             sFhtsTub = null;
             sFhtsSet = false; sFhtsBase = null; sFhtsLine = null;
