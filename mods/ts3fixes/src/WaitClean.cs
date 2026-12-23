@@ -6,6 +6,7 @@ using Sims3.Gameplay.Abstracts;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Interfaces;
 using Sims3.Gameplay.Objects;
 using Sims3.Gameplay.Objects.HobbiesSkills.Science;
 using Sims3.Gameplay.Utilities;
@@ -44,7 +45,6 @@ namespace Ts3Fixes
 
         static readonly Type sWclBoneUp = typeof(AnatomySkeleton).GetNestedType("BoneUp", kWclAll), sWclTest = typeof(AnatomySkeleton).GetNestedType("TestSkeletal", kWclAll);
         static readonly FieldInfo sWclPocket = typeof(AnatomySkeleton).GetField("mRunFromInventory", kWclAll);
-        static readonly FieldInfo sWclCreator = typeof(ScientificSample).GetField("mCreator", kWclAll);
 
         static void ApplyWaitClean()
         {
@@ -62,7 +62,7 @@ namespace Ts3Fixes
             }
             if (ShortcutOn("samplekept"))
             {
-                Patch(typeof(ScientificSample.ResearchSample), "RunFromInventory", Type.EmptyTypes, typeof(WclSampleHook), "RunHook", "RunOrig");
+                Patch(typeof(InteractionInstance), "DestroyObject", new Type[] { typeof(IGameObject) }, typeof(WclDestroyHook), "DestroyHook", "DestroyOrig");
                 Patch(typeof(ScientificSample.ResearchSample), "Cleanup", Type.EmptyTypes, typeof(WclSampleHook), "CleanupHook", "CleanupOrig");
                 Patch(typeof(Sim), "ShowTNSIfSelectable", new Type[] { typeof(string), typeof(StyledNotification.NotificationStyle) }, typeof(WclNoteHook), "NoteHook", "NoteOrig");
             }
@@ -159,72 +159,89 @@ namespace Ts3Fixes
 
         // ---- samplekept ------------------------------------------------------------------------------------------------------
 
-        // EA destroys the sample at every end. An equal one goes into the pocket: same subject, same collector.
-        static void WclGiveBack(Sim a, ScientificSample.SampleSubject subject, object creator)
+        // Did the loop of this order end for another reason than its own end? The same question EA's loop answers with its result.
+        static bool WclStopped(InteractionInstance i)
         {
-            if (a == null || a.HasBeenDestroyed || a.Inventory == null || subject == null || !WclTry("samplekept", kWclSample)) return;
-            ScientificSample s = GlobalFunctions.CreateObjectOutOfWorld("accessoryScienceSample", ProductVersion.EP9, null, new ScientificSample.ScientificSampleInitParameters(subject)) as ScientificSample;
-            if (s != null && sWclCreator != null) sWclCreator.SetValue(s, creator);
-            bool there = s != null && a.Inventory.TryToAdd(s) && a.Inventory.Contains(s);
-            if (!there && s != null && !s.HasBeenDestroyed) s.Destroy();
-            WclDone(there, kWclSample);
+            Sim a = i.InstanceActor;
+            return a != null && !a.HasBeenDestroyed && a.Inventory != null
+                && WclBrokenOff(i.StandardEntryCalled, a.HasExitReason(ExitReason.Finished) || a.HasExitReason(ExitReason.StageComplete));
+        }
+
+        // The sample itself goes back into the pocket; EA's end destroys it only when there is no room.
+        static void WclPocketSample(Sim a, ScientificSample s)
+        {
+            bool there = false;
+            try { there = a.Inventory.Contains(s) || (a.Inventory.TryToAddTemporary(s) && a.Inventory.Contains(s)); }
+            finally
+            {
+                if (!there && !s.HasBeenDestroyed) s.Destroy();
+                WclDone(there, kWclSample);
+            }
+        }
+
+        // EA's end of the order. The order lets go of the sample first, as EA does, so the Cleanup that follows no longer finds it.
+        static bool WclKeep(InteractionInstance i, IGameObject o)
+        {
+            bool taken = false;
+            try
+            {
+                ScientificSample s = o as ScientificSample;
+                if (s == null || s.HasBeenDestroyed || !(i is ScientificSample.ResearchSample) || o != i.Target || !WclStopped(i) || !WclTry("samplekept", kWclSample)) return false;
+                i.DetachFromTarget();
+                taken = true;
+                WclPocketSample(i.InstanceActor, s);
+                return true;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kWclSample + 2]++; }
+            return taken;  // once taken, the sample is in the pocket or destroyed
+        }
+
+        public class WclDestroyHook
+        {
+            public void DestroyHook(IGameObject obj)
+            {
+                if (!WclKeep((InteractionInstance)(object)this, obj)) DestroyOrig(obj);
+            }
+            public void DestroyOrig(IGameObject obj) { }
         }
 
         public class WclSampleHook
         {
-            public bool RunHook()
-            {
-                InteractionInstance i = (InteractionInstance)(object)this;
-                ScientificSample s = i.Target as ScientificSample;
-                ScientificSample.SampleSubject subject = s != null ? s.Subject : null;
-                object creator = s != null && sWclCreator != null ? sWclCreator.GetValue(s) : null;
-                bool finished = RunOrig();
-                try
-                {
-                    if (WclBrokenOff(i.StandardExitCalled, finished)) WclGiveBack(i.InstanceActor, subject, creator);
-                }
-                catch (ResetException) { throw; }
-                catch (Exception) { PatchCounters()[kWclSample + 2]++; }
-                return finished;
-            }
-            public bool RunOrig() { return false; }
-
-            // A reset in the middle: EA's Cleanup destroys the sample that is still there.
+            // A reset in the middle: EA's Cleanup destroys the sample that is still there. Not while the game loads or shuts down.
             public void CleanupHook()
             {
                 InteractionInstance i = (InteractionInstance)(object)this;
                 Sim a = null;
-                ScientificSample.SampleSubject subject = null;
-                object creator = null;
+                ScientificSample s = null;
                 try
                 {
-                    ScientificSample s = i.Target as ScientificSample;
-                    if (s != null && !s.HasBeenDestroyed && i.StandardEntryCalled && !i.StandardExitCalled && GameStates.IsLiveState)
+                    ScientificSample t = i.Target as ScientificSample;
+                    if (t != null && !t.HasBeenDestroyed && !i.StandardExitCalled && GameStates.IsLiveState && WclStopped(i) && WclTry("samplekept", kWclSample))
                     {
                         a = i.InstanceActor;
-                        subject = s.Subject;
-                        creator = sWclCreator != null ? sWclCreator.GetValue(s) : null;
+                        s = t;
+                        i.StandardExit();
+                        i.DetachFromTarget();
                     }
                 }
-                catch (Exception) { PatchCounters()[kWclSample + 2]++; }
-                CleanupOrig();
-                if (subject == null) return;
-                try { WclGiveBack(a, subject, creator); }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kWclSample + 2]++; }
+                try { CleanupOrig(); }
+                finally { if (s != null) WclPocketSample(a, s); }
             }
             public void CleanupOrig() { }
         }
 
-        // "The analysis went well" is not shown for one that was broken off. The only green notice that EA's order shows is this one.
-        static bool WclNoNote(Sim a, StyledNotification.NotificationStyle style)
+        // "The analysis went well" is not shown for one that was broken off. Only this text: other good news of the same Sim stays.
+        static bool WclNoNote(Sim a, string message, StyledNotification.NotificationStyle style)
         {
             try
             {
                 if (style != StyledNotification.NotificationStyle.kGameMessagePositive || a == null) return false;
                 ScientificSample.ResearchSample i = a.CurrentInteraction as ScientificSample.ResearchSample;
-                return i != null && WclBrokenOff(i.StandardEntryCalled && !i.StandardExitCalled, a.HasExitReason(ExitReason.Finished) || a.HasExitReason(ExitReason.StageComplete))
-                    && a.HasExitReason(ExitReason.Default) && ShortcutOn("samplekept");
+                return i != null && !i.StandardExitCalled && WclStopped(i) && a.HasExitReason(ExitReason.Default)
+                    && message == ScientificSample.ResearchSample.LocalizeString(a.IsFemale, "ResearchSampleSuccess", a) && ShortcutOn("samplekept");
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kWclSample + 2]++; }
@@ -235,7 +252,7 @@ namespace Ts3Fixes
         {
             public StyledNotification NoteHook(string message, StyledNotification.NotificationStyle style)
             {
-                return WclNoNote((Sim)(object)this, style) ? null : NoteOrig(message, style);
+                return WclNoNote((Sim)(object)this, message, style) ? null : NoteOrig(message, style);
             }
             public StyledNotification NoteOrig(string message, StyledNotification.NotificationStyle style) { return null; }
         }
