@@ -270679,6 +270679,202 @@
     ]
   },
   {
+    "id": "hoopfatigued-force",
+    "bug": "The Store basketball hoop's Dunk / Free-throw contest offers a Fatigued Sim as the partner: FindPossiblePlayer2s does not test the Fatigued moodlet, and PlayTogether.Run returns false at once for a Fatigued Sim, so the contest fails with no tooltip (docs/2137)",
+    "fix": "ts3fixes HoopFatigued.cs: hoopfatigued (default on, restores EA intent), docs/2137",
+    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
+    "note": "Case trace: ChallengePlayer's Test and Run both take the partner from FindPossiblePlayer2s (lot Sims minus the asker, animals, service Sims, Sims in motive distress and three mood states); Run then queues a PlayTogether on both Sims, PlayTogether's Test is always true and its Run starts with the Fatigued test, so nothing between the list and the failed Run catches a fatigued partner. The force step picks two human Sims on one lot where EA's own list for A holds B (NPCs first), gives B the Fatigued moodlet with EA's BuffManager.AddElement and calls EA's FindPossiblePlayer2s(A, lot, free-throw) itself, the call the contest makes. No hoop object is needed for that call. Sims3StoreObjects.dll ships with the game, so the method is there without the Store item.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28604 up; on fixed 28605 up; errors 28606 = 0.",
+    "switches": [
+      "hoopfatigued"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "waitS": 1,
+        "note": "daytime, Sims instantiated",
+        "setup": true
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hoopfatigued": false
+        },
+        "mustMatch": "\"hoopfatigued\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hoopfatigued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two human Sims on one lot, B in EA's partner list for A, B given the Fatigued moodlet"
+      },
+      {
+        "cmd": "hoopfatigued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: EA's FindPossiblePlayer2s(A, lot, free-throw)"
+      },
+      {
+        "cmd": "hoopfatigued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HoopFatiguedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hoopfatigued_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "between the arms: remove the Fatigued moodlet setup added",
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hoopfatigued": true
+        },
+        "mustMatch": "\"hoopfatigued\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hoopfatigued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two human Sims on one lot, B in EA's partner list for A, B given the Fatigued moodlet"
+      },
+      {
+        "cmd": "hoopfatigued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: EA's FindPossiblePlayer2s(A, lot, free-throw)"
+      },
+      {
+        "cmd": "hoopfatigued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HoopFatiguedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hoopfatigued": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hoopfatigued": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hoopfatigued_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "remove the Fatigued moodlet setup added"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\":\"hoopfatigued force (switch off): EA's contest partner list for Ann Lee with Bob Roe Fatigued: partner listed yes, fatigued partner kept 1, taken out 0, errors 0; verdict: BROKEN\",\"would_28604\":1}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hoopfatigued force (switch on): EA's contest partner list for Ann Lee with Bob Roe Fatigued: partner listed no, fatigued partner kept 0, taken out 1, errors 0; verdict: FIXED\",\"would_28604\":0}",
+          "{\"line\":\"hoopfatigued force (switch off): EA's contest partner list for Ann Lee with Bob Roe Fatigued: partner listed yes, fatigued partner kept 1, taken out 0, errors 0; verdict: NOBUG\",\"would_28604\":0}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\":\"hoopfatigued force (switch on): EA's contest partner list for Ann Lee with Bob Roe Fatigued: partner listed no, fatigued partner kept 0, taken out 1, errors 0; verdict: FIXED\",\"would_28604\":0}"
+        ],
+        "noMatch": [
+          "{\"line\":\"hoopfatigued force (switch off): EA's contest partner list for Ann Lee with Bob Roe Fatigued: partner listed yes, fatigued partner kept 1, taken out 0, errors 0; verdict: BROKEN\",\"would_28604\":1}",
+          "{\"line\":\"hoopfatigued force (switch on): EA's contest partner list for Ann Lee with Bob Roe Fatigued: partner listed no, fatigued partner kept 0, taken out 1, errors 0; verdict: NOBUG\",\"would_28604\":0}"
+        ]
+      },
+      "\"hoopfatigued\":false": {
+        "match": [
+          "{\"hoopfatigued\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hoopfatigued\":true}"
+        ]
+      },
+      "\"hoopfatigued\":true": {
+        "match": [
+          "{\"hoopfatigued\":true}"
+        ],
+        "noMatch": [
+          "{\"hoopfatigued\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hoopfatigued result (switch off): would 28604=1, fixed 28605=0, errors 28606=0"
+        ],
+        "noMatch": [
+          "hoopfatigued result (switch on): would 28604=1, fixed 28605=1, errors 28606=0",
+          "hoopfatigued result (switch off): would 28604=0, fixed 28605=0, errors 28606=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hoopfatigued result (switch on): would 28604=1, fixed 28605=1, errors 28606=0"
+        ],
+        "noMatch": [
+          "hoopfatigued result (switch off): would 28604=1, fixed 28605=0, errors 28606=0",
+          "hoopfatigued result (switch on): would 28604=1, fixed 28605=1, errors 28606=2",
+          "hoopfatigued result (switch on): would 28604=1, fixed 28605=0, errors 28606=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,201 +274059,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "hoopfatigued-force",
-    "bug": "The Store basketball hoop's Dunk / Free-throw contest offers a Fatigued Sim as the partner: FindPossiblePlayer2s does not test the Fatigued moodlet, and PlayTogether.Run returns false at once for a Fatigued Sim, so the contest fails with no tooltip (docs/2137)",
-    "fix": "ts3fixes HoopFatigued.cs: hoopfatigued (default on, restores EA intent), docs/2137",
-    "save": "Baseline-BP-Spring (any world with instantiated NPC Sims)",
-    "note": "Case trace: ChallengePlayer's Test and Run both take the partner from FindPossiblePlayer2s (lot Sims minus the asker, animals, service Sims, Sims in motive distress and three mood states); Run then queues a PlayTogether on both Sims, PlayTogether's Test is always true and its Run starts with the Fatigued test, so nothing between the list and the failed Run catches a fatigued partner. The force step picks two human Sims on one lot where EA's own list for A holds B (NPCs first), gives B the Fatigued moodlet with EA's BuffManager.AddElement and calls EA's FindPossiblePlayer2s(A, lot, free-throw) itself, the call the contest makes. No hoop object is needed for that call. Sims3StoreObjects.dll ships with the game, so the method is there without the Store item.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. Counters: off would 28604 up; on fixed 28605 up; errors 28606 = 0.",
-    "switches": [
-      "hoopfatigued"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "waitS": 1,
-        "note": "daytime, Sims instantiated",
-        "setup": true
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hoopfatigued": false
-        },
-        "mustMatch": "\"hoopfatigued\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "hoopfatigued_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two human Sims on one lot, B in EA's partner list for A, B given the Fatigued moodlet"
-      },
-      {
-        "cmd": "hoopfatigued_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: EA's FindPossiblePlayer2s(A, lot, free-throw)"
-      },
-      {
-        "cmd": "hoopfatigued_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HoopFatiguedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "hoopfatigued_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "between the arms: remove the Fatigued moodlet setup added",
-        "waitS": 2
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hoopfatigued": true
-        },
-        "mustMatch": "\"hoopfatigued\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "hoopfatigued_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two human Sims on one lot, B in EA's partner list for A, B given the Fatigued moodlet"
-      },
-      {
-        "cmd": "hoopfatigued_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: EA's FindPossiblePlayer2s(A, lot, free-throw)"
-      },
-      {
-        "cmd": "hoopfatigued_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HoopFatiguedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "hoopfatigued": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "hoopfatigued": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "hoopfatigued_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "remove the Fatigued moodlet setup added"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\":\"hoopfatigued force (switch off): EA's contest partner list for Ann Lee with Bob Roe Fatigued: partner listed yes, fatigued partner kept 1, taken out 0, errors 0; verdict: BROKEN\",\"would_28604\":1}"
-        ],
-        "noMatch": [
-          "{\"line\":\"hoopfatigued force (switch on): EA's contest partner list for Ann Lee with Bob Roe Fatigued: partner listed no, fatigued partner kept 0, taken out 1, errors 0; verdict: FIXED\",\"would_28604\":0}",
-          "{\"line\":\"hoopfatigued force (switch off): EA's contest partner list for Ann Lee with Bob Roe Fatigued: partner listed yes, fatigued partner kept 1, taken out 0, errors 0; verdict: NOBUG\",\"would_28604\":0}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\":\"hoopfatigued force (switch on): EA's contest partner list for Ann Lee with Bob Roe Fatigued: partner listed no, fatigued partner kept 0, taken out 1, errors 0; verdict: FIXED\",\"would_28604\":0}"
-        ],
-        "noMatch": [
-          "{\"line\":\"hoopfatigued force (switch off): EA's contest partner list for Ann Lee with Bob Roe Fatigued: partner listed yes, fatigued partner kept 1, taken out 0, errors 0; verdict: BROKEN\",\"would_28604\":1}",
-          "{\"line\":\"hoopfatigued force (switch on): EA's contest partner list for Ann Lee with Bob Roe Fatigued: partner listed no, fatigued partner kept 0, taken out 1, errors 0; verdict: NOBUG\",\"would_28604\":0}"
-        ]
-      },
-      "\"hoopfatigued\":false": {
-        "match": [
-          "{\"hoopfatigued\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"hoopfatigued\":true}"
-        ]
-      },
-      "\"hoopfatigued\":true": {
-        "match": [
-          "{\"hoopfatigued\":true}"
-        ],
-        "noMatch": [
-          "{\"hoopfatigued\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "hoopfatigued result (switch off): would 28604=1, fixed 28605=0, errors 28606=0"
-        ],
-        "noMatch": [
-          "hoopfatigued result (switch on): would 28604=1, fixed 28605=1, errors 28606=0",
-          "hoopfatigued result (switch off): would 28604=0, fixed 28605=0, errors 28606=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "hoopfatigued result (switch on): would 28604=1, fixed 28605=1, errors 28606=0"
-        ],
-        "noMatch": [
-          "hoopfatigued result (switch off): would 28604=1, fixed 28605=0, errors 28606=0",
-          "hoopfatigued result (switch on): would 28604=1, fixed 28605=1, errors 28606=2",
-          "hoopfatigued result (switch on): would 28604=1, fixed 28605=0, errors 28606=0"
-        ]
-      }
-    }
   }
 ]
