@@ -31,7 +31,7 @@ namespace Ts3Agent
         static string sScfFacts;
         static bool sScfPicked, sScfDone;
 
-        static int[] ScfCounters()
+        static int[] ScfCounters1128()
         {
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= kScfLast) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
@@ -86,10 +86,10 @@ namespace Ts3Agent
                 try
                 {
                     max.SetValue(null, 0);
-                    sScfBase = (int[])ScfCounters().Clone();
+                    sScfBase = (int[])ScfCounters1128().Clone();
                     got = pick(lot, out visit);
                     if (got != null) gotName = got.FullName + (got == made ? " (the made cat)" : "");
-                    sScfAfter = (int[])ScfCounters().Clone();
+                    sScfAfter = (int[])ScfCounters1128().Clone();
                 }
                 finally { max.SetValue(null, old); ScfDropMade(made); }
                 sScfPicked = got != null;
