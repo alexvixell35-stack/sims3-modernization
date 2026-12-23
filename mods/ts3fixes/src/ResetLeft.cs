@@ -34,9 +34,8 @@ namespace Ts3Fixes
         delegate void RsnGiveBack(Sim actor);
 
         // The case is there: count it. True: the switch is on, do it.
-        static bool RsnCase(string sw, int slot)
+        static bool RsnCase(bool on, int slot)
         {
-            bool on = ShortcutOn(sw);
             PatchCounters()[on ? slot + 1 : slot]++;
             return on;
         }
@@ -72,7 +71,7 @@ namespace Ts3Fixes
                     if (sink != null && bath.Actor != null)
                     {
                         ReactionBroadcaster b = (ReactionBroadcaster)sRsnDisgust.GetValue(sink);
-                        if (RsnCutOff(sRsnBegun.GetValue(bath) != null, sRsnUser.GetValue(sink) == (object)bath.Actor, b != null && b.BroadcastingObject != null) && RsnCase("spongebathreset", kRsnBath))
+                        if (RsnCutOff(sRsnBegun.GetValue(bath) != null, sRsnUser.GetValue(sink) == (object)bath.Actor, b != null && b.BroadcastingObject != null) && RsnCase(ShortcutOn("spongebathreset"), kRsnBath))
                         {
                             b.EndBroadcast();  // pushes nobody from now on; the lot takes it away at its next look, outside the reset
                             sRsnDisgust.SetValue(sink, null);
@@ -115,7 +114,7 @@ namespace Ts3Fixes
                     float traits = (tm.HasElement(TraitNames.Athletic) ? TraitTuning.AthleticTraitSimSkillMultiplier - 1f : 0f)
                         + (tm.HasElement(TraitNames.LycanthropyHuman) ? TraitTuning.LycanthropyHumanTraitSimSkillMultiplier - 1f : 0f);
                     float twice = RsnTwice(sm.GetSkillGainModifier(SkillNames.Athletic) - before, traits, BuffFitAtmosphere.AthleticSkillMultiplier - 1f);
-                    if (twice != 0f && RsnCase("gymathletic", kRsnGym)) sm.SubtractFromSkillGainModifier(SkillNames.Athletic, twice);
+                    if (twice != 0f && RsnCase(ShortcutOn("gymathletic"), kRsnGym)) sm.SubtractFromSkillGainModifier(SkillNames.Athletic, twice);
                 }
                 catch (ResetException) { throw; }
                 catch (Exception e) { RsnError("gymathletic", kRsnGym, e); }
@@ -162,7 +161,7 @@ namespace Ts3Fixes
                 if (f == null) return;
                 try
                 {
-                    if (s.HasBeenDestroyed || s.Inventory == null || f.HasBeenDestroyed || !f.IsIdle() || RsnOthers(f) == 0 || RsnShared(f, s) || !RsnCase("fireworksreset", kRsnFire)) return;
+                    if (s.HasBeenDestroyed || s.Inventory == null || f.HasBeenDestroyed || !f.IsIdle() || RsnOthers(f) == 0 || RsnShared(f, s) || !RsnCase(ShortcutOn("fireworksreset"), kRsnFire)) return;
                     ((RsnGiveBack)Bind(typeof(RsnGiveBack), f, sRsnGiveBack))(s);  // what EA does after a failed walk
                 }
                 catch (ResetException) { throw; }
