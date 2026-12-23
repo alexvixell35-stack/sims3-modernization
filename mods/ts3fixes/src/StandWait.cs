@@ -68,6 +68,8 @@ namespace Ts3Fixes
             public int Locked, Privacy, LockRun, LockKind, GaveUpCycle, WouldGiveUp, ClearedCycle;
             public bool GaveUp, LockOn, LockExempt;
             public string LockText = "";
+            public bool SwmCounted;  // StandWaitMutual.cs: this wait is in its counters
+            public Dictionary<ulong, Vector3> SwmAt;  // StandWaitMutual.cs: where the Sims in the way stood last cycle
             public bool ClwCounted;  // ClipWait.cs: this wait is in its counters
             public bool PrxCounted;  // PetRelax.cs: this wait is in its kept / would counters
             public readonly ulong[] Named = new ulong[kSwfMaxBlockers];

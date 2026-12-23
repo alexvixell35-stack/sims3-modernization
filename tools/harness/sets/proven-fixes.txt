@@ -470,3 +470,4 @@ reachmemofirehh
 # v0.3.6 final candidate, snap-out household twins cut OFF (STATUS 12-21 release rule, docs/1024): not proven for the household, back to default off
 #   blockedusehh reachusehh reachuse2hh
 # svcleavealarm (docs/12100): built from code 2026-12-19, not yet run in game
+# standwaitmutual (docs/12239), built 2026-12-23: default ON, so not listed.

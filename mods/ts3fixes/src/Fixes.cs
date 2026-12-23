@@ -2187,7 +2187,7 @@ namespace Ts3Fixes
         // [114600-114611] plantbareripe / birthbabyshow / piefacefresh / mushroomrevive (PlantBirth.cs, docs/12231; block 114600-114649): would / fixed / errors each, in that order.
         // [114760-114765] adoptpetarrive / newsimvoice (Complaints3.cs, docs/12235; block 114760-114799): would / fixed / errors each, in that order.
         // [114730-114732] upgradewait (UpgradeWait.cs, docs/12234; block 114730-114759): would / fixed / errors each, in that order.
-        const int kCounterSlots = 114800;
+        const int kCounterSlots = 114920;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3097,6 +3097,7 @@ namespace Ts3Fixes
                 case "houseboatwaitlog": return Instantiator.kHouseboatWaitLog;  // HouseboatWait.cs (docs/711): log long houseboat waits, default off
                 case "houseboathelmend": return Instantiator.kHouseboatHelmEnd;  // HouseboatWait.cs (docs/711 �7): an unseen NPC's still Helm+ReturnToPort ends, the boat returns on EA's autopilot, default off
                 case "standwaitfixhh": return Instantiator.kStandWaitFixHousehold;  // StandWait.cs (docs/686): standwaitfix for household and selected Sims too, off
+                case "standwaitmutual": return Instantiator.kStandwaitmutual;  // StandWaitMutual.cs (docs/12239): two Sims who hold each other up while the plan succeeds: the waiting one walks on, ON
                 case "standwaitsocial": return Instantiator.kStandWaitSocial;  // StandWaitSocial.cs (docs/686 §30): a social half whose spot cannot be reached without people either ends its stand-and-wait after 2 failed passes, NPCs, ON (2026-11-29 decision)
                 case "standwaitsocialhh": return Instantiator.kStandWaitSocialHh;  // StandWaitSocial.cs (docs/686 §30): household and selected Sims too, off
                 case "standwaitnodest": return Instantiator.kStandWaitNoDest;  // ON in the v0.3.4 RC StandWaitNoDest.cs (docs/955 �2): a stand-and-wait whose people-free passes find no destination ends as the timeout ends it
