@@ -27,6 +27,7 @@ namespace Ts3Agent
     //   {op: "undo"}     resets the Sims used (they leave the tub) and, with destroy: true, removes the tub.
     public static partial class Handlers
     {
+        delegate bool HtfMoveFn(HotTubSeat seat);
         static void RegisterForceHotTubSeats() { Dispatcher.Register("hottubseats_force", ForceHotTubSeats); }
 
         const int kHtfPlanWould = 28680, kHtfPlanFree = 28681, kHtfTestWould = 28683, kHtfTestRefused = 28684, kHtfSeatWould = 28685,
@@ -122,7 +123,7 @@ namespace Ts3Agent
                 sHtfEvBase = (int[])HtfCounters().Clone();
                 Simulator.AddObject(new OneShotFunctionTask(delegate
                 {
-                    try { move.Invoke(gi, new object[] { seat }); } catch (Exception) { }
+                    try { ((HtfMoveFn)Delegate.CreateDelegate(typeof(HtfMoveFn), gi, move))(seat); } catch (Exception) { }  // bind-ok: concrete; hooked, so Invoke would throw
                     sHtfEvAfter = (int[])HtfCounters().Clone();
                     object now = sHtfH.HasBeenDestroyed ? null : sHtfTub.PartComponent.GetPartSimIsIn(sHtfH);
                     sHtfMoved = now != null && now != sHtfHSeatBefore;
