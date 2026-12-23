@@ -71,6 +71,8 @@ namespace Ts3Fixes
                 Patch(sHpaSell, "DestroyCanvasOrPutPaintingInArtGallery", Type.EmptyTypes, typeof(HpaGalleryHook), "SwapHook", "SwapOrig");
             if (ShortcutOn("stilllifelater"))
             {
+                World.OnWorldLoadFinishedEventHandler -= HpaWorldLoaded;
+                World.OnWorldLoadFinishedEventHandler += HpaWorldLoaded;
                 Patch(typeof(Easel.PaintStillLife), "Run", Type.EmptyTypes, typeof(HpaStillHook), "RunHook", "RunOrig");
                 Patch(typeof(Easel), "StopPainting", new Type[] { typeof(Sim) }, typeof(HpaStopHook), "StopHook", "StopOrig");
             }
@@ -80,6 +82,8 @@ namespace Ts3Fixes
                 Patch(sHpaDraft, "Run", Type.EmptyTypes, typeof(HpaTakeHook), "DraftHook", "DraftOrig");
             }
         }
+
+        static void HpaWorldLoaded(object sender, EventArgs e) { sHpaStills.Clear(); }  // ids of another save mean other canvases
 
         // ---- pure rules (also used by the check) -------------------------------------------------------------------------
 
