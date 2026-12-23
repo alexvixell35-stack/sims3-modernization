@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kProclaimwait = true;  // ON by default (EA bug fix); proclaimwait (docs/12315): Proclaim Love reads the answer once the listener has given it, at most kMaxSyncTime longer
+        [Tunable] public static bool kProclaimaway = true;  // ON by default (EA bug fix); proclaimaway (docs/12315): Proclaim Love offers only Sims on the lot of the megaphone
+        [Tunable] public static bool kLecturelisten = true;  // ON by default (EA bug fix); lecturelisten (docs/12315): only Sims who are watching now stay on the watcher list of a podium or of training posts
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
