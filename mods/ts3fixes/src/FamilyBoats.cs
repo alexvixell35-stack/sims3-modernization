@@ -531,12 +531,14 @@ namespace Ts3Fixes
             if (b == null || b.HasBeenDestroyed || b.Driver != null || b.InInventory || b.Parent != null) return false;
             Sim[] ps = b.Passengers ?? new Sim[0];
             ulong id = b.DriverInTheWaterSimId;
-            if (ps.Length == 0 && id == 0) return false;
+            // empty and nobody's: only a boat whose children we sent home is still ours to bring home (EA forgets the driver when he goes ashore)
+            if (ps.Length == 0 && id == 0 && w.Sent == DateAndTime.Invalid) return false;
             Sim d = id != 0 ? SimDescription.GetCreatedSim(id) : null;
             bool water = FmbInWater(d);
             if (water && d.Posture is SwimmingInPool && FmbNearBoat(d, b)) w.Since = SimClock.CurrentTime();  // he is back
             Sim able = null;
             foreach (Sim p in ps) if (p != null && p.IsHuman && p.SimDescription.TeenOrAbove && p.LotHome != null && p.LotHome == b.GetOwnerLot()) { able = p; break; }
+            if (ps.Length == 0 && FmbSwimmers(b, id)) water = true;  // a passenger swims beside it: he may want it back
             int act = FmbNext(ps.Length > 0, able != null, water, SimClock.ElapsedTime(TimeUnit.Minutes, w.Since), FmbLongestDive());
             if (act == 0) { w.Missed = 0; return true; }
             if (++w.Missed < 2) return true;  // two looks: never in the middle of a climb ashore
@@ -545,9 +547,12 @@ namespace Ts3Fixes
             if (!FmbTry("boatkidshome", kFmbKids)) return true;
             if (act == 1)
             {
+                Lot own = b.GetOwnerLot();
                 if (d != null && d.GetReservedBoat() == b) d.SetReservedBoat(null);
-                b.Park(b.LotHome ?? b.GetOwnerLot(), null);  // EA's park without a driver: a post at home, else a pocket of the household
-                FmbDone("boatkidshome", b.DriverInTheWaterSimId == 0 && !b.PendingUse, kFmbKids);
+                if (own != null && own.Household != null)
+                    foreach (Sim s in own.Household.Sims) if (s != null && s.GetReservedBoat() == b) s.SetReservedBoat(null);
+                b.Park(b.LotHome ?? own, null);  // EA's park without a driver: a post at home, else a pocket of the household
+                FmbDone("boatkidshome", b.InInventory || b.Parent is MooringPost, kFmbKids);  // EA's Park leaves it at sea when nobody can take it
                 return false;
             }
             if (act == 2)

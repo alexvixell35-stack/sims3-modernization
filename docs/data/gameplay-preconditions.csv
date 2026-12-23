@@ -343,3 +343,11 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+gohomeboat_force,ForceFamilyBoatsHandlers,Live,"none: stages a boat trip with a passenger, then Go Home (test set-up, docs/11100)",cheat,,handler,none
+boathomereturn_force,ForceFamilyBoatsHandlers,Live,"none: stages a driver who comes home without his boat (test set-up, docs/11100)",cheat,,handler,none
+boathomepark_force,ForceFamilyBoatsHandlers,Live,"none: stages a homecoming with a boat in the pocket (test set-up, docs/11100)",cheat,,handler,none
+boatreboard_force,ForceFamilyBoatsHandlers,Live,"none: stages Go Home while swimming beside the own boat (test set-up, docs/11100)",cheat,,handler,none
+diveboatwait_force,ForceFamilyBoatsHandlers,Live,"none: stages a dive from an occupied boat (test set-up, docs/11100)",cheat,,handler,none
+boatkidshome_force,ForceFamilyBoatsHandlers,Live,"none: stages a child alone in a boat at sea (test set-up, docs/11100)",cheat,,handler,none
+shorehouseboat_force,ForceFamilyBoatsHandlers,Live,"none: stages Return to Shore in a boat of a houseboat (test set-up, docs/11100)",cheat,,handler,none
+npcboatowner_force,ForceFamilyBoatsHandlers,Live,"none: stages the first boat of an NPC (test set-up, docs/11100)",cheat,,handler,none

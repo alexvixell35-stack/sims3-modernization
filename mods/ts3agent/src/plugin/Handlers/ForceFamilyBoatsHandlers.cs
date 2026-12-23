@@ -85,6 +85,7 @@ namespace Ts3Agent
         static BoatOwnable sFmfBoat;
         static Houseboat sFmfHouse;
         static bool sFmfBug, sFmfVoid, sFmfReady, sFmfNoPost;  // sFmfNoPost: boathomepark, a home without a free post
+        static bool sFmfEmpty;  // boatkidshome: EA has forgotten the driver; the boat must come home after the child
         static string sFmfWhat;
         delegate Boat FmfBoatFn();
 
@@ -270,7 +271,7 @@ namespace Ts3Agent
             RequireLive();
             string sw = kFmfSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FmfUndo(); sFmfSet = true; sFmfNoPost = !a.Bool("post", true); FmfSetup(part, r); return r; }
+            if (op == "setup") { FmfUndo(); sFmfSet = true; sFmfNoPost = !a.Bool("post", true); sFmfEmpty = a.Bool("empty", false); FmfSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sFmfSet; FmfUndo(); return r; }
             if (!sFmfSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
@@ -434,13 +435,26 @@ namespace Ts3Agent
                 {
                     Sim d = sFmfSims[0], child = sFmfSims[1];
                     FmfNeedCrew(null, child, false);
-                    sFmfBoat.DriverInTheWaterSimId = d.SimDescription.SimDescriptionId;  // the driver jumped off and stands somewhere on land
+                    sFmfBoat.DriverInTheWaterSimId = sFmfEmpty ? 0uL : d.SimDescription.SimDescriptionId;  // the driver jumped off and stands somewhere on land
                     MethodInfo watch = FmfFixes("FmbWatch"), look = FmfFixes("FmbLook");
                     watch.Invoke(null, new object[] { sFmfBoat });
                     look.Invoke(null, null); look.Invoke(null, null);
                     bool home = child.InteractionQueue.HasInteractionOfType(GoHome.Singleton);
                     sFmfBug = !home;
                     sFmfWhat = "a child alone in a boat at sea, the driver on land: on the way home " + home;
+                    if (!sFmfEmpty) break;
+                    BoatOwnable left = sFmfBoat;
+                    if (!home) { sFmfVoid = true; break; }
+                    sFmfBug = true; sFmfVoid = true; sFmfWhat = "the child has not left the boat and the water yet";
+                    Simulator.AddObject(new OneShotFunctionTask(delegate
+                    {
+                        for (int n = 0; n < 3000 && (left.HasAnyOccupants() || child.Posture is SwimmingInPool); n++) Simulator.Sleep(10u);
+                        if (left.HasAnyOccupants() || child.Posture is SwimmingInPool) return;
+                        look.Invoke(null, null); look.Invoke(null, null); look.Invoke(null, null);
+                        bool came = left.InInventory || left.Parent is MooringPost;
+                        sFmfVoid = false; sFmfBug = !came;
+                        sFmfWhat = "the child was sent home and nobody is the boat's driver: the empty boat came home too " + came;
+                    }));
                     break;
                 }
                 case "shorehouseboat":
