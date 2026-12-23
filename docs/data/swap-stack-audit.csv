@@ -1785,3 +1785,9 @@ RabbitHoleHook.OutsideHook,RabbitHole,RouteOutside,Fixes.cs,OutsideOrig,yes,"Rab
 RpCatchHook.JigHook,PlayCatchObject.PlayCatchInteraction,CreateJig,ReachPlay.cs,JigOrig,yes,PlayCatchObject+PlayCatchInteraction::CreateJig > PlayCatchObject+PlayCatchInteraction::TryCreateJig > .. 2 .. > Simulator::Sleep,reachplay catch meeting place (docs/733),"keep, stub remap (SavedStacks.cs)"
 FrontRoomHook.ValidateHook,Lot,ValidateRoomForFrontDoor,FrontRoom.cs,ValidateOrig,no,not recomputed (no call graph here),frontroomonce (docs/737; swapped only when on at load),keep
 BkRouteHook.RouteHook,BedMakeBed,Route,BunkMakeBed.cs,RouteOrig,yes,BedMakeBed::Route > Sim::RouteToSlotList > .. 7 .. > StateMachineClient::RequestState,bunkmakebed (docs/723): upper bunk Make Bed walks to the part's RouteTarget slots,"keep, stub remap (SavedStacks.cs)"
+SpkgWaitHook.WaitHook,sSpkgProclaim,HandleJealousSimReactions,ProclaimFix.cs,WaitOrig,yes,not recomputed (no call graph here),proclaimwait: Proclaim Love waits for the answer before EA reads it (docs/12315),keep
+SpkgTestHook.TestHook,def,Test,ProclaimFix.cs,TestOrig,no,not recomputed (no call graph here),proclaimaway: no such order with nobody on the lot (docs/12315),keep
+SpkgMenuHook.MenuHook,def,PopulatePieMenuPicker,ProclaimFix.cs,MenuOrig,no,not recomputed (no call graph here),proclaimaway: remembers the megaphone while the list is made (docs/12315),keep
+SpkgListHook.ListHook,def,GetSims,ProclaimFix.cs,ListOrig,no,not recomputed (no call graph here),proclaimaway: only Sims on the lot are listed (docs/12315),keep
+SpkgLectureHook.LectureHook,sSpkgLecture,LectureLoop,ProclaimFix.cs,LectureOrig,yes,not recomputed (no call graph here),lecturelisten: drops watchers who left before the list is used (docs/12315),keep
+SpkgProdHook.ProdHook,TrainingPosts,ProdWatchers,ProclaimFix.cs,ProdOrig,no,not recomputed (no call graph here),lecturelisten: the same for training posts (docs/12315),keep
