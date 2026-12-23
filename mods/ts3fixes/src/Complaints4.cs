@@ -114,7 +114,7 @@ namespace Ts3Fixes
                     if (done || a == null || a.HasBeenDestroyed || a.IsSelectable || roach == null || roach.HasBeenDestroyed || roach.InUse || CmfCanReach(a, roach)) return done;
                     if (!CmfGiveUp(CmfCountTry(roach.ObjectId)) || !CmfTry("roachunreachable", kCmfRoach)) return done;
                     roach.Destroy();  // as EA does with a new roach that has no place a Sim can walk to
-                    CmfDone(roach.HasBeenDestroyed, kCmfRoach);
+                    CmfDone(true, kCmfRoach);  // the game takes the object away at the end of this tick, so HasBeenDestroyed is still false here
                 }
                 catch (ResetException) { throw; }
                 catch (Exception) { PatchCounters()[kCmfRoach + 2]++; }
