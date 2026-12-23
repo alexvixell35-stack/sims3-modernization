@@ -270679,6 +270679,488 @@
     ]
   },
   {
+    "id": "followergrade-force",
+    "bug": "\"Ask Followers for Help with Academics\" says that the Sim gained a wealth of knowledge, and the grade does not move (docs/12367)",
+    "fix": "ts3fixes UniGrade.cs: followergrade (default on, EA bug fix), docs/12367",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a test Sim, EA's enrolment (Physical Education), a smartphone, a blog with 600 followers; EA's own order runs in the queue to its end. The grade is read before and after, less what it moves by itself. Controls: a Sim who is no student is refused by EA and gets nothing; a student whose term is not running gets nothing; EA refuses a second order at once (its waiting time). A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Needs University Life. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118531 up). on: 'verdict: FIXED' (118532 up).",
+    "switches": [
+      "followergrade"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps count Sim minutes (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UniGradeCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "followergrade": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"followergrade\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "followergrade_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "followergrade_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a student with 600 followers asks them for help with academics"
+      },
+      {
+        "cmd": "followergrade_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "followergrade force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UniGradeCheck",
+          "args": [
+            "followergrade"
+          ]
+        },
+        "mustMatch": "followergrade result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "followergrade_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "followergrade": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"followergrade\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "followergrade_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "followergrade_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a student with 600 followers asks them for help with academics"
+      },
+      {
+        "cmd": "followergrade_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "followergrade force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UniGradeCheck",
+          "args": [
+            "followergrade"
+          ]
+        },
+        "mustMatch": "followergrade result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "followergrade_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "followergrade": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "followergrade_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; .*verdict: OK": {
+        "match": [
+          "unigrade check: hooks missing: none; tuning: followers 0, question 3, test skeletal no row, bone up 1; verdict: OK"
+        ],
+        "noMatch": [
+          "unigrade check: hooks missing: UgrFollowerHook; tuning: followers 0, question 3, test skeletal no row, bone up 1; verdict: UNEXPECTED"
+        ]
+      },
+      "\"followergrade\":false": {
+        "match": [
+          "{\"followergrade\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"followergrade\":true}"
+        ]
+      },
+      "\"followergrade\":true": {
+        "match": [
+          "{\"followergrade\":true}"
+        ],
+        "noMatch": [
+          "{\"followergrade\":false}"
+        ]
+      },
+      "followergrade force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"followergrade force (switch off): 600 followers, EA's multiplier 1.30, a question gives 3.00: grade 0.00 of 3.90 (moves by itself -0.20 an hour), asking again at once refused; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"followergrade force (switch off): 600 followers, EA's multiplier 1.30, a question gives 3.00: grade 0.00 of 3.90 (moves by itself -0.20 an hour), asking again at once refused; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"followergrade force (switch on): 600 followers, EA's multiplier 1.30, a question gives 3.00: grade 3.90 of 3.90 (moves by itself -0.20 an hour), asking again at once refused; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "followergrade force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"followergrade force (switch on): 600 followers, EA's multiplier 1.30, a question gives 3.00: grade 3.90 of 3.90 (moves by itself -0.20 an hour), asking again at once refused; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"followergrade force (switch on): 600 followers, EA's multiplier 1.30, a question gives 3.00: grade 3.90 of 3.90 (moves by itself -0.20 an hour), asking again at once refused; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"followergrade force (switch off): 600 followers, EA's multiplier 1.30, a question gives 3.00: grade 0.00 of 3.90 (moves by itself -0.20 an hour), asking again at once refused; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "followergrade result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"followergrade result (switch off): would 118531=1, fixed 118532=0, errors 118533=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"followergrade result (switch off): would 118531=0, fixed 118532=0, errors 118533=0\"}",
+          "{\"result\": \"followergrade result (switch on): would 118531=1, fixed 118532=0, errors 118533=0\"}"
+        ]
+      },
+      "followergrade result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"followergrade result (switch on): would 118531=0, fixed 118532=1, errors 118533=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"followergrade result (switch on): would 118531=0, fixed 118532=0, errors 118533=0\"}",
+          "{\"result\": \"followergrade result (switch off): would 118531=0, fixed 118532=1, errors 118533=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "skeletongrade-force",
+    "bug": "\"Test Skeletal Structure\" gives Physical Education and Science students no grade, although the catalogue text promises it (docs/12367)",
+    "fix": "ts3fixes UniGrade.cs: skeletongrade (default on, EA bug fix), docs/12367",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a test Sim, EA's enrolment, an anatomy skeleton from the catalogue. Science: the gains of EA's order are begun and ended as in its Run. Physical Education: EA's own order runs in the queue to its end, always with its first animation and without skill points, because skill points raise the grade too. Controls: a Sim who is no student and a Business student get nothing; Bone Up gives EA's amount once and moves no counter. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Needs University Life. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118534 up). on: 'verdict: FIXED' (118535 up).",
+    "switches": [
+      "skeletongrade"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1: the steps count Sim minutes (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UniGradeCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skeletongrade": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"skeletongrade\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "skeletongrade_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "skeletongrade_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "off arm: a Physical Education student tests the skeleton, a Science student begins to"
+      },
+      {
+        "cmd": "skeletongrade_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "skeletongrade force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UniGradeCheck",
+          "args": [
+            "skeletongrade"
+          ]
+        },
+        "mustMatch": "skeletongrade result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skeletongrade_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "skeletongrade": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"skeletongrade\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "skeletongrade_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "skeletongrade_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 900,
+          "failOn": "error"
+        },
+        "note": "on arm: a Physical Education student tests the skeleton, a Science student begins to"
+      },
+      {
+        "cmd": "skeletongrade_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "skeletongrade force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.UniGradeCheck",
+          "args": [
+            "skeletongrade"
+          ]
+        },
+        "mustMatch": "skeletongrade result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "skeletongrade_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "skeletongrade": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "skeletongrade_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; .*verdict: OK": {
+        "match": [
+          "unigrade check: hooks missing: none; tuning: followers 0, question 3, test skeletal no row, bone up 1; verdict: OK"
+        ],
+        "noMatch": [
+          "unigrade check: hooks missing: UgrSkeletonHook; tuning: followers 0, question 3, test skeletal no row, bone up 1; verdict: UNEXPECTED"
+        ]
+      },
+      "\"skeletongrade\":false": {
+        "match": [
+          "{\"skeletongrade\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"skeletongrade\":true}"
+        ]
+      },
+      "\"skeletongrade\":true": {
+        "match": [
+          "{\"skeletongrade\":true}"
+        ],
+        "noMatch": [
+          "{\"skeletongrade\":false}"
+        ]
+      },
+      "skeletongrade force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"skeletongrade force (switch off): Bone Up gives 1.00 an hour; Test Skeletal Structure: Science 0.00 an hour, Physical Education 0.00 an hour, grade 0.00 of 0.50 in 30.00 minutes (moves by itself -0.20 an hour); controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skeletongrade force (switch off): Bone Up gives 1.00 an hour; Test Skeletal Structure: Science 0.00 an hour, Physical Education 0.00 an hour, grade 0.00 of 0.50 in 30.00 minutes (moves by itself -0.20 an hour); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"skeletongrade force (switch on): Bone Up gives 1.00 an hour; Test Skeletal Structure: Science 1.00 an hour, Physical Education 1.00 an hour, grade 0.50 of 0.50 in 30.00 minutes (moves by itself -0.20 an hour); controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "skeletongrade force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"skeletongrade force (switch on): Bone Up gives 1.00 an hour; Test Skeletal Structure: Science 1.00 an hour, Physical Education 1.00 an hour, grade 0.50 of 0.50 in 30.00 minutes (moves by itself -0.20 an hour); controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"skeletongrade force (switch on): Bone Up gives 1.00 an hour; Test Skeletal Structure: Science 1.00 an hour, Physical Education 1.00 an hour, grade 0.50 of 0.50 in 30.00 minutes (moves by itself -0.20 an hour); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"skeletongrade force (switch off): Bone Up gives 1.00 an hour; Test Skeletal Structure: Science 0.00 an hour, Physical Education 0.00 an hour, grade 0.00 of 0.50 in 30.00 minutes (moves by itself -0.20 an hour); controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "skeletongrade result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"skeletongrade result (switch off): would 118534=1, fixed 118535=0, errors 118536=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"skeletongrade result (switch off): would 118534=0, fixed 118535=0, errors 118536=0\"}",
+          "{\"result\": \"skeletongrade result (switch on): would 118534=1, fixed 118535=0, errors 118536=0\"}"
+        ]
+      },
+      "skeletongrade result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"skeletongrade result (switch on): would 118534=0, fixed 118535=1, errors 118536=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"skeletongrade result (switch on): would 118534=0, fixed 118535=0, errors 118536=0\"}",
+          "{\"result\": \"skeletongrade result (switch off): would 118534=0, fixed 118535=1, errors 118536=0\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
