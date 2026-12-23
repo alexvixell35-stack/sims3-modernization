@@ -138,6 +138,16 @@ namespace Ts3Fixes
                 }
                 return r;
             }
+            // SpotHook as released in v0.3.6, kept unused: a Sim saved asleep in it lands here by its IL checksum (SsRemap, docs/1021). Frozen: its code stays as released.
+            public bool SpotHook_v036(Car car, ref Matrix44 mat)
+            {
+                System.Collections.Generic.Dictionary<ObjectGuid, EventListener> d = null;
+                EventListener old = null;
+                bool had = SplTake((object)this, car, out d, out old), done = false, r = false;
+                try { r = SpotInner(car, ref mat); done = true; }
+                finally { if (had) SplSettle(d, car, old, done, r); }
+                return r;
+            }
 
             public bool SpotInner(Car car, ref Matrix44 mat)
             {
