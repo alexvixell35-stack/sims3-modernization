@@ -60,8 +60,7 @@ namespace Ts3Fixes
                 Patch(typeof(MetaAutonomyTuning), "GetIntensity", new Type[] { typeof(IMetaObject), typeof(Sim) }, typeof(TscDayHook), "DayHook", "DayOrig");
             if (ShortcutOn("familyfits"))
                 Patch(typeof(VisitCommunityLot), "GetFollowers", new Type[] { typeof(Sim) }, typeof(TscFamilyHook), "WithHook", "WithOrig");
-            PropertyInfo p = typeof(Lot).GetProperty("NumSimsGoingToOrAtThisLot", inst);
-            sTscCount = p == null ? null : p.GetGetMethod(true);
+            sTscCount = typeof(Lot).GetMethod("get_NumSimsGoingToOrAtThisLot", inst, null, Type.EmptyTypes, null);
             if (ShortcutOn("staffguests"))
                 Patch(typeof(Lot), "get_NumSimsGoingToOrAtThisLot", Type.EmptyTypes, typeof(TscStaffHook), "CountHook", "CountOrig");
             if (ShortcutOn("venuenowant") && TscHave("venuenowant", sTscCount, "Lot.NumSimsGoingToOrAtThisLot"))
