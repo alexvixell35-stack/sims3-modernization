@@ -273863,5 +273863,209 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "telescopequeued-force",
+    "bug": "the Cleanup of both telescope orders removes all three alarms of the telescope and its footprint, also when the order never got to it. The search hangs on one alarm that is set again only after a find (docs/12401)",
+    "fix": "ts3fixes OthersOrder.cs: telescopequeued (default on, EA bug fix), docs/12401",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One Sim searches the galaxy, a second one is sent there, finds it taken or is called off. The first looks on for hours and finds nothing; a star gazer gets no thought balloons and no meteor. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 111010 up). on: 'verdict: FIXED' (fixed 111011 up). errors 111012 = 0.",
+    "switches": [
+      "telescopequeued"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "telescopequeued": false
+        },
+        "mustMatch": "\"telescopequeued\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "telescopequeued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two idle NPCs"
+      },
+      {
+        "cmd": "telescopequeued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: one NPC is at work at a telescope made for the test, the waiting order of another one is cancelled"
+      },
+      {
+        "cmd": "telescopequeued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TelescopequeuedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "telescopequeued_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "telescopequeued": true
+        },
+        "mustMatch": "\"telescopequeued\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "telescopequeued_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two idle NPCs"
+      },
+      {
+        "cmd": "telescopequeued_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: one NPC is at work at a telescope made for the test, the waiting order of another one is cancelled"
+      },
+      {
+        "cmd": "telescopequeued_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TelescopequeuedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "telescopequeued_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "telescopequeued": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "telescopequeued": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "telescopequeued_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"telescopequeued force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"telescopequeued force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"telescopequeued force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"telescopequeued force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"telescopequeued force (switch off): taken from the other Sim by an order that is not his: x; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"telescopequeued force (switch on): taken from the other Sim by an order that is not his: x; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"telescopequeued\":false": {
+        "match": [
+          "{\"telescopequeued\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"telescopequeued\":true}"
+        ]
+      },
+      "\"telescopequeued\":true": {
+        "match": [
+          "{\"telescopequeued\":true}"
+        ],
+        "noMatch": [
+          "{\"telescopequeued\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "telescopequeued result (switch off): would 111010=1, fixed 111011=0, errors 111012=0"
+        ],
+        "noMatch": [
+          "telescopequeued result (switch on): would 111010=1, fixed 111011=1, errors 111012=0",
+          "telescopequeued result (switch off): would 111010=0, fixed 111011=0, errors 111012=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "telescopequeued result (switch on): would 111010=1, fixed 111011=1, errors 111012=0"
+        ],
+        "noMatch": [
+          "telescopequeued result (switch off): would 111010=1, fixed 111011=0, errors 111012=0",
+          "telescopequeued result (switch on): would 111010=1, fixed 111011=1, errors 111012=2",
+          "telescopequeued result (switch on): would 111010=1, fixed 111011=0, errors 111012=0"
+        ]
+      }
+    }
   }
 ]

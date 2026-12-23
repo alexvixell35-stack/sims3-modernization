@@ -1,0 +1,111 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.Core;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Objects.HobbiesSkills;
+using Sims3.SimIFace;
+
+namespace Ts3Fixes
+{
+    // One Sim's order does not break off what another Sim is doing at the same object (docs/12401). All ON by default. No tuning value
+    // changes. [verified, decompiled]. Counters are would / fixed / errors.
+    //
+    //   telescopequeued  [111010-111012] another Sim's cancelled order no longer stops the search or the star gazing of the Sim at the telescope
+    //
+    // EA runs Cleanup for every order that leaves the queue, also for one that never ran, and these Cleanups reset what belongs to
+    // the whole object. Same rule as docs/8303, for other classes.
+    public static partial class Fixes
+    {
+        const int kBkoScope = 111010;
+        const BindingFlags kBkoAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+
+        // For a change that can fail: counts only "would" (switch off). BkoDone counts fixed, or an error when the changed state
+        // read back is not there.
+        static bool BkoTry(string sw, int would)
+        {
+            if (ShortcutOn(sw)) return true;
+            PatchCounters()[would]++;
+            return false;
+        }
+
+        static void BkoDone(bool there, int would) { PatchCounters()[there ? would + 1 : would + 2]++; }
+
+        static bool BkoHave(string sw, object m, string name)
+        {
+            if (m != null) return true;
+            AppliedLog().Add(sw + ": not found: " + name);
+            return false;
+        }
+        static readonly Type[] sBkoScope = { typeof(Telescope).GetNestedType("LookThroughOrStargaze", kBkoAll), typeof(Telescope).GetNestedType("SearchGalaxyInteraction", kBkoAll) };
+
+        static void ApplyOthersOrder()
+        {
+            if (ShortcutOn("telescopequeued"))
+            {
+                if (BkoHave("telescopequeued", sBkoScope[0], "Telescope+LookThroughOrStargaze")) Patch(sBkoScope[0], "Cleanup", Type.EmptyTypes, typeof(BkoGazeHook), "CleanupHook", "CleanupOrig");
+                if (BkoHave("telescopequeued", sBkoScope[1], "Telescope+SearchGalaxyInteraction")) Patch(sBkoScope[1], "Cleanup", Type.EmptyTypes, typeof(BkoSearchHook), "CleanupHook", "CleanupOrig");
+            }
+        }
+
+        // ---- pure rules (also used by the check) -------------------------------------------------------------------------
+
+        // Leave the object alone? This order never got to work and another one of its kind is at work there.
+        internal static bool BkoLeave(bool worked, bool otherAtWork) { return !worked && otherAtWork; }
+
+        // ---- shared ----------------------------------------------------------------------------------------------------------
+
+        delegate void BkoVoidFn();
+
+        // Is another order of this family at work on this object? onTheWay: a Sim who still walks there counts too.
+        static bool BkoOther(InteractionInstance me, Type[] family, bool onTheWay)
+        {
+            foreach (Sim s in new List<Sim>(LotManager.Actors))
+            {
+                InteractionInstance i = s != null && !s.HasBeenDestroyed ? s.CurrentInteraction : null;
+                if (i == null || i == me || i.Target != me.Target || i.StandardExitCalled || !(onTheWay || i.StandardEntryCalled)) continue;
+                foreach (Type t in family) if (t != null && t.IsInstanceOfType(i)) return true;
+            }
+            return false;
+        }
+
+        // Returns true when the base class has done the cleaning and EA's own body is to be left out.
+        static bool BkoSkip(object me, string sw, int would, Type[] family, bool onTheWay)
+        {
+            try
+            {
+                InteractionInstance i = (InteractionInstance)me;
+                if (i.StandardEntryCalled || i.Target == null || !BkoLeave(false, BkoOther(i, family, onTheWay)) || !BkoTry(sw, would)) return false;
+                Type hooked = null;
+                foreach (Type t in family) if (t != null && t.IsInstanceOfType(me)) hooked = t;
+                ((BkoVoidFn)Bind(typeof(BkoVoidFn), me, hooked.BaseType.GetMethod("Cleanup", kBkoAll, null, Type.EmptyTypes, null)))();
+                BkoDone(true, would);
+                return true;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[would + 2]++; }
+            return false;
+        }
+
+        // ---- telescopequeued: EA's Cleanup removes all three alarms of the telescope and its footprint ------------------------
+
+        public class BkoGazeHook
+        {
+            public void CleanupHook()
+            {
+                if (!BkoSkip(this, "telescopequeued", kBkoScope, sBkoScope, false)) CleanupOrig();
+            }
+            public void CleanupOrig() { }
+        }
+        public class BkoSearchHook
+        {
+            public void CleanupHook()
+            {
+                if (!BkoSkip(this, "telescopequeued", kBkoScope, sBkoScope, false)) CleanupOrig();
+            }
+            public void CleanupOrig() { }
+        }
+    }
+}

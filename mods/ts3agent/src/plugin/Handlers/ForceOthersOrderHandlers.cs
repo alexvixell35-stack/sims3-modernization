@@ -1,0 +1,161 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Sims3.Gameplay;
+using Sims3.Gameplay.Abstracts;
+using Sims3.Gameplay.Actors;
+using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
+using Sims3.SimIFace;
+using Sims3.Gameplay.ActorSystems;
+using Sims3.Gameplay.Autonomy;
+using Sims3.Gameplay.Interactions;
+using Sims3.Gameplay.Utilities;
+using Sims3.Gameplay.Skills;
+using Sims3.Gameplay.Interfaces;
+
+namespace Ts3Agent
+{
+    // Forced repros for docs/12401 (one agent step per switch; ops setup|trigger|read|undo; read prints
+    // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
+    // Test Sims are NPCs, the objects are made for the test. Nothing of the player's household is touched.
+    public static partial class Handlers
+    {
+        static void RegisterForceOthersOrder()
+        {
+            Dispatcher.Register("telescopequeued_force", delegate (Args a) { return FboRun(a, 0); });
+        }
+
+        static readonly string[] kFboSwitch = { "telescopequeued" };
+        static readonly int[] kFboWould = { 111010 };
+        const BindingFlags kFboAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFboBase;
+        static bool sFboSet;
+        // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
+        static Sim FboPick(params Sim[] not)
+        {
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
+                    && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
+                    && !s.IsSleeping && s.Household != null && s.Parent == null)
+                {
+                    s.InteractionQueue.CancelAllInteractions();
+                    return s;
+                }
+            throw new McpException("no idle adult NPC on a lot");
+        }
+
+        static readonly List<GameObject> sFboMade = new List<GameObject>();
+        delegate void FboVoidFn();
+        static object FboGet(object o, Type t, string f) { return t.GetField(f, kFboAll).GetValue(o); }
+        static void FboSet(object o, Type t, string f, object v) { t.GetField(f, kFboAll).SetValue(o, v); }
+        static Delegate FboFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFboAll)); }  // bind-ok: EA's concrete methods
+        static InteractionInstance FboMake(Type t, IGameObject target, Sim actor)
+        {
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFboAll | BindingFlags.DeclaredOnly).GetValue(null);
+            return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+        }
+        static readonly Sim[] sFboSims = new Sim[2];
+        static readonly List<string> sFboLeft = new List<string>();
+
+        static GameObject FboNew(string cls)
+        {
+            GameObject o = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, cls, null) as GameObject;  // any model will do
+            if (o == null || o.GetType().FullName != cls) throw new McpException("no " + cls + " (pack missing?)");
+            sFboMade.Add(o);
+            return o;
+        }
+
+        static Type FboKind(GameObject o, string kind)
+        {
+            for (Type t = o.GetType(); t != null; t = t.BaseType) { Type k = t.GetNestedType(kind, kFboAll); if (k != null) return k; }
+            throw new McpException(kind + " not found");
+        }
+
+        // Sim 1 is at work on the object (walking: still on his way), the order of Sim 0 for the same work is cancelled while it waits.
+        static void FboCase(GameObject o, string kind, bool walking, FboDo mark, FboIs kept)
+        {
+            FieldInfo state = typeof(InteractionInstance).GetField("mInteractionState", kFboAll), active = typeof(InteractionQueue).GetField("mIsHeadInteractionActive", kFboAll);
+            InteractionInstance busy = FboMake(FboKind(o, kind), o, sFboSims[1]), waits = FboMake(FboKind(o, kind), o, sFboSims[0]);
+            System.Collections.IList line = (System.Collections.IList)typeof(InteractionQueue).GetField("mInteractionList", kFboAll).GetValue(sFboSims[1].InteractionQueue);
+            object was = active.GetValue(sFboSims[1].InteractionQueue);
+            if (!walking) state.SetValue(busy, Enum.ToObject(state.FieldType, 1));  // StandardEntry
+            line.Insert(0, busy);
+            active.SetValue(sFboSims[1].InteractionQueue, true);
+            try
+            {
+                mark();
+                if (!kept()) throw new McpException(kind + ": the mark of the test did not take");
+                waits.Cleanup();
+                if (!kept()) sFboLeft.Add(kind);
+            }
+            finally
+            {
+                line.Remove(busy);
+                active.SetValue(sFboSims[1].InteractionQueue, was);
+            }
+        }
+        delegate void FboDo();
+        delegate bool FboIs();
+
+        static object FboRun(Args a, int part)
+        {
+            RequireLive();
+            string sw = kFboSwitch[part], op = a.Str("op", "read");
+            Dictionary<string, object> r = Util.Obj();
+            if (op == "setup") { FboUndo(); sFboSet = true; FboSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFboSet; FboUndo(); return r; }
+            if (!sFboSet) throw new McpException(sw + "_force: run op setup first");
+            int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
+            if (c == null || c.Length <= 111012) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
+            if (op == "trigger") { sFboBase = (int[])c.Clone(); FboTrigger(part, r); return r; }
+            if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
+            if (sFboBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFboWould[part];
+            int would = c[ws] - sFboBase[ws], fixd = c[ws + 1] - sFboBase[ws + 1], err = c[ws + 2] - sFboBase[ws + 2];
+            bool bug;
+            string detail = FboRead(part, out bug);
+            bool? on = ModOn(sw);
+            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
+            r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
+            return r;
+        }
+
+        static void FboSetup(int part, Dictionary<string, object> r)
+        {
+            sFboSims[0] = FboPick(); sFboSims[1] = FboPick(sFboSims);
+        }
+
+        static void FboTrigger(int part, Dictionary<string, object> r)
+        {
+            sFboLeft.Clear();
+            string sw = kFboSwitch[part];
+            switch (sw)
+            {
+                case "telescopequeued":
+                {
+                    GameObject o = FboNew("Sims3.Gameplay.Objects.HobbiesSkills.Telescope");
+                    FieldInfo f = o.GetType().GetField("mRunTelescopeAlarmCallback", kFboAll);  // EA clears it together with the three alarms
+                    foreach (string kind in new string[] { "LookThroughOrStargaze", "SearchGalaxyInteraction" })
+                        FboCase(o, kind, false, delegate { f.SetValue(o, true); }, delegate { return (bool)f.GetValue(o); });
+                    break;
+                }
+            }
+        }
+
+        static string FboRead(int part, out bool bug)
+        {
+            bug = sFboLeft.Count > 0;
+            return bug ? "taken from the other Sim by an order that is not his: " + string.Join(", ", sFboLeft.ToArray()) : "the other Sim keeps what is his";
+        }
+
+        static void FboUndo()
+        {
+            foreach (GameObject o in sFboMade) if (o != null && !o.HasBeenDestroyed) o.Destroy();
+            sFboMade.Clear(); sFboLeft.Clear();
+            sFboSims[0] = sFboSims[1] = null;
+            sFboSet = false; sFboBase = null;
+        }
+    }
+}

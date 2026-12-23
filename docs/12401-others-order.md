@@ -1,0 +1,36 @@
+# 12401. An order that breaks off what another Sim is doing (2026-12-22)
+
+Status: built from code, NOT RUN in game. Source `mods/ts3fixes/src/OthersOrder.cs`, checks in `OthersOrderChecks.cs`. A swap is installed, with an
+original stub, only when its switch is on at load. No tuning value changes. All code claims are [verified, decompiled] unless marked
+otherwise.
+
+| Switch | Default | Counters (would / fixed / errors) | What it does |
+|---|---|---|---|
+| `telescopequeued` | on | 111010 / 111011 / 111012 | somebody else's cancelled order no longer stops the search or the star gazing of the Sim at the telescope |
+
+111013-111029 are spare.
+
+## telescopequeued
+
+- Cause: the Cleanup of both telescope orders removes all three alarms of the telescope and its footprint, also when the order never got to it. The search hangs on one alarm that is set again only after a find.
+- When: One Sim searches the galaxy, a second one is sent there, finds it taken or is called off. The first looks on for hours and finds nothing; a star gazer gets no thought balloons and no meteor.
+- Fix: when an order never began and another Sim is at work at the same telescope, only the base class cleans up. Both kinds of telescope order count.
+
+## Overlap
+
+- #1724 (`queuedcleanup1222`) has the same rule for fifteen other classes; no class is in both.
+- #1748 (`photoboothother`) hooks the same `PhotoBooth.WooHoo.Cleanup` and guards the lock of the door. Both call the body that was there before, so they stack in any order.
+- `portalbeamgone` (docs/982, in main) hooks the same `AncientPortal.CatchABeam.Cleanup` for the list of Sims on their way. It works on the other portal and stacks.
+- `simbroadcastreset` (docs/12400) hooks `InteractionQueue.OnReset`. Nothing here hooks the queue, and the Cleanups run before that hook's own work, so the two do not meet.
+- docs/data/mod-method-diff.csv lists no change of simler90's core mod in these Cleanups.
+
+## Looked at and left alone
+
+- `GraffitiSurface.Start` and `Continue`: `graffitiqueue` on `fix/snfollowups` covers both already.
+- `SpellBook.ReviewSpells` is a Store object and belongs to the Store branch.
+- `AncientPortal.CatchABeam.Run`: when a booby trap sends the traveller to another portal, the footprint of the first one is never switched off. Seen in the code, not fixed here.
+
+## Repros
+
+`<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
+`verdict: BROKEN`, on `verdict: FIXED`, errors 0.
