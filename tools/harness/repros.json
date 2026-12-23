@@ -273863,5 +273863,413 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
+  },
+  {
+    "id": "mournghosthome-force",
+    "bug": "the end of every mourning takes the dead Sim out of the household of the townspeople. That undoes what the hologram of a future stone adds, but a ghost who haunts is in the same household. Without a household, \"Return to grave\" ends in an error in its first line, and its alarm rings only once (docs/12220)",
+    "fix": "ts3fixes MournGhost.cs: mournghosthome (default on, EA bug fix), docs/12220",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A ghost haunts at night, and a family member mourns at the grave, by order or by himself in the days after the death. The ghost then stays in the world for good and counts against the fifteen that may be out. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112400 up). on: 'verdict: FIXED' (fixed 112401 up). errors 112402 = 0.",
+    "switches": [
+      "mournghosthome"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mournghosthome": false
+        },
+        "mustMatch": "\"mournghosthome\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "mournghosthome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a test Sim's grave with its ghost out"
+      },
+      {
+        "cmd": "mournghosthome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the active Sim's mourning at that grave ends with EA's own clean-up"
+      },
+      {
+        "cmd": "mournghosthome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MournghosthomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mournghosthome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mournghosthome": true
+        },
+        "mustMatch": "\"mournghosthome\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "mournghosthome_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a test Sim's grave with its ghost out"
+      },
+      {
+        "cmd": "mournghosthome_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the active Sim's mourning at that grave ends with EA's own clean-up"
+      },
+      {
+        "cmd": "mournghosthome_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MournghosthomeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "mournghosthome_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "mournghosthome": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "mournghosthome": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "mournghosthome_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"mournghosthome force (switch off): a Sim has mourned at the grave of a ghost who is out: household of the ghost none; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mournghosthome force (switch on): a Sim has mourned at the grave of a ghost who is out: household of the ghost none; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"mournghosthome force (switch off): a Sim has mourned at the grave of a ghost who is out: household of the ghost none; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"mournghosthome force (switch on): a Sim has mourned at the grave of a ghost who is out: household of the ghost none; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"mournghosthome force (switch off): a Sim has mourned at the grave of a ghost who is out: household of the ghost none; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"mournghosthome force (switch on): a Sim has mourned at the grave of a ghost who is out: household of the ghost none; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"mournghosthome\":false": {
+        "match": [
+          "{\"mournghosthome\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"mournghosthome\":true}"
+        ]
+      },
+      "\"mournghosthome\":true": {
+        "match": [
+          "{\"mournghosthome\":true}"
+        ],
+        "noMatch": [
+          "{\"mournghosthome\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "mournghosthome result (switch off): would 112400=1, fixed 112401=0, errors 112402=0"
+        ],
+        "noMatch": [
+          "mournghosthome result (switch on): would 112400=1, fixed 112401=1, errors 112402=0",
+          "mournghosthome result (switch off): would 112400=0, fixed 112401=0, errors 112402=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "mournghosthome result (switch on): would 112400=1, fixed 112401=1, errors 112402=0"
+        ],
+        "noMatch": [
+          "mournghosthome result (switch off): would 112400=1, fixed 112401=0, errors 112402=0",
+          "mournghosthome result (switch on): would 112400=1, fixed 112401=1, errors 112402=2",
+          "mournghosthome result (switch on): would 112400=1, fixed 112401=0, errors 112402=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "ghosthomeback-force",
+    "bug": "a ghost stranded before this fix stays stranded: EA's load does not look at its household (docs/12220)",
+    "fix": "ts3fixes MournGhost.cs: ghosthomeback (default off), docs/12220",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Any save in which a Sim has mourned while the ghost was out. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 112403 up). on: 'verdict: FIXED' (fixed 112404 up). errors 112405 = 0.",
+    "switches": [
+      "ghosthomeback"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosthomeback": false
+        },
+        "mustMatch": "\"ghosthomeback\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "ghosthomeback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a test Sim's ghost without a household"
+      },
+      {
+        "cmd": "ghosthomeback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: the pass that follows a load is run"
+      },
+      {
+        "cmd": "ghosthomeback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhosthomebackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghosthomeback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosthomeback": true
+        },
+        "mustMatch": "\"ghosthomeback\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "ghosthomeback_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a test Sim's ghost without a household"
+      },
+      {
+        "cmd": "ghosthomeback_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: the pass that follows a load is run"
+      },
+      {
+        "cmd": "ghosthomeback_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.GhosthomebackCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "ghosthomeback_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosthomeback": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "ghosthomeback": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "ghosthomeback_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"ghosthomeback force (switch off): after the pass that follows a load: household of the stranded ghost none; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghosthomeback force (switch on): after the pass that follows a load: household of the stranded ghost none; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"ghosthomeback force (switch off): after the pass that follows a load: household of the stranded ghost none; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"ghosthomeback force (switch on): after the pass that follows a load: household of the stranded ghost none; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"ghosthomeback force (switch off): after the pass that follows a load: household of the stranded ghost none; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"ghosthomeback force (switch on): after the pass that follows a load: household of the stranded ghost none; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"ghosthomeback\":false": {
+        "match": [
+          "{\"ghosthomeback\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"ghosthomeback\":true}"
+        ]
+      },
+      "\"ghosthomeback\":true": {
+        "match": [
+          "{\"ghosthomeback\":true}"
+        ],
+        "noMatch": [
+          "{\"ghosthomeback\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "ghosthomeback result (switch off): would 112403=1, fixed 112404=0, errors 112405=0"
+        ],
+        "noMatch": [
+          "ghosthomeback result (switch on): would 112403=1, fixed 112404=1, errors 112405=0",
+          "ghosthomeback result (switch off): would 112403=0, fixed 112404=0, errors 112405=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "ghosthomeback result (switch on): would 112403=1, fixed 112404=1, errors 112405=0"
+        ],
+        "noMatch": [
+          "ghosthomeback result (switch off): would 112403=1, fixed 112404=0, errors 112405=0",
+          "ghosthomeback result (switch on): would 112403=1, fixed 112404=1, errors 112405=2",
+          "ghosthomeback result (switch on): would 112403=1, fixed 112404=0, errors 112405=0"
+        ]
+      }
+    }
   }
 ]

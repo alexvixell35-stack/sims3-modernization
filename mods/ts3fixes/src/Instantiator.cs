@@ -10,6 +10,8 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kMournghosthome = true;  // ON by default (EA bug fix); mournghosthome (docs/12220): a ghost keeps its household when somebody mourns at its grave, so it can go back
+        [Tunable] public static bool kGhosthomeback = false;  // off by default; ghosthomeback (docs/12220): after a load, a ghost who lost its household this way gets it back and returns to its grave five hours later
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
