@@ -270679,6 +270679,234 @@
     ]
   },
   {
+    "id": "buffpauseleak-force",
+    "bug": "Meditate and Sphinx Plead pause their buff's timer before the loop and unpause it only in Run after the loop; Cleanup does not, so a reset, an exception or a save and load mid-interaction leaves Meditative Focus or the Mummy's Curse countdown frozen for good",
+    "fix": "ts3fixes BuffPauseLeak.cs (switch buffpauseleak, default on, docs/2135): both Cleanups unpause the buff when it is still paused, and a world-load step unpauses it on Sims that are not running the interaction; counters 28860 would, 28862 fixed, 28863 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Run calls PauseBuff, DoLoop, then UnpauseBuff; no other code unpauses these buffs; BuffInstance.mTimeoutPaused is saved. The step adds Meditative Focus to the active Sim with EA's AddElement (when absent), pauses it with EA's PauseBuff while no Meditate runs, then runs the load step for that Sim. The buff is unpaused, and removed if the step added it, at read. Mummy's Curse is not forced (it kills the Sim); it goes through the same code with another buff name. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 28860 >= 1. on: fixed 28862 >= 1. off: the timer is still paused. on: running.",
+    "switches": [
+      "buffpauseleak"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "buffpauseleak": false
+        },
+        "waitS": 1,
+        "note": "switch off",
+        "mustMatch": "\"buffpauseleak\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffPauseLeakCheck",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "off: Meditative Focus paused on the active Sim with no Meditate running",
+        "mustMatch": "buffpauseleak force setup, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffPauseLeakCheck",
+          "args": [
+            "trigger"
+          ]
+        },
+        "note": "off: the load step for that Sim",
+        "mustMatch": "buffpauseleak force trigger, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffPauseLeakCheck",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "off: read",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffPauseLeakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off arm counters (also logged)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "buffpauseleak": true
+        },
+        "waitS": 1,
+        "note": "switch on",
+        "mustMatch": "\"buffpauseleak\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffPauseLeakCheck",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "on: Meditative Focus paused on the active Sim with no Meditate running",
+        "mustMatch": "buffpauseleak force setup, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffPauseLeakCheck",
+          "args": [
+            "trigger"
+          ]
+        },
+        "note": "on: the load step for that Sim",
+        "mustMatch": "buffpauseleak force trigger, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffPauseLeakCheck",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "on: read",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffPauseLeakCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on arm counters (also logged)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "buffpauseleak": true
+        },
+        "waitS": 1,
+        "note": "back to the default",
+        "mustMatch": "\"buffpauseleak\":true"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "buffpauseleak": true
+        }
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.BuffPauseLeakCheck",
+          "args": [
+            "end"
+          ]
+        },
+        "note": "undo the forced state"
+      }
+    ],
+    "regexCases": {
+      "\"buffpauseleak\":false": {
+        "match": [
+          "{\"buffpauseleak\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"buffpauseleak\":true,\"savestackmap\":false}"
+        ]
+      },
+      "\"buffpauseleak\":true": {
+        "match": [
+          "{\"buffpauseleak\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"buffpauseleak\":false,\"savestackmap\":true}"
+        ]
+      },
+      "buffpauseleak force setup, switch (on|off): ": {
+        "match": [
+          "buffpauseleak force setup, switch off: Meditative Focus paused on the active Sim, no Meditate running (as after a reset or a load)",
+          "buffpauseleak force setup, switch on: Meditative Focus paused on the active Sim, no Meditate running (as after a reset or a load)"
+        ],
+        "noMatch": [
+          "buffpauseleak force setup refused: no active Sim",
+          "buffpauseleak setup error NullReferenceException: x"
+        ]
+      },
+      "buffpauseleak force trigger, switch (on|off): ": {
+        "match": [
+          "buffpauseleak force trigger, switch off: load step: 0 buff timers unpaused"
+        ],
+        "noMatch": [
+          "buffpauseleak force trigger refused: run setup first",
+          "buffpauseleak trigger error NullReferenceException: x"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "buffpauseleak force (switch off): Meditative Focus timer still paused; deltas would 28860=1, fixed 28862=0, errors 28863=0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "buffpauseleak force (switch on): Meditative Focus timer running; deltas would 28860=0, fixed 28862=1, errors 28863=0; verdict: FIXED",
+          "buffpauseleak force (switch off): Meditative Focus timer still paused; deltas would 28860=1, fixed 28862=0, errors 28863=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "buffpauseleak force (switch on): Meditative Focus timer running; deltas would 28860=0, fixed 28862=1, errors 28863=0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "buffpauseleak force (switch off): Meditative Focus timer still paused; deltas would 28860=1, fixed 28862=0, errors 28863=0; verdict: BROKEN",
+          "buffpauseleak force (switch on): Meditative Focus timer running; deltas would 28860=0, fixed 28862=1, errors 28863=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "buffpauseleak result (switch off): would 28860=1, cleanup 28861=0, fixed 28862=0, errors 28863=0"
+        ],
+        "noMatch": [
+          "buffpauseleak result (switch off): would 28860=0, cleanup 28861=0, fixed 28862=0, errors 28863=0",
+          "buffpauseleak result (switch on): would 28860=1, cleanup 28861=0, fixed 28862=1, errors 28863=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "buffpauseleak result (switch on): would 28860=1, cleanup 28861=0, fixed 28862=1, errors 28863=0"
+        ],
+        "noMatch": [
+          "buffpauseleak result (switch on): would 28860=1, cleanup 28861=0, fixed 28862=0, errors 28863=0",
+          "buffpauseleak result (switch on): would 28860=1, cleanup 28861=0, fixed 28862=1, errors 28863=2",
+          "buffpauseleak result (switch off): would 28860=1, cleanup 28861=0, fixed 28862=0, errors 28863=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,233 +274091,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "buffpauseleak-force",
-    "bug": "Meditate and Sphinx Plead pause their buff's timer before the loop and unpause it only in Run after the loop; Cleanup does not, so a reset, an exception or a save and load mid-interaction leaves Meditative Focus or the Mummy's Curse countdown frozen for good",
-    "fix": "ts3fixes BuffPauseLeak.cs (switch buffpauseleak, default on, docs/2135): both Cleanups unpause the buff when it is still paused, and a world-load step unpauses it on Sims that are not running the interaction; counters 28860 would, 28862 fixed, 28863 errors",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Run calls PauseBuff, DoLoop, then UnpauseBuff; no other code unpauses these buffs; BuffInstance.mTimeoutPaused is saved. The step adds Meditative Focus to the active Sim with EA's AddElement (when absent), pauses it with EA's PauseBuff while no Meditate runs, then runs the load step for that Sim. The buff is unpaused, and removed if the step added it, at read. Mummy's Curse is not forced (it kills the Sim); it goes through the same code with another buff name. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 28860 >= 1. on: fixed 28862 >= 1. off: the timer is still paused. on: running.",
-    "switches": [
-      "buffpauseleak"
-    ],
-    "steps": [
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "note": "live game"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "buffpauseleak": false
-        },
-        "waitS": 1,
-        "note": "switch off",
-        "mustMatch": "\"buffpauseleak\":false"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BuffPauseLeakCheck",
-          "args": [
-            "setup"
-          ]
-        },
-        "note": "off: Meditative Focus paused on the active Sim with no Meditate running",
-        "mustMatch": "buffpauseleak force setup, switch (on|off): "
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BuffPauseLeakCheck",
-          "args": [
-            "trigger"
-          ]
-        },
-        "note": "off: the load step for that Sim",
-        "mustMatch": "buffpauseleak force trigger, switch (on|off): "
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BuffPauseLeakCheck",
-          "args": [
-            "read"
-          ]
-        },
-        "note": "off: read",
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BuffPauseLeakCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "note": "off arm counters (also logged)",
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "buffpauseleak": true
-        },
-        "waitS": 1,
-        "note": "switch on",
-        "mustMatch": "\"buffpauseleak\":true"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BuffPauseLeakCheck",
-          "args": [
-            "setup"
-          ]
-        },
-        "note": "on: Meditative Focus paused on the active Sim with no Meditate running",
-        "mustMatch": "buffpauseleak force setup, switch (on|off): "
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BuffPauseLeakCheck",
-          "args": [
-            "trigger"
-          ]
-        },
-        "note": "on: the load step for that Sim",
-        "mustMatch": "buffpauseleak force trigger, switch (on|off): "
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BuffPauseLeakCheck",
-          "args": [
-            "read"
-          ]
-        },
-        "note": "on: read",
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BuffPauseLeakCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "note": "on arm counters (also logged)",
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "buffpauseleak": true
-        },
-        "waitS": 1,
-        "note": "back to the default",
-        "mustMatch": "\"buffpauseleak\":true"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "buffpauseleak": true
-        }
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.BuffPauseLeakCheck",
-          "args": [
-            "end"
-          ]
-        },
-        "note": "undo the forced state"
-      }
-    ],
-    "regexCases": {
-      "\"buffpauseleak\":false": {
-        "match": [
-          "{\"buffpauseleak\":false,\"savestackmap\":false}"
-        ],
-        "noMatch": [
-          "{\"buffpauseleak\":true,\"savestackmap\":false}"
-        ]
-      },
-      "\"buffpauseleak\":true": {
-        "match": [
-          "{\"buffpauseleak\":true,\"savestackmap\":false}"
-        ],
-        "noMatch": [
-          "{\"buffpauseleak\":false,\"savestackmap\":true}"
-        ]
-      },
-      "buffpauseleak force setup, switch (on|off): ": {
-        "match": [
-          "buffpauseleak force setup, switch off: Meditative Focus paused on the active Sim, no Meditate running (as after a reset or a load)",
-          "buffpauseleak force setup, switch on: Meditative Focus paused on the active Sim, no Meditate running (as after a reset or a load)"
-        ],
-        "noMatch": [
-          "buffpauseleak force setup refused: no active Sim",
-          "buffpauseleak setup error NullReferenceException: x"
-        ]
-      },
-      "buffpauseleak force trigger, switch (on|off): ": {
-        "match": [
-          "buffpauseleak force trigger, switch off: load step: 0 buff timers unpaused"
-        ],
-        "noMatch": [
-          "buffpauseleak force trigger refused: run setup first",
-          "buffpauseleak trigger error NullReferenceException: x"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "buffpauseleak force (switch off): Meditative Focus timer still paused; deltas would 28860=1, fixed 28862=0, errors 28863=0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "buffpauseleak force (switch on): Meditative Focus timer running; deltas would 28860=0, fixed 28862=1, errors 28863=0; verdict: FIXED",
-          "buffpauseleak force (switch off): Meditative Focus timer still paused; deltas would 28860=1, fixed 28862=0, errors 28863=0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "buffpauseleak force (switch on): Meditative Focus timer running; deltas would 28860=0, fixed 28862=1, errors 28863=0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "buffpauseleak force (switch off): Meditative Focus timer still paused; deltas would 28860=1, fixed 28862=0, errors 28863=0; verdict: BROKEN",
-          "buffpauseleak force (switch on): Meditative Focus timer running; deltas would 28860=0, fixed 28862=1, errors 28863=0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "buffpauseleak result (switch off): would 28860=1, cleanup 28861=0, fixed 28862=0, errors 28863=0"
-        ],
-        "noMatch": [
-          "buffpauseleak result (switch off): would 28860=0, cleanup 28861=0, fixed 28862=0, errors 28863=0",
-          "buffpauseleak result (switch on): would 28860=1, cleanup 28861=0, fixed 28862=1, errors 28863=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "buffpauseleak result (switch on): would 28860=1, cleanup 28861=0, fixed 28862=1, errors 28863=0"
-        ],
-        "noMatch": [
-          "buffpauseleak result (switch on): would 28860=1, cleanup 28861=0, fixed 28862=0, errors 28863=0",
-          "buffpauseleak result (switch on): would 28860=1, cleanup 28861=0, fixed 28862=1, errors 28863=2",
-          "buffpauseleak result (switch off): would 28860=1, cleanup 28861=0, fixed 28862=0, errors 28863=0"
-        ]
-      }
-    }
   }
 ]

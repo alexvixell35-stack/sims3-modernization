@@ -20,7 +20,8 @@ namespace Ts3Fixes
     // interaction is not), the timer stays frozen for good: Meditative Focus never runs out, and the Mummy's Curse
     // countdown never moves again.
     // Fix: both Cleanups (they run on every exit of the interaction) unpause the buff when it is still paused, with EA's
-    // UnpauseBuff. When a world has loaded, a Sim that holds one of the two buffs paused and is not running that
+    // UnpauseBuff. Only for an order that had started: EA also cleans up a second order that is cancelled while it waits in
+    // the queue, and the running one still needs its pause. When a world has loaded, a Sim that holds one of the two buffs paused and is not running that
     // interaction gets it unpaused.
     // Not here: OnFire / Torched (ExtinguishSim) has the same shape and is covered by `fireputout` (another change).
     //
@@ -52,6 +53,9 @@ namespace Ts3Fixes
         }
 
         // Pure (also used by the check): must the buff be unpaused?
+        // Pure: may this order's Cleanup unpause? Only when it had started (EA notes the start time before Run).
+        internal static bool BplMayClean(long startedTicks) { return startedTicks != 0; }
+
         internal static bool BplLeaked(bool hasBuff, bool paused, bool ownerRunning) { return hasBuff && paused && !ownerRunning; }
 
         static bool BplPaused(Sim sim, BuffNames buff)
@@ -76,7 +80,7 @@ namespace Ts3Fixes
             try
             {
                 InteractionInstance ii = interaction as InteractionInstance;
-                if (ii != null) BplUnpause(ii.InstanceActor, buff, false, kBplCleanup);
+                if (ii != null && BplMayClean(ii.InteractionStartedAt.Ticks)) BplUnpause(ii.InstanceActor, buff, false, kBplCleanup);
             }
             catch (ResetException) { throw; }
             catch (Exception) { PatchCounters()[kBplErrors]++; }
@@ -118,6 +122,14 @@ namespace Ts3Fixes
             public void CleanOrig() { } // receives EA's Cleanup
         }
 
+        // A Meditate order that waits and is cancelled: only its Cleanup runs. Its target is the Sim, Cleanup's hook needs no more.
+        static void BplWaitingCancelled()
+        {
+            InteractionInstance waiting = (InteractionInstance)Activator.CreateInstance(sBplMeditate, true);
+            waiting.InstanceActor = sBplActor;
+            BplCleanup(waiting, BuffNames.MeditativeFocus);
+        }
+
         static void BplForceEnd()
         {
             if (sBplActor != null && !sBplActor.HasBeenDestroyed && sBplActor.BuffManager != null)
@@ -129,6 +141,7 @@ namespace Ts3Fixes
         }
 
         // BuffPauseLeakCheck run|result|setup|trigger|read|end.
+        //   trigger first cleans up a Meditate order that never started (a waiting one that is cancelled): the timer must stay paused.
         //   setup / trigger / read: the forced repro (buffpauseleak-force). setup gives the active Sim Meditative Focus
         //     (EA's AddElement, when the Sim has none) and pauses it with EA's PauseBuff while no Meditate runs: the
         //     state after a reset or a load in mid-meditation; trigger runs the load step for that Sim; read: BROKEN =
@@ -149,7 +162,7 @@ namespace Ts3Fixes
                 }
                 if (what == "run")
                 {
-                    bool rows = BplLeaked(true, true, false) && !BplLeaked(true, true, true) && !BplLeaked(true, false, false) && !BplLeaked(false, true, false);
+                    bool rows = BplLeaked(true, true, false) && !BplLeaked(true, true, true) && !BplLeaked(true, false, false) && !BplLeaked(false, true, false) && !BplMayClean(0) && BplMayClean(1);
                     return "buffpauseleak check (" + sw + "): rows=" + rows + "; hooks=" + (EpSwapCount(typeof(BplMeditateHook)) + EpSwapCount(typeof(BplPleadHook))) + "/2; handlers="
                         + sBplHooked + "; verdict: " + (!rows ? "UNEXPECTED" : on ? "FIXED" : "BROKEN") + "; " + counters;
                 }
@@ -175,6 +188,8 @@ namespace Ts3Fixes
                 if (what == "trigger")
                 {
                     if (sBplStage != 1) return "buffpauseleak force trigger refused: run setup first";
+                    BplWaitingCancelled();
+                    if (!BplPaused(sBplActor, BuffNames.MeditativeFocus)) { BplForceEnd(); return "buffpauseleak force trigger failed: a waiting order that was cancelled started the timer"; }
                     int n = BplSweepSim(sBplActor);
                     sBplStage = 2;
                     return "buffpauseleak force trigger, " + sw + ": load step: " + n + " buff timers unpaused";
