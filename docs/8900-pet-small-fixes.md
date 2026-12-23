@@ -71,7 +71,7 @@ otherwise.
 
 - Cause: a jump is closed for walkers only while a horse jumps. The end of "Kick Down" closes it and nothing opens it again, also for an order that never began.
 - When: Everybody walks around the jump until the next jumping round is over or the jump is moved.
-- Fix: After the cleanup EA's own UpdateFootprint runs, unless somebody is jumping. It opens the jump.
+- Fix: After the cleanup EA's own UpdateFootprint runs, unless somebody is jumping. It opens the jump. A jump that hangs together with the one a horse goes over is closed and in use as well: an order to kick it that is cancelled meanwhile leaves it closed, and the end of that jumping opens it.
 
 ## exhibitionlate
 

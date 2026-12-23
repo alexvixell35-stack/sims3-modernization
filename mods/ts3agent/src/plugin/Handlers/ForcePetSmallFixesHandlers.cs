@@ -358,6 +358,20 @@ namespace Ts3Agent
                     bool shut = sFpfJump.IsFootprintEnabled(ResourceUtils.HashString32("horsesJumpObstacle_ftp_pathingShape"));
                     sFpfBug = shut || c[76025] == was;
                     sFpfWhat = "after a cancelled Kick Down the way over the jump is closed " + sFpfBug;
+                    uint shape = ResourceUtils.HashString32("horsesJumpObstacle_ftp_pathingShape");
+                    Sim rider = FpfPick(sFpfSims[0]);
+                    bool closed = false, kept = true;
+                    sFpfJump.AddToUseList(rider);  // what EA does to every jump of the row a horse goes over
+                    try
+                    {
+                        sFpfJump.EnableFootprint(shape);
+                        closed = sFpfJump.IsFootprintEnabled(shape);
+                        FpfMake(typeof(HorseJump).GetNestedType("KickDown", kFpfAll), sFpfJump, sFpfSims[0]).Cleanup();
+                        kept = sFpfJump.IsFootprintEnabled(shape);
+                    }
+                    finally { sFpfJump.RemoveFromUseList(rider); sFpfJump.DisableFootprint(shape); }
+                    if (closed && !kept) throw new McpException("jumpfootprint_force: a waiting Kick Down that was cancelled opened a jump of a row a horse goes over");
+                    sFpfWhat += closed ? ", a jump in use stays closed True" : ", a jump in use: NOT tested (this one has no footprint)";
                     break;
                 }
                 case "exhibitionlate":

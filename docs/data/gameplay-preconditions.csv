@@ -343,3 +343,16 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+petbedghost_force,ForcePetSmallFixesHandlers,Live,"none (forced repro, test set-up; what it does: docs/8900, petbedghost)",stress,,handler,none
+lookatsback_force,ForcePetSmallFixesHandlers,Live,"none (forced repro, test set-up; what it does: docs/8900, lookatsback)",stress,,handler,none
+arkbuilder_force,ForcePetSmallFixesHandlers,Live,"none (forced repro, test set-up; what it does: docs/8900, arkbuilder)",stress,,handler,none
+minorpetwait_force,ForcePetSmallFixesHandlers,Live,"none (forced repro, test set-up; what it does: docs/8900, minorpetwait)",stress,,handler,none
+stallgateportal_force,ForcePetSmallFixesHandlers,Live,"none (forced repro, test set-up; what it does: docs/8900, stallgateportal)",stress,,handler,none
+stallleader_force,ForcePetSmallFixesHandlers,Live,"none (forced repro, test set-up; what it does: docs/8900, stallleader)",stress,,handler,none
+raceplaceshown_force,ForcePetSmallFixesHandlers,Live,"none (forced repro, test set-up; what it does: docs/8900, raceplaceshown)",stress,,handler,none
+junglegymfull_force,ForcePetSmallFixesHandlers,Live,"none (forced repro, test set-up; what it does: docs/8900, junglegymfull)",stress,,handler,none
+jumpfootprint_force,ForcePetSmallFixesHandlers,Live,"none (forced repro, test set-up; what it does: docs/8900, jumpfootprint)",stress,,handler,none
+exhibitionlate_force,ForcePetSmallFixesHandlers,Live,"none (forced repro, test set-up; what it does: docs/8900, exhibitionlate)",stress,,handler,none
+stallsleeper_force,ForcePetStallHandlers,Live,"none (forced repro, test set-up; what it does: docs/11001, stallsleeper)",stress,,handler,none
+stallcleanfirst_force,ForcePetStallHandlers,Live,"none (forced repro, test set-up; what it does: docs/11001, stallcleanfirst)",stress,,handler,none
+foalstallhungry_force,ForcePetStallHandlers,Live,"none (forced repro, test set-up; what it does: docs/11001, foalstallhungry)",stress,,handler,none

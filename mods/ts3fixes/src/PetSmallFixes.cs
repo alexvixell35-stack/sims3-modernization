@@ -429,10 +429,28 @@ namespace Ts3Fixes
         {
             public void CleanupHook()
             {
+                InteractionInstance i = (InteractionInstance)(object)this;
+                HorseJump j = i.Target as HorseJump;
+                bool ridden = PsfRidden(j, i.InstanceActor);
                 CleanupOrig();
-                PsfPrintBack(((InteractionInstance)(object)this).Target as HorseJump);
+                if (!ridden) PsfPrintBack(j);
             }
             public void CleanupOrig() { }
+        }
+
+        // A jump that hangs together with the one a horse goes over is closed and in use too, but has neither of EA's two marks. The end
+        // of that jumping opens all of them, so an order to kick that is cancelled meanwhile leaves it closed. "Kick Down" itself opens
+        // the jump as it begins: then it is not closed here.
+        static bool PsfRidden(HorseJump j, Sim kicker)
+        {
+            try
+            {
+                if (j == null || j.HasBeenDestroyed || !j.IsFootprintEnabled(ResourceUtils.HashString32("horsesJumpObstacle_ftp_pathingShape"))) return false;
+                foreach (Sim s in j.ActorsUsingMe) if (s != null && s != kicker) return true;
+            }
+            catch (ResetException) { throw; }
+            catch (Exception) { PatchCounters()[kPsfJump + 2]++; }
+            return false;
         }
 
         static void PsfPrintBack(HorseJump j)
