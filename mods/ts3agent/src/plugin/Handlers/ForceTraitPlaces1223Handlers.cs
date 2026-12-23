@@ -297,9 +297,28 @@ namespace Ts3Agent
             return false;
         }
 
+        // Hidden or not, as EA's own group of the trait asks (AddElement refuses the other way). When it does not fit beside his own, one of his
+        // own makes room until undo.
+        static void TplfGive(Sim s, TraitNames t)
+        {
+            TraitManager m = s.TraitManager;
+            if (m.AddHiddenElement(t) || m.AddElement(t)) return;
+            Trait other;
+            if (!m.IsConflictingTrait(t, out other) || other == null)
+            {
+                other = null;
+                foreach (Trait x in m.List) if (!x.IsReward && x.CasGroup != Sims3.UI.CAS.TraitGroup.None) other = x;
+            }
+            if (other == null) return;
+            TraitNames own = other.Guid;
+            m.RemoveElement(own);
+            sTplfBack.Add(delegate { if (!s.HasBeenDestroyed && !s.TraitManager.HasElement(own) && !s.TraitManager.AddElement(own)) s.TraitManager.AddHiddenElement(own); });
+            if (!m.AddHiddenElement(t)) m.AddElement(t);
+        }
+
         static void TplfTrait(Sim s, TraitNames t)
         {
-            s.TraitManager.AddHiddenElement(t);
+            TplfGive(s, t);
             sTplfBack.Add(delegate { if (!s.HasBeenDestroyed && s.TraitManager.HasElement(t)) s.TraitManager.RemoveElement(t); });
             TplfNeed(s.TraitManager.HasElement(t), "the trait " + t + " was refused");
         }
