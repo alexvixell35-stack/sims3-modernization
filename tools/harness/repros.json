@@ -270699,15 +270699,6 @@
         "note": "daytime, Sims instantiated"
       },
       {
-        "cmd": "make_sim",
-        "args": {
-          "age": "Teen"
-        },
-        "setup": true,
-        "waitS": 15,
-        "note": "a teen in the household of the player"
-      },
-      {
         "cmd": "patches",
         "args": {
           "promlimoaddress": false

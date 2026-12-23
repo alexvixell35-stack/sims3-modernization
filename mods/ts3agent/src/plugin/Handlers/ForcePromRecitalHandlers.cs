@@ -96,7 +96,19 @@ namespace Ts3Agent
             if (inst.GetValue(null) != null) throw new McpException("setup: a prom is announced already in this save");
             bool teen = false;
             foreach (Sim s in h.LotHome.GetSims()) teen |= s.SimDescription.Teen;
-            if (!teen) throw new McpException("setup: no teen on the home lot");
+            if (!teen)
+            {
+                // a teen of the family is at school by day: a new one, who has no time to leave before the pickup
+                SimDescription d = Sims3.Gameplay.CAS.Genetics.MakeSim(CASAgeGenderFlags.Teen, CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
+                if (d == null) throw new McpException("setup: the game made no teen");
+                d.FirstName = "Promgoer"; d.LastName = h.Name;
+                sFrlMade.Add(d);
+                h.Add(d);
+                Sim s = d.Instantiate(h.LotHome.EntryPoint());
+                if (s == null) throw new McpException("setup: the teen did not appear");
+                s.Autonomy.IncrementAutonomyDisabled();
+                if (!Sims3.Gameplay.GlobalFunctions.PlaceAtGoodLocation(s, new World.FindGoodLocationParams(h.LotHome.GetRandomPosition(true, true)), false) || s.LotCurrent != h.LotHome) throw new McpException("setup: the new teen does not stand on the home lot");
+            }
             Lot old = null;
             foreach (Lot l in LotManager.AllLots) if (l != h.LotHome && l.IsResidentialLot && !l.IsWorldLot && l.HasValidStreetParking()) { old = l; break; }
             if (old == null) throw new McpException("setup: no other house with street parking");
@@ -144,8 +156,15 @@ namespace Ts3Agent
                 if (s == null) throw new McpException("setup: the game made no " + age);
                 if (age == CASAgeGenderFlags.Teen) sFrlStar = s;
             }
+            FrlChance();
+        }
+
+        // EA's recital opportunity for the teen. Given again right before the order: the game takes it from a Sim nobody plays within seconds.
+        static void FrlChance()
+        {
+            Opportunity recital = (Opportunity)((IDictionary)FrlField(typeof(OpportunityManager), "sDictionary").GetValue(null))[(ulong)OpportunityNames.EP4_Activity_TeenRecital];
             if (sFrlStar.OpportunityManager == null) typeof(Sim).GetField("mOpportunityManager", kFrlAll).SetValue(sFrlStar, new OpportunityManager(sFrlStar));
-            Opportunity o = ((Opportunity)recital).Clone();
+            Opportunity o = recital.Clone();
             o.Actor = sFrlStar;
             o.TargetObject = sFrlSchool;
             ((IDictionary)FrlField(typeof(OpportunityManager), "mValues").GetValue(sFrlStar.OpportunityManager))[(ulong)OpportunityCategory.Special] = o;
@@ -160,6 +179,8 @@ namespace Ts3Agent
         // EA's own order; for recitalfamily only the list of who is called along is read.
         static void FrlAttend(bool go)
         {
+            if (sFrlStar.HasBeenDestroyed) throw new McpException("setup: the game has taken the test teen away");
+            FrlChance();
             Type t = typeof(SchoolRabbitHole).GetNestedType("AttendRecital", kFrlAll);
             InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFrlAll).GetValue(null);
             sFrlOrder = d.CreateInstance(sFrlSchool, sFrlStar, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
@@ -187,7 +208,8 @@ namespace Ts3Agent
             foreach (SimDescription d in sFrlMade)
             {
                 Sim s = d.CreatedSim;
-                if (s != null) { s.InteractionQueue.CancelAllInteractions(); s.Destroy(); }
+                if (s != null && !s.HasBeenDestroyed) { s.InteractionQueue.CancelAllInteractions(); s.Destroy(); }
+                if (d.Household != null && d.Household == Household.ActiveHousehold) d.Household.RemoveSimKeepHousehold(d);
                 d.Dispose();
             }
             sFrlMade.Clear();
