@@ -270679,6 +270679,242 @@
     ]
   },
   {
+    "id": "servicefadewalk-gone-force",
+    "bug": "v0.3.4 servicefadewalk treated a worker with no parent as standing without checking InWorld: when DriveAwayInServiceCar.Run's finally has already faded and removed the worker (drive and walk-off both failed), OnRouteFailed -> Exit -> CleanUp could clear EA's destroy flag and queue a Go Here for a worker no longer in the world (docs/783 S3)",
+    "fix": "ts3fixes VhomeFadeWalk.cs SfwDecide: standing = Parent == null && InWorld (servicefadewalk, ON since v0.3.4), docs/783 S3",
+    "save": "Baseline-BP-Spring (any save whose active home lot the Repairman can reach)",
+    "note": "On-arm-only guard check (2026-12-21): with the switch off EA's CleanUp runs as is either way, so no off arm can show the case; the old v0.3.4 decision is not in the build. Case trace (ilspycmd): DriveAwayInServiceCar.Run's finally destroys the car, then for a worker without VirtualLotHome calls Actor.FadeOut(false, false, 0) and Actor.RemoveFromWorld(); the failure callback then reaches ServiceSituation.Exit -> CleanUp, whose fade branch (ResetParentingHierarchy, FadeOut destroy) is the hooked call. ServiceFadeWalkForce 'arm gone' waits for EA's repairman to stand on the home lot (Fixing / HangAroundBeforeLeaving), runs those same two EA calls, then the situation's own Exit(). Expected with the guard: SfwDecide answers exempt (not InWorld), so no Go Here (walked +0), no road-spot search (no spot +0), no would/unseen count, and EA's CleanUp destroys the worker (gone=True). If RemoveFromWorld also clears LotCurrent, the onLot test exempts him too: the line still proves EA's CleanUp ran unchanged.",
+    "expect": "on: removed before Exit=True, seen at exit=True, gone=True, walked/would/unseen/no spot +0, errors 8719 +0; verdict: FIXED (BROKEN = walked or no spot counted).",
+    "switches": [
+      "servicefadewalk"
+    ],
+    "steps": [
+      {
+        "cmd": "patches",
+        "args": {
+          "servicefadewalk": true,
+          "vhomefadewalk": false
+        },
+        "note": "arm on (the shipped default); vhomefadewalk off so only the CleanUp hook acts",
+        "waitS": 1,
+        "mustMatch": "\"servicefadewalk\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "setup gate: the CleanUp hook is in (servicefadewalk on at load, the default)",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "patched True",
+        "setup": true
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+          "args": [
+            "request"
+          ]
+        },
+        "note": "EA's Repairman.MakeServiceRequest for the active home lot (a player's call)",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "request: repairman called to "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+          "args": [
+            "arm gone"
+          ]
+        },
+        "note": "poll each sim-minute; once the worker stands on the lot: EA's FadeOut(false, false) + RemoveFromWorld, then Exit",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "armed; "
+      },
+      {
+        "cmd": "mem_mark",
+        "args": {
+          "tag": "servicefadewalk-gone"
+        },
+        "note": "log marker"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "ultra"
+        },
+        "note": "the repairman's delay and drive; the helper sets normal at Exit"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+          "args": [
+            "poll"
+          ]
+        },
+        "note": "wait until the helper has removed the worker and called Exit",
+        "max": 2500,
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+            "args": [
+              "poll"
+            ]
+          },
+          "all": [
+            {
+              "path": "exited",
+              "equals": true
+            }
+          ],
+          "everyS": 5,
+          "maxS": 900
+        },
+        "timeoutS": 960
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+          "args": [
+            "poll"
+          ]
+        },
+        "note": "EA's CleanUp destroys the worker",
+        "max": 2500,
+        "waitS": 1,
+        "until": {
+          "cmd": "reflect_call",
+          "args": {
+            "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+            "args": [
+              "poll"
+            ]
+          },
+          "all": [
+            {
+              "path": "gone",
+              "equals": true
+            }
+          ],
+          "everyS": 2,
+          "maxS": 60
+        },
+        "timeoutS": 120
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+          "args": [
+            "verdict gone"
+          ]
+        },
+        "note": "the guard: EA's CleanUp unchanged (also written to ts3native.log)",
+        "max": 2500,
+        "waitS": 1,
+        "mustMatch": "servicefadewalk gone result \\(switch on\\): removed before Exit=True, seen at exit=True, gone=True; .*errors 8719 \\+0; controls ok=True; verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+          "args": [
+            "restore"
+          ]
+        },
+        "note": "request withdrawn",
+        "max": 2500,
+        "waitS": 2
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "servicefadewalk": true,
+          "vhomefadewalk": true
+        },
+        "note": "back to the defaults"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
+          "args": [
+            "restore"
+          ]
+        },
+        "note": "request withdrawn, a worker still walking faded by EA's two calls",
+        "max": 2500,
+        "waitS": 1
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "servicefadewalk": true,
+          "vhomefadewalk": true
+        }
+      }
+    ],
+    "regexCases": {
+      "servicefadewalk gone result \\(switch on\\): removed before Exit=True, seen at exit=True, gone=True; .*errors 8719 \\+0; controls ok=True; verdict: FIXED": {
+        "match": [
+          "servicefadewalk gone result (switch on): removed before Exit=True, seen at exit=True, gone=True; walked 8714 +0, would 8715 +0, unseen 8716 +0, no spot 8717 +0, errors 8719 +0; controls ok=True; verdict: FIXED"
+        ],
+        "noMatch": [
+          "servicefadewalk gone result (switch on): removed before Exit=True, seen at exit=True, gone=True; walked 8714 +1, would 8715 +0, unseen 8716 +0, no spot 8717 +0, errors 8719 +0; controls ok=True; verdict: BROKEN",
+          "servicefadewalk gone result (switch on): removed before Exit=True, seen at exit=True, gone=True; walked 8714 +0, would 8715 +0, unseen 8716 +0, no spot 8717 +0, errors 8719 +1; controls ok=False; verdict: UNEXPECTED",
+          "servicefadewalk gone result (switch off): removed before Exit=True, seen at exit=True, gone=True; walked 8714 +0, would 8715 +0, unseen 8716 +0, no spot 8717 +0, errors 8719 +0; controls ok=False; verdict: UNEXPECTED",
+          "servicefadewalk gone result (switch on): removed before Exit=False, seen at exit=True, gone=True; walked 8714 +0, would 8715 +0, unseen 8716 +0, no spot 8717 +0, errors 8719 +0; controls ok=False; verdict: UNEXPECTED"
+        ]
+      },
+      "\"servicefadewalk\":true": {
+        "match": [
+          "{\"servicefadewalk\":true,\"vhomefadewalk\":false}"
+        ],
+        "noMatch": [
+          "{\"servicefadewalk\":false,\"vhomefadewalk\":false}"
+        ]
+      },
+      "patched True": {
+        "match": [
+          "servicefadewalk: walked 8714=0, would 8715=0, unseen 8716=0, no spot 8717=0, deferred fades 8718=0, errors 8719=0; patched True, switch True"
+        ],
+        "noMatch": [
+          "servicefadewalk: walked 8714=0, would 8715=0, unseen 8716=0, no spot 8717=0, deferred fades 8718=0, errors 8719=0; patched False, switch True"
+        ]
+      },
+      "request: repairman called to ": {
+        "match": [
+          "request: repairman called to Home Lot; servicefadewalk: walked 8714=0, would 8715=0, unseen 8716=0, no spot 8717=0, deferred fades 8718=0, errors 8719=0; patched True, switch True"
+        ],
+        "noMatch": [
+          "error: no active home lot or no Repairman service"
+        ]
+      },
+      "armed; ": {
+        "match": [
+          "armed; servicefadewalk: walked 8714=0, would 8715=0, unseen 8716=0, no spot 8717=0, deferred fades 8718=0, errors 8719=0; patched True, switch True"
+        ],
+        "noMatch": [
+          "error: NullReferenceException x"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,241 +274099,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "servicefadewalk-gone-force",
-    "bug": "v0.3.4 servicefadewalk treated a worker with no parent as standing without checking InWorld: when DriveAwayInServiceCar.Run's finally has already faded and removed the worker (drive and walk-off both failed), OnRouteFailed -> Exit -> CleanUp could clear EA's destroy flag and queue a Go Here for a worker no longer in the world (docs/783 S3)",
-    "fix": "ts3fixes VhomeFadeWalk.cs SfwDecide: standing = Parent == null && InWorld (servicefadewalk, ON since v0.3.4), docs/783 S3",
-    "save": "Baseline-BP-Spring (any save whose active home lot the Repairman can reach)",
-    "note": "On-arm-only guard check (2026-12-21): with the switch off EA's CleanUp runs as is either way, so no off arm can show the case; the old v0.3.4 decision is not in the build. Case trace (ilspycmd): DriveAwayInServiceCar.Run's finally destroys the car, then for a worker without VirtualLotHome calls Actor.FadeOut(false, false, 0) and Actor.RemoveFromWorld(); the failure callback then reaches ServiceSituation.Exit -> CleanUp, whose fade branch (ResetParentingHierarchy, FadeOut destroy) is the hooked call. ServiceFadeWalkForce 'arm gone' waits for EA's repairman to stand on the home lot (Fixing / HangAroundBeforeLeaving), runs those same two EA calls, then the situation's own Exit(). Expected with the guard: SfwDecide answers exempt (not InWorld), so no Go Here (walked +0), no road-spot search (no spot +0), no would/unseen count, and EA's CleanUp destroys the worker (gone=True). If RemoveFromWorld also clears LotCurrent, the onLot test exempts him too: the line still proves EA's CleanUp ran unchanged.",
-    "expect": "on: removed before Exit=True, seen at exit=True, gone=True, walked/would/unseen/no spot +0, errors 8719 +0; verdict: FIXED (BROKEN = walked or no spot counted).",
-    "switches": [
-      "servicefadewalk"
-    ],
-    "steps": [
-      {
-        "cmd": "patches",
-        "args": {
-          "servicefadewalk": true,
-          "vhomefadewalk": false
-        },
-        "note": "arm on (the shipped default); vhomefadewalk off so only the CleanUp hook acts",
-        "waitS": 1,
-        "mustMatch": "\"servicefadewalk\":true"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
-          "args": [
-            "result"
-          ]
-        },
-        "note": "setup gate: the CleanUp hook is in (servicefadewalk on at load, the default)",
-        "max": 2500,
-        "waitS": 1,
-        "mustMatch": "patched True",
-        "setup": true
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
-          "args": [
-            "request"
-          ]
-        },
-        "note": "EA's Repairman.MakeServiceRequest for the active home lot (a player's call)",
-        "max": 2500,
-        "waitS": 1,
-        "mustMatch": "request: repairman called to "
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
-          "args": [
-            "arm gone"
-          ]
-        },
-        "note": "poll each sim-minute; once the worker stands on the lot: EA's FadeOut(false, false) + RemoveFromWorld, then Exit",
-        "max": 2500,
-        "waitS": 1,
-        "mustMatch": "armed; "
-      },
-      {
-        "cmd": "mem_mark",
-        "args": {
-          "tag": "servicefadewalk-gone"
-        },
-        "note": "log marker"
-      },
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "ultra"
-        },
-        "note": "the repairman's delay and drive; the helper sets normal at Exit"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
-          "args": [
-            "poll"
-          ]
-        },
-        "note": "wait until the helper has removed the worker and called Exit",
-        "max": 2500,
-        "waitS": 1,
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
-            "args": [
-              "poll"
-            ]
-          },
-          "all": [
-            {
-              "path": "exited",
-              "equals": true
-            }
-          ],
-          "everyS": 5,
-          "maxS": 900
-        },
-        "timeoutS": 960
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
-          "args": [
-            "poll"
-          ]
-        },
-        "note": "EA's CleanUp destroys the worker",
-        "max": 2500,
-        "waitS": 1,
-        "until": {
-          "cmd": "reflect_call",
-          "args": {
-            "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
-            "args": [
-              "poll"
-            ]
-          },
-          "all": [
-            {
-              "path": "gone",
-              "equals": true
-            }
-          ],
-          "everyS": 2,
-          "maxS": 60
-        },
-        "timeoutS": 120
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
-          "args": [
-            "verdict gone"
-          ]
-        },
-        "note": "the guard: EA's CleanUp unchanged (also written to ts3native.log)",
-        "max": 2500,
-        "waitS": 1,
-        "mustMatch": "servicefadewalk gone result \\(switch on\\): removed before Exit=True, seen at exit=True, gone=True; .*errors 8719 \\+0; controls ok=True; verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
-          "args": [
-            "restore"
-          ]
-        },
-        "note": "request withdrawn",
-        "max": 2500,
-        "waitS": 2
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "servicefadewalk": true,
-          "vhomefadewalk": true
-        },
-        "note": "back to the defaults"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ServiceFadeWalkForce",
-          "args": [
-            "restore"
-          ]
-        },
-        "note": "request withdrawn, a worker still walking faded by EA's two calls",
-        "max": 2500,
-        "waitS": 1
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "servicefadewalk": true,
-          "vhomefadewalk": true
-        }
-      }
-    ],
-    "regexCases": {
-      "servicefadewalk gone result \\(switch on\\): removed before Exit=True, seen at exit=True, gone=True; .*errors 8719 \\+0; controls ok=True; verdict: FIXED": {
-        "match": [
-          "servicefadewalk gone result (switch on): removed before Exit=True, seen at exit=True, gone=True; walked 8714 +0, would 8715 +0, unseen 8716 +0, no spot 8717 +0, errors 8719 +0; controls ok=True; verdict: FIXED"
-        ],
-        "noMatch": [
-          "servicefadewalk gone result (switch on): removed before Exit=True, seen at exit=True, gone=True; walked 8714 +1, would 8715 +0, unseen 8716 +0, no spot 8717 +0, errors 8719 +0; controls ok=True; verdict: BROKEN",
-          "servicefadewalk gone result (switch on): removed before Exit=True, seen at exit=True, gone=True; walked 8714 +0, would 8715 +0, unseen 8716 +0, no spot 8717 +0, errors 8719 +1; controls ok=False; verdict: UNEXPECTED",
-          "servicefadewalk gone result (switch off): removed before Exit=True, seen at exit=True, gone=True; walked 8714 +0, would 8715 +0, unseen 8716 +0, no spot 8717 +0, errors 8719 +0; controls ok=False; verdict: UNEXPECTED",
-          "servicefadewalk gone result (switch on): removed before Exit=False, seen at exit=True, gone=True; walked 8714 +0, would 8715 +0, unseen 8716 +0, no spot 8717 +0, errors 8719 +0; controls ok=False; verdict: UNEXPECTED"
-        ]
-      },
-      "\"servicefadewalk\":true": {
-        "match": [
-          "{\"servicefadewalk\":true,\"vhomefadewalk\":false}"
-        ],
-        "noMatch": [
-          "{\"servicefadewalk\":false,\"vhomefadewalk\":false}"
-        ]
-      },
-      "patched True": {
-        "match": [
-          "servicefadewalk: walked 8714=0, would 8715=0, unseen 8716=0, no spot 8717=0, deferred fades 8718=0, errors 8719=0; patched True, switch True"
-        ],
-        "noMatch": [
-          "servicefadewalk: walked 8714=0, would 8715=0, unseen 8716=0, no spot 8717=0, deferred fades 8718=0, errors 8719=0; patched False, switch True"
-        ]
-      },
-      "request: repairman called to ": {
-        "match": [
-          "request: repairman called to Home Lot; servicefadewalk: walked 8714=0, would 8715=0, unseen 8716=0, no spot 8717=0, deferred fades 8718=0, errors 8719=0; patched True, switch True"
-        ],
-        "noMatch": [
-          "error: no active home lot or no Repairman service"
-        ]
-      },
-      "armed; ": {
-        "match": [
-          "armed; servicefadewalk: walked 8714=0, would 8715=0, unseen 8716=0, no spot 8717=0, deferred fades 8718=0, errors 8719=0; patched True, switch True"
-        ],
-        "noMatch": [
-          "error: NullReferenceException x"
-        ]
-      }
-    }
   }
 ]
