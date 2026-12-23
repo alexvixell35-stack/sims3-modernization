@@ -270679,6 +270679,1434 @@
     ]
   },
   {
+    "id": "resortcloseowner-force",
+    "bug": "the setter of ResortManager.Closed sends every Sim home who is not staff, also the owner who has just closed it, although EA lets the owner use his closed resort (InteractionDefinitionUtilities.ResortTests) (docs/9802)",
+    "fix": "ts3fixes ResortOpening.cs: resortcloseowner (default on, the owner may use his closed resort, as EA wrote it elsewhere), docs/9802",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: The player closes the resort to redecorate or to have it for himself: the whole family walks off. With #1150 this also happens at a bankruptcy. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 85060 up). on: 'verdict: FIXED' (fixed 85061 up). errors 85062 = 0.",
+    "switches": [
+      "resortcloseowner"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcloseowner": false
+        },
+        "mustMatch": "\"resortcloseowner\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortcloseowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "off arm: the active Sim at a resort entered as owned"
+      },
+      {
+        "cmd": "resortcloseowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: closes the resort"
+      },
+      {
+        "cmd": "resortcloseowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortcloseownerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortcloseowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcloseowner": true
+        },
+        "mustMatch": "\"resortcloseowner\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortcloseowner_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "on arm: the active Sim at a resort entered as owned"
+      },
+      {
+        "cmd": "resortcloseowner_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: closes the resort"
+      },
+      {
+        "cmd": "resortcloseowner_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortcloseownerCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortcloseowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcloseowner": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortcloseowner": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortcloseowner_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortcloseowner force (switch off): the owner who closes the resort is sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortcloseowner force (switch on): the owner who closes the resort is sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"resortcloseowner force (switch off): the owner who closes the resort is sent home True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortcloseowner force (switch on): the owner who closes the resort is sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortcloseowner force (switch off): the owner who closes the resort is sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortcloseowner force (switch on): the owner who closes the resort is sent home True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"resortcloseowner\":false": {
+        "match": [
+          "{\"resortcloseowner\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortcloseowner\":true}"
+        ]
+      },
+      "\"resortcloseowner\":true": {
+        "match": [
+          "{\"resortcloseowner\":true}"
+        ],
+        "noMatch": [
+          "{\"resortcloseowner\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortcloseowner result (switch off): would 85060=1, fixed 85061=0, errors 85062=0"
+        ],
+        "noMatch": [
+          "resortcloseowner result (switch on): would 85060=1, fixed 85061=1, errors 85062=0",
+          "resortcloseowner result (switch off): would 85060=0, fixed 85061=0, errors 85062=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortcloseowner result (switch on): would 85060=1, fixed 85061=1, errors 85062=0"
+        ],
+        "noMatch": [
+          "resortcloseowner result (switch off): would 85060=1, fixed 85061=0, errors 85062=0",
+          "resortcloseowner result (switch on): would 85060=1, fixed 85061=1, errors 85062=2",
+          "resortcloseowner result (switch on): would 85060=1, fixed 85061=0, errors 85062=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "resortreopen-force",
+    "bug": "EA has two marks for \"closed\": one for a missing tower, which leaving build mode with a tower clears, and one for the owner and the bank. ResortManager.DoUpdate writes the second one for a missing tower. Without a front desk nobody clears either, and nothing is said (docs/9802)",
+    "fix": "ts3fixes ResortOpening.cs: resortreopen (default on, EA bug fix), docs/9802",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: Replace the tower and let one night pass in between: the resort stays closed, and the only message was about the missing tower. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 85063 up). on: 'verdict: FIXED' (fixed 85064 up). errors 85065 = 0.",
+    "switches": [
+      "resortreopen"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortreopen": false
+        },
+        "mustMatch": "\"resortreopen\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortreopen_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an empty lot entered as a resort without a tower"
+      },
+      {
+        "cmd": "resortreopen_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: runs the morning update, then leaves build mode with a new tower"
+      },
+      {
+        "cmd": "resortreopen_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortreopenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortreopen_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortreopen": true
+        },
+        "mustMatch": "\"resortreopen\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortreopen_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an empty lot entered as a resort without a tower"
+      },
+      {
+        "cmd": "resortreopen_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: runs the morning update, then leaves build mode with a new tower"
+      },
+      {
+        "cmd": "resortreopen_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortreopenCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortreopen_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortreopen": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortreopen": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortreopen_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortreopen force (switch off): with a new tower the resort stays closed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortreopen force (switch on): with a new tower the resort stays closed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"resortreopen force (switch off): with a new tower the resort stays closed True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortreopen force (switch on): with a new tower the resort stays closed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortreopen force (switch off): with a new tower the resort stays closed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortreopen force (switch on): with a new tower the resort stays closed True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"resortreopen\":false": {
+        "match": [
+          "{\"resortreopen\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortreopen\":true}"
+        ]
+      },
+      "\"resortreopen\":true": {
+        "match": [
+          "{\"resortreopen\":true}"
+        ],
+        "noMatch": [
+          "{\"resortreopen\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortreopen result (switch off): would 85063=1, fixed 85064=0, errors 85065=0"
+        ],
+        "noMatch": [
+          "resortreopen result (switch on): would 85063=1, fixed 85064=1, errors 85065=0",
+          "resortreopen result (switch off): would 85063=0, fixed 85064=0, errors 85065=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortreopen result (switch on): would 85063=1, fixed 85064=1, errors 85065=0"
+        ],
+        "noMatch": [
+          "resortreopen result (switch off): would 85063=1, fixed 85064=0, errors 85065=0",
+          "resortreopen result (switch on): would 85063=1, fixed 85064=1, errors 85065=2",
+          "resortreopen result (switch on): would 85063=1, fixed 85064=0, errors 85065=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "resortvaluefresh-force",
+    "bug": "ResortTower.Upgrade raises the value of the tower, but the property keeps the worth of the lot from the purchase or the last visit to build mode, and SellProperty pays that number (docs/9802)",
+    "fix": "ts3fixes ResortOpening.cs: resortvaluefresh (default on, EA bug fix), docs/9802",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: Upgrade the tower twice (5,000 to 25,000 each) and sell from the real estate window: the money for the upgrades is gone. Open and close build mode first, and it is paid. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 85066 up). on: 'verdict: FIXED' (fixed 85067 up). errors 85068 = 0.",
+    "switches": [
+      "resortvaluefresh"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortvaluefresh": false
+        },
+        "mustMatch": "\"resortvaluefresh\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortvaluefresh_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a resort entered as owned with a tower that can be upgraded"
+      },
+      {
+        "cmd": "resortvaluefresh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: upgrades the tower"
+      },
+      {
+        "cmd": "resortvaluefresh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortvaluefreshCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortvaluefresh_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortvaluefresh": true
+        },
+        "mustMatch": "\"resortvaluefresh\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortvaluefresh_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a resort entered as owned with a tower that can be upgraded"
+      },
+      {
+        "cmd": "resortvaluefresh_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: upgrades the tower"
+      },
+      {
+        "cmd": "resortvaluefresh_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortvaluefreshCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortvaluefresh_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortvaluefresh": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortvaluefresh": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortvaluefresh_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortvaluefresh force (switch off): the upgrade raised the worth True, the sale price leaves it out True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortvaluefresh force (switch on): the upgrade raised the worth True, the sale price leaves it out True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"resortvaluefresh force (switch off): the upgrade raised the worth True, the sale price leaves it out True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortvaluefresh force (switch on): the upgrade raised the worth True, the sale price leaves it out True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortvaluefresh force (switch off): the upgrade raised the worth True, the sale price leaves it out True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortvaluefresh force (switch on): the upgrade raised the worth True, the sale price leaves it out True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"resortvaluefresh\":false": {
+        "match": [
+          "{\"resortvaluefresh\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortvaluefresh\":true}"
+        ]
+      },
+      "\"resortvaluefresh\":true": {
+        "match": [
+          "{\"resortvaluefresh\":true}"
+        ],
+        "noMatch": [
+          "{\"resortvaluefresh\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortvaluefresh result (switch off): would 85066=1, fixed 85067=0, errors 85068=0"
+        ],
+        "noMatch": [
+          "resortvaluefresh result (switch on): would 85066=1, fixed 85067=1, errors 85068=0",
+          "resortvaluefresh result (switch off): would 85066=0, fixed 85067=0, errors 85068=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortvaluefresh result (switch on): would 85066=1, fixed 85067=1, errors 85068=0"
+        ],
+        "noMatch": [
+          "resortvaluefresh result (switch off): would 85066=1, fixed 85067=0, errors 85068=0",
+          "resortvaluefresh result (switch on): would 85066=1, fixed 85067=1, errors 85068=2",
+          "resortvaluefresh result (switch on): would 85066=1, fixed 85067=0, errors 85068=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "resortextendprice-force",
+    "bug": "AskToCheckIn.Run multiplies the price by the number of Sims ExtendStay finds in the group; the name of the menu entry and the test for the money use the price of one (docs/9802)",
+    "fix": "ts3fixes ResortOpening.cs: resortextendprice (default on, EA bug fix), docs/9802",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: Four Sims, one more day: the menu says 100, 400 are taken. With 150 in the house the test passes, all of it is taken and the stay is extended. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 85069 up). on: 'verdict: FIXED' (fixed 85070 up). errors 85071 = 0.",
+    "switches": [
+      "resortextendprice"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortextendprice": false
+        },
+        "mustMatch": "\"resortextendprice\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortextendprice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: two NPCs who checked in together"
+      },
+      {
+        "cmd": "resortextendprice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: opens the menu for one more day at a price of 123"
+      },
+      {
+        "cmd": "resortextendprice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortextendpriceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortextendprice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortextendprice": true
+        },
+        "mustMatch": "\"resortextendprice\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortextendprice_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: two NPCs who checked in together"
+      },
+      {
+        "cmd": "resortextendprice_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: opens the menu for one more day at a price of 123"
+      },
+      {
+        "cmd": "resortextendprice_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortextendpriceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortextendprice_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortextendprice": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortextendprice": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortextendprice_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortextendprice force (switch off): the menu shows the price of one Sim for two True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortextendprice force (switch on): the menu shows the price of one Sim for two True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"resortextendprice force (switch off): the menu shows the price of one Sim for two True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortextendprice force (switch on): the menu shows the price of one Sim for two True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortextendprice force (switch off): the menu shows the price of one Sim for two True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortextendprice force (switch on): the menu shows the price of one Sim for two True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"resortextendprice\":false": {
+        "match": [
+          "{\"resortextendprice\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortextendprice\":true}"
+        ]
+      },
+      "\"resortextendprice\":true": {
+        "match": [
+          "{\"resortextendprice\":true}"
+        ],
+        "noMatch": [
+          "{\"resortextendprice\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortextendprice result (switch off): would 85069=1, fixed 85070=0, errors 85071=0"
+        ],
+        "noMatch": [
+          "resortextendprice result (switch on): would 85069=1, fixed 85070=1, errors 85071=0",
+          "resortextendprice result (switch off): would 85069=0, fixed 85070=0, errors 85071=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortextendprice result (switch on): would 85069=1, fixed 85070=1, errors 85071=0"
+        ],
+        "noMatch": [
+          "resortextendprice result (switch off): would 85069=1, fixed 85070=0, errors 85071=0",
+          "resortextendprice result (switch on): would 85069=1, fixed 85070=1, errors 85071=2",
+          "resortextendprice result (switch on): would 85069=1, fixed 85070=0, errors 85071=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "resortnocapacity-force",
+    "bug": "ResortManager.GetPricePerRoom divides the costs by the room for guests, which is 0 without a tower. The result as a whole number is about minus two billion (docs/9802)",
+    "fix": "ts3fixes ResortOpening.cs: resortnocapacity (default on, EA bug fix), docs/9802",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: Only in custom worlds, where a resort can be saved open and without a tower: that price passes every test for the money, and a check-in for one day then sets the funds of the family to 0. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 85072 up). on: 'verdict: FIXED' (fixed 85073 up). errors 85074 = 0.",
+    "switches": [
+      "resortnocapacity"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortnocapacity": false
+        },
+        "mustMatch": "\"resortnocapacity\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortnocapacity_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC with a home and a resort"
+      },
+      {
+        "cmd": "resortnocapacity_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for a check-in while the towers have room for nobody"
+      },
+      {
+        "cmd": "resortnocapacity_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortnocapacityCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortnocapacity_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortnocapacity": true
+        },
+        "mustMatch": "\"resortnocapacity\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortnocapacity_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC with a home and a resort"
+      },
+      {
+        "cmd": "resortnocapacity_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for a check-in while the towers have room for nobody"
+      },
+      {
+        "cmd": "resortnocapacity_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortnocapacityCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortnocapacity_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortnocapacity": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortnocapacity": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortnocapacity_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortnocapacity force (switch off): a resort without room takes a guest True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortnocapacity force (switch on): a resort without room takes a guest True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"resortnocapacity force (switch off): a resort without room takes a guest True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortnocapacity force (switch on): a resort without room takes a guest True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortnocapacity force (switch off): a resort without room takes a guest True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortnocapacity force (switch on): a resort without room takes a guest True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"resortnocapacity\":false": {
+        "match": [
+          "{\"resortnocapacity\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortnocapacity\":true}"
+        ]
+      },
+      "\"resortnocapacity\":true": {
+        "match": [
+          "{\"resortnocapacity\":true}"
+        ],
+        "noMatch": [
+          "{\"resortnocapacity\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortnocapacity result (switch off): would 85072=1, fixed 85073=0, errors 85074=0"
+        ],
+        "noMatch": [
+          "resortnocapacity result (switch on): would 85072=1, fixed 85073=1, errors 85074=0",
+          "resortnocapacity result (switch off): would 85072=0, fixed 85073=0, errors 85074=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortnocapacity result (switch on): would 85072=1, fixed 85073=1, errors 85074=0"
+        ],
+        "noMatch": [
+          "resortnocapacity result (switch off): would 85072=1, fixed 85073=0, errors 85074=0",
+          "resortnocapacity result (switch on): would 85072=1, fixed 85073=1, errors 85074=2",
+          "resortnocapacity result (switch on): would 85072=1, fixed 85073=0, errors 85074=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "resortbuffetserved-force",
+    "bug": "ResortManager.SendNPCsToFeed gives one household to every table on the lot, also to those with no menu set; the guests drop what they do and the meal fails its test (docs/9802)",
+    "fix": "ts3fixes ResortOpening.cs: resortbuffetserved (default on, EA bug fix), docs/9802",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: A resort with two tables, one still without a menu: at each of the three calls a household stands up for nothing, and the good table may get nobody. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 85075 up). on: 'verdict: FIXED' (fixed 85076 up). errors 85077 = 0.",
+    "switches": [
+      "resortbuffetserved"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortbuffetserved": false
+        },
+        "mustMatch": "\"resortbuffetserved\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "resortbuffetserved_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "off arm: an NPC at a resort with a buffet"
+      },
+      {
+        "cmd": "resortbuffetserved_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: calls the guests to breakfast while no table has a menu"
+      },
+      {
+        "cmd": "resortbuffetserved_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortbuffetservedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortbuffetserved_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortbuffetserved": true
+        },
+        "mustMatch": "\"resortbuffetserved\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "resortbuffetserved_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 5,
+        "note": "on arm: an NPC at a resort with a buffet"
+      },
+      {
+        "cmd": "resortbuffetserved_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: calls the guests to breakfast while no table has a menu"
+      },
+      {
+        "cmd": "resortbuffetserved_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ResortbuffetservedCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "resortbuffetserved_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "resortbuffetserved": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "resortbuffetserved": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "resortbuffetserved_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"resortbuffetserved force (switch off): guests are sent to a table without a menu True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortbuffetserved force (switch on): guests are sent to a table without a menu True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"resortbuffetserved force (switch off): guests are sent to a table without a menu True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"resortbuffetserved force (switch on): guests are sent to a table without a menu True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"resortbuffetserved force (switch off): guests are sent to a table without a menu True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"resortbuffetserved force (switch on): guests are sent to a table without a menu True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"resortbuffetserved\":false": {
+        "match": [
+          "{\"resortbuffetserved\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"resortbuffetserved\":true}"
+        ]
+      },
+      "\"resortbuffetserved\":true": {
+        "match": [
+          "{\"resortbuffetserved\":true}"
+        ],
+        "noMatch": [
+          "{\"resortbuffetserved\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "resortbuffetserved result (switch off): would 85075=1, fixed 85076=0, errors 85077=0"
+        ],
+        "noMatch": [
+          "resortbuffetserved result (switch on): would 85075=1, fixed 85076=1, errors 85077=0",
+          "resortbuffetserved result (switch off): would 85075=0, fixed 85076=0, errors 85077=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "resortbuffetserved result (switch on): would 85075=1, fixed 85076=1, errors 85077=0"
+        ],
+        "noMatch": [
+          "resortbuffetserved result (switch off): would 85075=1, fixed 85076=0, errors 85077=0",
+          "resortbuffetserved result (switch on): would 85075=1, fixed 85076=1, errors 85077=2",
+          "resortbuffetserved result (switch on): would 85075=1, fixed 85076=0, errors 85077=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "towerpetals-force",
+    "bug": "ResortTower.TurnOffWooHooEffect only forgets the effect; the seven other buildings stop and free it. BBallHoop.BackboardVFXEnd has the same shape (docs/9802)",
+    "fix": "ts3fixes ResortOpening.cs: towerpetals (default on, EA bug fix), docs/9802",
+    "save": "Baseline-IP-Spring",
+    "note": "Case trace: The petals go on over the tower until the game happens to clean up its memory. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 85078 up). on: 'verdict: FIXED' (fixed 85079 up). errors 85080 = 0.",
+    "switches": [
+      "towerpetals"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "towerpetals": false
+        },
+        "mustMatch": "\"towerpetals\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "towerpetals_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a tower"
+      },
+      {
+        "cmd": "towerpetals_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: starts and ends the petals"
+      },
+      {
+        "cmd": "towerpetals_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TowerpetalsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "towerpetals_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "towerpetals": true
+        },
+        "mustMatch": "\"towerpetals\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "towerpetals_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a tower"
+      },
+      {
+        "cmd": "towerpetals_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: starts and ends the petals"
+      },
+      {
+        "cmd": "towerpetals_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TowerpetalsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "towerpetals_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "towerpetals": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "towerpetals": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "towerpetals_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"towerpetals force (switch off): the petals are dropped without being stopped True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"towerpetals force (switch on): the petals are dropped without being stopped True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"towerpetals force (switch off): the petals are dropped without being stopped True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"towerpetals force (switch on): the petals are dropped without being stopped True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"towerpetals force (switch off): the petals are dropped without being stopped True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"towerpetals force (switch on): the petals are dropped without being stopped True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"towerpetals\":false": {
+        "match": [
+          "{\"towerpetals\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"towerpetals\":true}"
+        ]
+      },
+      "\"towerpetals\":true": {
+        "match": [
+          "{\"towerpetals\":true}"
+        ],
+        "noMatch": [
+          "{\"towerpetals\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "towerpetals result (switch off): would 85078=1, fixed 85079=0, errors 85080=0"
+        ],
+        "noMatch": [
+          "towerpetals result (switch on): would 85078=1, fixed 85079=1, errors 85080=0",
+          "towerpetals result (switch off): would 85078=0, fixed 85079=0, errors 85080=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "towerpetals result (switch on): would 85078=1, fixed 85079=1, errors 85080=0"
+        ],
+        "noMatch": [
+          "towerpetals result (switch off): would 85078=1, fixed 85079=0, errors 85080=0",
+          "towerpetals result (switch on): would 85078=1, fixed 85079=1, errors 85080=2",
+          "towerpetals result (switch on): would 85078=1, fixed 85079=0, errors 85080=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1433 +275291,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "resortcloseowner-force",
-    "bug": "the setter of ResortManager.Closed sends every Sim home who is not staff, also the owner who has just closed it, although EA lets the owner use his closed resort (InteractionDefinitionUtilities.ResortTests) (docs/9802)",
-    "fix": "ts3fixes ResortOpening.cs: resortcloseowner (default on, the owner may use his closed resort, as EA wrote it elsewhere), docs/9802",
-    "save": "Baseline-IP-Spring",
-    "note": "Case trace: The player closes the resort to redecorate or to have it for himself: the whole family walks off. With #1150 this also happens at a bankruptcy. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 85060 up). on: 'verdict: FIXED' (fixed 85061 up). errors 85062 = 0.",
-    "switches": [
-      "resortcloseowner"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortcloseowner": false
-        },
-        "mustMatch": "\"resortcloseowner\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "resortcloseowner_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 5,
-        "note": "off arm: the active Sim at a resort entered as owned"
-      },
-      {
-        "cmd": "resortcloseowner_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: closes the resort"
-      },
-      {
-        "cmd": "resortcloseowner_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortcloseownerCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "resortcloseowner_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortcloseowner": true
-        },
-        "mustMatch": "\"resortcloseowner\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "resortcloseowner_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 5,
-        "note": "on arm: the active Sim at a resort entered as owned"
-      },
-      {
-        "cmd": "resortcloseowner_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: closes the resort"
-      },
-      {
-        "cmd": "resortcloseowner_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortcloseownerCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "resortcloseowner_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortcloseowner": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "resortcloseowner": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "resortcloseowner_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"resortcloseowner force (switch off): the owner who closes the resort is sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"resortcloseowner force (switch on): the owner who closes the resort is sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"resortcloseowner force (switch off): the owner who closes the resort is sent home True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"resortcloseowner force (switch on): the owner who closes the resort is sent home True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"resortcloseowner force (switch off): the owner who closes the resort is sent home True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"resortcloseowner force (switch on): the owner who closes the resort is sent home True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"resortcloseowner\":false": {
-        "match": [
-          "{\"resortcloseowner\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"resortcloseowner\":true}"
-        ]
-      },
-      "\"resortcloseowner\":true": {
-        "match": [
-          "{\"resortcloseowner\":true}"
-        ],
-        "noMatch": [
-          "{\"resortcloseowner\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "resortcloseowner result (switch off): would 85060=1, fixed 85061=0, errors 85062=0"
-        ],
-        "noMatch": [
-          "resortcloseowner result (switch on): would 85060=1, fixed 85061=1, errors 85062=0",
-          "resortcloseowner result (switch off): would 85060=0, fixed 85061=0, errors 85062=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "resortcloseowner result (switch on): would 85060=1, fixed 85061=1, errors 85062=0"
-        ],
-        "noMatch": [
-          "resortcloseowner result (switch off): would 85060=1, fixed 85061=0, errors 85062=0",
-          "resortcloseowner result (switch on): would 85060=1, fixed 85061=1, errors 85062=2",
-          "resortcloseowner result (switch on): would 85060=1, fixed 85061=0, errors 85062=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "resortreopen-force",
-    "bug": "EA has two marks for \"closed\": one for a missing tower, which leaving build mode with a tower clears, and one for the owner and the bank. ResortManager.DoUpdate writes the second one for a missing tower. Without a front desk nobody clears either, and nothing is said (docs/9802)",
-    "fix": "ts3fixes ResortOpening.cs: resortreopen (default on, EA bug fix), docs/9802",
-    "save": "Baseline-IP-Spring",
-    "note": "Case trace: Replace the tower and let one night pass in between: the resort stays closed, and the only message was about the missing tower. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 85063 up). on: 'verdict: FIXED' (fixed 85064 up). errors 85065 = 0.",
-    "switches": [
-      "resortreopen"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortreopen": false
-        },
-        "mustMatch": "\"resortreopen\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "resortreopen_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an empty lot entered as a resort without a tower"
-      },
-      {
-        "cmd": "resortreopen_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: runs the morning update, then leaves build mode with a new tower"
-      },
-      {
-        "cmd": "resortreopen_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortreopenCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "resortreopen_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortreopen": true
-        },
-        "mustMatch": "\"resortreopen\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "resortreopen_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an empty lot entered as a resort without a tower"
-      },
-      {
-        "cmd": "resortreopen_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: runs the morning update, then leaves build mode with a new tower"
-      },
-      {
-        "cmd": "resortreopen_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortreopenCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "resortreopen_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortreopen": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "resortreopen": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "resortreopen_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"resortreopen force (switch off): with a new tower the resort stays closed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"resortreopen force (switch on): with a new tower the resort stays closed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"resortreopen force (switch off): with a new tower the resort stays closed True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"resortreopen force (switch on): with a new tower the resort stays closed True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"resortreopen force (switch off): with a new tower the resort stays closed True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"resortreopen force (switch on): with a new tower the resort stays closed True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"resortreopen\":false": {
-        "match": [
-          "{\"resortreopen\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"resortreopen\":true}"
-        ]
-      },
-      "\"resortreopen\":true": {
-        "match": [
-          "{\"resortreopen\":true}"
-        ],
-        "noMatch": [
-          "{\"resortreopen\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "resortreopen result (switch off): would 85063=1, fixed 85064=0, errors 85065=0"
-        ],
-        "noMatch": [
-          "resortreopen result (switch on): would 85063=1, fixed 85064=1, errors 85065=0",
-          "resortreopen result (switch off): would 85063=0, fixed 85064=0, errors 85065=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "resortreopen result (switch on): would 85063=1, fixed 85064=1, errors 85065=0"
-        ],
-        "noMatch": [
-          "resortreopen result (switch off): would 85063=1, fixed 85064=0, errors 85065=0",
-          "resortreopen result (switch on): would 85063=1, fixed 85064=1, errors 85065=2",
-          "resortreopen result (switch on): would 85063=1, fixed 85064=0, errors 85065=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "resortvaluefresh-force",
-    "bug": "ResortTower.Upgrade raises the value of the tower, but the property keeps the worth of the lot from the purchase or the last visit to build mode, and SellProperty pays that number (docs/9802)",
-    "fix": "ts3fixes ResortOpening.cs: resortvaluefresh (default on, EA bug fix), docs/9802",
-    "save": "Baseline-IP-Spring",
-    "note": "Case trace: Upgrade the tower twice (5,000 to 25,000 each) and sell from the real estate window: the money for the upgrades is gone. Open and close build mode first, and it is paid. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 85066 up). on: 'verdict: FIXED' (fixed 85067 up). errors 85068 = 0.",
-    "switches": [
-      "resortvaluefresh"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortvaluefresh": false
-        },
-        "mustMatch": "\"resortvaluefresh\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "resortvaluefresh_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a resort entered as owned with a tower that can be upgraded"
-      },
-      {
-        "cmd": "resortvaluefresh_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: upgrades the tower"
-      },
-      {
-        "cmd": "resortvaluefresh_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortvaluefreshCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "resortvaluefresh_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortvaluefresh": true
-        },
-        "mustMatch": "\"resortvaluefresh\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "resortvaluefresh_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a resort entered as owned with a tower that can be upgraded"
-      },
-      {
-        "cmd": "resortvaluefresh_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: upgrades the tower"
-      },
-      {
-        "cmd": "resortvaluefresh_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortvaluefreshCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "resortvaluefresh_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortvaluefresh": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "resortvaluefresh": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "resortvaluefresh_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"resortvaluefresh force (switch off): the upgrade raised the worth True, the sale price leaves it out True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"resortvaluefresh force (switch on): the upgrade raised the worth True, the sale price leaves it out True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"resortvaluefresh force (switch off): the upgrade raised the worth True, the sale price leaves it out True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"resortvaluefresh force (switch on): the upgrade raised the worth True, the sale price leaves it out True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"resortvaluefresh force (switch off): the upgrade raised the worth True, the sale price leaves it out True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"resortvaluefresh force (switch on): the upgrade raised the worth True, the sale price leaves it out True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"resortvaluefresh\":false": {
-        "match": [
-          "{\"resortvaluefresh\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"resortvaluefresh\":true}"
-        ]
-      },
-      "\"resortvaluefresh\":true": {
-        "match": [
-          "{\"resortvaluefresh\":true}"
-        ],
-        "noMatch": [
-          "{\"resortvaluefresh\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "resortvaluefresh result (switch off): would 85066=1, fixed 85067=0, errors 85068=0"
-        ],
-        "noMatch": [
-          "resortvaluefresh result (switch on): would 85066=1, fixed 85067=1, errors 85068=0",
-          "resortvaluefresh result (switch off): would 85066=0, fixed 85067=0, errors 85068=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "resortvaluefresh result (switch on): would 85066=1, fixed 85067=1, errors 85068=0"
-        ],
-        "noMatch": [
-          "resortvaluefresh result (switch off): would 85066=1, fixed 85067=0, errors 85068=0",
-          "resortvaluefresh result (switch on): would 85066=1, fixed 85067=1, errors 85068=2",
-          "resortvaluefresh result (switch on): would 85066=1, fixed 85067=0, errors 85068=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "resortextendprice-force",
-    "bug": "AskToCheckIn.Run multiplies the price by the number of Sims ExtendStay finds in the group; the name of the menu entry and the test for the money use the price of one (docs/9802)",
-    "fix": "ts3fixes ResortOpening.cs: resortextendprice (default on, EA bug fix), docs/9802",
-    "save": "Baseline-IP-Spring",
-    "note": "Case trace: Four Sims, one more day: the menu says 100, 400 are taken. With 150 in the house the test passes, all of it is taken and the stay is extended. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 85069 up). on: 'verdict: FIXED' (fixed 85070 up). errors 85071 = 0.",
-    "switches": [
-      "resortextendprice"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortextendprice": false
-        },
-        "mustMatch": "\"resortextendprice\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "resortextendprice_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: two NPCs who checked in together"
-      },
-      {
-        "cmd": "resortextendprice_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: opens the menu for one more day at a price of 123"
-      },
-      {
-        "cmd": "resortextendprice_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortextendpriceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "resortextendprice_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortextendprice": true
-        },
-        "mustMatch": "\"resortextendprice\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "resortextendprice_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: two NPCs who checked in together"
-      },
-      {
-        "cmd": "resortextendprice_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: opens the menu for one more day at a price of 123"
-      },
-      {
-        "cmd": "resortextendprice_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortextendpriceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "resortextendprice_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortextendprice": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "resortextendprice": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "resortextendprice_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"resortextendprice force (switch off): the menu shows the price of one Sim for two True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"resortextendprice force (switch on): the menu shows the price of one Sim for two True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"resortextendprice force (switch off): the menu shows the price of one Sim for two True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"resortextendprice force (switch on): the menu shows the price of one Sim for two True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"resortextendprice force (switch off): the menu shows the price of one Sim for two True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"resortextendprice force (switch on): the menu shows the price of one Sim for two True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"resortextendprice\":false": {
-        "match": [
-          "{\"resortextendprice\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"resortextendprice\":true}"
-        ]
-      },
-      "\"resortextendprice\":true": {
-        "match": [
-          "{\"resortextendprice\":true}"
-        ],
-        "noMatch": [
-          "{\"resortextendprice\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "resortextendprice result (switch off): would 85069=1, fixed 85070=0, errors 85071=0"
-        ],
-        "noMatch": [
-          "resortextendprice result (switch on): would 85069=1, fixed 85070=1, errors 85071=0",
-          "resortextendprice result (switch off): would 85069=0, fixed 85070=0, errors 85071=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "resortextendprice result (switch on): would 85069=1, fixed 85070=1, errors 85071=0"
-        ],
-        "noMatch": [
-          "resortextendprice result (switch off): would 85069=1, fixed 85070=0, errors 85071=0",
-          "resortextendprice result (switch on): would 85069=1, fixed 85070=1, errors 85071=2",
-          "resortextendprice result (switch on): would 85069=1, fixed 85070=0, errors 85071=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "resortnocapacity-force",
-    "bug": "ResortManager.GetPricePerRoom divides the costs by the room for guests, which is 0 without a tower. The result as a whole number is about minus two billion (docs/9802)",
-    "fix": "ts3fixes ResortOpening.cs: resortnocapacity (default on, EA bug fix), docs/9802",
-    "save": "Baseline-IP-Spring",
-    "note": "Case trace: Only in custom worlds, where a resort can be saved open and without a tower: that price passes every test for the money, and a check-in for one day then sets the funds of the family to 0. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 85072 up). on: 'verdict: FIXED' (fixed 85073 up). errors 85074 = 0.",
-    "switches": [
-      "resortnocapacity"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortnocapacity": false
-        },
-        "mustMatch": "\"resortnocapacity\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "resortnocapacity_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC with a home and a resort"
-      },
-      {
-        "cmd": "resortnocapacity_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks for a check-in while the towers have room for nobody"
-      },
-      {
-        "cmd": "resortnocapacity_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortnocapacityCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "resortnocapacity_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortnocapacity": true
-        },
-        "mustMatch": "\"resortnocapacity\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "resortnocapacity_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC with a home and a resort"
-      },
-      {
-        "cmd": "resortnocapacity_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks for a check-in while the towers have room for nobody"
-      },
-      {
-        "cmd": "resortnocapacity_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortnocapacityCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "resortnocapacity_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortnocapacity": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "resortnocapacity": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "resortnocapacity_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"resortnocapacity force (switch off): a resort without room takes a guest True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"resortnocapacity force (switch on): a resort without room takes a guest True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"resortnocapacity force (switch off): a resort without room takes a guest True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"resortnocapacity force (switch on): a resort without room takes a guest True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"resortnocapacity force (switch off): a resort without room takes a guest True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"resortnocapacity force (switch on): a resort without room takes a guest True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"resortnocapacity\":false": {
-        "match": [
-          "{\"resortnocapacity\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"resortnocapacity\":true}"
-        ]
-      },
-      "\"resortnocapacity\":true": {
-        "match": [
-          "{\"resortnocapacity\":true}"
-        ],
-        "noMatch": [
-          "{\"resortnocapacity\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "resortnocapacity result (switch off): would 85072=1, fixed 85073=0, errors 85074=0"
-        ],
-        "noMatch": [
-          "resortnocapacity result (switch on): would 85072=1, fixed 85073=1, errors 85074=0",
-          "resortnocapacity result (switch off): would 85072=0, fixed 85073=0, errors 85074=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "resortnocapacity result (switch on): would 85072=1, fixed 85073=1, errors 85074=0"
-        ],
-        "noMatch": [
-          "resortnocapacity result (switch off): would 85072=1, fixed 85073=0, errors 85074=0",
-          "resortnocapacity result (switch on): would 85072=1, fixed 85073=1, errors 85074=2",
-          "resortnocapacity result (switch on): would 85072=1, fixed 85073=0, errors 85074=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "resortbuffetserved-force",
-    "bug": "ResortManager.SendNPCsToFeed gives one household to every table on the lot, also to those with no menu set; the guests drop what they do and the meal fails its test (docs/9802)",
-    "fix": "ts3fixes ResortOpening.cs: resortbuffetserved (default on, EA bug fix), docs/9802",
-    "save": "Baseline-IP-Spring",
-    "note": "Case trace: A resort with two tables, one still without a menu: at each of the three calls a household stands up for nothing, and the good table may get nobody. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 85075 up). on: 'verdict: FIXED' (fixed 85076 up). errors 85077 = 0.",
-    "switches": [
-      "resortbuffetserved"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortbuffetserved": false
-        },
-        "mustMatch": "\"resortbuffetserved\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "resortbuffetserved_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 5,
-        "note": "off arm: an NPC at a resort with a buffet"
-      },
-      {
-        "cmd": "resortbuffetserved_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: calls the guests to breakfast while no table has a menu"
-      },
-      {
-        "cmd": "resortbuffetserved_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortbuffetservedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "resortbuffetserved_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortbuffetserved": true
-        },
-        "mustMatch": "\"resortbuffetserved\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "resortbuffetserved_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 5,
-        "note": "on arm: an NPC at a resort with a buffet"
-      },
-      {
-        "cmd": "resortbuffetserved_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: calls the guests to breakfast while no table has a menu"
-      },
-      {
-        "cmd": "resortbuffetserved_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ResortbuffetservedCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "resortbuffetserved_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "resortbuffetserved": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "resortbuffetserved": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "resortbuffetserved_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"resortbuffetserved force (switch off): guests are sent to a table without a menu True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"resortbuffetserved force (switch on): guests are sent to a table without a menu True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"resortbuffetserved force (switch off): guests are sent to a table without a menu True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"resortbuffetserved force (switch on): guests are sent to a table without a menu True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"resortbuffetserved force (switch off): guests are sent to a table without a menu True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"resortbuffetserved force (switch on): guests are sent to a table without a menu True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"resortbuffetserved\":false": {
-        "match": [
-          "{\"resortbuffetserved\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"resortbuffetserved\":true}"
-        ]
-      },
-      "\"resortbuffetserved\":true": {
-        "match": [
-          "{\"resortbuffetserved\":true}"
-        ],
-        "noMatch": [
-          "{\"resortbuffetserved\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "resortbuffetserved result (switch off): would 85075=1, fixed 85076=0, errors 85077=0"
-        ],
-        "noMatch": [
-          "resortbuffetserved result (switch on): would 85075=1, fixed 85076=1, errors 85077=0",
-          "resortbuffetserved result (switch off): would 85075=0, fixed 85076=0, errors 85077=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "resortbuffetserved result (switch on): would 85075=1, fixed 85076=1, errors 85077=0"
-        ],
-        "noMatch": [
-          "resortbuffetserved result (switch off): would 85075=1, fixed 85076=0, errors 85077=0",
-          "resortbuffetserved result (switch on): would 85075=1, fixed 85076=1, errors 85077=2",
-          "resortbuffetserved result (switch on): would 85075=1, fixed 85076=0, errors 85077=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "towerpetals-force",
-    "bug": "ResortTower.TurnOffWooHooEffect only forgets the effect; the seven other buildings stop and free it. BBallHoop.BackboardVFXEnd has the same shape (docs/9802)",
-    "fix": "ts3fixes ResortOpening.cs: towerpetals (default on, EA bug fix), docs/9802",
-    "save": "Baseline-IP-Spring",
-    "note": "Case trace: The petals go on over the tower until the game happens to clean up its memory. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 85078 up). on: 'verdict: FIXED' (fixed 85079 up). errors 85080 = 0.",
-    "switches": [
-      "towerpetals"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "towerpetals": false
-        },
-        "mustMatch": "\"towerpetals\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "towerpetals_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: a tower"
-      },
-      {
-        "cmd": "towerpetals_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: starts and ends the petals"
-      },
-      {
-        "cmd": "towerpetals_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TowerpetalsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "towerpetals_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "towerpetals": true
-        },
-        "mustMatch": "\"towerpetals\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "towerpetals_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: a tower"
-      },
-      {
-        "cmd": "towerpetals_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: starts and ends the petals"
-      },
-      {
-        "cmd": "towerpetals_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TowerpetalsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "towerpetals_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "towerpetals": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "towerpetals": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "towerpetals_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"towerpetals force (switch off): the petals are dropped without being stopped True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"towerpetals force (switch on): the petals are dropped without being stopped True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"towerpetals force (switch off): the petals are dropped without being stopped True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"towerpetals force (switch on): the petals are dropped without being stopped True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"towerpetals force (switch off): the petals are dropped without being stopped True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"towerpetals force (switch on): the petals are dropped without being stopped True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"towerpetals\":false": {
-        "match": [
-          "{\"towerpetals\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"towerpetals\":true}"
-        ]
-      },
-      "\"towerpetals\":true": {
-        "match": [
-          "{\"towerpetals\":true}"
-        ],
-        "noMatch": [
-          "{\"towerpetals\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "towerpetals result (switch off): would 85078=1, fixed 85079=0, errors 85080=0"
-        ],
-        "noMatch": [
-          "towerpetals result (switch on): would 85078=1, fixed 85079=1, errors 85080=0",
-          "towerpetals result (switch off): would 85078=0, fixed 85079=0, errors 85080=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "towerpetals result (switch on): would 85078=1, fixed 85079=1, errors 85080=0"
-        ],
-        "noMatch": [
-          "towerpetals result (switch off): would 85078=1, fixed 85079=0, errors 85080=0",
-          "towerpetals result (switch on): would 85078=1, fixed 85079=1, errors 85080=2",
-          "towerpetals result (switch on): would 85078=1, fixed 85079=0, errors 85080=0"
-        ]
-      }
-    }
   }
 ]
