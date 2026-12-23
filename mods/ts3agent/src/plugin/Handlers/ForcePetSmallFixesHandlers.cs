@@ -147,6 +147,9 @@ namespace Ts3Agent
         }
 
         static ListenerAction FpfHeard(Event e) { sFpfHeard++; return ListenerAction.Keep; }
+        static ListenerAction FpfCaught(Event e) { sFpfCaught = true; return ListenerAction.Keep; }
+        static EventListener sFpfCatch;
+        static bool sFpfCaught;
 
         static readonly Sim[] sFpfSims = new Sim[2];
         static PetBed sFpfBed;
@@ -221,6 +224,8 @@ namespace Ts3Agent
                             float[] near = sFpfPet.MinorPetTuning.CaptureRouteRange;
                             if (!way.PlanToPointRadialRange(at, near[0], near[1], RouteDistancePreference.PreferNearestToRouteOrigin, RouteOrientationPreference.NoPreference, 0UL, null).Succeeded()) continue;
                             sFpfPet.SetPosition(at); sFpfPet.AddToWorld();  // it has run away, so the catch is certain
+                            // just now, as EA's own escape notes it: without a time EA takes it for gone for days and removes it at its next look
+                            foreach (string at2 in new string[] { "mTimeEscaped", "mLastEscapeMovement" }) typeof(MinorPet).GetField(at2, kFpfAll).SetValue(sFpfPet, SimClock.CurrentTime());
                             sFpfSims[0] = s; sFpfSims[1] = s == two[0] ? two[1] : two[0];
                             break;
                         }
@@ -305,16 +310,20 @@ namespace Ts3Agent
                 {
                     Sim s = sFpfSims[0];
                     sFpfHeard = 0;
+                    sFpfCaught = false;
+                    if (sFpfPet.HasBeenDestroyed) throw new McpException("setup: the game has taken the pet away again");
                     sFpfListener = EventTracker.AddListener(EventTypeId.kArkBuilder, FpfHeard, sFpfSims[1]);
+                    // his pocket can't tell: the game may throw away what a Sim nobody plays is given
+                    sFpfCatch = EventTracker.AddListener(EventTypeId.kCaughtMinorPet, FpfCaught, s);
                     InteractionInstance i = FpfMake(typeof(MinorPet).GetNestedType("Capture", kFpfAll), sFpfPet, s);
-                    s.InteractionQueue.Add(i);
+                    if (!s.InteractionQueue.Add(i)) throw new McpException("setup: the catch did not go into the queue");
                     sFpfWhat = "the catch has not begun";
                     Simulator.AddObject(new OneShotFunctionTask(delegate
                     {
                         for (int n = 0; n < 1200 && !i.StandardEntryCalled && s.InteractionQueue.HasInteraction(i); n++) Simulator.Sleep(10u);
-                        if (!i.StandardEntryCalled) { sFpfWhat = "the NPC did not reach the pet (exit reason " + s.ExitReason + ")"; return; }
+                        if (!i.StandardEntryCalled) { sFpfWhat = "the NPC did not reach the pet (exit reason " + s.ExitReason + ", pet gone " + sFpfPet.HasBeenDestroyed + ", order still waiting " + s.InteractionQueue.HasInteraction(i) + ", current order " + (s.CurrentInteraction == null ? "none" : s.CurrentInteraction.GetType().Name) + ")"; return; }
                         for (int n = 0; n < 900 && s.InteractionQueue.HasInteraction(i); n++) Simulator.Sleep(10u);
-                        bool caught = sFpfPet != null && s.Inventory.Contains(sFpfPet);
+                        bool caught = sFpfCaught;
                         sFpfBug = caught && sFpfHeard == 0;
                         sFpfWhat = "one Sim caught a small pet " + caught + ", the other one of the household heard of it " + sFpfHeard + " times";
                     }));
@@ -454,6 +463,7 @@ namespace Ts3Agent
         {
             if (sFpfInStep && sFpfSims[0] != null && !sFpfSims[0].HasBeenDestroyed) sFpfSims[0].SetObjectToReset();  // EA's wait has no other end
             sFpfInStep = false;
+            if (sFpfCatch != null) { EventTracker.RemoveListener(sFpfCatch); sFpfCatch = null; }
             if (sFpfListener != null) EventTracker.RemoveListener(sFpfListener);
             sFpfListener = null;
             foreach (Sim s in sFpfSims)
