@@ -270679,6 +270679,224 @@
     ]
   },
   {
+    "id": "fishfeeder-force",
+    "bug": "FeedAutonomously.sFeeder is cleared only by a 60 minute NeverPersisted alarm owned by the fed bowl; when that alarm dies (bowl sold, reload in the session) sFeeder stays set, the autonomous Test refuses every other Sim, and AddOrResetAlarm only re-times the dead handle",
+    "fix": "ts3fixes FishFeeder.cs (switch fishfeeder, default on, docs/2129): the autonomous Test first clears a stale feeder (Sim destroyed, or no live ClearFeeder alarm under the handle); both statics are cleared at world quit; counters 28830 would, 28831 fixed, 28833 errors",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Test returns false when sFeeder != null and the Sim is not sFeeder; Run sets sFeeder and, on success, AddOrResetAlarm(ref handle): with a non-invalid handle it only calls SetNewAlarmTime, a no-op for a handle the manager does not hold; only the alarm's ClearFeeder callback clears the statics. The step sets sFeeder to another Sim and the handle to an alarm that was added and removed (a dead handle), then runs EA's swapped autonomous Test on a fish bowl of the world for the active Sim, or the Test's first step alone when the world has no bowl. Both statics are reset at read. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 28830 >= 1. on: fixed 28831 >= 1. off: the other Sim is still the feeder. on: feeder and handle cleared.",
+    "switches": [
+      "fishfeeder"
+    ],
+    "steps": [
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "setup": true,
+        "note": "live game"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fishfeeder": false
+        },
+        "waitS": 1,
+        "note": "switch off",
+        "mustMatch": "\"fishfeeder\":false"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FishFeederCheck",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "off: sFeeder = another Sim, handle = a removed alarm (sold bowl / reload state)",
+        "mustMatch": "fishfeeder force setup, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FishFeederCheck",
+          "args": [
+            "trigger"
+          ]
+        },
+        "note": "off: EA's autonomous Test for the active Sim",
+        "mustMatch": "fishfeeder force trigger, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FishFeederCheck",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "off: read",
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FishFeederCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "off arm counters (also logged)",
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fishfeeder": true
+        },
+        "waitS": 1,
+        "note": "switch on",
+        "mustMatch": "\"fishfeeder\":true"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FishFeederCheck",
+          "args": [
+            "setup"
+          ]
+        },
+        "note": "on: sFeeder = another Sim, handle = a removed alarm (sold bowl / reload state)",
+        "mustMatch": "fishfeeder force setup, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FishFeederCheck",
+          "args": [
+            "trigger"
+          ]
+        },
+        "note": "on: EA's autonomous Test for the active Sim",
+        "mustMatch": "fishfeeder force trigger, switch (on|off): "
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FishFeederCheck",
+          "args": [
+            "read"
+          ]
+        },
+        "note": "on: read",
+        "mustMatch": "\\(switch on\\).*verdict: FIXED"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.FishFeederCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "note": "on arm counters (also logged)",
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fishfeeder": true
+        },
+        "waitS": 1,
+        "note": "back to the default",
+        "mustMatch": "\"fishfeeder\":true"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fishfeeder": true
+        }
+      }
+    ],
+    "regexCases": {
+      "\"fishfeeder\":false": {
+        "match": [
+          "{\"fishfeeder\":false,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"fishfeeder\":true,\"savestackmap\":false}"
+        ]
+      },
+      "\"fishfeeder\":true": {
+        "match": [
+          "{\"fishfeeder\":true,\"savestackmap\":false}"
+        ],
+        "noMatch": [
+          "{\"fishfeeder\":false,\"savestackmap\":true}"
+        ]
+      },
+      "fishfeeder force setup, switch (on|off): ": {
+        "match": [
+          "fishfeeder force setup, switch off: feeder is another Sim, its clear alarm is gone (as after a sold bowl or a reload)",
+          "fishfeeder force setup, switch on: feeder is another Sim, its clear alarm is gone (as after a sold bowl or a reload)"
+        ],
+        "noMatch": [
+          "fishfeeder force setup refused: no active Sim",
+          "fishfeeder setup error NullReferenceException: x"
+        ]
+      },
+      "fishfeeder force trigger, switch (on|off): ": {
+        "match": [
+          "fishfeeder force trigger, switch off: the Test's first step (no fish bowl in the world): stale feeder left"
+        ],
+        "noMatch": [
+          "fishfeeder force trigger refused: run setup first",
+          "fishfeeder trigger error NullReferenceException: x"
+        ]
+      },
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "fishfeeder force (switch off): feeder still the other Sim, handle still the dead alarm; deltas would 28830=1, fixed 28831=0, errors 28833=0; verdict: BROKEN"
+        ],
+        "noMatch": [
+          "fishfeeder force (switch on): feeder cleared, handle cleared; deltas would 28830=0, fixed 28831=1, errors 28833=0; verdict: FIXED",
+          "fishfeeder force (switch off): feeder still the other Sim, handle still the dead alarm; deltas would 28830=1, fixed 28831=0, errors 28833=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "fishfeeder force (switch on): feeder cleared, handle cleared; deltas would 28830=0, fixed 28831=1, errors 28833=0; verdict: FIXED"
+        ],
+        "noMatch": [
+          "fishfeeder force (switch off): feeder still the other Sim, handle still the dead alarm; deltas would 28830=1, fixed 28831=0, errors 28833=0; verdict: BROKEN",
+          "fishfeeder force (switch on): feeder cleared, handle cleared; deltas would 28830=0, fixed 28831=1, errors 28833=0; verdict: NOBUG"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "fishfeeder result (switch off): would 28830=1, fixed 28831=0, quit 28832=0, errors 28833=0"
+        ],
+        "noMatch": [
+          "fishfeeder result (switch off): would 28830=0, fixed 28831=0, quit 28832=0, errors 28833=0",
+          "fishfeeder result (switch on): would 28830=1, fixed 28831=1, quit 28832=0, errors 28833=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "fishfeeder result (switch on): would 28830=1, fixed 28831=1, quit 28832=0, errors 28833=0"
+        ],
+        "noMatch": [
+          "fishfeeder result (switch on): would 28830=1, fixed 28831=0, quit 28832=0, errors 28833=0",
+          "fishfeeder result (switch on): would 28830=1, fixed 28831=1, quit 28832=0, errors 28833=2",
+          "fishfeeder result (switch off): would 28830=1, fixed 28831=0, quit 28832=0, errors 28833=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,223 +274081,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "fishfeeder-force",
-    "bug": "FeedAutonomously.sFeeder is cleared only by a 60 minute NeverPersisted alarm owned by the fed bowl; when that alarm dies (bowl sold, reload in the session) sFeeder stays set, the autonomous Test refuses every other Sim, and AddOrResetAlarm only re-times the dead handle",
-    "fix": "ts3fixes FishFeeder.cs (switch fishfeeder, default on, docs/2129): the autonomous Test first clears a stale feeder (Sim destroyed, or no live ClearFeeder alarm under the handle); both statics are cleared at world quit; counters 28830 would, 28831 fixed, 28833 errors",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Test returns false when sFeeder != null and the Sim is not sFeeder; Run sets sFeeder and, on success, AddOrResetAlarm(ref handle): with a non-invalid handle it only calls SetNewAlarmTime, a no-op for a handle the manager does not hold; only the alarm's ClearFeeder callback clears the statics. The step sets sFeeder to another Sim and the handle to an alarm that was added and removed (a dead handle), then runs EA's swapped autonomous Test on a fish bowl of the world for the active Sim, or the Test's first step alone when the world has no bowl. Both statics are reset at read. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN'. on: 'verdict: FIXED'. errors 0. off: would 28830 >= 1. on: fixed 28831 >= 1. off: the other Sim is still the feeder. on: feeder and handle cleared.",
-    "switches": [
-      "fishfeeder"
-    ],
-    "steps": [
-      {
-        "cmd": "set_speed",
-        "args": {
-          "speed": "normal"
-        },
-        "setup": true,
-        "note": "live game"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fishfeeder": false
-        },
-        "waitS": 1,
-        "note": "switch off",
-        "mustMatch": "\"fishfeeder\":false"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FishFeederCheck",
-          "args": [
-            "setup"
-          ]
-        },
-        "note": "off: sFeeder = another Sim, handle = a removed alarm (sold bowl / reload state)",
-        "mustMatch": "fishfeeder force setup, switch (on|off): "
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FishFeederCheck",
-          "args": [
-            "trigger"
-          ]
-        },
-        "note": "off: EA's autonomous Test for the active Sim",
-        "mustMatch": "fishfeeder force trigger, switch (on|off): "
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FishFeederCheck",
-          "args": [
-            "read"
-          ]
-        },
-        "note": "off: read",
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FishFeederCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "note": "off arm counters (also logged)",
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fishfeeder": true
-        },
-        "waitS": 1,
-        "note": "switch on",
-        "mustMatch": "\"fishfeeder\":true"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FishFeederCheck",
-          "args": [
-            "setup"
-          ]
-        },
-        "note": "on: sFeeder = another Sim, handle = a removed alarm (sold bowl / reload state)",
-        "mustMatch": "fishfeeder force setup, switch (on|off): "
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FishFeederCheck",
-          "args": [
-            "trigger"
-          ]
-        },
-        "note": "on: EA's autonomous Test for the active Sim",
-        "mustMatch": "fishfeeder force trigger, switch (on|off): "
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FishFeederCheck",
-          "args": [
-            "read"
-          ]
-        },
-        "note": "on: read",
-        "mustMatch": "\\(switch on\\).*verdict: FIXED"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.FishFeederCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "note": "on arm counters (also logged)",
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "fishfeeder": true
-        },
-        "waitS": 1,
-        "note": "back to the default",
-        "mustMatch": "\"fishfeeder\":true"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "fishfeeder": true
-        }
-      }
-    ],
-    "regexCases": {
-      "\"fishfeeder\":false": {
-        "match": [
-          "{\"fishfeeder\":false,\"savestackmap\":false}"
-        ],
-        "noMatch": [
-          "{\"fishfeeder\":true,\"savestackmap\":false}"
-        ]
-      },
-      "\"fishfeeder\":true": {
-        "match": [
-          "{\"fishfeeder\":true,\"savestackmap\":false}"
-        ],
-        "noMatch": [
-          "{\"fishfeeder\":false,\"savestackmap\":true}"
-        ]
-      },
-      "fishfeeder force setup, switch (on|off): ": {
-        "match": [
-          "fishfeeder force setup, switch off: feeder is another Sim, its clear alarm is gone (as after a sold bowl or a reload)",
-          "fishfeeder force setup, switch on: feeder is another Sim, its clear alarm is gone (as after a sold bowl or a reload)"
-        ],
-        "noMatch": [
-          "fishfeeder force setup refused: no active Sim",
-          "fishfeeder setup error NullReferenceException: x"
-        ]
-      },
-      "fishfeeder force trigger, switch (on|off): ": {
-        "match": [
-          "fishfeeder force trigger, switch off: the Test's first step (no fish bowl in the world): stale feeder left"
-        ],
-        "noMatch": [
-          "fishfeeder force trigger refused: run setup first",
-          "fishfeeder trigger error NullReferenceException: x"
-        ]
-      },
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "fishfeeder force (switch off): feeder still the other Sim, handle still the dead alarm; deltas would 28830=1, fixed 28831=0, errors 28833=0; verdict: BROKEN"
-        ],
-        "noMatch": [
-          "fishfeeder force (switch on): feeder cleared, handle cleared; deltas would 28830=0, fixed 28831=1, errors 28833=0; verdict: FIXED",
-          "fishfeeder force (switch off): feeder still the other Sim, handle still the dead alarm; deltas would 28830=1, fixed 28831=0, errors 28833=0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "fishfeeder force (switch on): feeder cleared, handle cleared; deltas would 28830=0, fixed 28831=1, errors 28833=0; verdict: FIXED"
-        ],
-        "noMatch": [
-          "fishfeeder force (switch off): feeder still the other Sim, handle still the dead alarm; deltas would 28830=1, fixed 28831=0, errors 28833=0; verdict: BROKEN",
-          "fishfeeder force (switch on): feeder cleared, handle cleared; deltas would 28830=0, fixed 28831=1, errors 28833=0; verdict: NOBUG"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "fishfeeder result (switch off): would 28830=1, fixed 28831=0, quit 28832=0, errors 28833=0"
-        ],
-        "noMatch": [
-          "fishfeeder result (switch off): would 28830=0, fixed 28831=0, quit 28832=0, errors 28833=0",
-          "fishfeeder result (switch on): would 28830=1, fixed 28831=1, quit 28832=0, errors 28833=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "fishfeeder result (switch on): would 28830=1, fixed 28831=1, quit 28832=0, errors 28833=0"
-        ],
-        "noMatch": [
-          "fishfeeder result (switch on): would 28830=1, fixed 28831=0, quit 28832=0, errors 28833=0",
-          "fishfeeder result (switch on): would 28830=1, fixed 28831=1, quit 28832=0, errors 28833=2",
-          "fishfeeder result (switch off): would 28830=1, fixed 28831=0, quit 28832=0, errors 28833=0"
-        ]
-      }
-    }
   }
 ]
