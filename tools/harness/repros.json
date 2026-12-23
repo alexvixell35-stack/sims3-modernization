@@ -270679,6 +270679,1653 @@
     ]
   },
   {
+    "id": "crowdsong-force",
+    "bug": "the crowd asks for a song, or for one with guitar, but the stage hears only of the parts of songs (intro, verse, chorus), which never match. Two kinds of song are missing in the comparison altogether (docs/8603)",
+    "fix": "ts3fixes ShowCrowd.cs: crowdsong (default on, EA bug fix), docs/8603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Somebody in the crowd asks for a rock song, the singer sings a rock song, and nothing happens. After half an hour the singer is marked down for not having listened. No request to a singer can ever be fulfilled. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73090 up). on: 'verdict: FIXED' (fixed 73091 up). errors 73092 = 0.",
+    "switches": [
+      "crowdsong"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "crowdsong": false
+        },
+        "mustMatch": "\"crowdsong\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "crowdsong_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without a job who becomes a singer, and a stage"
+      },
+      {
+        "cmd": "crowdsong_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the crowd ask for a song and reports the first part of that song, as the singer does"
+      },
+      {
+        "cmd": "crowdsong_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CrowdsongCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "crowdsong_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "crowdsong": true
+        },
+        "mustMatch": "\"crowdsong\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "crowdsong_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without a job who becomes a singer, and a stage"
+      },
+      {
+        "cmd": "crowdsong_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the crowd ask for a song and reports the first part of that song, as the singer does"
+      },
+      {
+        "cmd": "crowdsong_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CrowdsongCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "crowdsong_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "crowdsong": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "crowdsong": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "crowdsong_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"crowdsong force (switch off): the crowd still waits for the song that is being sung True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"crowdsong force (switch on): the crowd still waits for the song that is being sung True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"crowdsong force (switch off): the crowd still waits for the song that is being sung True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"crowdsong force (switch on): the crowd still waits for the song that is being sung True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"crowdsong force (switch off): the crowd still waits for the song that is being sung True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"crowdsong force (switch on): the crowd still waits for the song that is being sung True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"crowdsong\":false": {
+        "match": [
+          "{\"crowdsong\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"crowdsong\":true}"
+        ]
+      },
+      "\"crowdsong\":true": {
+        "match": [
+          "{\"crowdsong\":true}"
+        ],
+        "noMatch": [
+          "{\"crowdsong\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "crowdsong result (switch off): would 73090=1, fixed 73091=0, errors 73092=0"
+        ],
+        "noMatch": [
+          "crowdsong result (switch on): would 73090=1, fixed 73091=1, errors 73092=0",
+          "crowdsong result (switch off): would 73090=0, fixed 73091=0, errors 73092=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "crowdsong result (switch on): would 73090=1, fixed 73091=1, errors 73092=0"
+        ],
+        "noMatch": [
+          "crowdsong result (switch off): would 73090=1, fixed 73091=0, errors 73092=0",
+          "crowdsong result (switch on): would 73090=1, fixed 73091=1, errors 73092=2",
+          "crowdsong result (switch on): would 73090=1, fixed 73091=0, errors 73092=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "crowdmime-force",
+    "bug": "the mime's human statue tells the meter the name of the trick with the Box of Danger (docs/8603)",
+    "fix": "ts3fixes ShowCrowd.cs: crowdmime (default on, EA bug fix), docs/8603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The crowd asks a mime for the human statue, sees it, and still marks the mime down. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73093 up). on: 'verdict: FIXED' (fixed 73094 up). errors 73095 = 0.",
+    "switches": [
+      "crowdmime"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "crowdmime": false
+        },
+        "mustMatch": "\"crowdmime\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "crowdmime_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without a job who becomes a performance artist, and a stage"
+      },
+      {
+        "cmd": "crowdmime_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the crowd ask for the human statue and reports what the mime's action reports"
+      },
+      {
+        "cmd": "crowdmime_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CrowdmimeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "crowdmime_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "crowdmime": true
+        },
+        "mustMatch": "\"crowdmime\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "crowdmime_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without a job who becomes a performance artist, and a stage"
+      },
+      {
+        "cmd": "crowdmime_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the crowd ask for the human statue and reports what the mime's action reports"
+      },
+      {
+        "cmd": "crowdmime_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.CrowdmimeCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "crowdmime_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "crowdmime": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "crowdmime": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "crowdmime_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"crowdmime force (switch off): the crowd still waits for the human statue it has seen True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"crowdmime force (switch on): the crowd still waits for the human statue it has seen True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"crowdmime force (switch off): the crowd still waits for the human statue it has seen True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"crowdmime force (switch on): the crowd still waits for the human statue it has seen True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"crowdmime force (switch off): the crowd still waits for the human statue it has seen True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"crowdmime force (switch on): the crowd still waits for the human statue it has seen True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"crowdmime\":false": {
+        "match": [
+          "{\"crowdmime\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"crowdmime\":true}"
+        ]
+      },
+      "\"crowdmime\":true": {
+        "match": [
+          "{\"crowdmime\":true}"
+        ],
+        "noMatch": [
+          "{\"crowdmime\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "crowdmime result (switch off): would 73093=1, fixed 73094=0, errors 73095=0"
+        ],
+        "noMatch": [
+          "crowdmime result (switch on): would 73093=1, fixed 73094=1, errors 73095=0",
+          "crowdmime result (switch off): would 73093=0, fixed 73094=0, errors 73095=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "crowdmime result (switch on): would 73093=1, fixed 73094=1, errors 73095=0"
+        ],
+        "noMatch": [
+          "crowdmime result (switch off): would 73093=1, fixed 73094=0, errors 73095=0",
+          "crowdmime result (switch on): would 73093=1, fixed 73094=1, errors 73095=2",
+          "crowdmime result (switch on): would 73093=1, fixed 73094=0, errors 73095=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "levitatemeter-force",
+    "bug": "every trick on the stage moves the meter of the crowd, only this one never calls it (docs/8603)",
+    "fix": "ts3fixes ShowCrowd.cs: levitatemeter (default on, restores EA's intent), docs/8603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The hardest trick without a box gives nothing. A crowd that asks for it is never satisfied by an NPC magician, whatever happens. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73096 up). on: 'verdict: FIXED' (fixed 73097 up). errors 73098 = 0.",
+    "switches": [
+      "levitatemeter"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "levitatemeter": false
+        },
+        "mustMatch": "\"levitatemeter\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "levitatemeter_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without a job who becomes a magician of level 10 with a crowd meter, a stage and a volunteer"
+      },
+      {
+        "cmd": "levitatemeter_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "off arm: levitates a volunteer during a show"
+      },
+      {
+        "cmd": "levitatemeter_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LevitatemeterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "levitatemeter_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 4,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "levitatemeter": true
+        },
+        "mustMatch": "\"levitatemeter\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "levitatemeter_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without a job who becomes a magician of level 10 with a crowd meter, a stage and a volunteer"
+      },
+      {
+        "cmd": "levitatemeter_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 90,
+        "note": "on arm: levitates a volunteer during a show"
+      },
+      {
+        "cmd": "levitatemeter_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.LevitatemeterCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "levitatemeter_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 4,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "levitatemeter": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "levitatemeter": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "levitatemeter_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"levitatemeter force (switch off): a volunteer was levitated and the crowd meter did not move True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"levitatemeter force (switch on): a volunteer was levitated and the crowd meter did not move True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"levitatemeter force (switch off): a volunteer was levitated and the crowd meter did not move True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"levitatemeter force (switch on): a volunteer was levitated and the crowd meter did not move True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"levitatemeter force (switch off): a volunteer was levitated and the crowd meter did not move True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"levitatemeter force (switch on): a volunteer was levitated and the crowd meter did not move True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"levitatemeter\":false": {
+        "match": [
+          "{\"levitatemeter\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"levitatemeter\":true}"
+        ]
+      },
+      "\"levitatemeter\":true": {
+        "match": [
+          "{\"levitatemeter\":true}"
+        ],
+        "noMatch": [
+          "{\"levitatemeter\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "levitatemeter result (switch off): would 73096=1, fixed 73097=0, errors 73098=0"
+        ],
+        "noMatch": [
+          "levitatemeter result (switch on): would 73096=1, fixed 73097=1, errors 73098=0",
+          "levitatemeter result (switch off): would 73096=0, fixed 73097=0, errors 73098=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "levitatemeter result (switch on): would 73096=1, fixed 73097=1, errors 73098=0"
+        ],
+        "noMatch": [
+          "levitatemeter result (switch off): would 73096=1, fixed 73097=0, errors 73098=0",
+          "levitatemeter result (switch on): would 73096=1, fixed 73097=1, errors 73098=2",
+          "levitatemeter result (switch on): would 73096=1, fixed 73097=0, errors 73098=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "heckleonce-force",
+    "bug": "a heckle sets two marks, one on the Sim and one on the career. The cooldown and the end of the show take down the one on the Sim; nothing ever takes down the other (docs/8603)",
+    "fix": "ts3fixes ShowCrowd.cs: heckleonce (default on, EA bug fix), docs/8603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: One heckle, and every trick and song of this performer has 10 points more chance to fail for the rest of the career; EA's own text says \"on next interaction\". Since `hecklefailscale` made that bonus work for the Box of Danger, a magician who was heckled once also risks death more often for life. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73099 up). on: 'verdict: FIXED' (fixed 73100 up). errors 73101 = 0.",
+    "switches": [
+      "heckleonce"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "heckleonce": false
+        },
+        "mustMatch": "\"heckleonce\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "heckleonce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without a job who becomes a singer"
+      },
+      {
+        "cmd": "heckleonce_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: asks for the extra chance to fail long after a heckle"
+      },
+      {
+        "cmd": "heckleonce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HeckleonceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "heckleonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "heckleonce": true
+        },
+        "mustMatch": "\"heckleonce\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "heckleonce_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without a job who becomes a singer"
+      },
+      {
+        "cmd": "heckleonce_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: asks for the extra chance to fail long after a heckle"
+      },
+      {
+        "cmd": "heckleonce_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HeckleonceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "heckleonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "heckleonce": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "heckleonce": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "heckleonce_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"heckleonce force (switch off): long after the heckle the performer still fails more often True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"heckleonce force (switch on): long after the heckle the performer still fails more often True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"heckleonce force (switch off): long after the heckle the performer still fails more often True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"heckleonce force (switch on): long after the heckle the performer still fails more often True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"heckleonce force (switch off): long after the heckle the performer still fails more often True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"heckleonce force (switch on): long after the heckle the performer still fails more often True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"heckleonce\":false": {
+        "match": [
+          "{\"heckleonce\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"heckleonce\":true}"
+        ]
+      },
+      "\"heckleonce\":true": {
+        "match": [
+          "{\"heckleonce\":true}"
+        ],
+        "noMatch": [
+          "{\"heckleonce\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "heckleonce result (switch off): would 73099=1, fixed 73100=0, errors 73101=0"
+        ],
+        "noMatch": [
+          "heckleonce result (switch on): would 73099=1, fixed 73100=1, errors 73101=0",
+          "heckleonce result (switch off): would 73099=0, fixed 73100=0, errors 73101=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "heckleonce result (switch on): would 73099=1, fixed 73100=1, errors 73101=0"
+        ],
+        "noMatch": [
+          "heckleonce result (switch off): would 73099=1, fixed 73100=0, errors 73101=0",
+          "heckleonce result (switch on): would 73099=1, fixed 73100=1, errors 73101=2",
+          "heckleonce result (switch on): would 73099=1, fixed 73100=0, errors 73101=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "singerguitar-force",
+    "bug": "the song takes the guitar out of the inventory and gives it back only at its normal end; Cleanup does neither that nor leave the stage kit (docs/8603)",
+    "fix": "ts3fixes ShowCrowd.cs: singerguitar (default on, EA bug fix), docs/8603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: A singer is reset in the middle of a song: the guitar is no longer in the inventory, and the stage kit stays in use. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73102 up). on: 'verdict: FIXED' (fixed 73103 up). errors 73104 = 0.",
+    "switches": [
+      "singerguitar"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Guitar",
+          "name": "guitar",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a guitar on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singerguitar": false
+        },
+        "mustMatch": "\"singerguitar\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "singerguitar_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without a job who becomes a singer, and a guitar"
+      },
+      {
+        "cmd": "singerguitar_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: ends a song with guitar in the middle, as a reset does"
+      },
+      {
+        "cmd": "singerguitar_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SingerguitarCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "singerguitar_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singerguitar": true
+        },
+        "mustMatch": "\"singerguitar\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "singerguitar_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without a job who becomes a singer, and a guitar"
+      },
+      {
+        "cmd": "singerguitar_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: ends a song with guitar in the middle, as a reset does"
+      },
+      {
+        "cmd": "singerguitar_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SingerguitarCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "singerguitar_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singerguitar": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "singerguitar": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "singerguitar_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"singerguitar force (switch off): the guitar did not come back to the singer True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"singerguitar force (switch on): the guitar did not come back to the singer True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"singerguitar force (switch off): the guitar did not come back to the singer True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"singerguitar force (switch on): the guitar did not come back to the singer True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"singerguitar force (switch off): the guitar did not come back to the singer True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"singerguitar force (switch on): the guitar did not come back to the singer True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"singerguitar\":false": {
+        "match": [
+          "{\"singerguitar\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"singerguitar\":true}"
+        ]
+      },
+      "\"singerguitar\":true": {
+        "match": [
+          "{\"singerguitar\":true}"
+        ],
+        "noMatch": [
+          "{\"singerguitar\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "singerguitar result (switch off): would 73102=1, fixed 73103=0, errors 73104=0"
+        ],
+        "noMatch": [
+          "singerguitar result (switch on): would 73102=1, fixed 73103=1, errors 73104=0",
+          "singerguitar result (switch off): would 73102=0, fixed 73103=0, errors 73104=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "singerguitar result (switch on): would 73102=1, fixed 73103=1, errors 73104=0"
+        ],
+        "noMatch": [
+          "singerguitar result (switch off): would 73102=1, fixed 73103=0, errors 73104=0",
+          "singerguitar result (switch on): would 73102=1, fixed 73103=1, errors 73104=2",
+          "singerguitar result (switch on): would 73102=1, fixed 73103=0, errors 73104=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "singagramkids-force",
+    "bug": "gifts for children are left out when the singer is a teen or older, which a singer always is; the listener was meant (docs/8603)",
+    "fix": "ts3fixes ShowCrowd.cs: singagramkids (default on, restores EA's intent), docs/8603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: The toys in the gift list are never given to anybody. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73105 up). on: 'verdict: FIXED' (fixed 73106 up). errors 73107 = 0.",
+    "switches": [
+      "singagramkids"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singagramkids": false
+        },
+        "mustMatch": "\"singagramkids\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "singagramkids_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without a job who becomes a singer, and a child"
+      },
+      {
+        "cmd": "singagramkids_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: gives a child 40 sing-a-gram gifts and takes them away again"
+      },
+      {
+        "cmd": "singagramkids_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SingagramkidsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "singagramkids_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singagramkids": true
+        },
+        "mustMatch": "\"singagramkids\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "singagramkids_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without a job who becomes a singer, and a child"
+      },
+      {
+        "cmd": "singagramkids_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: gives a child 40 sing-a-gram gifts and takes them away again"
+      },
+      {
+        "cmd": "singagramkids_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.SingagramkidsCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "singagramkids_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "singagramkids": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "singagramkids": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "singagramkids_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"singagramkids force (switch off): a child got gifts for children in 40 sing-a-grams False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"singagramkids force (switch on): a child got gifts for children in 40 sing-a-grams False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"singagramkids force (switch off): a child got gifts for children in 40 sing-a-grams False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"singagramkids force (switch on): a child got gifts for children in 40 sing-a-grams False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"singagramkids force (switch off): a child got gifts for children in 40 sing-a-grams False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"singagramkids force (switch on): a child got gifts for children in 40 sing-a-grams False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"singagramkids\":false": {
+        "match": [
+          "{\"singagramkids\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"singagramkids\":true}"
+        ]
+      },
+      "\"singagramkids\":true": {
+        "match": [
+          "{\"singagramkids\":true}"
+        ],
+        "noMatch": [
+          "{\"singagramkids\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "singagramkids result (switch off): would 73105=1, fixed 73106=0, errors 73107=0"
+        ],
+        "noMatch": [
+          "singagramkids result (switch on): would 73105=1, fixed 73106=1, errors 73107=0",
+          "singagramkids result (switch off): would 73105=0, fixed 73106=0, errors 73107=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "singagramkids result (switch on): would 73105=1, fixed 73106=1, errors 73107=0"
+        ],
+        "noMatch": [
+          "singagramkids result (switch off): would 73105=1, fixed 73106=0, errors 73107=0",
+          "singagramkids result (switch on): would 73105=1, fixed 73106=1, errors 73107=2",
+          "singagramkids result (switch on): would 73105=1, fixed 73106=0, errors 73107=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "tipsjig-force",
+    "bug": "the place for the performance is put into the world before the walk; when the walk fails, Perform for Tips and the mime's human statue forget it (docs/8603)",
+    "fix": "ts3fixes ShowCrowd.cs: tipsjig (default on, EA bug fix), docs/8603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: Cancel the walk, or block it: an invisible object with a footprint stays on the spot, is saved, and Sims walk around it. Each failed try leaves one more. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73108 up). on: 'verdict: FIXED' (fixed 73109 up). errors 73110 = 0.",
+    "switches": [
+      "tipsjig"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tipsjig": false
+        },
+        "mustMatch": "\"tipsjig\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "tipsjig_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without a job who becomes a singer"
+      },
+      {
+        "cmd": "tipsjig_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "off arm: cuts off the walk to the place of a performance for tips"
+      },
+      {
+        "cmd": "tipsjig_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TipsjigCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tipsjig_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tipsjig": true
+        },
+        "mustMatch": "\"tipsjig\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "tipsjig_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without a job who becomes a singer"
+      },
+      {
+        "cmd": "tipsjig_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 20,
+        "note": "on arm: cuts off the walk to the place of a performance for tips"
+      },
+      {
+        "cmd": "tipsjig_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.TipsjigCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "tipsjig_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "tipsjig": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "tipsjig": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "tipsjig_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tipsjig force (switch off): the performer did not get there and the invisible place stays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tipsjig force (switch on): the performer did not get there and the invisible place stays True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tipsjig force (switch off): the performer did not get there and the invisible place stays True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tipsjig force (switch on): the performer did not get there and the invisible place stays True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tipsjig force (switch off): the performer did not get there and the invisible place stays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tipsjig force (switch on): the performer did not get there and the invisible place stays True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"tipsjig\":false": {
+        "match": [
+          "{\"tipsjig\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"tipsjig\":true}"
+        ]
+      },
+      "\"tipsjig\":true": {
+        "match": [
+          "{\"tipsjig\":true}"
+        ],
+        "noMatch": [
+          "{\"tipsjig\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "tipsjig result (switch off): would 73108=1, fixed 73109=0, errors 73110=0"
+        ],
+        "noMatch": [
+          "tipsjig result (switch on): would 73108=1, fixed 73109=1, errors 73110=0",
+          "tipsjig result (switch off): would 73108=0, fixed 73109=0, errors 73110=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "tipsjig result (switch on): would 73108=1, fixed 73109=1, errors 73110=0"
+        ],
+        "noMatch": [
+          "tipsjig result (switch off): would 73108=1, fixed 73109=0, errors 73110=0",
+          "tipsjig result (switch on): would 73108=1, fixed 73109=1, errors 73110=2",
+          "tipsjig result (switch on): would 73108=1, fixed 73109=0, errors 73110=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "showidle-force",
+    "bug": "the next look for an act is planned only when the performer begins to idle; a look that finds nothing plans none (docs/8603)",
+    "fix": "ts3fixes ShowCrowd.cs: showidle (default on, EA bug fix), docs/8603",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: No fitting act is found, or the crowd asks for one the performer cannot do: the performer stands idle on the stage until the gig is over. Built 2026-12-22 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 73111 up). on: 'verdict: FIXED' (fixed 73112 up). errors 73113 = 0.",
+    "switches": [
+      "showidle"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated; the agent step makes the show stage itself (by its key, the buy catalogue does not list it) and undo removes it"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showidle": false
+        },
+        "mustMatch": "\"showidle\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "showidle_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: an NPC without a job who becomes a singer, and a stage"
+      },
+      {
+        "cmd": "showidle_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: lets the look for the next act find nothing while the performer idles"
+      },
+      {
+        "cmd": "showidle_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowidleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "showidle_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showidle": true
+        },
+        "mustMatch": "\"showidle\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "showidle_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: an NPC without a job who becomes a singer, and a stage"
+      },
+      {
+        "cmd": "showidle_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: lets the look for the next act find nothing while the performer idles"
+      },
+      {
+        "cmd": "showidle_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ShowidleCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "showidle_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "showidle": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "showidle": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "showidle_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"showidle force (switch off): no further look for an act is planned True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"showidle force (switch on): no further look for an act is planned True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"showidle force (switch off): no further look for an act is planned True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"showidle force (switch on): no further look for an act is planned True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"showidle force (switch off): no further look for an act is planned True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"showidle force (switch on): no further look for an act is planned True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"showidle\":false": {
+        "match": [
+          "{\"showidle\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"showidle\":true}"
+        ]
+      },
+      "\"showidle\":true": {
+        "match": [
+          "{\"showidle\":true}"
+        ],
+        "noMatch": [
+          "{\"showidle\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "showidle result (switch off): would 73111=1, fixed 73112=0, errors 73113=0"
+        ],
+        "noMatch": [
+          "showidle result (switch on): would 73111=1, fixed 73112=1, errors 73113=0",
+          "showidle result (switch off): would 73111=0, fixed 73112=0, errors 73113=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "showidle result (switch on): would 73111=1, fixed 73112=1, errors 73113=0"
+        ],
+        "noMatch": [
+          "showidle result (switch off): would 73111=1, fixed 73112=0, errors 73113=0",
+          "showidle result (switch on): would 73111=1, fixed 73112=1, errors 73113=2",
+          "showidle result (switch on): would 73111=1, fixed 73112=0, errors 73113=0"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
@@ -273863,1712 +275510,5 @@
       }
     ],
     "expect": "no crash; final step passes (state done, rows >= 1); \"isweep done <pack> state done\" in ts3native.log; script errors from EA interactions are findings (scriptErrorsReport), a Ts3Fixes / Ts3Agent frame FAILs"
-  },
-  {
-    "id": "crowdsong-force",
-    "bug": "the crowd asks for a song, or for one with guitar, but the stage hears only of the parts of songs (intro, verse, chorus), which never match. Two kinds of song are missing in the comparison altogether (docs/8603)",
-    "fix": "ts3fixes ShowCrowd.cs: crowdsong (default on, EA bug fix), docs/8603",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Somebody in the crowd asks for a rock song, the singer sings a rock song, and nothing happens. After half an hour the singer is marked down for not having listened. No request to a singer can ever be fulfilled. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 73090 up). on: 'verdict: FIXED' (fixed 73091 up). errors 73092 = 0.",
-    "switches": [
-      "crowdsong"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "ShowStage",
-          "name": "show stage",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a show stage on the home lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "crowdsong": false
-        },
-        "mustMatch": "\"crowdsong\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "crowdsong_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC without a job who becomes a singer, and a stage"
-      },
-      {
-        "cmd": "crowdsong_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the crowd ask for a song and reports the first part of that song, as the singer does"
-      },
-      {
-        "cmd": "crowdsong_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CrowdsongCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "crowdsong_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "crowdsong": true
-        },
-        "mustMatch": "\"crowdsong\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "crowdsong_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC without a job who becomes a singer, and a stage"
-      },
-      {
-        "cmd": "crowdsong_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the crowd ask for a song and reports the first part of that song, as the singer does"
-      },
-      {
-        "cmd": "crowdsong_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CrowdsongCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "crowdsong_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "crowdsong": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "crowdsong": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "crowdsong_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"crowdsong force (switch off): the crowd still waits for the song that is being sung True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"crowdsong force (switch on): the crowd still waits for the song that is being sung True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"crowdsong force (switch off): the crowd still waits for the song that is being sung True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"crowdsong force (switch on): the crowd still waits for the song that is being sung True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"crowdsong force (switch off): the crowd still waits for the song that is being sung True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"crowdsong force (switch on): the crowd still waits for the song that is being sung True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"crowdsong\":false": {
-        "match": [
-          "{\"crowdsong\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"crowdsong\":true}"
-        ]
-      },
-      "\"crowdsong\":true": {
-        "match": [
-          "{\"crowdsong\":true}"
-        ],
-        "noMatch": [
-          "{\"crowdsong\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "crowdsong result (switch off): would 73090=1, fixed 73091=0, errors 73092=0"
-        ],
-        "noMatch": [
-          "crowdsong result (switch on): would 73090=1, fixed 73091=1, errors 73092=0",
-          "crowdsong result (switch off): would 73090=0, fixed 73091=0, errors 73092=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "crowdsong result (switch on): would 73090=1, fixed 73091=1, errors 73092=0"
-        ],
-        "noMatch": [
-          "crowdsong result (switch off): would 73090=1, fixed 73091=0, errors 73092=0",
-          "crowdsong result (switch on): would 73090=1, fixed 73091=1, errors 73092=2",
-          "crowdsong result (switch on): would 73090=1, fixed 73091=0, errors 73092=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "crowdmime-force",
-    "bug": "the mime's human statue tells the meter the name of the trick with the Box of Danger (docs/8603)",
-    "fix": "ts3fixes ShowCrowd.cs: crowdmime (default on, EA bug fix), docs/8603",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The crowd asks a mime for the human statue, sees it, and still marks the mime down. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 73093 up). on: 'verdict: FIXED' (fixed 73094 up). errors 73095 = 0.",
-    "switches": [
-      "crowdmime"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "ShowStage",
-          "name": "show stage",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a show stage on the home lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "crowdmime": false
-        },
-        "mustMatch": "\"crowdmime\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "crowdmime_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC without a job who becomes a performance artist, and a stage"
-      },
-      {
-        "cmd": "crowdmime_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the crowd ask for the human statue and reports what the mime's action reports"
-      },
-      {
-        "cmd": "crowdmime_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CrowdmimeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "crowdmime_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "crowdmime": true
-        },
-        "mustMatch": "\"crowdmime\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "crowdmime_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC without a job who becomes a performance artist, and a stage"
-      },
-      {
-        "cmd": "crowdmime_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the crowd ask for the human statue and reports what the mime's action reports"
-      },
-      {
-        "cmd": "crowdmime_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.CrowdmimeCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "crowdmime_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "crowdmime": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "crowdmime": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "crowdmime_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"crowdmime force (switch off): the crowd still waits for the human statue it has seen True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"crowdmime force (switch on): the crowd still waits for the human statue it has seen True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"crowdmime force (switch off): the crowd still waits for the human statue it has seen True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"crowdmime force (switch on): the crowd still waits for the human statue it has seen True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"crowdmime force (switch off): the crowd still waits for the human statue it has seen True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"crowdmime force (switch on): the crowd still waits for the human statue it has seen True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"crowdmime\":false": {
-        "match": [
-          "{\"crowdmime\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"crowdmime\":true}"
-        ]
-      },
-      "\"crowdmime\":true": {
-        "match": [
-          "{\"crowdmime\":true}"
-        ],
-        "noMatch": [
-          "{\"crowdmime\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "crowdmime result (switch off): would 73093=1, fixed 73094=0, errors 73095=0"
-        ],
-        "noMatch": [
-          "crowdmime result (switch on): would 73093=1, fixed 73094=1, errors 73095=0",
-          "crowdmime result (switch off): would 73093=0, fixed 73094=0, errors 73095=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "crowdmime result (switch on): would 73093=1, fixed 73094=1, errors 73095=0"
-        ],
-        "noMatch": [
-          "crowdmime result (switch off): would 73093=1, fixed 73094=0, errors 73095=0",
-          "crowdmime result (switch on): would 73093=1, fixed 73094=1, errors 73095=2",
-          "crowdmime result (switch on): would 73093=1, fixed 73094=0, errors 73095=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "levitatemeter-force",
-    "bug": "every trick on the stage moves the meter of the crowd, only this one never calls it (docs/8603)",
-    "fix": "ts3fixes ShowCrowd.cs: levitatemeter (default on, restores EA's intent), docs/8603",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The hardest trick without a box gives nothing. A crowd that asks for it is never satisfied by an NPC magician, whatever happens. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 73096 up). on: 'verdict: FIXED' (fixed 73097 up). errors 73098 = 0.",
-    "switches": [
-      "levitatemeter"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "ShowStage",
-          "name": "show stage",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a show stage on the home lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "levitatemeter": false
-        },
-        "mustMatch": "\"levitatemeter\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "levitatemeter_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC without a job who becomes a magician of level 10 with a crowd meter, a stage and a volunteer"
-      },
-      {
-        "cmd": "levitatemeter_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 90,
-        "note": "off arm: levitates a volunteer during a show"
-      },
-      {
-        "cmd": "levitatemeter_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LevitatemeterCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "levitatemeter_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 4,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "levitatemeter": true
-        },
-        "mustMatch": "\"levitatemeter\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "levitatemeter_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC without a job who becomes a magician of level 10 with a crowd meter, a stage and a volunteer"
-      },
-      {
-        "cmd": "levitatemeter_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 90,
-        "note": "on arm: levitates a volunteer during a show"
-      },
-      {
-        "cmd": "levitatemeter_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.LevitatemeterCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "levitatemeter_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 4,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "levitatemeter": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "levitatemeter": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "levitatemeter_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"levitatemeter force (switch off): a volunteer was levitated and the crowd meter did not move True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"levitatemeter force (switch on): a volunteer was levitated and the crowd meter did not move True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"levitatemeter force (switch off): a volunteer was levitated and the crowd meter did not move True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"levitatemeter force (switch on): a volunteer was levitated and the crowd meter did not move True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"levitatemeter force (switch off): a volunteer was levitated and the crowd meter did not move True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"levitatemeter force (switch on): a volunteer was levitated and the crowd meter did not move True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"levitatemeter\":false": {
-        "match": [
-          "{\"levitatemeter\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"levitatemeter\":true}"
-        ]
-      },
-      "\"levitatemeter\":true": {
-        "match": [
-          "{\"levitatemeter\":true}"
-        ],
-        "noMatch": [
-          "{\"levitatemeter\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "levitatemeter result (switch off): would 73096=1, fixed 73097=0, errors 73098=0"
-        ],
-        "noMatch": [
-          "levitatemeter result (switch on): would 73096=1, fixed 73097=1, errors 73098=0",
-          "levitatemeter result (switch off): would 73096=0, fixed 73097=0, errors 73098=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "levitatemeter result (switch on): would 73096=1, fixed 73097=1, errors 73098=0"
-        ],
-        "noMatch": [
-          "levitatemeter result (switch off): would 73096=1, fixed 73097=0, errors 73098=0",
-          "levitatemeter result (switch on): would 73096=1, fixed 73097=1, errors 73098=2",
-          "levitatemeter result (switch on): would 73096=1, fixed 73097=0, errors 73098=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "heckleonce-force",
-    "bug": "a heckle sets two marks, one on the Sim and one on the career. The cooldown and the end of the show take down the one on the Sim; nothing ever takes down the other (docs/8603)",
-    "fix": "ts3fixes ShowCrowd.cs: heckleonce (default on, EA bug fix), docs/8603",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: One heckle, and every trick and song of this performer has 10 points more chance to fail for the rest of the career; EA's own text says \"on next interaction\". Since `hecklefailscale` made that bonus work for the Box of Danger, a magician who was heckled once also risks death more often for life. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 73099 up). on: 'verdict: FIXED' (fixed 73100 up). errors 73101 = 0.",
-    "switches": [
-      "heckleonce"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "heckleonce": false
-        },
-        "mustMatch": "\"heckleonce\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "heckleonce_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC without a job who becomes a singer"
-      },
-      {
-        "cmd": "heckleonce_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: asks for the extra chance to fail long after a heckle"
-      },
-      {
-        "cmd": "heckleonce_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HeckleonceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "heckleonce_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "heckleonce": true
-        },
-        "mustMatch": "\"heckleonce\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "heckleonce_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC without a job who becomes a singer"
-      },
-      {
-        "cmd": "heckleonce_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: asks for the extra chance to fail long after a heckle"
-      },
-      {
-        "cmd": "heckleonce_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.HeckleonceCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "heckleonce_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "heckleonce": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "heckleonce": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "heckleonce_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"heckleonce force (switch off): long after the heckle the performer still fails more often True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"heckleonce force (switch on): long after the heckle the performer still fails more often True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"heckleonce force (switch off): long after the heckle the performer still fails more often True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"heckleonce force (switch on): long after the heckle the performer still fails more often True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"heckleonce force (switch off): long after the heckle the performer still fails more often True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"heckleonce force (switch on): long after the heckle the performer still fails more often True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"heckleonce\":false": {
-        "match": [
-          "{\"heckleonce\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"heckleonce\":true}"
-        ]
-      },
-      "\"heckleonce\":true": {
-        "match": [
-          "{\"heckleonce\":true}"
-        ],
-        "noMatch": [
-          "{\"heckleonce\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "heckleonce result (switch off): would 73099=1, fixed 73100=0, errors 73101=0"
-        ],
-        "noMatch": [
-          "heckleonce result (switch on): would 73099=1, fixed 73100=1, errors 73101=0",
-          "heckleonce result (switch off): would 73099=0, fixed 73100=0, errors 73101=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "heckleonce result (switch on): would 73099=1, fixed 73100=1, errors 73101=0"
-        ],
-        "noMatch": [
-          "heckleonce result (switch off): would 73099=1, fixed 73100=0, errors 73101=0",
-          "heckleonce result (switch on): would 73099=1, fixed 73100=1, errors 73101=2",
-          "heckleonce result (switch on): would 73099=1, fixed 73100=0, errors 73101=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "singerguitar-force",
-    "bug": "the song takes the guitar out of the inventory and gives it back only at its normal end; Cleanup does neither that nor leave the stage kit (docs/8603)",
-    "fix": "ts3fixes ShowCrowd.cs: singerguitar (default on, EA bug fix), docs/8603",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: A singer is reset in the middle of a song: the guitar is no longer in the inventory, and the stage kit stays in use. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 73102 up). on: 'verdict: FIXED' (fixed 73103 up). errors 73104 = 0.",
-    "switches": [
-      "singerguitar"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "Guitar",
-          "name": "guitar",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a guitar on the home lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "singerguitar": false
-        },
-        "mustMatch": "\"singerguitar\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "singerguitar_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC without a job who becomes a singer, and a guitar"
-      },
-      {
-        "cmd": "singerguitar_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: ends a song with guitar in the middle, as a reset does"
-      },
-      {
-        "cmd": "singerguitar_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SingerguitarCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "singerguitar_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "singerguitar": true
-        },
-        "mustMatch": "\"singerguitar\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "singerguitar_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC without a job who becomes a singer, and a guitar"
-      },
-      {
-        "cmd": "singerguitar_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: ends a song with guitar in the middle, as a reset does"
-      },
-      {
-        "cmd": "singerguitar_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SingerguitarCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "singerguitar_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "singerguitar": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "singerguitar": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "singerguitar_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"singerguitar force (switch off): the guitar did not come back to the singer True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"singerguitar force (switch on): the guitar did not come back to the singer True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"singerguitar force (switch off): the guitar did not come back to the singer True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"singerguitar force (switch on): the guitar did not come back to the singer True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"singerguitar force (switch off): the guitar did not come back to the singer True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"singerguitar force (switch on): the guitar did not come back to the singer True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"singerguitar\":false": {
-        "match": [
-          "{\"singerguitar\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"singerguitar\":true}"
-        ]
-      },
-      "\"singerguitar\":true": {
-        "match": [
-          "{\"singerguitar\":true}"
-        ],
-        "noMatch": [
-          "{\"singerguitar\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "singerguitar result (switch off): would 73102=1, fixed 73103=0, errors 73104=0"
-        ],
-        "noMatch": [
-          "singerguitar result (switch on): would 73102=1, fixed 73103=1, errors 73104=0",
-          "singerguitar result (switch off): would 73102=0, fixed 73103=0, errors 73104=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "singerguitar result (switch on): would 73102=1, fixed 73103=1, errors 73104=0"
-        ],
-        "noMatch": [
-          "singerguitar result (switch off): would 73102=1, fixed 73103=0, errors 73104=0",
-          "singerguitar result (switch on): would 73102=1, fixed 73103=1, errors 73104=2",
-          "singerguitar result (switch on): would 73102=1, fixed 73103=0, errors 73104=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "singagramkids-force",
-    "bug": "gifts for children are left out when the singer is a teen or older, which a singer always is; the listener was meant (docs/8603)",
-    "fix": "ts3fixes ShowCrowd.cs: singagramkids (default on, restores EA's intent), docs/8603",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: The toys in the gift list are never given to anybody. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 73105 up). on: 'verdict: FIXED' (fixed 73106 up). errors 73107 = 0.",
-    "switches": [
-      "singagramkids"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "singagramkids": false
-        },
-        "mustMatch": "\"singagramkids\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "singagramkids_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC without a job who becomes a singer, and a child"
-      },
-      {
-        "cmd": "singagramkids_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: gives a child 40 sing-a-gram gifts and takes them away again"
-      },
-      {
-        "cmd": "singagramkids_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SingagramkidsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "singagramkids_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "singagramkids": true
-        },
-        "mustMatch": "\"singagramkids\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "singagramkids_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC without a job who becomes a singer, and a child"
-      },
-      {
-        "cmd": "singagramkids_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: gives a child 40 sing-a-gram gifts and takes them away again"
-      },
-      {
-        "cmd": "singagramkids_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.SingagramkidsCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "singagramkids_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "singagramkids": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "singagramkids": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "singagramkids_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"singagramkids force (switch off): a child got gifts for children in 40 sing-a-grams False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"singagramkids force (switch on): a child got gifts for children in 40 sing-a-grams False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"singagramkids force (switch off): a child got gifts for children in 40 sing-a-grams False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"singagramkids force (switch on): a child got gifts for children in 40 sing-a-grams False; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"singagramkids force (switch off): a child got gifts for children in 40 sing-a-grams False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"singagramkids force (switch on): a child got gifts for children in 40 sing-a-grams False; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"singagramkids\":false": {
-        "match": [
-          "{\"singagramkids\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"singagramkids\":true}"
-        ]
-      },
-      "\"singagramkids\":true": {
-        "match": [
-          "{\"singagramkids\":true}"
-        ],
-        "noMatch": [
-          "{\"singagramkids\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "singagramkids result (switch off): would 73105=1, fixed 73106=0, errors 73107=0"
-        ],
-        "noMatch": [
-          "singagramkids result (switch on): would 73105=1, fixed 73106=1, errors 73107=0",
-          "singagramkids result (switch off): would 73105=0, fixed 73106=0, errors 73107=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "singagramkids result (switch on): would 73105=1, fixed 73106=1, errors 73107=0"
-        ],
-        "noMatch": [
-          "singagramkids result (switch off): would 73105=1, fixed 73106=0, errors 73107=0",
-          "singagramkids result (switch on): would 73105=1, fixed 73106=1, errors 73107=2",
-          "singagramkids result (switch on): would 73105=1, fixed 73106=0, errors 73107=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "tipsjig-force",
-    "bug": "the place for the performance is put into the world before the walk; when the walk fails, Perform for Tips and the mime's human statue forget it (docs/8603)",
-    "fix": "ts3fixes ShowCrowd.cs: tipsjig (default on, EA bug fix), docs/8603",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: Cancel the walk, or block it: an invisible object with a footprint stays on the spot, is saved, and Sims walk around it. Each failed try leaves one more. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 73108 up). on: 'verdict: FIXED' (fixed 73109 up). errors 73110 = 0.",
-    "switches": [
-      "tipsjig"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tipsjig": false
-        },
-        "mustMatch": "\"tipsjig\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "tipsjig_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC without a job who becomes a singer"
-      },
-      {
-        "cmd": "tipsjig_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 20,
-        "note": "off arm: cuts off the walk to the place of a performance for tips"
-      },
-      {
-        "cmd": "tipsjig_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TipsjigCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "tipsjig_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tipsjig": true
-        },
-        "mustMatch": "\"tipsjig\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "tipsjig_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC without a job who becomes a singer"
-      },
-      {
-        "cmd": "tipsjig_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 20,
-        "note": "on arm: cuts off the walk to the place of a performance for tips"
-      },
-      {
-        "cmd": "tipsjig_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.TipsjigCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "tipsjig_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "tipsjig": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "tipsjig": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "tipsjig_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"tipsjig force (switch off): the performer did not get there and the invisible place stays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"tipsjig force (switch on): the performer did not get there and the invisible place stays True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"tipsjig force (switch off): the performer did not get there and the invisible place stays True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"tipsjig force (switch on): the performer did not get there and the invisible place stays True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"tipsjig force (switch off): the performer did not get there and the invisible place stays True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"tipsjig force (switch on): the performer did not get there and the invisible place stays True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"tipsjig\":false": {
-        "match": [
-          "{\"tipsjig\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"tipsjig\":true}"
-        ]
-      },
-      "\"tipsjig\":true": {
-        "match": [
-          "{\"tipsjig\":true}"
-        ],
-        "noMatch": [
-          "{\"tipsjig\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "tipsjig result (switch off): would 73108=1, fixed 73109=0, errors 73110=0"
-        ],
-        "noMatch": [
-          "tipsjig result (switch on): would 73108=1, fixed 73109=1, errors 73110=0",
-          "tipsjig result (switch off): would 73108=0, fixed 73109=0, errors 73110=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "tipsjig result (switch on): would 73108=1, fixed 73109=1, errors 73110=0"
-        ],
-        "noMatch": [
-          "tipsjig result (switch off): would 73108=1, fixed 73109=0, errors 73110=0",
-          "tipsjig result (switch on): would 73108=1, fixed 73109=1, errors 73110=2",
-          "tipsjig result (switch on): would 73108=1, fixed 73109=0, errors 73110=0"
-        ]
-      }
-    }
-  },
-  {
-    "id": "showidle-force",
-    "bug": "the next look for an act is planned only when the performer begins to idle; a look that finds nothing plans none (docs/8603)",
-    "fix": "ts3fixes ShowCrowd.cs: showidle (default on, EA bug fix), docs/8603",
-    "save": "Baseline-BP-Spring",
-    "note": "Case trace: No fitting act is found, or the crowd asks for one the performer cannot do: the performer stands idle on the stage until the gig is over. Built 2026-12-22 from code, not yet run in game.",
-    "expect": "off: 'verdict: BROKEN' (would 73111 up). on: 'verdict: FIXED' (fixed 73112 up). errors 73113 = 0.",
-    "switches": [
-      "showidle"
-    ],
-    "steps": [
-      {
-        "cmd": "clock_hour",
-        "args": {
-          "hour": 10
-        },
-        "setup": true,
-        "waitS": 1,
-        "note": "daytime, Sims instantiated"
-      },
-      {
-        "cmd": "buy_object",
-        "args": {
-          "type": "ShowStage",
-          "name": "show stage",
-          "free": true,
-          "near": "home",
-          "max_tries": 4000,
-          "must_place": true
-        },
-        "waitS": 8,
-        "timeoutS": 90,
-        "setup": true,
-        "note": "a show stage on the home lot"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "showidle": false
-        },
-        "mustMatch": "\"showidle\":false",
-        "waitS": 1,
-        "note": "arm off"
-      },
-      {
-        "cmd": "showidle_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "off arm: an NPC without a job who becomes a singer, and a stage"
-      },
-      {
-        "cmd": "showidle_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "off arm: lets the look for the next act find nothing while the performer idles"
-      },
-      {
-        "cmd": "showidle_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
-        "note": "off arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ShowidleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
-        "note": "off arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "showidle_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "off arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "showidle": true
-        },
-        "mustMatch": "\"showidle\":true",
-        "waitS": 1,
-        "note": "arm on"
-      },
-      {
-        "cmd": "showidle_force",
-        "args": {
-          "op": "setup"
-        },
-        "waitS": 1,
-        "note": "on arm: an NPC without a job who becomes a singer, and a stage"
-      },
-      {
-        "cmd": "showidle_force",
-        "args": {
-          "op": "trigger"
-        },
-        "waitS": 1,
-        "note": "on arm: lets the look for the next act find nothing while the performer idles"
-      },
-      {
-        "cmd": "showidle_force",
-        "args": {
-          "op": "read"
-        },
-        "mustMatch": "\\(switch on\\).*verdict: FIXED",
-        "note": "on arm verdict"
-      },
-      {
-        "cmd": "reflect_call",
-        "args": {
-          "path": "Ts3Fixes.Fixes.ShowidleCheck",
-          "args": [
-            "result"
-          ]
-        },
-        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
-        "note": "on arm counters (also written to ts3native.log)"
-      },
-      {
-        "cmd": "showidle_force",
-        "args": {
-          "op": "undo"
-        },
-        "waitS": 1,
-        "note": "on arm: undo the setup"
-      },
-      {
-        "cmd": "patches",
-        "args": {
-          "showidle": true
-        },
-        "note": "switch back to the default"
-      }
-    ],
-    "cleanup": [
-      {
-        "cmd": "patches",
-        "args": {
-          "showidle": true
-        },
-        "note": "switch back to the default"
-      },
-      {
-        "cmd": "showidle_force",
-        "args": {
-          "op": "undo"
-        },
-        "note": "undo the setup"
-      }
-    ],
-    "regexCases": {
-      "\\(switch off\\).*verdict: BROKEN": {
-        "match": [
-          "{\"line\": \"showidle force (switch off): no further look for an act is planned True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"showidle force (switch on): no further look for an act is planned True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
-          "{\"line\": \"showidle force (switch off): no further look for an act is planned True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\\(switch on\\).*verdict: FIXED": {
-        "match": [
-          "{\"line\": \"showidle force (switch on): no further look for an act is planned True; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
-        ],
-        "noMatch": [
-          "{\"line\": \"showidle force (switch off): no further look for an act is planned True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
-          "{\"line\": \"showidle force (switch on): no further look for an act is planned True; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
-        ]
-      },
-      "\"showidle\":false": {
-        "match": [
-          "{\"showidle\":false,\"x\":true}"
-        ],
-        "noMatch": [
-          "{\"showidle\":true}"
-        ]
-      },
-      "\"showidle\":true": {
-        "match": [
-          "{\"showidle\":true}"
-        ],
-        "noMatch": [
-          "{\"showidle\":false}"
-        ]
-      },
-      "\\(switch off\\): would \\d+=[1-9]": {
-        "match": [
-          "showidle result (switch off): would 73111=1, fixed 73112=0, errors 73113=0"
-        ],
-        "noMatch": [
-          "showidle result (switch on): would 73111=1, fixed 73112=1, errors 73113=0",
-          "showidle result (switch off): would 73111=0, fixed 73112=0, errors 73113=0"
-        ]
-      },
-      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
-        "match": [
-          "showidle result (switch on): would 73111=1, fixed 73112=1, errors 73113=0"
-        ],
-        "noMatch": [
-          "showidle result (switch off): would 73111=1, fixed 73112=0, errors 73113=0",
-          "showidle result (switch on): would 73111=1, fixed 73112=1, errors 73113=2",
-          "showidle result (switch on): would 73111=1, fixed 73112=0, errors 73113=0"
-        ]
-      }
-    }
   }
 ]

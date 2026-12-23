@@ -343,3 +343,11 @@ social_jig,ForcedReproHandlers,Live,"none: puts a social jig in the world the wa
 school_census,SchoolCensusHandlers,Live,none (read),harness,,handler,live
 save_census,SaveCensusHandlers,Live,none (read; docs/1016),harness,,handler,live
 presave_dump,PreSaveDump,Any,none (read: per Sim interaction posture and saved task context; srm3 save-fail),harness,,handler,none
+crowdsong_force,ForceShowCrowdHandlers,Live,"none (forced repro, test set-up): an NPC without a job who becomes a singer, and a stage; lets the crowd ask for a song and reports the first part of that song, as the singer does (docs/8603)",stress,,handler,none
+crowdmime_force,ForceShowCrowdHandlers,Live,"none (forced repro, test set-up): an NPC without a job who becomes a performance artist, and a stage; lets the crowd ask for the human statue and reports what the mime's action reports (docs/8603)",stress,,handler,none
+levitatemeter_force,ForceShowCrowdHandlers,Live,"none (forced repro, test set-up): an NPC without a job who becomes a magician of level 10 with a crowd meter, a stage and a volunteer; levitates a volunteer during a show (docs/8603)",stress,,handler,none
+heckleonce_force,ForceShowCrowdHandlers,Live,"none (forced repro, test set-up): an NPC without a job who becomes a singer; asks for the extra chance to fail long after a heckle (docs/8603)",stress,,handler,none
+singerguitar_force,ForceShowCrowdHandlers,Live,"none (forced repro, test set-up): an NPC without a job who becomes a singer, and a guitar; ends a song with guitar in the middle, as a reset does (docs/8603)",stress,,handler,none
+singagramkids_force,ForceShowCrowdHandlers,Live,"none (forced repro, test set-up): an NPC without a job who becomes a singer, and a child; gives a child 40 sing-a-gram gifts and takes them away again (docs/8603)",stress,,handler,none
+tipsjig_force,ForceShowCrowdHandlers,Live,"none (forced repro, test set-up): an NPC without a job who becomes a singer; cuts off the walk to the place of a performance for tips (docs/8603)",stress,,handler,none
+showidle_force,ForceShowCrowdHandlers,Live,"none (forced repro, test set-up): an NPC without a job who becomes a singer, and a stage; lets the look for the next act find nothing while the performer idles (docs/8603)",stress,,handler,none

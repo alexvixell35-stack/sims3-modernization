@@ -135,10 +135,10 @@ namespace Ts3Agent
         static bool sFcrBug, sFcrHeld;
         static string sFcrWhat;
 
-        static void FcrStage()
+        static void FcrStage(Dictionary<string, object> r)
         {
             foreach (ShowStage t in Sims3.Gameplay.Queries.GetObjects<ShowStage>()) if (t.InWorld && !t.InUse && !t.ShowInProgress && !t.InSimFest) { sFcrStage = t; return; }
-            throw new McpException("no free show stage (the repro's buy_object step buys one)");
+            sFcrStage = ForceShowStageMake(sFcrMade, false, r);
         }
 
         static GameObject FcrGuitar()
@@ -193,7 +193,7 @@ namespace Ts3Agent
                 {
                     Sim s = FcrPerf(OccupationNames.SingerCareer, 1);
                     sFcrJob = s.OccupationAsPerformanceCareer;
-                    FcrStage();
+                    FcrStage(r);
                     FcrSet(sFcrStage, typeof(ShowStage), "mPerformingSim", sFcrHired);
                     sFcrHeld = true;
                     break;
@@ -202,7 +202,7 @@ namespace Ts3Agent
                 {
                     Sim s = FcrPerf(OccupationNames.PerformanceArtistCareer, 1);
                     sFcrJob = s.OccupationAsPerformanceCareer;
-                    FcrStage();
+                    FcrStage(r);
                     FcrSet(sFcrStage, typeof(ShowStage), "mPerformingSim", sFcrHired);
                     sFcrHeld = true;
                     break;
@@ -211,7 +211,7 @@ namespace Ts3Agent
                 {
                     Sim s = FcrPerf(OccupationNames.MagicianCareer, 10);
                     sFcrJob = s.OccupationAsPerformanceCareer;
-                    FcrStage();
+                    FcrStage(r);
                     FcrSet(sFcrStage, typeof(ShowStage), "mPerformingSim", sFcrHired);
                     sFcrHeld = true;
                     sFcrJob.SetShowStage(sFcrStage);
@@ -250,7 +250,7 @@ namespace Ts3Agent
                 {
                     Sim s = FcrPerf(OccupationNames.SingerCareer, 1);
                     sFcrJob = s.OccupationAsPerformanceCareer;
-                    FcrStage();
+                    FcrStage(r);
                     FcrSet(sFcrStage, typeof(ShowStage), "mPerformingSim", sFcrHired);
                     sFcrHeld = true;
                     break;
