@@ -24,7 +24,7 @@ Two of them had errors in those sessions:
 
 | Counter | Errors in the nine sessions | Known |
 |---|---|---|
-| `autshadow_exceptions` [121] | 162 | not the cause. The other places of this counter already write a note, and no such note was found in the recorded output, which points to the shadow run itself (`Result.Exceptions`, or a run that ended by an exception, `LastRun` 5), where no text was kept |
+| `autshadow_exceptions` [121] | 162 | not the cause. Most other places of this counter already write a note, and no such note was found in the recorded output, so the likely source is the shadow run itself (`Result.Exceptions`, or a run that ended by an exception, `LastRun` 5), where no text was kept. Three places in hook bodies (`AddHook`, `PushHook`, `MetaHook`) stay silent: errors without a line would come from there |
 | `deadrefsweep_refused` [410] | 2 | not the cause |
 
 No cause is fixed here, because none is certain without the text.
