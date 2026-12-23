@@ -1,0 +1,483 @@
+{
+  "note": "The seven forced repros of docs/12344 (2026-12-23), each off then on (runtime switches, all default on), in one game session. Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-wallworkout",
+      "note": "[est 12 min] wallworkout off then on (runtime switch, default on): 30 minutes on the climbing wall, by the two calls EA makes at the begin and the end of a climb; off = BROKEN (would 117791), on = FIXED (117792).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "wallworkout-force"
+      },
+      "timeoutMin": 65,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kWallWorkout(, |$)": 1,
+        "^ts3fixes: wallworkout result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: wallworkout result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kWallWorkout(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kWallWorkout, kZzz",
+            "ts3fixes: settings on: kWallWorkout"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kWallWorkoutX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: wallworkout result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: wallworkout result (switch off): would 117791=1, fixed 117792=0"
+          ],
+          "noMatch": [
+            "ts3fixes: wallworkout result (switch off): would 117791=0, fixed 117792=0",
+            "ts3fixes: wallworkout result (switch on): would 117791=1, fixed 117792=1",
+            "wallworkout result (switch off): would 117791=1, fixed 117792=0"
+          ]
+        },
+        "^ts3fixes: wallworkout result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: wallworkout result (switch on): would 117791=1, fixed 117792=1"
+          ],
+          "noMatch": [
+            "ts3fixes: wallworkout result (switch on): would 117791=1, fixed 117792=0",
+            "ts3fixes: wallworkout result (switch off): would 117791=1, fixed 117792=1",
+            "wallworkout result (switch on): would 117791=1, fixed 117792=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 7,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-fertilizehelped",
+      "note": "[est 12 min] fertilizehelped off then on (runtime switch, default on): a resident fertilises a plant somebody else planted; off = BROKEN (would 117794), on = FIXED (117795).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "fertilizehelped-force"
+      },
+      "timeoutMin": 65,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kFertilizeHelped(, |$)": 1,
+        "^ts3fixes: fertilizehelped result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: fertilizehelped result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kFertilizeHelped(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kFertilizeHelped, kZzz",
+            "ts3fixes: settings on: kFertilizeHelped"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kFertilizeHelpedX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: fertilizehelped result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: fertilizehelped result (switch off): would 117794=1, fixed 117795=0"
+          ],
+          "noMatch": [
+            "ts3fixes: fertilizehelped result (switch off): would 117794=0, fixed 117795=0",
+            "ts3fixes: fertilizehelped result (switch on): would 117794=1, fixed 117795=1",
+            "fertilizehelped result (switch off): would 117794=1, fixed 117795=0"
+          ]
+        },
+        "^ts3fixes: fertilizehelped result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: fertilizehelped result (switch on): would 117794=1, fixed 117795=1"
+          ],
+          "noMatch": [
+            "ts3fixes: fertilizehelped result (switch on): would 117794=1, fixed 117795=0",
+            "ts3fixes: fertilizehelped result (switch off): would 117794=1, fixed 117795=1",
+            "fertilizehelped result (switch on): would 117794=1, fixed 117795=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 7,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-nightowlfun",
+      "note": "[est 12 min] nightowlfun off then on (runtime switch, default on): the factor on fun in the orders for the console, the tablet game and the homework on the tablet; off = BROKEN (would 117797), on = FIXED (117798).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "nightowlfun-force"
+      },
+      "timeoutMin": 65,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNightOwlFun(, |$)": 1,
+        "^ts3fixes: nightowlfun result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: nightowlfun result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNightOwlFun(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNightOwlFun, kZzz",
+            "ts3fixes: settings on: kNightOwlFun"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kNightOwlFunX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: nightowlfun result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: nightowlfun result (switch off): would 117797=1, fixed 117798=0"
+          ],
+          "noMatch": [
+            "ts3fixes: nightowlfun result (switch off): would 117797=0, fixed 117798=0",
+            "ts3fixes: nightowlfun result (switch on): would 117797=1, fixed 117798=1",
+            "nightowlfun result (switch off): would 117797=1, fixed 117798=0"
+          ]
+        },
+        "^ts3fixes: nightowlfun result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: nightowlfun result (switch on): would 117797=1, fixed 117798=1"
+          ],
+          "noMatch": [
+            "ts3fixes: nightowlfun result (switch on): would 117797=1, fixed 117798=0",
+            "ts3fixes: nightowlfun result (switch off): would 117797=1, fixed 117798=1",
+            "nightowlfun result (switch on): would 117797=1, fixed 117798=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 7,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-cleanwish",
+      "note": "[est 12 min] cleanwish off then on (runtime switch, default on): a resident mucks out a horse stall and cleans a bee box; off = BROKEN (would 117800), on = FIXED (117801).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "cleanwish-force"
+      },
+      "timeoutMin": 65,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kCleanWish(, |$)": 1,
+        "^ts3fixes: cleanwish result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: cleanwish result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kCleanWish(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kCleanWish, kZzz",
+            "ts3fixes: settings on: kCleanWish"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kCleanWishX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: cleanwish result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: cleanwish result (switch off): would 117800=1, fixed 117801=0"
+          ],
+          "noMatch": [
+            "ts3fixes: cleanwish result (switch off): would 117800=0, fixed 117801=0",
+            "ts3fixes: cleanwish result (switch on): would 117800=1, fixed 117801=1",
+            "cleanwish result (switch off): would 117800=1, fixed 117801=0"
+          ]
+        },
+        "^ts3fixes: cleanwish result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: cleanwish result (switch on): would 117800=1, fixed 117801=1"
+          ],
+          "noMatch": [
+            "ts3fixes: cleanwish result (switch on): would 117800=1, fixed 117801=0",
+            "ts3fixes: cleanwish result (switch off): would 117800=1, fixed 117801=1",
+            "cleanwish result (switch on): would 117800=1, fixed 117801=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 7,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-sonicbathwish",
+      "note": "[est 12 min] sonicbathwish off then on (runtime switch, default on): a whole quick and a whole strong sonic shower; off = BROKEN (would 117803), on = FIXED (117804).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "sonicbathwish-force"
+      },
+      "timeoutMin": 65,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSonicBathWish(, |$)": 1,
+        "^ts3fixes: sonicbathwish result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: sonicbathwish result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSonicBathWish(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSonicBathWish, kZzz",
+            "ts3fixes: settings on: kSonicBathWish"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSonicBathWishX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: sonicbathwish result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: sonicbathwish result (switch off): would 117803=1, fixed 117804=0"
+          ],
+          "noMatch": [
+            "ts3fixes: sonicbathwish result (switch off): would 117803=0, fixed 117804=0",
+            "ts3fixes: sonicbathwish result (switch on): would 117803=1, fixed 117804=1",
+            "sonicbathwish result (switch off): would 117803=1, fixed 117804=0"
+          ]
+        },
+        "^ts3fixes: sonicbathwish result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: sonicbathwish result (switch on): would 117803=1, fixed 117804=1"
+          ],
+          "noMatch": [
+            "ts3fixes: sonicbathwish result (switch on): would 117803=1, fixed 117804=0",
+            "ts3fixes: sonicbathwish result (switch off): would 117803=1, fixed 117804=1",
+            "sonicbathwish result (switch on): would 117803=1, fixed 117804=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 7,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-piggyeats",
+      "note": "[est 12 min] piggyeats off then on (runtime switch, default on): a cat or dog with the trait Piggy eats food scraps off the floor; off = BROKEN (would 117806), on = FIXED (117807).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "piggyeats-force"
+      },
+      "timeoutMin": 65,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPiggyEats(, |$)": 1,
+        "^ts3fixes: piggyeats result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: piggyeats result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPiggyEats(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPiggyEats, kZzz",
+            "ts3fixes: settings on: kPiggyEats"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPiggyEatsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: piggyeats result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: piggyeats result (switch off): would 117806=1, fixed 117807=0"
+          ],
+          "noMatch": [
+            "ts3fixes: piggyeats result (switch off): would 117806=0, fixed 117807=0",
+            "ts3fixes: piggyeats result (switch on): would 117806=1, fixed 117807=1",
+            "piggyeats result (switch off): would 117806=1, fixed 117807=0"
+          ]
+        },
+        "^ts3fixes: piggyeats result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: piggyeats result (switch on): would 117806=1, fixed 117807=1"
+          ],
+          "noMatch": [
+            "ts3fixes: piggyeats result (switch on): would 117806=1, fixed 117807=0",
+            "ts3fixes: piggyeats result (switch off): would 117806=1, fixed 117807=1",
+            "piggyeats result (switch on): would 117806=1, fixed 117807=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 7,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-nightowlcost",
+      "note": "[est 12 min] nightowlcost off then on (runtime switch, default on): the factor on fun in the orders for the novel and the homework; off = BROKEN (would 117809), on = FIXED (117810).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "nightowlcost-force"
+      },
+      "timeoutMin": 65,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kNightOwlCost(, |$)": 1,
+        "^ts3fixes: nightowlcost result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: nightowlcost result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kNightOwlCost(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kNightOwlCost, kZzz",
+            "ts3fixes: settings on: kNightOwlCost"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kNightOwlCostX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: nightowlcost result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: nightowlcost result (switch off): would 117809=1, fixed 117810=0"
+          ],
+          "noMatch": [
+            "ts3fixes: nightowlcost result (switch off): would 117809=0, fixed 117810=0",
+            "ts3fixes: nightowlcost result (switch on): would 117809=1, fixed 117810=1",
+            "nightowlcost result (switch off): would 117809=1, fixed 117810=0"
+          ]
+        },
+        "^ts3fixes: nightowlcost result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: nightowlcost result (switch on): would 117809=1, fixed 117810=1"
+          ],
+          "noMatch": [
+            "ts3fixes: nightowlcost result (switch on): would 117809=1, fixed 117810=0",
+            "ts3fixes: nightowlcost result (switch off): would 117809=1, fixed 117810=1",
+            "nightowlcost result (switch on): would 117809=1, fixed 117810=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 7,
+        "onFail": "restart"
+      }
+    }
+  ]
+}

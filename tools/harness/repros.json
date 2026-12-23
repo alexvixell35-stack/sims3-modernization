@@ -270679,6 +270679,1637 @@
     ]
   },
   {
+    "id": "wallworkout-force",
+    "bug": "climbing the Store wall does not count as a workout for wishes and opportunities (docs/12344)",
+    "fix": "ts3fixes Siblings2.cs: wallworkout (default on, EA bug fix), docs/12344",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a resident trains on a treadmill (control), then 30 minutes on the wall. The wall is Store content: the test puts EA's class on the body of the toy xylophone and makes the two calls EA's orders make at the begin and the end; the climb itself is not played. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117791 up). on: 'verdict: FIXED' (117792 up).",
+    "switches": [
+      "wallworkout"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Siblings2Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wallworkout": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"wallworkout\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "wallworkout_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "wallworkout_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "off arm: 30 minutes on the climbing wall, by the two calls EA makes at the begin and the end of a climb"
+      },
+      {
+        "cmd": "wallworkout_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "wallworkout force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Siblings2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "wallworkout result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wallworkout_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "wallworkout": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"wallworkout\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "wallworkout_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "wallworkout_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "on arm: 30 minutes on the climbing wall, by the two calls EA makes at the begin and the end of a climb"
+      },
+      {
+        "cmd": "wallworkout_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "wallworkout force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Siblings2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "wallworkout result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "wallworkout_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "wallworkout": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "wallworkout_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; .*verdict: OK": {
+        "match": [
+          "siblings2 check: hooks missing: none; Night Owl bonus 0.15; verdict: OK"
+        ],
+        "noMatch": [
+          "siblings2 check: hooks missing: SbqvWallHook; Night Owl bonus 0.15; verdict: UNEXPECTED"
+        ]
+      },
+      "\"wallworkout\":false": {
+        "match": [
+          "{\"wallworkout\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"wallworkout\":true}"
+        ]
+      },
+      "\"wallworkout\":true": {
+        "match": [
+          "{\"wallworkout\":true}"
+        ],
+        "noMatch": [
+          "{\"wallworkout\":false}"
+        ]
+      },
+      "wallworkout force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"wallworkout force (switch off): 30 minutes on the climbing wall: worked out 0, cardio 0; treadmill: 3, 3 (EA's class on another object's body); controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wallworkout force (switch off): 30 minutes on the climbing wall: worked out 0, cardio 0; treadmill: 3, 3 (EA's class on another object's body); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"wallworkout force (switch on): 30 minutes on the climbing wall: worked out 1, cardio 1; treadmill: 3, 3 (EA's class on another object's body); controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "wallworkout force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"wallworkout force (switch on): 30 minutes on the climbing wall: worked out 1, cardio 1; treadmill: 3, 3 (EA's class on another object's body); controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"wallworkout force (switch on): 30 minutes on the climbing wall: worked out 1, cardio 1; treadmill: 3, 3 (EA's class on another object's body); controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"wallworkout force (switch off): 30 minutes on the climbing wall: worked out 0, cardio 0; treadmill: 3, 3 (EA's class on another object's body); controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "wallworkout result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"wallworkout result (switch off): would 117791=1, fixed 117792=0, errors 117793=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"wallworkout result (switch off): would 117791=0, fixed 117792=0, errors 117793=0\"}",
+          "{\"result\": \"wallworkout result (switch on): would 117791=1, fixed 117792=0, errors 117793=0\"}"
+        ]
+      },
+      "wallworkout result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"wallworkout result (switch on): would 117791=0, fixed 117792=1, errors 117793=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"wallworkout result (switch on): would 117791=0, fixed 117792=0, errors 117793=0\"}",
+          "{\"result\": \"wallworkout result (switch off): would 117791=0, fixed 117792=1, errors 117793=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "fertilizehelped-force",
+    "bug": "who fertilises a plant by hand gets no share in it, who waters or weeds does (docs/12344)",
+    "fix": "ts3fixes Siblings2.cs: fertilizehelped (default on, EA bug fix), docs/12344",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a resident waters an apple plant of another Sim at his own home (control, EA gives him a share), then fertilises a second one with EA's own order. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117794 up). on: 'verdict: FIXED' (117795 up).",
+    "switches": [
+      "fertilizehelped"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Siblings2Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fertilizehelped": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"fertilizehelped\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "fertilizehelped_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "fertilizehelped_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "off arm: a resident fertilises a plant somebody else planted"
+      },
+      {
+        "cmd": "fertilizehelped_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "fertilizehelped force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Siblings2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "fertilizehelped result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fertilizehelped_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "fertilizehelped": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"fertilizehelped\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "fertilizehelped_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "fertilizehelped_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "on arm: a resident fertilises a plant somebody else planted"
+      },
+      {
+        "cmd": "fertilizehelped_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "fertilizehelped force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Siblings2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "fertilizehelped result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "fertilizehelped_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "fertilizehelped": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "fertilizehelped_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; .*verdict: OK": {
+        "match": [
+          "siblings2 check: hooks missing: none; Night Owl bonus 0.15; verdict: OK"
+        ],
+        "noMatch": [
+          "siblings2 check: hooks missing: SbqvWallHook; Night Owl bonus 0.15; verdict: UNEXPECTED"
+        ]
+      },
+      "\"fertilizehelped\":false": {
+        "match": [
+          "{\"fertilizehelped\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"fertilizehelped\":true}"
+        ]
+      },
+      "\"fertilizehelped\":true": {
+        "match": [
+          "{\"fertilizehelped\":true}"
+        ],
+        "noMatch": [
+          "{\"fertilizehelped\":false}"
+        ]
+      },
+      "fertilizehelped force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"fertilizehelped force (switch off): a share in the plant: after watering True, after fertilising False; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fertilizehelped force (switch off): a share in the plant: after watering True, after fertilising False; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"fertilizehelped force (switch on): a share in the plant: after watering True, after fertilising True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "fertilizehelped force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"fertilizehelped force (switch on): a share in the plant: after watering True, after fertilising True; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"fertilizehelped force (switch on): a share in the plant: after watering True, after fertilising True; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"fertilizehelped force (switch off): a share in the plant: after watering True, after fertilising False; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "fertilizehelped result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"fertilizehelped result (switch off): would 117794=1, fixed 117795=0, errors 117796=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"fertilizehelped result (switch off): would 117794=0, fixed 117795=0, errors 117796=0\"}",
+          "{\"result\": \"fertilizehelped result (switch on): would 117794=1, fixed 117795=0, errors 117796=0\"}"
+        ]
+      },
+      "fertilizehelped result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"fertilizehelped result (switch on): would 117794=0, fixed 117795=1, errors 117796=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"fertilizehelped result (switch on): would 117794=0, fixed 117795=0, errors 117796=0\"}",
+          "{\"result\": \"fertilizehelped result (switch off): would 117794=0, fixed 117795=1, errors 117796=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "nightowlfun-force",
+    "bug": "Night Owls get no late fun bonus at the console on the TV and on the Store tablet (docs/12344)",
+    "fix": "ts3fixes Siblings2.cs: nightowlfun (default on, EA bug fix), docs/12344",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a Night Owl late at night looks through a telescope (control, EA's bonus), then EA's orders for the console, the tablet game and the tablet homework begin and end their changes of motives without being played. Without the moodlet Past Bedtime no factor changes (control). The tablet is Store content: EA's class on the body of the toy xylophone. Reading on the tablet is not covered. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117797 up). on: 'verdict: FIXED' (117798 up).",
+    "switches": [
+      "nightowlfun"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Siblings2Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nightowlfun": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"nightowlfun\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "nightowlfun_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "nightowlfun_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "off arm: the factor on fun in the orders for the console, the tablet game and the homework on the tablet"
+      },
+      {
+        "cmd": "nightowlfun_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "nightowlfun force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Siblings2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "nightowlfun result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nightowlfun_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nightowlfun": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"nightowlfun\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "nightowlfun_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "nightowlfun_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "on arm: the factor on fun in the orders for the console, the tablet game and the homework on the tablet"
+      },
+      {
+        "cmd": "nightowlfun_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "nightowlfun force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Siblings2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "nightowlfun result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nightowlfun_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nightowlfun": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "nightowlfun_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; .*verdict: OK": {
+        "match": [
+          "siblings2 check: hooks missing: none; Night Owl bonus 0.15; verdict: OK"
+        ],
+        "noMatch": [
+          "siblings2 check: hooks missing: SbqvWallHook; Night Owl bonus 0.15; verdict: UNEXPECTED"
+        ]
+      },
+      "\"nightowlfun\":false": {
+        "match": [
+          "{\"nightowlfun\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"nightowlfun\":true}"
+        ]
+      },
+      "\"nightowlfun\":true": {
+        "match": [
+          "{\"nightowlfun\":true}"
+        ],
+        "noMatch": [
+          "{\"nightowlfun\":false}"
+        ]
+      },
+      "nightowlfun force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"nightowlfun force (switch off): factor on the fun of a late Night Owl: console on the TV x 1, tablet game x 1, tablet homework x 1, telescope x 1.15; controls ok; would 3, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nightowlfun force (switch off): factor on the fun of a late Night Owl: console on the TV x 1, tablet game x 1, tablet homework x 1, telescope x 1.15; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"nightowlfun force (switch on): factor on the fun of a late Night Owl: console on the TV x 1.15, tablet game x 1.15, tablet homework x 1.15, telescope x 1.15; controls ok; would 0, fixed 3; verdict: FIXED\"}"
+        ]
+      },
+      "nightowlfun force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"nightowlfun force (switch on): factor on the fun of a late Night Owl: console on the TV x 1.15, tablet game x 1.15, tablet homework x 1.15, telescope x 1.15; controls ok; would 0, fixed 3; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nightowlfun force (switch on): factor on the fun of a late Night Owl: console on the TV x 1.15, tablet game x 1.15, tablet homework x 1.15, telescope x 1.15; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"nightowlfun force (switch off): factor on the fun of a late Night Owl: console on the TV x 1, tablet game x 1, tablet homework x 1, telescope x 1.15; controls ok; would 3, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "nightowlfun result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"nightowlfun result (switch off): would 117797=3, fixed 117798=0, errors 117799=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"nightowlfun result (switch off): would 117797=0, fixed 117798=0, errors 117799=0\"}",
+          "{\"result\": \"nightowlfun result (switch on): would 117797=3, fixed 117798=0, errors 117799=0\"}"
+        ]
+      },
+      "nightowlfun result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"nightowlfun result (switch on): would 117797=0, fixed 117798=3, errors 117799=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"nightowlfun result (switch on): would 117797=0, fixed 117798=0, errors 117799=0\"}",
+          "{\"result\": \"nightowlfun result (switch off): would 117797=0, fixed 117798=3, errors 117799=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cleanwish-force",
+    "bug": "a mucked out stall and a cleaned bee box do not count for the wish to clean something (docs/12344)",
+    "fix": "ts3fixes Siblings2.cs: cleanwish (default on, EA bug fix), docs/12344",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a resident scrubs a shower (control, EA counts it), leaves a dirty stall before it is clean (control, not counted), mucks it out, cleans a bee box (up to 6 tries, the bees may attack). A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117800 up). on: 'verdict: FIXED' (117801 up).",
+    "switches": [
+      "cleanwish"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Siblings2Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanwish": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"cleanwish\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "cleanwish_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "cleanwish_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "off arm: a resident mucks out a horse stall and cleans a bee box"
+      },
+      {
+        "cmd": "cleanwish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "cleanwish force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Siblings2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cleanwish result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cleanwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanwish": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"cleanwish\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "cleanwish_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "cleanwish_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "on arm: a resident mucks out a horse stall and cleans a bee box"
+      },
+      {
+        "cmd": "cleanwish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "cleanwish force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Siblings2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "cleanwish result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "cleanwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "cleanwish": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "cleanwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; .*verdict: OK": {
+        "match": [
+          "siblings2 check: hooks missing: none; Night Owl bonus 0.15; verdict: OK"
+        ],
+        "noMatch": [
+          "siblings2 check: hooks missing: SbqvWallHook; Night Owl bonus 0.15; verdict: UNEXPECTED"
+        ]
+      },
+      "\"cleanwish\":false": {
+        "match": [
+          "{\"cleanwish\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"cleanwish\":true}"
+        ]
+      },
+      "\"cleanwish\":true": {
+        "match": [
+          "{\"cleanwish\":true}"
+        ],
+        "noMatch": [
+          "{\"cleanwish\":false}"
+        ]
+      },
+      "cleanwish force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"cleanwish force (switch off): counted as cleaned: shower 1 or more, stall 0, bee box 0; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cleanwish force (switch off): counted as cleaned: shower 1 or more, stall 0, bee box 0; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"cleanwish force (switch on): counted as cleaned: shower 1 or more, stall 1, bee box 1; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "cleanwish force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"cleanwish force (switch on): counted as cleaned: shower 1 or more, stall 1, bee box 1; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"cleanwish force (switch on): counted as cleaned: shower 1 or more, stall 1, bee box 1; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"cleanwish force (switch off): counted as cleaned: shower 1 or more, stall 0, bee box 0; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "cleanwish result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"cleanwish result (switch off): would 117800=2, fixed 117801=0, errors 117802=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"cleanwish result (switch off): would 117800=0, fixed 117801=0, errors 117802=0\"}",
+          "{\"result\": \"cleanwish result (switch on): would 117800=2, fixed 117801=0, errors 117802=0\"}"
+        ]
+      },
+      "cleanwish result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"cleanwish result (switch on): would 117800=0, fixed 117801=2, errors 117802=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"cleanwish result (switch on): would 117800=0, fixed 117801=0, errors 117802=0\"}",
+          "{\"result\": \"cleanwish result (switch off): would 117800=0, fixed 117801=2, errors 117802=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sonicbathwish-force",
+    "bug": "a sonic shower does not count for the wish to bathe (docs/12344)",
+    "fix": "ts3fixes Siblings2.cs: sonicbathwish (default on, EA bug fix), docs/12344",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a resident takes an ordinary shower (control, EA counts it), a sonic shower that is cancelled (control, not counted), then a whole one of both kinds. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117803 up). on: 'verdict: FIXED' (117804 up).",
+    "switches": [
+      "sonicbathwish"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Siblings2Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sonicbathwish": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"sonicbathwish\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "sonicbathwish_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "sonicbathwish_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "off arm: a whole quick and a whole strong sonic shower"
+      },
+      {
+        "cmd": "sonicbathwish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "sonicbathwish force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Siblings2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "sonicbathwish result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sonicbathwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "sonicbathwish": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"sonicbathwish\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "sonicbathwish_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "sonicbathwish_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "on arm: a whole quick and a whole strong sonic shower"
+      },
+      {
+        "cmd": "sonicbathwish_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "sonicbathwish force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Siblings2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "sonicbathwish result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "sonicbathwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "sonicbathwish": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "sonicbathwish_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; .*verdict: OK": {
+        "match": [
+          "siblings2 check: hooks missing: none; Night Owl bonus 0.15; verdict: OK"
+        ],
+        "noMatch": [
+          "siblings2 check: hooks missing: SbqvWallHook; Night Owl bonus 0.15; verdict: UNEXPECTED"
+        ]
+      },
+      "\"sonicbathwish\":false": {
+        "match": [
+          "{\"sonicbathwish\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"sonicbathwish\":true}"
+        ]
+      },
+      "\"sonicbathwish\":true": {
+        "match": [
+          "{\"sonicbathwish\":true}"
+        ],
+        "noMatch": [
+          "{\"sonicbathwish\":false}"
+        ]
+      },
+      "sonicbathwish force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"sonicbathwish force (switch off): counted as a bath / a shower: quick 0 / 0, strong 0 / 0; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sonicbathwish force (switch off): counted as a bath / a shower: quick 0 / 0, strong 0 / 0; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"sonicbathwish force (switch on): counted as a bath / a shower: quick 1 / 1, strong 1 / 1; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "sonicbathwish force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"sonicbathwish force (switch on): counted as a bath / a shower: quick 1 / 1, strong 1 / 1; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"sonicbathwish force (switch on): counted as a bath / a shower: quick 1 / 1, strong 1 / 1; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"sonicbathwish force (switch off): counted as a bath / a shower: quick 0 / 0, strong 0 / 0; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "sonicbathwish result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"sonicbathwish result (switch off): would 117803=2, fixed 117804=0, errors 117805=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"sonicbathwish result (switch off): would 117803=0, fixed 117804=0, errors 117805=0\"}",
+          "{\"result\": \"sonicbathwish result (switch on): would 117803=2, fixed 117804=0, errors 117805=0\"}"
+        ]
+      },
+      "sonicbathwish result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"sonicbathwish result (switch on): would 117803=0, fixed 117804=2, errors 117805=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"sonicbathwish result (switch on): would 117803=0, fixed 117804=0, errors 117805=0\"}",
+          "{\"result\": \"sonicbathwish result (switch off): would 117803=0, fixed 117804=2, errors 117805=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "piggyeats-force",
+    "bug": "scraps off the floor do not count for the Piggy pet's wish to eat something (docs/12344)",
+    "fix": "ts3fixes Siblings2.cs: piggyeats (default on, EA bug fix), docs/12344",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a cat or dog without the trait eats scraps (control, not counted), then with the trait from the bowl (control, EA counts it) and scraps off the floor. Litter pile, litter box and treat use the same line of the fix and are not played. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117806 up). on: 'verdict: FIXED' (117807 up).",
+    "switches": [
+      "piggyeats"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Siblings2Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "piggyeats": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"piggyeats\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "piggyeats_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "piggyeats_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "off arm: a cat or dog with the trait Piggy eats food scraps off the floor"
+      },
+      {
+        "cmd": "piggyeats_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "piggyeats force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Siblings2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "piggyeats result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "piggyeats_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "piggyeats": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"piggyeats\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "piggyeats_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "piggyeats_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "on arm: a cat or dog with the trait Piggy eats food scraps off the floor"
+      },
+      {
+        "cmd": "piggyeats_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "piggyeats force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Siblings2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "piggyeats result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "piggyeats_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "piggyeats": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "piggyeats_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; .*verdict: OK": {
+        "match": [
+          "siblings2 check: hooks missing: none; Night Owl bonus 0.15; verdict: OK"
+        ],
+        "noMatch": [
+          "siblings2 check: hooks missing: SbqvWallHook; Night Owl bonus 0.15; verdict: UNEXPECTED"
+        ]
+      },
+      "\"piggyeats\":false": {
+        "match": [
+          "{\"piggyeats\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"piggyeats\":true}"
+        ]
+      },
+      "\"piggyeats\":true": {
+        "match": [
+          "{\"piggyeats\":true}"
+        ],
+        "noMatch": [
+          "{\"piggyeats\":false}"
+        ]
+      },
+      "piggyeats force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"piggyeats force (switch off): counted for the Piggy pet's wish: bowl 1 or more, scraps off the floor 0; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"piggyeats force (switch off): counted for the Piggy pet's wish: bowl 1 or more, scraps off the floor 0; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"piggyeats force (switch on): counted for the Piggy pet's wish: bowl 1 or more, scraps off the floor 1; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "piggyeats force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"piggyeats force (switch on): counted for the Piggy pet's wish: bowl 1 or more, scraps off the floor 1; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"piggyeats force (switch on): counted for the Piggy pet's wish: bowl 1 or more, scraps off the floor 1; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"piggyeats force (switch off): counted for the Piggy pet's wish: bowl 1 or more, scraps off the floor 0; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "piggyeats result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"piggyeats result (switch off): would 117806=1, fixed 117807=0, errors 117808=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"piggyeats result (switch off): would 117806=0, fixed 117807=0, errors 117808=0\"}",
+          "{\"result\": \"piggyeats result (switch on): would 117806=1, fixed 117807=0, errors 117808=0\"}"
+        ]
+      },
+      "piggyeats result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"piggyeats result (switch on): would 117806=0, fixed 117807=1, errors 117808=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"piggyeats result (switch on): would 117806=0, fixed 117807=0, errors 117808=0\"}",
+          "{\"result\": \"piggyeats result (switch off): would 117806=0, fixed 117807=1, errors 117808=0\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "nightowlcost-force",
+    "bug": "EA's late fun bonus makes Night Owls lose fun 15 % faster at the novel and the homework (docs/12344)",
+    "fix": "ts3fixes Siblings2.cs: nightowlcost (default on, EA bug fix), docs/12344",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: another Sim's novel, a real look through the telescope and another change of the factor are left alone (controls). Then EA's orders for the novel and the homework begin their changes of motives and the test adds the bonus with the call EA's own Run makes; nothing is written. A control that goes wrong ends the run with an error; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 117809 up). on: 'verdict: FIXED' (117810 up).",
+    "switches": [
+      "nightowlcost"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Siblings2Check",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "hooks missing: none; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nightowlcost": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"nightowlcost\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "nightowlcost_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "nightowlcost_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "off arm: the factor on fun in the orders for the novel and the homework"
+      },
+      {
+        "cmd": "nightowlcost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "nightowlcost force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Siblings2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "nightowlcost result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nightowlcost_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "nightowlcost": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"nightowlcost\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "nightowlcost_force",
+        "args": {
+          "op": "start"
+        },
+        "timeoutS": 60,
+        "until": {
+          "cmd": "nightowlcost_force",
+          "args": {
+            "op": "step"
+          },
+          "all": [
+            {
+              "path": "done",
+              "equals": true
+            }
+          ],
+          "everyS": 1,
+          "maxS": 1500,
+          "failOn": "error"
+        },
+        "note": "on arm: the factor on fun in the orders for the novel and the homework"
+      },
+      {
+        "cmd": "nightowlcost_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "nightowlcost force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.Siblings2Check",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "nightowlcost result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "nightowlcost_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "nightowlcost": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "nightowlcost_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "hooks missing: none; .*verdict: OK": {
+        "match": [
+          "siblings2 check: hooks missing: none; Night Owl bonus 0.15; verdict: OK"
+        ],
+        "noMatch": [
+          "siblings2 check: hooks missing: SbqvWallHook; Night Owl bonus 0.15; verdict: UNEXPECTED"
+        ]
+      },
+      "\"nightowlcost\":false": {
+        "match": [
+          "{\"nightowlcost\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"nightowlcost\":true}"
+        ]
+      },
+      "\"nightowlcost\":true": {
+        "match": [
+          "{\"nightowlcost\":true}"
+        ],
+        "noMatch": [
+          "{\"nightowlcost\":false}"
+        ]
+      },
+      "nightowlcost force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"nightowlcost force (switch off): factor on the fun a late Night Owl loses: novel x 1.15, homework x 1.15; others x 1; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nightowlcost force (switch off): factor on the fun a late Night Owl loses: novel x 1.15, homework x 1.15; others x 1; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"nightowlcost force (switch on): factor on the fun a late Night Owl loses: novel x 1, homework x 1; others x 1; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ]
+      },
+      "nightowlcost force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"nightowlcost force (switch on): factor on the fun a late Night Owl loses: novel x 1, homework x 1; others x 1; controls ok; would 0, fixed 2; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"nightowlcost force (switch on): factor on the fun a late Night Owl loses: novel x 1, homework x 1; others x 1; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"nightowlcost force (switch off): factor on the fun a late Night Owl loses: novel x 1.15, homework x 1.15; others x 1; controls ok; would 2, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "nightowlcost result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"nightowlcost result (switch off): would 117809=2, fixed 117810=0, errors 117811=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"nightowlcost result (switch off): would 117809=0, fixed 117810=0, errors 117811=0\"}",
+          "{\"result\": \"nightowlcost result (switch on): would 117809=2, fixed 117810=0, errors 117811=0\"}"
+        ]
+      },
+      "nightowlcost result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"nightowlcost result (switch on): would 117809=0, fixed 117810=2, errors 117811=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"nightowlcost result (switch on): would 117809=0, fixed 117810=0, errors 117811=0\"}",
+          "{\"result\": \"nightowlcost result (switch off): would 117809=0, fixed 117810=2, errors 117811=0\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
