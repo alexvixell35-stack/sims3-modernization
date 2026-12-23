@@ -427,6 +427,9 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kJunglegymfull value="True" />
     <kJumpfootprint value="True" />
     <kExhibitionlate value="True" />
+    <kMotiveFillSwap value="True" />
+    <kUnbreakableMore value="True" />
+    <kGraffitiQueue value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

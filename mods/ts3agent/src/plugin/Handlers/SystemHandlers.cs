@@ -140,6 +140,7 @@ namespace Ts3Agent
             RegisterForceFairyGifts(); // ForceFairyGiftsHandlers.cs, repros innerbeautyabort-force, skivviestest-force, pollenpunch-force (docs/6503)
             RegisterForcePetSmallFixes(); // ForcePetSmallFixesHandlers.cs, repros petbedghost-force, lookatsback-force, arkbuilder-force, minorpetwait-force, stallgateportal-force, raceplaceshown-force, junglegymfull-force, jumpfootprint-force, exhibitionlate-force (docs/8900)
             RegisterForcePetStall(); // ForcePetStallHandlers.cs, repros stallsleeper-force, stallcleanfirst-force, foalstallhungry-force (docs/11001)
+            RegisterForceSnFollowups(); // ForceSnFollowupsHandlers.cs, repros motivefillswap-force, unbreakablemore-force, graffitiqueue-force (docs/6903)
             RegisterStairHold(); // StairHoldHandlers.cs, repro stairwaitendhh-hold
             RegisterBuffGridForced(); // BuffGridForcedHandlers.cs, docs/1040 forced test
             RegisterForcePlayerOrders(); // ForcePlayerOrdersHandlers.cs, repros shuffleorder-force ... visitfamily-force (docs/12238)

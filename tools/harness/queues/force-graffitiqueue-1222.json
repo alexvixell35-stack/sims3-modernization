@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro graffitiqueue-force (2026-12-22): graffitiqueue off then on (runtime switch, default on): one paints, the other one's queued Start is cleaned up; off = BROKEN (would 58086), on = FIXED (fixed 58087). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-graffitiqueue",
+      "note": "[est 8 min] graffitiqueue off then on (runtime switch, default on): one paints, the other one's queued Start is cleaned up; off = BROKEN (would 58086), on = FIXED (fixed 58087).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "graffitiqueue-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kGraffitiQueue(, |$)": 1,
+        "^ts3fixes: graffitiqueue result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: graffitiqueue result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: graffitiqueue result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kGraffitiQueue(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kGraffitiQueue, kZzz",
+            "ts3fixes: settings on: kGraffitiQueue"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kGraffitiQueueX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: graffitiqueue result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: graffitiqueue result (switch off): would 58086=1, fixed 58087=0, errors 58088=0"
+          ],
+          "noMatch": [
+            "ts3fixes: graffitiqueue result (switch off): would 58086=0, fixed 58087=0, errors 58088=0",
+            "ts3fixes: graffitiqueue result (switch on): would 58086=1, fixed 58087=1, errors 58088=0",
+            "graffitiqueue result (switch off): would 58086=1, fixed 58087=0, errors 58088=0"
+          ]
+        },
+        "^ts3fixes: graffitiqueue result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: graffitiqueue result (switch on): would 58086=1, fixed 58087=1, errors 58088=0"
+          ],
+          "noMatch": [
+            "ts3fixes: graffitiqueue result (switch on): would 58086=1, fixed 58087=0, errors 58088=0",
+            "ts3fixes: graffitiqueue result (switch off): would 58086=1, fixed 58087=0, errors 58088=0",
+            "graffitiqueue result (switch on): would 58086=1, fixed 58087=1, errors 58088=0"
+          ]
+        },
+        "^ts3fixes: graffitiqueue result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: graffitiqueue result (switch on): would 58086=1, fixed 58087=1, errors 58088=2"
+          ],
+          "noMatch": [
+            "ts3fixes: graffitiqueue result (switch on): would 58086=1, fixed 58087=1, errors 58088=0",
+            "ts3fixes: graffitiqueue result (switch off): would 58086=1, fixed 58087=0, errors 58088=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

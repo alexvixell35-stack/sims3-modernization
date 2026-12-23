@@ -834,6 +834,7 @@ namespace Ts3Fixes
             ApplyFairyGifts();         // FairyGifts.cs (docs/6503): innerbeautyabort, skivviestest, pollenpunch; hooks only when on at load
             ApplyPetSmallFixes();      // PetSmallFixes.cs (docs/8900): petbedghost, lookatsback, arkbuilder, minorpetwait, stallgateportal, stallleader, raceplaceshown, junglegymfull, jumpfootprint, exhibitionlate; hooks only when on at load
             ApplyPetStall();           // PetStall.cs (docs/11001): stallsleeper, stallcleanfirst, foalstallhungry; hooks only when on at load
+            ApplySnFollowups();        // SnFollowups.cs (docs/6903): motivefillswap, unbreakablemore, graffitiqueue; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2231,6 +2232,7 @@ namespace Ts3Fixes
         // [54050-54058] innerbeautyabort / skivviestest / pollenpunch (FairyGifts.cs, docs/6503; block 54050-54069): would / fixed / errors each, in that order.
         // [76000-76029] petbedghost / lookatsback / arkbuilder / minorpetwait / stallgateportal / stallleader / raceplaceshown / junglegymfull / jumpfootprint / exhibitionlate (PetSmallFixes.cs, docs/8900; block 76000-76059): would / fixed / errors each, in that order.
         // [97030-97038] stallsleeper / stallcleanfirst / foalstallhungry (PetStall.cs, docs/11001; block 97030-97059): would / fixed / errors each, in that order.
+        // [58080-58088] motivefillswap / unbreakablemore / graffitiqueue (SnFollowups.cs, docs/6903; block 58080-58099): would / fixed / errors each, in that order.
         const int kCounterSlots = 116223;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -3359,6 +3361,9 @@ namespace Ts3Fixes
                 case "stallsleeper": return Instantiator.kStallsleeper;  // PetStall.cs (docs/11001): by their own choice nobody cleans a stall while the horse in it sleeps or follows an order, ON (better choice)
                 case "stallcleanfirst": return Instantiator.kStallcleanfirst;  // PetStall.cs (docs/11001): the family leads a tired horse into a clean stall, not into a dirty one that it refuses, ON (better choice)
                 case "foalstallhungry": return Instantiator.kFoalstallhungry;  // PetStall.cs (docs/11001): a hungry foal alone in a stall may look for food outside at "Hungry", not only at "Very Hungry", ON (EA bug fix)
+                case "motivefillswap": return Instantiator.kMotiveFillSwap;  // SnFollowups.cs (docs/6903): a fill of Energy or Hygiene also fills an alien's brain power or a mermaid's hydration, ON (EA bug fix)
+                case "unbreakablemore": return Instantiator.kUnbreakableMore;  // SnFollowups.cs (docs/6903): evil gnomes, tantrums and the alien shockwave leave Unbreakable objects alone, ON (EA bug fix)
+                case "graffitiqueue": return Instantiator.kGraffitiQueue;  // SnFollowups.cs (docs/6903): a cancelled street artist leaves the painter's tip jar and credit alone, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

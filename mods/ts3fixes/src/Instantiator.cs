@@ -406,6 +406,9 @@ namespace Ts3Fixes
         [Tunable] public static bool kJunglegymfull = true;  // ON by default (EA bug fix); junglegymfull (docs/8900): a full cat jungle gym is greyed out, as its tooltip says
         [Tunable] public static bool kJumpfootprint = true;  // ON by default (EA bug fix); jumpfootprint (docs/8900): a horse jump stays walkable after a kick, or an order to kick that was cancelled
         [Tunable] public static bool kExhibitionlate = true;  // ON by default (EA bug fix); exhibitionlate (docs/8900): a Sim who comes too late to a dog trick exhibition does not watch for ever
+        [Tunable] public static bool kMotiveFillSwap = true;  // ON by default (EA bug fix); motivefillswap (docs/6903): a fill of Energy or Hygiene also fills an alien's brain power or a mermaid's hydration
+        [Tunable] public static bool kUnbreakableMore = true;  // ON by default (EA bug fix); unbreakablemore (docs/6903): evil gnomes, tantrums and the alien shockwave leave Unbreakable objects alone
+        [Tunable] public static bool kGraffitiQueue = true;  // ON by default (EA bug fix); graffitiqueue (docs/6903): a cancelled street artist leaves the painter's tip jar and credit alone
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
