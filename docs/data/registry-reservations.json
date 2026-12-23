@@ -14937,6 +14937,26 @@
       "what": "electricianshock 112900-112902, bonerepair 112903-112905, troughleak 112906-112908, botrepaironce 112909-112911, handyself 112912-112914, the rest spare",
       "at": "2026-12-22T12:30:00.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-12221",
+      "kind": "doc",
+      "from": 12221,
+      "to": 12221,
+      "by": "urn-build-1222",
+      "what": "lasturnkeep, swurnkeep, lastsimhomelot, swabsentkids, swkin",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-112700",
+      "kind": "fixes",
+      "from": 112700,
+      "to": 112729,
+      "by": "mail-school-build-1222",
+      "what": "lasturnkeep 112700-112702, swurnkeep 112703-112705, lastsimhomelot 112706-112708, swabsentkids 112709-112711, swkin 112712-112714, the rest spare",
+      "at": "2026-12-22T12:30:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

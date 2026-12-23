@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro swurnkeep-force (2026-12-22): swurnkeep off then on (runtime switch, default on): the social worker's own step moves the child to a new family, then the child leaves the world as EA does it; off = BROKEN (would 112703), on = FIXED (fixed 112704). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-swurnkeep",
+      "note": "[est 8 min] swurnkeep off then on (runtime switch, default on): the social worker's own step moves the child to a new family, then the child leaves the world as EA does it; off = BROKEN (would 112703), on = FIXED (fixed 112704).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "swurnkeep-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSwurnkeep(, |$)": 1,
+        "^ts3fixes: swurnkeep result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: swurnkeep result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: swurnkeep result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSwurnkeep(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSwurnkeep, kZzz",
+            "ts3fixes: settings on: kSwurnkeep"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSwurnkeepX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: swurnkeep result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: swurnkeep result (switch off): would 112703=1, fixed 112704=0, errors 112705=0"
+          ],
+          "noMatch": [
+            "ts3fixes: swurnkeep result (switch off): would 112703=0, fixed 112704=0, errors 112705=0",
+            "ts3fixes: swurnkeep result (switch on): would 112703=1, fixed 112704=1, errors 112705=0",
+            "swurnkeep result (switch off): would 112703=1, fixed 112704=0, errors 112705=0"
+          ]
+        },
+        "^ts3fixes: swurnkeep result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: swurnkeep result (switch on): would 112703=1, fixed 112704=1, errors 112705=0"
+          ],
+          "noMatch": [
+            "ts3fixes: swurnkeep result (switch on): would 112703=1, fixed 112704=0, errors 112705=0",
+            "ts3fixes: swurnkeep result (switch off): would 112703=1, fixed 112704=0, errors 112705=0",
+            "swurnkeep result (switch on): would 112703=1, fixed 112704=1, errors 112705=0"
+          ]
+        },
+        "^ts3fixes: swurnkeep result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: swurnkeep result (switch on): would 112703=1, fixed 112704=1, errors 112705=2"
+          ],
+          "noMatch": [
+            "ts3fixes: swurnkeep result (switch on): would 112703=1, fixed 112704=1, errors 112705=0",
+            "ts3fixes: swurnkeep result (switch off): would 112703=1, fixed 112704=0, errors 112705=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

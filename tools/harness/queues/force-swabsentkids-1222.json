@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro swabsentkids-force (2026-12-22): swabsentkids off then on (runtime switch, default on): the social worker's own step for the end of a family runs with the child who is there; off = BROKEN (would 112709), on = FIXED (fixed 112710). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-swabsentkids",
+      "note": "[est 8 min] swabsentkids off then on (runtime switch, default on): the social worker's own step for the end of a family runs with the child who is there; off = BROKEN (would 112709), on = FIXED (fixed 112710).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "swabsentkids-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSwabsentkids(, |$)": 1,
+        "^ts3fixes: swabsentkids result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: swabsentkids result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: swabsentkids result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSwabsentkids(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSwabsentkids, kZzz",
+            "ts3fixes: settings on: kSwabsentkids"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSwabsentkidsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: swabsentkids result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: swabsentkids result (switch off): would 112709=1, fixed 112710=0, errors 112711=0"
+          ],
+          "noMatch": [
+            "ts3fixes: swabsentkids result (switch off): would 112709=0, fixed 112710=0, errors 112711=0",
+            "ts3fixes: swabsentkids result (switch on): would 112709=1, fixed 112710=1, errors 112711=0",
+            "swabsentkids result (switch off): would 112709=1, fixed 112710=0, errors 112711=0"
+          ]
+        },
+        "^ts3fixes: swabsentkids result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: swabsentkids result (switch on): would 112709=1, fixed 112710=1, errors 112711=0"
+          ],
+          "noMatch": [
+            "ts3fixes: swabsentkids result (switch on): would 112709=1, fixed 112710=0, errors 112711=0",
+            "ts3fixes: swabsentkids result (switch off): would 112709=1, fixed 112710=0, errors 112711=0",
+            "swabsentkids result (switch on): would 112709=1, fixed 112710=1, errors 112711=0"
+          ]
+        },
+        "^ts3fixes: swabsentkids result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: swabsentkids result (switch on): would 112709=1, fixed 112710=1, errors 112711=2"
+          ],
+          "noMatch": [
+            "ts3fixes: swabsentkids result (switch on): would 112709=1, fixed 112710=1, errors 112711=0",
+            "ts3fixes: swabsentkids result (switch off): would 112709=1, fixed 112710=0, errors 112711=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

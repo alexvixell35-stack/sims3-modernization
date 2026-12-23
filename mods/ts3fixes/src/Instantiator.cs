@@ -117,6 +117,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kTroughleak = true;  // ON by default (EA bug fix); troughleak (docs/12191): the leak of a failed water trough upgrade ends with EA's own maximum of puddles
         [Tunable] public static bool kBotrepaironce = true;  // ON by default (EA bug fix); botrepaironce (docs/12191): a HandiBot's repair counts once
         [Tunable] public static bool kHandyself = true;  // ON by default (EA bug fix); handyself (docs/12191): Sims with the Handy trait repair broken objects at home by themselves, as EA's tuning says
+        [Tunable] public static bool kLasturnkeep = true;  // ON by default (EA bug fix); lasturnkeep (docs/12221): when a family ends, the urns in the last Sim's pocket and in the family inventory go to the graveyard
+        [Tunable] public static bool kSwurnkeep = true;  // ON by default (EA bug fix); swurnkeep (docs/12221): urns in the pocket of a child whom the social worker takes are kept
+        [Tunable] public static bool kLastsimhomelot = true;  // ON by default (EA bug fix); lastsimhomelot (docs/12221): when the last Sim dies away from home, his home is tidied and not the place of death
+        [Tunable] public static bool kSwabsentkids = true;  // ON by default (EA bug fix); swabsentkids (docs/12221): when the social worker ends a family, children who are not in the world get a new family too
+        [Tunable] public static bool kSwkin = false;  // off by default; swkin (docs/12221): brothers and sisters whom the social worker takes come into one family
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

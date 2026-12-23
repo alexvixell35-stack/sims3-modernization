@@ -134,6 +134,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kTroughleak value="True" />
     <kBotrepaironce value="True" />
     <kHandyself value="True" />
+    <kLasturnkeep value="True" />
+    <kSwurnkeep value="True" />
+    <kLastsimhomelot value="True" />
+    <kSwabsentkids value="True" />
+    <kSwkin value="False" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />

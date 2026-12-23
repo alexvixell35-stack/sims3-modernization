@@ -1,0 +1,83 @@
+{
+  "note": "Forced repro swkin-force (2026-12-22): swkin off then on (runtime switch, default off, turned on at load for the job): the social worker's own step moves both, one after the other; off = BROKEN (would 112712), on = FIXED (fixed 112713). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-swkin",
+      "note": "[est 8 min] swkin off then on (runtime switch, default off, turned on at load for the job): the social worker's own step moves both, one after the other; off = BROKEN (would 112712), on = FIXED (fixed 112713).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "swkin-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kSwkin(, |$)": 1,
+        "^ts3fixes: swkin result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: swkin result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: swkin result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kSwkin(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kSwkin, kZzz",
+            "ts3fixes: settings on: kSwkin"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kSwkinX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: swkin result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: swkin result (switch off): would 112712=1, fixed 112713=0, errors 112714=0"
+          ],
+          "noMatch": [
+            "ts3fixes: swkin result (switch off): would 112712=0, fixed 112713=0, errors 112714=0",
+            "ts3fixes: swkin result (switch on): would 112712=1, fixed 112713=1, errors 112714=0",
+            "swkin result (switch off): would 112712=1, fixed 112713=0, errors 112714=0"
+          ]
+        },
+        "^ts3fixes: swkin result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: swkin result (switch on): would 112712=1, fixed 112713=1, errors 112714=0"
+          ],
+          "noMatch": [
+            "ts3fixes: swkin result (switch on): would 112712=1, fixed 112713=0, errors 112714=0",
+            "ts3fixes: swkin result (switch off): would 112712=1, fixed 112713=0, errors 112714=0",
+            "swkin result (switch on): would 112712=1, fixed 112713=1, errors 112714=0"
+          ]
+        },
+        "^ts3fixes: swkin result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: swkin result (switch on): would 112712=1, fixed 112713=1, errors 112714=2"
+          ],
+          "noMatch": [
+            "ts3fixes: swkin result (switch on): would 112712=1, fixed 112713=1, errors 112714=0",
+            "ts3fixes: swkin result (switch off): would 112712=1, fixed 112713=0, errors 112714=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "fixesPackage": "game-copy/ts3fixes.package.swkin",
+      "pinReason": "swkin is off by default and its hooks install only when it is on at load: package built with build-fixes.ts --on kSwkin"
+    }
+  ]
+}
