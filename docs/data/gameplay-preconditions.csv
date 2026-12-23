@@ -660,3 +660,8 @@ woohootysent_force,ForceTextSendHandlers,Live,none (test setup: listens for one 
 woohootyout_force,ForceTextSendHandlers,Live,none (test setup: gives an NPC away from home two waiting orders; undo cancels them),harness,,handler,none
 drawerfootprint_force,ForceTextSendHandlers,Live,none (test setup: puts a new dresser near an NPC; undo removes it),harness,,handler,none
 hopscotchfootprint_force,ForceTextSendHandlers,Live,none (test setup: puts a new hopscotch court near an NPC; undo removes it),harness,,handler,none
+putdownherefirst_force,ForceHomeLifeHandlers,Live,none (test setup: makes a Sim and a toddler and gives orders; undo deletes them),harness,,handler,none
+petputdownfirst_force,ForceHomeLifeHandlers,Live,none (test setup: makes a Sim and a cat and gives orders; undo deletes them),harness,,handler,none
+coldfireplace_force,ForceHomeLifeHandlers,Live,none (test setup: changes a fireplace's upgrade and lights it for a moment; undo puts it out),harness,,handler,none
+hackcancel_force,ForceHomeLifeHandlers,Live,none (test setup: makes a Sim who hacks a club's list; undo deletes her and clears the ropes' list),harness,,handler,none
+forumreplyfirst_force,ForceHomeLifeHandlers,Live,none (test setup: makes a Sim with two forum posts; undo deletes them),harness,,handler,none

@@ -309,6 +309,11 @@ namespace Ts3Fixes
         [Tunable] public static bool kWoohootyout = true;  // ON by default (EA bug fix); woohootyout (docs/12275): the guest of a WooHooty text arrives while the texter is out: his orders stay
         [Tunable] public static bool kDrawerfootprint = true;  // ON by default (EA bug fix); drawerfootprint (docs/12275): the footprint of an open drawer goes off when the order ends without closing it
         [Tunable] public static bool kHopscotchfootprint = true;  // ON by default (EA bug fix); hopscotchfootprint (docs/12275): the footprint of a hopscotch court goes off when a turn ends before the jump
+        [Tunable] public static bool kPutdownherefirst = true;  // ON by default (EA bug fix); putdownherefirst (docs/12277): "Put down here" with a child is done before the orders that wait
+        [Tunable] public static bool kPetputdownfirst = true;  // ON by default (EA bug fix); petputdownfirst (docs/12277): "Put down here" with a pet in the arms is done before the orders that wait
+        [Tunable] public static bool kColdfireplace = true;  // ON by default (EA bug fix); coldfireplace (docs/12277): a fireplace that is out has no fire-danger alarm
+        [Tunable] public static bool kHackcancel = false;  // OFF by default (takes a shortcut from the player); hackcancel (docs/12277): a cancelled "Hack onto club listing" grants nothing
+        [Tunable] public static bool kForumreplyfirst = true;  // ON by default (EA bug fix); forumreplyfirst (docs/12277): a forum post with a reply is shown before one that still waits
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kSvcLeaveAlarm = true;  // ON (EA intent, 2026-12-21); svcleavealarm (docs/12100): a maid's finish alarm and a babysitter's check-for-child alarm do nothing once the worker is leaving or fired
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops

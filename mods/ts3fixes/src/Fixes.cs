@@ -813,6 +813,7 @@ namespace Ts3Fixes
             ApplySpeakers();           // SpeakerFix.cs (docs/12271): speakerghost, speakersparks, speakersilent, kegvenuehome, speakernostereo; hooks only when on at load
             ApplyBarHours();           // BarHours.cs (docs/12274): werewolfhours, bribekickedout, jamstereohours; hooks only when on at load
             ApplyTextSend();           // TextSend.cs (docs/12275): admirertext, woohootysent, woohootyout, drawerfootprint, hopscotchfootprint; hooks only when on at load
+            ApplyHomeLife();           // HomeLifeFix.cs (docs/12277): putdownherefirst, petputdownfirst, coldfireplace, hackcancel, forumreplyfirst; hooks only when on at load
             ApplySmcSetActor();        // SmcSetActor.cs: StateMachineClient.SetActor for servingshare (docs/686 §14), a one-int test while nothing is armed
             ApplyElevSkip();           // docs/686 §33 (ElevSkip.cs): elevskip / elevskiphh / elevskiphhunseen, elevtriplog; elevskip ON by default since the 2026-11-27 import, the rest off (counts either way); swaps ElevatorDoorsPortalComponent.TryTeleportSkip and ElevatorPortalComponent.OnPortalStart, the line step is in CrowdPort.cs CpLineHook
             ApplyElevParked();         // docs/686 §34 (ElevParked.cs): elevparked / elevparkedhh; elevparked ON by default since the 2026-11-27 import, elevparkedhh off (counts either way); swaps ElevatorDoorsPortalComponent.OnApproachingPortalObject
@@ -2189,7 +2190,8 @@ namespace Ts3Fixes
         // [115763-115777] speakerghost / speakersparks / speakersilent / kegvenuehome / speakernostereo (SpeakerFix.cs, docs/12271; block 115763-115792): would / fixed / errors each, in that order.
         // [115853-115861] werewolfhours / bribekickedout / jamstereohours (BarHours.cs, docs/12274; block 115853-115882): would / fixed / errors each, in that order.
         // [115883-115897] admirertext / woohootysent / woohootyout / drawerfootprint / hopscotchfootprint (TextSend.cs, docs/12275; block 115883-115912): would / fixed / errors each, in that order.
-        const int kCounterSlots = 115913;
+        // [115943-115957] putdownherefirst / petputdownfirst / coldfireplace / hackcancel / forumreplyfirst (HomeLifeFix.cs, docs/12277; block 115943-115972): would / fixed / errors each, in that order.
+        const int kCounterSlots = 115973;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
         // [8710-8719] vhomefadewalk outer fade + servicefadewalk (VhomeFadeWalk.cs, docs/783 §3; slots picked 2026-12-09 above every origin post/* branch):
@@ -3220,6 +3222,11 @@ namespace Ts3Fixes
                 case "woohootyout": return Instantiator.kWoohootyout;  // TextSend.cs (docs/12275): the guest of a WooHooty text arrives while the texter is out: his orders stay, ON (EA bug fix)
                 case "drawerfootprint": return Instantiator.kDrawerfootprint;  // TextSend.cs (docs/12275): the footprint of an open drawer goes off when the order ends without closing it, ON (EA bug fix)
                 case "hopscotchfootprint": return Instantiator.kHopscotchfootprint;  // TextSend.cs (docs/12275): the footprint of a hopscotch court goes off when a turn ends before the jump, ON (EA bug fix)
+                case "putdownherefirst": return Instantiator.kPutdownherefirst;  // HomeLifeFix.cs (docs/12277): "Put down here" with a child is done before the orders that wait, ON (EA bug fix)
+                case "petputdownfirst": return Instantiator.kPetputdownfirst;  // HomeLifeFix.cs (docs/12277): "Put down here" with a pet in the arms is done before the orders that wait, ON (EA bug fix)
+                case "coldfireplace": return Instantiator.kColdfireplace;  // HomeLifeFix.cs (docs/12277): a fireplace that is out has no fire-danger alarm, ON (EA bug fix)
+                case "hackcancel": return Instantiator.kHackcancel;  // HomeLifeFix.cs (docs/12277): a cancelled "Hack onto club listing" grants nothing, OFF (takes a shortcut from the player)
+                case "forumreplyfirst": return Instantiator.kForumreplyfirst;  // HomeLifeFix.cs (docs/12277): a forum post with a reply is shown before one that still waits, ON (EA bug fix)
                 case "standwaitfix": return Instantiator.kStandWaitFix;  // StandWait.cs (docs/686): a blocked obstacle stand-and-wait yields to pushes, pushes its blockers, passes when only people block, ON (2026-11-29 decision)
                 case "standwaitlocked": return Instantiator.kStandWaitLocked;  // StandWaitLocked.cs (docs/686 §7): a stand-and-wait at a privacy-locked room ends after kStandWaitLockedCycles cycles, ON (2026-11-28 import)
                 case "standwaitlockedhh": return Instantiator.kStandWaitLockedHousehold;  // StandWaitLocked.cs (docs/686 §7): standwaitlocked for household and selected Sims too, ON (2026-11-28 import)

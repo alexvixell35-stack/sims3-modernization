@@ -1,0 +1,81 @@
+{
+  "note": "Forced repro putdownherefirst-force (2026-12-23): putdownherefirst off then on (runtime switch, default on): he walks a few steps, has 'turn on the stereo' waiting, and is told to put the toddler down 5 to 10 m away; off = BROKEN (would 115943), on = FIXED (fixed 115944). Built from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-putdownherefirst",
+      "note": "[est 8 min] putdownherefirst off then on (runtime switch, default on): he walks a few steps, has 'turn on the stereo' waiting, and is told to put the toddler down 5 to 10 m away; off = BROKEN (would 115943), on = FIXED (fixed 115944).",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "putdownherefirst-force"
+      },
+      "timeoutMin": 18,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kPutdownherefirst(, |$)": 1,
+        "^ts3fixes: putdownherefirst result \\(switch off\\): would \\d+=[1-9]": 1,
+        "^ts3fixes: putdownherefirst result \\(switch on\\): .*fixed \\d+=[1-9]": 1
+      },
+      "logForbid": {
+        "^ts3fixes: putdownherefirst result .*errors \\d+=[1-9]": 0,
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kPutdownherefirst(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kPutdownherefirst, kZzz",
+            "ts3fixes: settings on: kPutdownherefirst"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kPutdownherefirstX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: putdownherefirst result \\(switch off\\): would \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: putdownherefirst result (switch off): would 115943=1, fixed 115944=0, errors 115945=0"
+          ],
+          "noMatch": [
+            "ts3fixes: putdownherefirst result (switch off): would 115943=0, fixed 115944=0, errors 115945=0",
+            "ts3fixes: putdownherefirst result (switch on): would 115943=1, fixed 115944=1, errors 115945=0",
+            "putdownherefirst result (switch off): would 115943=1, fixed 115944=0, errors 115945=0"
+          ]
+        },
+        "^ts3fixes: putdownherefirst result \\(switch on\\): .*fixed \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: putdownherefirst result (switch on): would 115943=1, fixed 115944=1, errors 115945=0"
+          ],
+          "noMatch": [
+            "ts3fixes: putdownherefirst result (switch on): would 115943=1, fixed 115944=0, errors 115945=0",
+            "ts3fixes: putdownherefirst result (switch off): would 115943=1, fixed 115944=0, errors 115945=0",
+            "putdownherefirst result (switch on): would 115943=1, fixed 115944=1, errors 115945=0"
+          ]
+        },
+        "^ts3fixes: putdownherefirst result .*errors \\d+=[1-9]": {
+          "match": [
+            "ts3fixes: putdownherefirst result (switch on): would 115943=1, fixed 115944=1, errors 115945=2"
+          ],
+          "noMatch": [
+            "ts3fixes: putdownherefirst result (switch on): would 115943=1, fixed 115944=1, errors 115945=0",
+            "ts3fixes: putdownherefirst result (switch off): would 115943=1, fixed 115944=0, errors 115945=0"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

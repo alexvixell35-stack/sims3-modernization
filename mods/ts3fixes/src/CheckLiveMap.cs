@@ -206,6 +206,7 @@ namespace Ts3Fixes
                 case "cleanupvfx": return EpLive(typeof(B12CvHook), 1, "sCvList", sCvList, null);
                 case "cloudedborn": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CbAptHooks), 1), EpLive(typeof(CbChestHooks), 1)), EpLive(typeof(CbEpVenueHook), 1)), EpLive(typeof(CbHooks), 4)), EpLive(typeof(CbLotHook), 2)), EpLive(typeof(CbSaveHook), 2)), EpLive(typeof(CbTruckHook), 2));
                 case "coffeenorecipe": return EpJoin(EpLive(typeof(CofsClickHook), 0, "sCofsRowDrink", sCofsRowDrink, null), EpLive(typeof(CofsCoffeeHook), 0, "sCofsMachineDrink", sCofsMachineDrink, null));
+                case "coldfireplace": return EpJoin(EpLive(typeof(HlfDangerHook), 0), EpLive(typeof(HlfUpgradeHook), 0));
                 case "combojob": return EpJoin(EpJoin(EpJoin(EpLive(typeof(ComboJobHook), 1), EpLive(typeof(ComboJobMapTagHook), 1)), EpLive(typeof(ComboOppHook), 2)), EpLive(typeof(ComboOppTestHook), 4));
                 case "comboopp": return EpJoin(EpJoin(EpLive(typeof(ComboOppHook), 2), EpLive(typeof(ComboOppListenerHook), 1, "sRhListenerTargets", sRhListenerTargets, null, "sRhEventTarget", sRhEventTarget, null)), EpLive(typeof(ComboOppTestHook), 4));
                 case "comboprotest": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(CeremonySpotHook), 1), EpLive(typeof(ComboOppHook), 2)), EpLive(typeof(ComboOppTestHook), 4)), EpLive(typeof(ComboProtestHook), 1)), EpLive(typeof(EventCrowdRingHook), 1));
@@ -414,6 +415,7 @@ namespace Ts3Fixes
                 case "forcedtraitroom": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FtrBotHook), 1), EpLive(typeof(FtrCursedHook), 1)), EpLive(typeof(FtrDeathHook), 1)), EpLive(typeof(FtrGhostHook), 1)), EpLive(typeof(FtrMaidHook), 0, "sFtrMaidRude", sFtrMaidRude, typeof(bool))), EpLive(typeof(FtrTrashHook), 1)), EpLive(typeof(FtrUnicornHook), 1)), EpLive(typeof(XwgPoolHook), 0));
                 case "forcedtraitroomhh": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FtrBotHook), 1), EpLive(typeof(FtrCursedHook), 1)), EpLive(typeof(FtrDeathHook), 1)), EpLive(typeof(FtrGhostHook), 1)), EpLive(typeof(FtrMaidHook), 0, "sFtrMaidRude", sFtrMaidRude, typeof(bool))), EpLive(typeof(FtrTrashHook), 1)), EpLive(typeof(FtrUnicornHook), 1)), EpLive(typeof(XwgPoolHook), 0));
                 case "foreignvisittrip": return EpJoin(EpJoin(EpLive(typeof(TpeMoveHook), 0), EpLive(typeof(TpeReturnHook), 0)), EpLive(typeof(TpeVisitHook), 0));
+                case "forumreplyfirst": return EpLive(typeof(HlfForumHook), 0);
                 case "frankentopicbot": return EpJoin(EpLive(typeof(SavGetHook), 1), EpLive(typeof(SavJuicedHook), 2));
                 case "frankentopicbothh": return EpJoin(EpLive(typeof(SavGetHook), 1), EpLive(typeof(SavJuicedHook), 2));
                 case "freegamenote": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(ClkAvailHook), 0), EpLive(typeof(ClkCloneHook), 0)), EpLive(typeof(ClkFailHook), 0)), EpLive(typeof(ClkGameHook), 0)), EpLive(typeof(ClkGemHook), 0)), EpLive(typeof(ClkHerbHook), 0)), EpLive(typeof(ClkInsectHook), 0)), EpLive(typeof(ClkInviteHook), 0)), EpLive(typeof(ClkManyHook), 0)), EpLive(typeof(ClkOutcomeHook), 0)), EpLive(typeof(ClkOverHook), 0)), EpLive(typeof(ClkPlantHook), 0)), EpLive(typeof(ClkResearchHook), 0)), EpLive(typeof(ClkSeedHook), 0)), EpLive(typeof(ClkShowHook), 0)), EpLive(typeof(ClkTextHook), 0));
@@ -473,6 +475,7 @@ namespace Ts3Fixes
                 case "grouptalkstale": return EpLive(typeof(GtHook), 2, "sGtField", sGtField, null, "sGtMembers", sGtMembers, "get");
                 case "guitargnomeboost": return EpLive(typeof(BGgHook), 1);
                 case "gypsyfishpick": return EpJoin(EpJoin(EpLive(typeof(S3CrowdHook), 0), EpLive(typeof(S3FishHook), 0, "sS3Fish", sS3Fish, null, "sS3Fish", sS3Fish, "static")), EpLive(typeof(S3RelicHook), 0));
+                case "hackcancel": return EpLive(typeof(HlfHackHook), 0);
                 case "handsetreset": return EpLive(typeof(HandsetResetHook), 1, "sOuSetState", sOuSetState, 1);
                 case "harvestextras": return EpLive(typeof(B13HeHook), 2, "sHeHarvest", sHeHarvest, 3);
                 case "harvestquality": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(GrdAskHook), 0), EpLive(typeof(GrdBlessHook), 0)), EpLive(typeof(GrdDormHook), 0)), EpLive(typeof(GrdFertDefHook), 0)), EpLive(typeof(GrdFertTestHook), 0)), EpLive(typeof(GrdMateHook), 0)), EpLive(typeof(GrdNearHook), 0)), EpLive(typeof(GrdQualHook), 0)), EpLive(typeof(GrdRainHook), 0)), EpLive(typeof(GrdReserveHook), 0)), EpLive(typeof(GrdSeedHook), 0)), EpLive(typeof(GrdStationHook), 0)), EpLive(typeof(GrdWaterDefHook), 0)), EpLive(typeof(GrdWaterRunHook), 0)), EpLive(typeof(GrdWetHook), 0));
@@ -805,6 +808,7 @@ namespace Ts3Fixes
                 case "petpotionowner": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(FhsCallHook), 0), EpLive(typeof(FhsCreditHook), 0)), EpLive(typeof(FhsPaperHook), 0)), EpLive(typeof(FhsPotionHook), 0)), EpLive(typeof(FhsSaleHook), 0));
                 case "petpuddletile": return EpLive(typeof(PetPuddleHook), 2);
                 case "petsaveorphan": return EpLive(typeof(PsoClearHook), 1);
+                case "petputdownfirst": return EpLive(typeof(HlfPetHook), 0);
                 case "petstartleskip": return EpLive(typeof(PetStartleSkipHook), 1);
                 case "peturnhome": return EpJoin(EpLive(typeof(TrdBackHook), 0), EpLive(typeof(TrdLeaveHook), 0));
                 case "peturnplace": return EpLive(typeof(TrdPlaceHook), 0);
@@ -884,6 +888,7 @@ namespace Ts3Fixes
                 case "putawaydestroy": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
                 case "putawaydestroyhh": return EpJoin(EpJoin(EpLive(typeof(FddBuyHook), 1), EpLive(typeof(FddFridgeHook), 1)), EpLive(typeof(FddStoreHook), 1));
                 case "putawaynohome": return EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(MlsAwayHook), 0), EpLive(typeof(MlsCancelHook), 0)), EpLive(typeof(MlsDishHook), 0)), EpLive(typeof(MlsPanHook), 0)), EpLive(typeof(MlsPotHook), 0));
+                case "putdownherefirst": return EpLive(typeof(HlfChildHook), 0);
                 case "putdowninuse": return EpJoin(EpLive(typeof(PutDownInUseHook), 1), EpLive(typeof(VoodooPutDownInUseHook), 0));
                 case "putdownplace": return EpLive(typeof(PdHook), 1);
                 case "putdownplaced": return EpJoin(EpLive(typeof(B12PpHook), 1), EpLive(typeof(B12PpTrigger), 1));

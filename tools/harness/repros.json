@@ -351276,5 +351276,1418 @@
         ]
       }
     }
+  },
+  {
+    "id": "putdownherefirst-force",
+    "bug": "\"put down here\" with a child is done after the orders that already wait, and the first of them that needs free hands puts the child down where the Sim stands (docs/12277)",
+    "fix": "ts3fixes HomeLifeFix.cs: putdownherefirst (default on, EA bug fix), docs/12277",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: \"put down here\" with a child is done after the orders that already wait, and the first of them that needs free hands puts the child down where the Sim stands. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115943 up). on: 'verdict: FIXED' (fixed 115944 up). errors 115945 = 0.",
+    "switches": [
+      "putdownherefirst"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the orders need time"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Stereo",
+          "name": "stereo",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a stereo on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "putdownherefirst": false
+        },
+        "mustMatch": "\"putdownherefirst\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "putdownherefirst_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 25,
+        "note": "off arm: a new grown Sim picks up a new toddler",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "putdownherefirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "off arm: he walks a few steps, has 'turn on the stereo' waiting, and is told to put the toddler down 5 to 10 m away",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "putdownherefirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PutdownherefirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "putdownherefirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "putdownherefirst": true
+        },
+        "mustMatch": "\"putdownherefirst\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "putdownherefirst_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 25,
+        "note": "on arm: a new grown Sim picks up a new toddler",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "putdownherefirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "on arm: he walks a few steps, has 'turn on the stereo' waiting, and is told to put the toddler down 5 to 10 m away",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "putdownherefirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PutdownherefirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "putdownherefirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "putdownherefirst": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "putdownherefirst": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "putdownherefirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"putdownherefirst force (switch off): the Toddler sits 6.8 m from the chosen spot, the waiting order has run; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"putdownherefirst force (switch on): the Toddler sits 0.4 m from the chosen spot, the waiting order has run; would 1, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"putdownherefirst force (switch off): the Toddler sits 6.8 m from the chosen spot, the waiting order has run; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"putdownherefirst force (switch on): the Toddler sits 0.4 m from the chosen spot, the waiting order has run; would 1, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"putdownherefirst force (switch off): the Toddler sits 6.8 m from the chosen spot, the waiting order has run; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"putdownherefirst force (switch on): the Toddler sits 0.4 m from the chosen spot, the waiting order has run; would 1, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"putdownherefirst\":false": {
+        "match": [
+          "{\"putdownherefirst\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"putdownherefirst\":true}"
+        ]
+      },
+      "\"putdownherefirst\":true": {
+        "match": [
+          "{\"putdownherefirst\":true}"
+        ],
+        "noMatch": [
+          "{\"putdownherefirst\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "putdownherefirst result (switch off): would 115943=1, fixed 115944=0, errors 115945=0"
+        ],
+        "noMatch": [
+          "putdownherefirst result (switch on): would 115943=1, fixed 115944=1, errors 115945=0",
+          "putdownherefirst result (switch off): would 115943=0, fixed 115944=0, errors 115945=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "putdownherefirst result (switch on): would 115943=1, fixed 115944=1, errors 115945=0"
+        ],
+        "noMatch": [
+          "putdownherefirst result (switch off): would 115943=1, fixed 115944=0, errors 115945=0",
+          "putdownherefirst result (switch on): would 115943=1, fixed 115944=1, errors 115945=2",
+          "putdownherefirst result (switch on): would 115943=1, fixed 115944=0, errors 115945=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "petputdownfirst-force",
+    "bug": "\"put down here\" with a pet goes to the end of the list, and the next order puts the pet down where the Sim stands (docs/12277)",
+    "fix": "ts3fixes HomeLifeFix.cs: petputdownfirst (default on, EA bug fix), docs/12277",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: \"put down here\" with a pet goes to the end of the list, and the next order puts the pet down where the Sim stands. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115946 up). on: 'verdict: FIXED' (fixed 115947 up). errors 115948 = 0.",
+    "switches": [
+      "petputdownfirst"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the orders need time"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Stereo",
+          "name": "stereo",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a stereo on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petputdownfirst": false
+        },
+        "mustMatch": "\"petputdownfirst\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "petputdownfirst_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 25,
+        "note": "off arm: a new grown Sim picks up a new cat",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "petputdownfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "off arm: he is told to put the cat down 5 to 10 m away and then to turn on the stereo",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "petputdownfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetputdownfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petputdownfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petputdownfirst": true
+        },
+        "mustMatch": "\"petputdownfirst\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "petputdownfirst_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 25,
+        "note": "on arm: a new grown Sim picks up a new cat",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "petputdownfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 45,
+        "note": "on arm: he is told to put the cat down 5 to 10 m away and then to turn on the stereo",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "petputdownfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.PetputdownfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "petputdownfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "petputdownfirst": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "petputdownfirst": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "petputdownfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"petputdownfirst force (switch off): the Cat sits 6.8 m from the chosen spot, the waiting order has run; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petputdownfirst force (switch on): the Cat sits 0.4 m from the chosen spot, the waiting order has run; would 1, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"petputdownfirst force (switch off): the Cat sits 6.8 m from the chosen spot, the waiting order has run; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"petputdownfirst force (switch on): the Cat sits 0.4 m from the chosen spot, the waiting order has run; would 1, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"petputdownfirst force (switch off): the Cat sits 6.8 m from the chosen spot, the waiting order has run; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"petputdownfirst force (switch on): the Cat sits 0.4 m from the chosen spot, the waiting order has run; would 1, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"petputdownfirst\":false": {
+        "match": [
+          "{\"petputdownfirst\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"petputdownfirst\":true}"
+        ]
+      },
+      "\"petputdownfirst\":true": {
+        "match": [
+          "{\"petputdownfirst\":true}"
+        ],
+        "noMatch": [
+          "{\"petputdownfirst\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "petputdownfirst result (switch off): would 115946=1, fixed 115947=0, errors 115948=0"
+        ],
+        "noMatch": [
+          "petputdownfirst result (switch on): would 115946=1, fixed 115947=1, errors 115948=0",
+          "petputdownfirst result (switch off): would 115946=0, fixed 115947=0, errors 115948=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "petputdownfirst result (switch on): would 115946=1, fixed 115947=1, errors 115948=0"
+        ],
+        "noMatch": [
+          "petputdownfirst result (switch off): would 115946=1, fixed 115947=0, errors 115948=0",
+          "petputdownfirst result (switch on): would 115946=1, fixed 115947=1, errors 115948=2",
+          "petputdownfirst result (switch on): would 115946=1, fixed 115947=0, errors 115948=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "coldfireplace-force",
+    "bug": "a fireplace whose upgrade is changed from fireproof while it is out gets the fire-danger alarm of a burning one (docs/12277)",
+    "fix": "ts3fixes HomeLifeFix.cs: coldfireplace (default on, EA bug fix), docs/12277",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a fireplace whose upgrade is changed from fireproof while it is out gets the fire-danger alarm of a burning one. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115949 up). on: 'verdict: FIXED' (fixed 115950 up). errors 115951 = 0.",
+    "switches": [
+      "coldfireplace"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "FireplaceCheap",
+          "name": "fireplacecheap",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a fireplace on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coldfireplace": false
+        },
+        "mustMatch": "\"coldfireplace\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "coldfireplace_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: the fireplace is put out and has no upgrade",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "coldfireplace_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: control with a burning fire, then the upgrade is changed while the fire is out",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "coldfireplace_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ColdfireplaceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "coldfireplace_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coldfireplace": true
+        },
+        "mustMatch": "\"coldfireplace\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "coldfireplace_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: the fireplace is put out and has no upgrade",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "coldfireplace_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: control with a burning fire, then the upgrade is changed while the fire is out",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "coldfireplace_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ColdfireplaceCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "coldfireplace_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coldfireplace": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "coldfireplace": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "coldfireplace_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"coldfireplace force (switch off): upgrade changed from fireproof while the fire is out: fire-danger alarm True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"coldfireplace force (switch on): upgrade changed from fireproof while the fire is out: fire-danger alarm False, an old one after its first check False; would 1, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"coldfireplace force (switch off): upgrade changed from fireproof while the fire is out: fire-danger alarm True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"coldfireplace force (switch on): upgrade changed from fireproof while the fire is out: fire-danger alarm False, an old one after its first check False; would 1, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"coldfireplace force (switch off): upgrade changed from fireproof while the fire is out: fire-danger alarm True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"coldfireplace force (switch on): upgrade changed from fireproof while the fire is out: fire-danger alarm False, an old one after its first check False; would 1, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"coldfireplace\":false": {
+        "match": [
+          "{\"coldfireplace\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"coldfireplace\":true}"
+        ]
+      },
+      "\"coldfireplace\":true": {
+        "match": [
+          "{\"coldfireplace\":true}"
+        ],
+        "noMatch": [
+          "{\"coldfireplace\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "coldfireplace result (switch off): would 115949=1, fixed 115950=0, errors 115951=0"
+        ],
+        "noMatch": [
+          "coldfireplace result (switch on): would 115949=1, fixed 115950=1, errors 115951=0",
+          "coldfireplace result (switch off): would 115949=0, fixed 115950=0, errors 115951=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "coldfireplace result (switch on): would 115949=1, fixed 115950=1, errors 115951=0"
+        ],
+        "noMatch": [
+          "coldfireplace result (switch off): would 115949=1, fixed 115950=0, errors 115951=0",
+          "coldfireplace result (switch on): would 115949=1, fixed 115950=1, errors 115951=2",
+          "coldfireplace result (switch on): would 115949=1, fixed 115950=0, errors 115951=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "hackcancel-force",
+    "bug": "\"Hack onto club listing\" that is cancelled still gives access, moodlet and cooldown (docs/12277)",
+    "fix": "ts3fixes HomeLifeFix.cs: hackcancel (default off, EA bug fix), docs/12277",
+    "save": "Baseline-BP-Spring; package built with build-fixes.ts --on kHackcancel",
+    "note": "Case trace: \"Hack onto club listing\" that is cancelled still gives access, moodlet and cooldown. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115952 up). on: 'verdict: FIXED' (fixed 115953 up). errors 115954 = 0.",
+    "switches": [
+      "hackcancel"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "the orders need time"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "Computer",
+          "name": "computer",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a computer on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hackcancel": false
+        },
+        "mustMatch": "\"hackcancel\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "hackcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "off arm: a new Computer Whiz beside the computer, and a club that refuses her",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "hackcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "off arm: she hacks the club's list and is cancelled in the first Sim minutes",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "hackcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HackcancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hackcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hackcancel": true
+        },
+        "mustMatch": "\"hackcancel\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "hackcancel_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 2,
+        "note": "on arm: a new Computer Whiz beside the computer, and a club that refuses her",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "hackcancel_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 60,
+        "note": "on arm: she hacks the club's list and is cancelled in the first Sim minutes",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "hackcancel_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.HackcancelCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "hackcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "hackcancel": false
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "hackcancel": false
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "hackcancel_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"hackcancel force (switch off): hack cancelled at its start: access, moodlet and cooldown True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hackcancel force (switch on): hack cancelled at its start: access, moodlet and cooldown False; would 1, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"hackcancel force (switch off): hack cancelled at its start: access, moodlet and cooldown True; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"hackcancel force (switch on): hack cancelled at its start: access, moodlet and cooldown False; would 1, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"hackcancel force (switch off): hack cancelled at its start: access, moodlet and cooldown True; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"hackcancel force (switch on): hack cancelled at its start: access, moodlet and cooldown False; would 1, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"hackcancel\":false": {
+        "match": [
+          "{\"hackcancel\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"hackcancel\":true}"
+        ]
+      },
+      "\"hackcancel\":true": {
+        "match": [
+          "{\"hackcancel\":true}"
+        ],
+        "noMatch": [
+          "{\"hackcancel\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "hackcancel result (switch off): would 115952=1, fixed 115953=0, errors 115954=0"
+        ],
+        "noMatch": [
+          "hackcancel result (switch on): would 115952=1, fixed 115953=1, errors 115954=0",
+          "hackcancel result (switch off): would 115952=0, fixed 115953=0, errors 115954=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "hackcancel result (switch on): would 115952=1, fixed 115953=1, errors 115954=0"
+        ],
+        "noMatch": [
+          "hackcancel result (switch off): would 115952=1, fixed 115953=0, errors 115954=0",
+          "hackcancel result (switch on): would 115952=1, fixed 115953=1, errors 115954=2",
+          "hackcancel result (switch on): would 115952=1, fixed 115953=0, errors 115954=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "forumreplyfirst-force",
+    "bug": "a forum post that waits hides the reply to a later one (docs/12277)",
+    "fix": "ts3fixes HomeLifeFix.cs: forumreplyfirst (default on, EA bug fix), docs/12277",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a forum post that waits hides the reply to a later one. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "off: 'verdict: BROKEN' (would 115955 up). on: 'verdict: FIXED' (fixed 115956 up). errors 115957 = 0.",
+    "switches": [
+      "forumreplyfirst"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "forumreplyfirst": false
+        },
+        "mustMatch": "\"forumreplyfirst\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "forumreplyfirst_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "off arm: a new grown Sim without posts",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "forumreplyfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "off arm: she posts twice and the second post gets a reply",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "forumreplyfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch off\\).*verdict: BROKEN",
+        "note": "off arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ForumreplyfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch off\\): would \\d+=[1-9]",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "forumreplyfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "off arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "forumreplyfirst": true
+        },
+        "mustMatch": "\"forumreplyfirst\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "forumreplyfirst_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "note": "on arm: a new grown Sim without posts",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "forumreplyfirst_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "note": "on arm: she posts twice and the second post gets a reply",
+        "timeoutS": 90
+      },
+      {
+        "cmd": "forumreplyfirst_force",
+        "args": {
+          "op": "read"
+        },
+        "mustMatch": "\\(switch on\\).*verdict: FIXED",
+        "note": "on arm verdict"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.ForumreplyfirstCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "forumreplyfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "waitS": 1,
+        "note": "on arm: undo the setup"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "forumreplyfirst": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "forumreplyfirst": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "forumreplyfirst_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\\(switch off\\).*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"forumreplyfirst force (switch off): two posts, the second has a reply: the reply is shown False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"forumreplyfirst force (switch on): two posts, the second has a reply: the reply is shown True; would 1, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"forumreplyfirst force (switch off): two posts, the second has a reply: the reply is shown False; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\\(switch on\\).*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"forumreplyfirst force (switch on): two posts, the second has a reply: the reply is shown True; would 1, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"forumreplyfirst force (switch off): two posts, the second has a reply: the reply is shown False; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"forumreplyfirst force (switch on): two posts, the second has a reply: the reply is shown True; would 1, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "\"forumreplyfirst\":false": {
+        "match": [
+          "{\"forumreplyfirst\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"forumreplyfirst\":true}"
+        ]
+      },
+      "\"forumreplyfirst\":true": {
+        "match": [
+          "{\"forumreplyfirst\":true}"
+        ],
+        "noMatch": [
+          "{\"forumreplyfirst\":false}"
+        ]
+      },
+      "\\(switch off\\): would \\d+=[1-9]": {
+        "match": [
+          "forumreplyfirst result (switch off): would 115955=1, fixed 115956=0, errors 115957=0"
+        ],
+        "noMatch": [
+          "forumreplyfirst result (switch on): would 115955=1, fixed 115956=1, errors 115957=0",
+          "forumreplyfirst result (switch off): would 115955=0, fixed 115956=0, errors 115957=0"
+        ]
+      },
+      "\\(switch on\\): .*fixed \\d+=[1-9].*errors \\d+=0\\b": {
+        "match": [
+          "forumreplyfirst result (switch on): would 115955=1, fixed 115956=1, errors 115957=0"
+        ],
+        "noMatch": [
+          "forumreplyfirst result (switch off): would 115955=1, fixed 115956=0, errors 115957=0",
+          "forumreplyfirst result (switch on): would 115955=1, fixed 115956=1, errors 115957=2",
+          "forumreplyfirst result (switch on): would 115955=1, fixed 115956=0, errors 115957=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "coldfireplace-save",
+    "bug": "A save made with a fire-danger alarm on a fireplace that is out has to load with the fix on, and the alarm has to end at its first check (docs/12277)",
+    "fix": "ts3fixes HomeLifeFix.cs: coldfireplace (default on, EA bug fix), docs/12277",
+    "save": "Baseline-BP-Spring",
+    "note": "Save test. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "Census: 1 or more alarms before the save, 0 half a Sim hour after the load, 0 after the second load. No script error.",
+    "switches": [
+      "coldfireplace"
+    ],
+    "steps": [
+      {
+        "cmd": "autopilot",
+        "args": {
+          "enabled": true,
+          "speed": "none",
+          "dialogs": true
+        },
+        "waitS": 2,
+        "setup": true,
+        "note": "messages are answered"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "setup": true
+      },
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "buy_object",
+        "args": {
+          "type": "FireplaceCheap",
+          "name": "fireplacecheap",
+          "free": true,
+          "near": "home",
+          "max_tries": 4000,
+          "must_place": true
+        },
+        "waitS": 8,
+        "timeoutS": 90,
+        "setup": true,
+        "note": "a fireplace on the home lot"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coldfireplace": false
+        },
+        "mustMatch": "\"coldfireplace\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "coldfireplace_force",
+        "args": {
+          "op": "setup"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: the fireplace is out and has no upgrade"
+      },
+      {
+        "cmd": "coldfireplace_force",
+        "args": {
+          "op": "trigger"
+        },
+        "waitS": 1,
+        "timeoutS": 90,
+        "note": "off arm: the upgrade is changed while the fire is out"
+      },
+      {
+        "cmd": "coldfireplace_force",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "before the save: the alarm is there",
+        "mustMatch": "census: fireplaces \\d+, lit \\d+, out with a fire-danger alarm [1-9]"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Cleanup-Test-BP-coldfire1"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "coldfireplace": true
+        },
+        "mustMatch": "\"coldfireplace\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Cleanup-Test-BP-coldfire1.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Cleanup-Test-BP-coldfire1.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load it in the same session"
+      },
+      {
+        "cmd": "coldfireplace_force",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "after the load: 1 or more, or 0 when the first check has come already",
+        "mustMatch": "census: fireplaces [1-9]"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 35,
+        "note": "35 Sim minutes: the check comes every 15"
+      },
+      {
+        "cmd": "coldfireplace_force",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "half a Sim hour later: the alarm has ended itself",
+        "mustMatch": "census: fireplaces [1-9]\\d*, lit \\d+, out with a fire-danger alarm 0\\b"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "Cleanup-Test-BP-coldfire2"
+        },
+        "waitS": 5,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "save_in_progress",
+              "equals": false
+            }
+          ],
+          "everyS": 2,
+          "maxS": 180
+        },
+        "note": "until the save is written"
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "Cleanup-Test-BP-coldfire2.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            },
+            {
+              "path": "load_file",
+              "equals": "Cleanup-Test-BP-coldfire2.sims3"
+            },
+            {
+              "path": "sub_state",
+              "equals": "LiveModeState"
+            }
+          ],
+          "everyS": 5,
+          "maxS": 300
+        },
+        "note": "load it in the same session"
+      },
+      {
+        "cmd": "coldfireplace_force",
+        "args": {
+          "op": "census"
+        },
+        "waitS": 2,
+        "timeoutS": 90,
+        "note": "after the second load: it did not come back",
+        "mustMatch": "census: fireplaces [1-9]\\d*, lit \\d+, out with a fire-danger alarm 0\\b"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "coldfireplace": true
+        },
+        "note": "switch back to the default"
+      }
+    ],
+    "regexCases": {
+      "\"coldfireplace\":false": {
+        "match": [
+          "{\"coldfireplace\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"coldfireplace\":true}"
+        ]
+      },
+      "\"coldfireplace\":true": {
+        "match": [
+          "{\"coldfireplace\":true}"
+        ],
+        "noMatch": [
+          "{\"coldfireplace\":false}"
+        ]
+      },
+      "census: fireplaces \\d+, lit \\d+, out with a fire-danger alarm [1-9]": {
+        "match": [
+          "{\"line\": \"coldfireplace census: fireplaces 1, lit 0, out with a fire-danger alarm 1\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"coldfireplace census: fireplaces 1, lit 0, out with a fire-danger alarm 0\"}"
+        ]
+      },
+      "census: fireplaces [1-9]\\d*, lit \\d+, out with a fire-danger alarm 0\\b": {
+        "match": [
+          "{\"line\": \"coldfireplace census: fireplaces 1, lit 0, out with a fire-danger alarm 0\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"coldfireplace census: fireplaces 1, lit 0, out with a fire-danger alarm 1\"}"
+        ]
+      },
+      "census: fireplaces [1-9]": {
+        "match": [
+          "{\"line\": \"coldfireplace census: fireplaces 1, lit 0, out with a fire-danger alarm 1\"}",
+          "{\"line\": \"coldfireplace census: fireplaces 1, lit 0, out with a fire-danger alarm 0\"}"
+        ],
+        "noMatch": [
+          "{\"error\": \"setup: no fireplace on the home lot\"}"
+        ]
+      }
+    }
   }
 ]

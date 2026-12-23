@@ -330,6 +330,11 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kWoohootyout value="True" />
     <kDrawerfootprint value="True" />
     <kHopscotchfootprint value="True" />
+    <kPutdownherefirst value="True" />
+    <kPetputdownfirst value="True" />
+    <kColdfireplace value="True" />
+    <kHackcancel value="False" />
+    <kForumreplyfirst value="True" />
     <kInstantiator value="True" />
     <kGoHomeShortcut value="True" />
     <kBuildingTripShortcut value="True" />
