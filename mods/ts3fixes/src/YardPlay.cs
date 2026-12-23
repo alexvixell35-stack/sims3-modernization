@@ -20,12 +20,12 @@ namespace Ts3Fixes
     //
     //   catchguests     [115493-115495] a greeted guest can be asked to play catch, as at the seesaw
     //   timeoutneeds    [115496-115498] a child who leaves a time-out for an extreme need or a fire is not punished for it
-    //   bakesalestay    [115499-115501] the player's Sim is not sent home after buying nothing at a bake sale
+    //   [115499-115501] spare
     //   toyfootprint    [115502-115504] the peg box and the xylophone free their floor again after a failed start
     //   bakesalereturn  [115505-115507] a seller who won the fight over the bake sale goes back to the table
     public static partial class Fixes
     {
-        const int kYrdCatch = 115493, kYrdTime = 115496, kYrdStay = 115499, kYrdToy = 115502, kYrdBack = 115505;
+        const int kYrdCatch = 115493, kYrdTime = 115496, kYrdToy = 115502, kYrdBack = 115505;
         const float kYrdLookMinutes = 1f;  // our number: how often the end of the fight is looked for
         const BindingFlags kYrdAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
@@ -54,8 +54,6 @@ namespace Ts3Fixes
                 if (sYrdOwner == null) AppliedLog().Add("timeoutneeds: not found: Punishment.mOwner");
                 else Patch(typeof(Punishment), "ApplyDeviantBehavior", new Type[] { typeof(Punishment.DeviantBehaviorType) }, typeof(YrdTimeHook), "TimeHook", "TimeOrig");
             }
-            if (ShortcutOn("bakesalestay"))
-                Patch(typeof(BakeSaleTable.BrowseOrPurchaseFromSim), "Run", Type.EmptyTypes, typeof(YrdStayHook), "StayHook", "StayOrig");
             if (ShortcutOn("toyfootprint"))
             {
                 if (sYrdPegs == null || sYrdRanPP == null || sYrdRanPW == null || sYrdRanXP == null || sYrdRanXW == null) AppliedLog().Add("toyfootprint: not found: mbHasRun or PegBoxPegs");
@@ -157,44 +155,6 @@ namespace Ts3Fixes
                 if (!off) TimeOrig(type);
             }
             public void TimeOrig(Punishment.DeviantBehaviorType type) { }
-        }
-
-        // ---- bakesalestay ---------------------------------------------------------------------------------------------------
-
-        // EA's order home, as MakeSimGoHome gives it to a Sim of the player. The player's own order has another priority.
-        static InteractionInstance YrdSentHome(Sim s)
-        {
-            foreach (InteractionInstance i in s.InteractionQueue.InteractionList)
-                if (i.InteractionDefinition == GoHome.Singleton && i.GetPriority().Level == InteractionPriorityLevel.NonCriticalNPCBehavior) return i;
-            return null;
-        }
-
-        public class YrdStayHook
-        {
-            public bool StayHook()
-            {
-                BakeSaleTable.BrowseOrPurchaseFromSim me = (BakeSaleTable.BrowseOrPurchaseFromSim)(object)this;
-                Sim buyer = me.IsMaster ? me.Target : null;
-                bool mine = buyer != null && buyer.IsSelectable && me.BakedGood == null;
-                InteractionInstance before = mine ? YrdSentHome(buyer) : null;
-                bool ok = StayOrig();
-                if (!mine || before != null) return ok;
-                try
-                {
-                    // EA sends him home in its last line: nothing has run since
-                    InteractionInstance home = me.BakedGood != null || buyer.HasBeenDestroyed || buyer.InteractionQueue == null ? null : YrdSentHome(buyer);
-                    if (home != null)
-                    {
-                        int[] c = PatchCounters();
-                        if (!ShortcutOn("bakesalestay")) c[kYrdStay]++;
-                        else { buyer.InteractionQueue.CancelInteraction(home, false); c[kYrdStay + 1]++; }
-                    }
-                }
-                catch (ResetException) { throw; }
-                catch (Exception e) { YrdError(kYrdStay + 2, "bakesalestay", e); }
-                return ok;
-            }
-            public bool StayOrig() { return false; }
         }
 
         // ---- toyfootprint ---------------------------------------------------------------------------------------------------

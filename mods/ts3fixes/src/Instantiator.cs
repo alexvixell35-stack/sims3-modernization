@@ -11,7 +11,6 @@ namespace Ts3Fixes
     {
         [Tunable] public static bool kCatchguests = true;  // ON by default (EA bug fix); catchguests (docs/12261): a greeted guest can be asked to play catch, as at the seesaw
         [Tunable] public static bool kTimeoutneeds = true;  // ON by default (EA bug fix); timeoutneeds (docs/12261): a child who leaves a time-out for an extreme need or a fire is not punished for it
-        [Tunable] public static bool kBakesalestay = true;  // ON by default (EA bug fix); bakesalestay (docs/12261): a Sim of the player is not sent home after buying nothing at a bake sale
         [Tunable] public static bool kToyfootprint = true;  // ON by default (EA bug fix); toyfootprint (docs/12261): the peg box and the xylophone free their floor again after a failed start
         [Tunable] public static bool kBakesalereturn = true;  // ON by default (EA bug fix); bakesalereturn (docs/12261): a seller who won the fight over the bake sale goes back to the table
         [Tunable] protected static bool kInstantiator = false;

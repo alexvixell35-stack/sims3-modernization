@@ -27,12 +27,11 @@ namespace Ts3Agent
         {
             Dispatcher.Register("catchguests_force", delegate (Args a) { return FyrdRun(a, 0); });
             Dispatcher.Register("timeoutneeds_force", delegate (Args a) { return FyrdRun(a, 1); });
-            Dispatcher.Register("bakesalestay_force", delegate (Args a) { return FyrdRun(a, 2); });
             Dispatcher.Register("toyfootprint_force", delegate (Args a) { return FyrdRun(a, 3); });
             Dispatcher.Register("bakesalereturn_force", delegate (Args a) { return FyrdRun(a, 4); });
         }
 
-        static readonly string[] kFyrdSwitch = { "catchguests", "timeoutneeds", "bakesalestay", "toyfootprint", "bakesalereturn" };
+        static readonly string[] kFyrdSwitch = { "catchguests", "timeoutneeds", null, "toyfootprint", "bakesalereturn" };  // part = place in the counter block; 2 is spare
         const int kFyrdFirst = 115493;
         const BindingFlags kFyrdAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         delegate List<Sim> FyrdPartners(Sim a, PlayCatchObject ball, bool auto);
@@ -207,13 +206,6 @@ namespace Ts3Agent
                 child.Motives.SetValue(CommodityKind.Hunger, -100f);
                 return;
             }
-            if (part == 2)
-            {
-                Sim buyer = sFyrdSims[0] = FyrdMine(false), seller = sFyrdSims[1] = FyrdNpc(true);
-                ActiveTopic.RemoveTopicFromSim(buyer, "Purchased Bake Sale Item");
-                FyrdSale(seller, buyer);
-                return;
-            }
             Sim s = sFyrdSims[0] = FyrdNpc(part == 4);
             if (part == 3)
             {
@@ -319,13 +311,12 @@ namespace Ts3Agent
                 else
                 {
                     BakeSaleTable t = (BakeSaleTable)sFyrdMade[0];
-                    Sim guest = part == 2 ? s : o;
                     if (!ordered && t.HasSeller)
                     {
                         ordered = true;
-                        guest.InteractionQueue.CancelAllInteractions();
-                        InteractionInstance order = FyrdOrder(typeof(BakeSaleTable), part == 2 ? "PurchaseAutonomously" : "StealMoney", t, guest, part == 2);
-                        if (!guest.InteractionQueue.Add(order))
+                        o.InteractionQueue.CancelAllInteractions();
+                        InteractionInstance order = FyrdOrder(typeof(BakeSaleTable), "StealMoney", t, o, false);
+                        if (!o.InteractionQueue.Add(order))
                         {
                             InteractionInstanceParameters ps = order.GetInteractionParameters();
                             GreyedOutTooltipCallback tip = null;
@@ -334,12 +325,7 @@ namespace Ts3Agent
                         }
                     }
                     bool runs = false;
-                    foreach (InteractionInstance i in guest.InteractionQueue.InteractionList)
-                    {
-                        if (part == 2 ? i is BakeSaleTable.BrowseOrPurchaseFromSim : i is SituationSocial && i.Target == s) runs = true;
-                        if (part == 2 && i is GoHome && i.GetPriority().Level == InteractionPriorityLevel.NonCriticalNPCBehavior) sFyrdHit = true;
-                    }
-                    if (part == 2 && o.CurrentInteraction is BakeSaleTable.BrowseOrPurchaseFromSim) runs = true;
+                    foreach (InteractionInstance i in o.InteractionQueue.InteractionList) if (i is SituationSocial && i.Target == s) runs = true;
                     if (runs) sFyrdSeen = true;
                     else if (sFyrdSeen) sFyrdDone = true;
                 }
@@ -364,11 +350,6 @@ namespace Ts3Agent
                 float more = FyrdPoints(s) - sFyrdPoints;
                 bug = more > 0f;
                 return "a starving child left the time-out beside an adult: more trouble points " + bug;
-            }
-            if (part == 2)
-            {
-                bug = sFyrdHit;
-                return "a Sim of the player found the bake sale too dear: sent home " + bug;
             }
             if (part == 3)
             {

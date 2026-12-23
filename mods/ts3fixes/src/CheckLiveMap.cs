@@ -53,7 +53,6 @@ namespace Ts3Fixes
                 case "badsecretkey": return EpLive(typeof(BSxHook), 1);
                 case "bakesalereturn": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(YrdArgueHook), 0), EpLive(typeof(YrdCatchHook), 0)), EpLive(typeof(YrdPegPlayHook), 0)), EpLive(typeof(YrdPegWithHook), 0)), EpLive(typeof(YrdTimeHook), 0)), EpLive(typeof(YrdXylPlayHook), 0)), EpLive(typeof(YrdXylWithHook), 0));
                 case "bakesaleseller": return EpLive(typeof(BakeSaleHook), 3, "sBstNpc", sBstNpc, null);
-                case "bakesalestay": return EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpJoin(EpLive(typeof(YrdArgueHook), 0), EpLive(typeof(YrdCatchHook), 0)), EpLive(typeof(YrdPegPlayHook), 0)), EpLive(typeof(YrdPegWithHook), 0)), EpLive(typeof(YrdStayHook), 0)), EpLive(typeof(YrdTimeHook), 0)), EpLive(typeof(YrdXylPlayHook), 0)), EpLive(typeof(YrdXylWithHook), 0));
                 case "balloondepth": return EpLive(typeof(BdHook), 1);
                 case "bandjam": return EpLive(typeof(BjHook), 1);
                 case "barcloseorphan": return EpLive(typeof(BarCloseOrphanHook), 1);

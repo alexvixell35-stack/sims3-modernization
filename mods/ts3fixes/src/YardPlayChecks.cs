@@ -7,7 +7,6 @@ namespace Ts3Fixes
         // (also to ts3native.log for the queue's logRequire)
         public static object CatchguestsCheck(string what) { return YrdCheck("catchguests", what, kYrdCatch); }
         public static object TimeoutneedsCheck(string what) { return YrdCheck("timeoutneeds", what, kYrdTime); }
-        public static object BakesalestayCheck(string what) { return YrdCheck("bakesalestay", what, kYrdStay); }
         public static object ToyfootprintCheck(string what) { return YrdCheck("toyfootprint", what, kYrdToy); }
         public static object BakesalereturnCheck(string what) { return YrdCheck("bakesalereturn", what, kYrdBack); }
 

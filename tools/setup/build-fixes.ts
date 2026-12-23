@@ -29,7 +29,6 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
   <Current_Tuning>
     <kCatchguests value="True" />
     <kTimeoutneeds value="True" />
-    <kBakesalestay value="True" />
     <kToyfootprint value="True" />
     <kBakesalereturn value="True" />
     <kInstantiator value="True" />

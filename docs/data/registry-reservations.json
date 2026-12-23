@@ -14168,7 +14168,7 @@
       "from": 12261,
       "to": 12261,
       "by": "yardplay-build-1223",
-      "what": "catchguests, timeoutneeds, bakesalestay, toyfootprint, bakesalereturn",
+      "what": "catchguests, timeoutneeds, toyfootprint, bakesalereturn",
       "at": "2026-12-23T12:00:00.000Z",
       "worktree": "<worktree>"
     },
@@ -14178,7 +14178,7 @@
       "from": 115493,
       "to": 115522,
       "by": "yardplay-build-1223",
-      "what": "catchguests 115493-115495, timeoutneeds 115496-115498, bakesalestay 115499-115501, toyfootprint 115502-115504, bakesalereturn 115505-115507, the rest spare",
+      "what": "catchguests 115493-115495, timeoutneeds 115496-115498, toyfootprint 115502-115504, bakesalereturn 115505-115507, the rest (also 115499-115501) spare",
       "at": "2026-12-23T12:00:00.000Z",
       "worktree": "<worktree>"
     }
