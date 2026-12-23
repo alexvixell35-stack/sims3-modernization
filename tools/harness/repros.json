@@ -270691,6 +270691,7 @@
     "steps": [
       {
         "cmd": "clock_hour",
+        "timeoutS": 60,
         "args": {
           "hour": 10
         },
@@ -270700,6 +270701,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "fireinsurecar": false
         },
@@ -270709,6 +270711,7 @@
       },
       {
         "cmd": "fireinsurecar_force",
+        "timeoutS": 60,
         "args": {
           "op": "setup"
         },
@@ -270717,6 +270720,7 @@
       },
       {
         "cmd": "fireinsurecar_force",
+        "timeoutS": 60,
         "args": {
           "op": "trigger"
         },
@@ -270725,10 +270729,16 @@
       },
       {
         "cmd": "fireinsurecar_force",
+        "timeoutS": 60,
         "args": {
           "op": "out"
         },
         "until": {
+          "cmd": "fireinsurecar_force",
+          "args": {
+            "op": "out"
+          },
+          "timeoutS": 60,
           "all": [
             {
               "path": "line",
@@ -270742,6 +270752,7 @@
       },
       {
         "cmd": "fireinsurecar_force",
+        "timeoutS": 60,
         "args": {
           "op": "read"
         },
@@ -270761,6 +270772,7 @@
       },
       {
         "cmd": "fireinsurecar_force",
+        "timeoutS": 60,
         "args": {
           "op": "undo"
         },
@@ -270769,6 +270781,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "fireinsurecar": true
         },
@@ -270778,6 +270791,7 @@
       },
       {
         "cmd": "fireinsurecar_force",
+        "timeoutS": 60,
         "args": {
           "op": "setup"
         },
@@ -270786,6 +270800,7 @@
       },
       {
         "cmd": "fireinsurecar_force",
+        "timeoutS": 60,
         "args": {
           "op": "trigger"
         },
@@ -270794,10 +270809,16 @@
       },
       {
         "cmd": "fireinsurecar_force",
+        "timeoutS": 60,
         "args": {
           "op": "out"
         },
         "until": {
+          "cmd": "fireinsurecar_force",
+          "args": {
+            "op": "out"
+          },
+          "timeoutS": 60,
           "all": [
             {
               "path": "line",
@@ -270811,6 +270832,7 @@
       },
       {
         "cmd": "fireinsurecar_force",
+        "timeoutS": 60,
         "args": {
           "op": "read"
         },
@@ -270830,6 +270852,7 @@
       },
       {
         "cmd": "fireinsurecar_force",
+        "timeoutS": 60,
         "args": {
           "op": "undo"
         },
@@ -270838,6 +270861,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "fireinsurecar": true
         },
@@ -270937,6 +270961,7 @@
     "steps": [
       {
         "cmd": "clock_hour",
+        "timeoutS": 60,
         "args": {
           "hour": 10
         },
@@ -270946,6 +270971,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "fireownedlot": false
         },
@@ -270955,6 +270981,7 @@
       },
       {
         "cmd": "fireownedlot_force",
+        "timeoutS": 60,
         "args": {
           "op": "setup"
         },
@@ -270963,6 +270990,7 @@
       },
       {
         "cmd": "fireownedlot_force",
+        "timeoutS": 60,
         "args": {
           "op": "trigger"
         },
@@ -270971,10 +270999,16 @@
       },
       {
         "cmd": "fireownedlot_force",
+        "timeoutS": 60,
         "args": {
           "op": "out"
         },
         "until": {
+          "cmd": "fireownedlot_force",
+          "args": {
+            "op": "out"
+          },
+          "timeoutS": 60,
           "all": [
             {
               "path": "line",
@@ -270988,6 +271022,7 @@
       },
       {
         "cmd": "fireownedlot_force",
+        "timeoutS": 60,
         "args": {
           "op": "read"
         },
@@ -271007,6 +271042,7 @@
       },
       {
         "cmd": "fireownedlot_force",
+        "timeoutS": 60,
         "args": {
           "op": "undo"
         },
@@ -271015,6 +271051,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "fireownedlot": true
         },
@@ -271024,6 +271061,7 @@
       },
       {
         "cmd": "fireownedlot_force",
+        "timeoutS": 60,
         "args": {
           "op": "setup"
         },
@@ -271032,6 +271070,7 @@
       },
       {
         "cmd": "fireownedlot_force",
+        "timeoutS": 60,
         "args": {
           "op": "trigger"
         },
@@ -271040,10 +271079,16 @@
       },
       {
         "cmd": "fireownedlot_force",
+        "timeoutS": 60,
         "args": {
           "op": "out"
         },
         "until": {
+          "cmd": "fireownedlot_force",
+          "args": {
+            "op": "out"
+          },
+          "timeoutS": 60,
           "all": [
             {
               "path": "line",
@@ -271057,6 +271102,7 @@
       },
       {
         "cmd": "fireownedlot_force",
+        "timeoutS": 60,
         "args": {
           "op": "read"
         },
@@ -271076,6 +271122,7 @@
       },
       {
         "cmd": "fireownedlot_force",
+        "timeoutS": 60,
         "args": {
           "op": "undo"
         },
@@ -271084,6 +271131,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "fireownedlot": true
         },
@@ -271183,6 +271231,7 @@
     "steps": [
       {
         "cmd": "clock_hour",
+        "timeoutS": 60,
         "args": {
           "hour": 10
         },
@@ -271192,6 +271241,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "firebravepanic": false
         },
@@ -271201,6 +271251,7 @@
       },
       {
         "cmd": "firebravepanic_force",
+        "timeoutS": 60,
         "args": {
           "op": "setup"
         },
@@ -271209,6 +271260,7 @@
       },
       {
         "cmd": "firebravepanic_force",
+        "timeoutS": 60,
         "args": {
           "op": "trigger"
         },
@@ -271217,6 +271269,7 @@
       },
       {
         "cmd": "firebravepanic_force",
+        "timeoutS": 60,
         "args": {
           "op": "read"
         },
@@ -271236,6 +271289,7 @@
       },
       {
         "cmd": "firebravepanic_force",
+        "timeoutS": 60,
         "args": {
           "op": "undo"
         },
@@ -271244,6 +271298,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "firebravepanic": true
         },
@@ -271253,6 +271308,7 @@
       },
       {
         "cmd": "firebravepanic_force",
+        "timeoutS": 60,
         "args": {
           "op": "setup"
         },
@@ -271261,6 +271317,7 @@
       },
       {
         "cmd": "firebravepanic_force",
+        "timeoutS": 60,
         "args": {
           "op": "trigger"
         },
@@ -271269,6 +271326,7 @@
       },
       {
         "cmd": "firebravepanic_force",
+        "timeoutS": 60,
         "args": {
           "op": "read"
         },
@@ -271288,6 +271346,7 @@
       },
       {
         "cmd": "firebravepanic_force",
+        "timeoutS": 60,
         "args": {
           "op": "undo"
         },
@@ -271296,6 +271355,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "firebravepanic": true
         },
@@ -271387,6 +271447,7 @@
     "steps": [
       {
         "cmd": "clock_hour",
+        "timeoutS": 60,
         "args": {
           "hour": 10
         },
@@ -271396,6 +271457,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "firesafe": false
         },
@@ -271405,6 +271467,7 @@
       },
       {
         "cmd": "firesafe_force",
+        "timeoutS": 60,
         "args": {
           "op": "setup"
         },
@@ -271413,6 +271476,7 @@
       },
       {
         "cmd": "firesafe_force",
+        "timeoutS": 60,
         "args": {
           "op": "trigger"
         },
@@ -271421,6 +271485,7 @@
       },
       {
         "cmd": "firesafe_force",
+        "timeoutS": 60,
         "args": {
           "op": "read"
         },
@@ -271440,10 +271505,16 @@
       },
       {
         "cmd": "firesafe_force",
+        "timeoutS": 60,
         "args": {
           "op": "out"
         },
         "until": {
+          "cmd": "firesafe_force",
+          "args": {
+            "op": "out"
+          },
+          "timeoutS": 60,
           "all": [
             {
               "path": "line",
@@ -271457,6 +271528,7 @@
       },
       {
         "cmd": "firesafe_force",
+        "timeoutS": 60,
         "args": {
           "op": "undo"
         },
@@ -271465,6 +271537,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "firesafe": true
         },
@@ -271474,6 +271547,7 @@
       },
       {
         "cmd": "firesafe_force",
+        "timeoutS": 60,
         "args": {
           "op": "setup"
         },
@@ -271482,6 +271556,7 @@
       },
       {
         "cmd": "firesafe_force",
+        "timeoutS": 60,
         "args": {
           "op": "trigger"
         },
@@ -271490,10 +271565,16 @@
       },
       {
         "cmd": "firesafe_force",
+        "timeoutS": 60,
         "args": {
           "op": "now"
         },
         "until": {
+          "cmd": "firesafe_force",
+          "args": {
+            "op": "now"
+          },
+          "timeoutS": 60,
           "all": [
             {
               "path": "line",
@@ -271507,6 +271588,7 @@
       },
       {
         "cmd": "firesafe_force",
+        "timeoutS": 60,
         "args": {
           "op": "read"
         },
@@ -271526,10 +271608,16 @@
       },
       {
         "cmd": "firesafe_force",
+        "timeoutS": 60,
         "args": {
           "op": "out"
         },
         "until": {
+          "cmd": "firesafe_force",
+          "args": {
+            "op": "out"
+          },
+          "timeoutS": 60,
           "all": [
             {
               "path": "line",
@@ -271543,6 +271631,7 @@
       },
       {
         "cmd": "firesafe_force",
+        "timeoutS": 60,
         "args": {
           "op": "undo"
         },
@@ -271551,6 +271640,7 @@
       },
       {
         "cmd": "patches",
+        "timeoutS": 60,
         "args": {
           "firesafe": true
         },

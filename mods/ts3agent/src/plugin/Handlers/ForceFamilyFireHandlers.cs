@@ -52,7 +52,7 @@ namespace Ts3Agent
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
                     && !s.SimDescription.IsRobot && !s.SimDescription.IsMummy && !s.SimDescription.IsImaginaryFriend && s.Service == null && s.SimDescription.AssignedRole == null && s.LotCurrent != null && !s.LotCurrent.IsWorldLot
-                    && !s.IsSleeping && s.Household != null && s.Parent == null)
+                    && !s.IsSleeping && s.Household != null && s.Parent == null && !FffqOnFire(s))
                     fit.Add(s);
             return fit;
         }
@@ -73,6 +73,9 @@ namespace Ts3Agent
         static readonly Dictionary<Sim, Vector3> sFffqFrom = new Dictionary<Sim, Vector3>();
         static readonly ulong[] sFffqSame = new ulong[2];  // the Sims of the first arm, taken again in the second
         static string sFffqWhat;
+        static readonly List<Sim> sFffqBurning = new List<Sim>();  // Sims who burnt before the test: they are not its business
+
+        static bool FffqOnFire(Sim s) { return Sims3.Gameplay.Services.FirefighterSituation.IsSimOnFire(s); }
 
         static Delegate FffqFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFffqAll)); }  // bind-ok: EA's concrete methods
         static object FffqGet(object o, Type t, string f) { return t.GetField(f, kFffqAll).GetValue(o); }
@@ -159,12 +162,26 @@ namespace Ts3Agent
             Terrain.Teleport(s, to, Vector3.Invalid, null, false, false, false, false, false);
         }
 
+        static void FffqNoteBurning()
+        {
+            sFffqBurning.Clear();
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>()) if (s != null && !s.HasBeenDestroyed && s.InWorld && FffqOnFire(s)) sFffqBurning.Add(s);
+        }
+
+        // A Sim who caught fire at the test's fire must not go on burning after it.
+        static void FffqSaveBurning()
+        {
+            if (sFffqLot == null) return;
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
+                if (s != null && !s.HasBeenDestroyed && s.InWorld && (s == sFffqSim || s.LotCurrent == sFffqLot) && FffqOnFire(s) && !sFffqBurning.Contains(s)) Sims3.Gameplay.Services.FirefighterSituation.PutFireOnSimOut(s);
+        }
+
         static object FffqRun(Args a, int part)
         {
             RequireLive();
             string sw = kFffqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FffqUndo(); sFffqSet = true; FffqSetup(part, r); return r; }
+            if (op == "setup") { FffqUndo(); sFffqSet = true; FffqNoteBurning(); FffqSetup(part, r); return r; }
             if (op == "undo") { r["undone"] = sFffqSet; FffqUndo(); return r; }
             if (!sFffqSet) throw new McpException(sw + "_force: run op setup first");
             if (op == "out") { int n = FffqPutOut(); r["line"] = "fires left " + n + ", out " + (n == 0); return r; }
@@ -233,8 +250,8 @@ namespace Ts3Agent
                     if (home == null) throw new McpException("no active household with a home");
                     if (home.FireManager.FireCount != 0) throw new McpException("it burns already");
                     foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
-                        if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.SimDescription.Child && !s.IsBrave && s.Service == null && !s.HasTrait(Sims3.Gameplay.ActorSystems.TraitNames.Coward) && !s.HasTrait(Sims3.Gameplay.ActorSystems.TraitNames.Daredevil) && (sFffqSim == null || s.Household == sFffqHouse)) sFffqSim = s;
-                    if (sFffqSim == null) throw new McpException("no child in town");
+                        if (s != null && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && s.SimDescription.Child && !FffqOnFire(s) && !s.IsBrave && s.Service == null && !s.HasTrait(Sims3.Gameplay.ActorSystems.TraitNames.Coward) && !s.HasTrait(Sims3.Gameplay.ActorSystems.TraitNames.Daredevil) && (sFffqSim == null || s.Household == sFffqHouse)) sFffqSim = s;
+                    if (sFffqSim == null) throw new McpException("no child in town who fits and does not burn already");
                     // A room on the ground floor is found by what stands in it; a test chair worth nothing goes there and burns.
                     Vector3 at, spot, dir;
                     int rooms = 0;
@@ -326,6 +343,7 @@ namespace Ts3Agent
                 case "firesafe":
                 {
                     if (sFffqSim.IsOutside || sFffqSim.LotCurrent != sFffqLot) throw new McpException("the child is not in the house");
+                    if (FffqOnFire(sFffqSim)) throw new McpException("the child burns already");
                     if (Sims3.Gameplay.Controllers.FireManager.AddFire(sFffqAt, true) == null) throw new McpException("the test chair did not catch fire");
                     sFffqSim.InteractionQueue.CancelAllInteractions();
                     InteractionInstance i = FireSource.ReactToFire.Singleton.CreateInstance(sFffqLot.FireManager.FireSource, sFffqSim, new InteractionPriority(InteractionPriorityLevel.Fire, 0f), false, true);
@@ -365,6 +383,7 @@ namespace Ts3Agent
             if (part == 3)
             {
                 if (sFffqLot.FireManager.FireCount == 0) throw new McpException("the fire went out too early");
+                if (FffqOnFire(sFffqSim)) throw new McpException("no reading: the child caught fire, so he is not one who should walk out; now " + (sFffqSim.CurrentInteraction == null ? "nothing" : sFffqSim.CurrentInteraction.GetType().Name));
                 bug = !sFffqSim.IsOutside;
                 return "a child in a burning room, some minutes later: outside " + sFffqSim.IsOutside;
             }
@@ -375,6 +394,7 @@ namespace Ts3Agent
         static void FffqUndo()
         {
             FffqPutOut();
+            FffqSaveBurning();
             foreach (KeyValuePair<Sim, Vector3> k in sFffqFrom)
                 if (k.Key != null && !k.Key.HasBeenDestroyed && k.Key.InWorld) { k.Key.InteractionQueue.CancelAllInteractions(); Terrain.Teleport(k.Key, k.Value, Vector3.Invalid, null, false, false, false, false, false); }
             sFffqFrom.Clear();
@@ -385,7 +405,7 @@ namespace Ts3Agent
             if (sFffqSim != null && !sFffqSim.HasBeenDestroyed) sFffqSim.BuffManager.RemoveElement(BuffNames.BoostedCourage);
             sFffqHouse = null; sFffqSim = null; sFffqOther = null; sFffqLot = null; sFffqBurns = null; sFffqSold = null; sFffqOwned = null;
             sFffqWorth = 0; sFffqFunds = 0; sFffqBug = false; sFffqSlowed = false; sFffqWhat = null;
-            sFffqSet = false; sFffqBase = null;
+            sFffqSet = false; sFffqBase = null; sFffqBurning.Clear();
         }
     }
 }

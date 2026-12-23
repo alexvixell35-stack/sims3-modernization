@@ -67,3 +67,7 @@ otherwise.
 
 `<switch>-force` (agent step `<switch>_force`, ops setup, trigger, read, undo), queues `force-<switch>-1222`. Expected: off
 `verdict: BROKEN`, on `verdict: FIXED`, errors 0.
+
+In the run of 12-23 `firesafe` gave no usable reading: the log shows the child the test took in EA's panic of a burning Sim twice
+before the test began. A Sim who burns is left to EA by design, which fits `would` 0. That says nothing about EA's reaction of a child
+who does not burn. The test now takes only a child who does not burn, and gives no verdict if the child catches fire on the way.
