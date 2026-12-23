@@ -1,0 +1,253 @@
+{
+  "note": "docs/12365: three forced repros in one session, then the save test in a session of its own. Built 2026-12-23 from code, not yet run in game.",
+  "stopQueueOnFail": false,
+  "rewind": "auto",
+  "jobs": [
+    {
+      "id": "force-movewedding",
+      "note": "[est 4 min] movewedding off then on (runtime switch, default on): off = BROKEN (would 118471), on = FIXED (118472), then both exports read by the other arm. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "movewedding-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMoveWedding(, |$)": 1,
+        "^ts3fixes: movewedding result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: movewedding result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMoveWedding(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMoveWedding, kZzz",
+            "ts3fixes: settings on: kMoveWedding"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMoveWeddingX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: movewedding result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: movewedding result (switch off): would 118471=1, fixed 118472=0"
+          ],
+          "noMatch": [
+            "ts3fixes: movewedding result (switch off): would 118471=0, fixed 118472=0",
+            "ts3fixes: movewedding result (switch on): would 118471=1, fixed 118472=1",
+            "movewedding result (switch off): would 118471=1, fixed 118472=0"
+          ]
+        },
+        "^ts3fixes: movewedding result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: movewedding result (switch on): would 118471=1, fixed 118472=1"
+          ],
+          "noMatch": [
+            "ts3fixes: movewedding result (switch on): would 118471=1, fixed 118472=0",
+            "ts3fixes: movewedding result (switch off): would 118471=1, fixed 118472=1",
+            "movewedding result (switch on): would 118471=1, fixed 118472=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-movefirsts",
+      "note": "[est 4 min] movefirsts off then on (runtime switch, default on): off = BROKEN (would 118474), on = FIXED (118475), then both exports read by the other arm. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "movefirsts-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMoveFirsts(, |$)": 1,
+        "^ts3fixes: movefirsts result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: movefirsts result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMoveFirsts(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMoveFirsts, kZzz",
+            "ts3fixes: settings on: kMoveFirsts"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMoveFirstsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: movefirsts result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: movefirsts result (switch off): would 118474=1, fixed 118475=0"
+          ],
+          "noMatch": [
+            "ts3fixes: movefirsts result (switch off): would 118474=0, fixed 118475=0",
+            "ts3fixes: movefirsts result (switch on): would 118474=1, fixed 118475=1",
+            "movefirsts result (switch off): would 118474=1, fixed 118475=0"
+          ]
+        },
+        "^ts3fixes: movefirsts result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: movefirsts result (switch on): would 118474=1, fixed 118475=1"
+          ],
+          "noMatch": [
+            "ts3fixes: movefirsts result (switch on): would 118474=1, fixed 118475=0",
+            "ts3fixes: movefirsts result (switch off): would 118474=1, fixed 118475=1",
+            "movefirsts result (switch on): would 118474=1, fixed 118475=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "force-movefamilytraits",
+      "note": "[est 4 min] movefamilytraits off then on (runtime switch, default on): off = BROKEN (would 118478), on = FIXED (118479), then both exports read by the other arm. Built 2026-12-23 from code, not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "movefamilytraits-force"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMoveFamilyTraits(, |$)": 1,
+        "^ts3fixes: movefamilytraits result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": 1,
+        "^ts3fixes: movefamilytraits result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMoveFamilyTraits(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMoveFamilyTraits, kZzz",
+            "ts3fixes: settings on: kMoveFamilyTraits"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMoveFamilyTraitsX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^ts3fixes: movefamilytraits result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+          "match": [
+            "ts3fixes: movefamilytraits result (switch off): would 118478=1, fixed 118479=0"
+          ],
+          "noMatch": [
+            "ts3fixes: movefamilytraits result (switch off): would 118478=0, fixed 118479=0",
+            "ts3fixes: movefamilytraits result (switch on): would 118478=1, fixed 118479=1",
+            "movefamilytraits result (switch off): would 118478=1, fixed 118479=0"
+          ]
+        },
+        "^ts3fixes: movefamilytraits result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+          "match": [
+            "ts3fixes: movefamilytraits result (switch on): would 118478=1, fixed 118479=1"
+          ],
+          "noMatch": [
+            "ts3fixes: movefamilytraits result (switch on): would 118478=1, fixed 118479=0",
+            "ts3fixes: movefamilytraits result (switch off): would 118478=1, fixed 118479=1",
+            "movefamilytraits result (switch on): would 118478=1, fixed 118479=1"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      },
+      "reuseSession": {
+        "maxJobs": 5,
+        "onFail": "restart"
+      }
+    },
+    {
+      "id": "movelove-save",
+      "note": "[est 8 min] saves a game with the moved family, loads it, compares. Alone and last: it loads another save. Not yet run in game.",
+      "asi": "tested",
+      "noiseCheck": false,
+      "gameArgs": [
+        "-disablestoryprogression"
+      ],
+      "scriptErrorsMax": 0,
+      "save": "Baseline-BP-Spring",
+      "run": {
+        "repro": "movelove-save"
+      },
+      "timeoutMin": 35,
+      "logRequire": {
+        "^ts3fixes: settings on: (.*, )?kMoveWedding(, |$)": 1
+      },
+      "logForbid": {
+        "^FAIL\\b": 0
+      },
+      "regexCases": {
+        "^ts3fixes: settings on: (.*, )?kMoveWedding(, |$)": {
+          "match": [
+            "ts3fixes: settings on: kAaa, kMoveWedding, kZzz",
+            "ts3fixes: settings on: kMoveWedding"
+          ],
+          "noMatch": [
+            "ts3fixes: settings on: kAaa, kMoveWeddingX, kZzz",
+            "ts3fixes: settings on: kAaa, kZzz"
+          ]
+        },
+        "^FAIL\\b": {
+          "match": [
+            "FAIL uaf check: ring (err 8)"
+          ],
+          "noMatch": [
+            "FAILED to open x",
+            "SKIP uaf check: x"
+          ]
+        }
+      }
+    }
+  ]
+}

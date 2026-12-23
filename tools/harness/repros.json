@@ -270679,6 +270679,867 @@
     ]
   },
   {
+    "id": "movewedding-force",
+    "bug": "A married couple loses its wedding and its anniversary in a new town or out of the library (docs/12365)",
+    "fix": "ts3fixes MoveLove.cs: movewedding (default on, EA bug fix), docs/12365",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a married household is copied with EA's own export, import and PostImport, the copy gets a known state, is exported once and placed twice; both copies are compared field by field. Then the export of the other arm is read (controls). \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118471 up). on: 'verdict: FIXED' (118472 up).",
+    "switches": [
+      "movewedding"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveLoveCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movelove check: hooks 3 of 3; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movewedding": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"movewedding\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "movewedding_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "movewedding force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveLoveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "movewedding result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "movewedding_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movewedding": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"movewedding\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "movewedding_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "movewedding force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveLoveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "movewedding result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "movewedding_force",
+        "args": {
+          "op": "cross"
+        },
+        "timeoutS": 60,
+        "mustMatch": "movewedding cross \\(switch on\\): .*verdict: LOADS",
+        "note": "control: an export made with the switch off loads as in EA's game"
+      },
+      {
+        "cmd": "movewedding_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movewedding": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"movewedding\":false",
+        "waitS": 1,
+        "note": "off again: what a game without the fix makes of our export"
+      },
+      {
+        "cmd": "movewedding_force",
+        "args": {
+          "op": "cross"
+        },
+        "timeoutS": 60,
+        "mustMatch": "movewedding cross \\(switch off\\): .*verdict: LOADS",
+        "note": "control: an export made with the switch on loads as in EA's game"
+      },
+      {
+        "cmd": "movewedding_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "movewedding": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "movewedding_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"movewedding\":false": {
+        "match": [
+          "{\"movewedding\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"movewedding\":true}"
+        ]
+      },
+      "\"movewedding\":true": {
+        "match": [
+          "{\"movewedding\":true}"
+        ],
+        "noMatch": [
+          "{\"movewedding\":false}"
+        ]
+      },
+      "movewedding force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"movewedding force (switch off): first copy lost, second copy lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movewedding force (switch off): first copy lost, second copy lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"movewedding force (switch on): first copy kept, second copy kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "movewedding force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"movewedding force (switch on): first copy kept, second copy kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movewedding force (switch on): first copy lost, second copy lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"movewedding force (switch off): first copy lost, second copy lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "movewedding result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"movewedding result (switch off): would 118471=1, fixed 118472=0, errors 118473=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movewedding result (switch off): would 118471=0, fixed 118472=0, errors 118473=0\"}",
+          "{\"result\": \"movewedding result (switch on): would 118471=1, fixed 118472=0, errors 118473=0\"}"
+        ]
+      },
+      "movewedding result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"movewedding result (switch on): would 118471=0, fixed 118472=1, errors 118473=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movewedding result (switch on): would 118471=0, fixed 118472=0, errors 118473=0\"}",
+          "{\"result\": \"movewedding result (switch off): would 118471=0, fixed 118472=1, errors 118473=0\"}"
+        ]
+      },
+      "movelove check: hooks 3 of 3; .*verdict: OK": {
+        "match": [
+          "{\"result\": \"movelove check: hooks 3 of 3; mural fields True, bee box fields True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movekeepswork check: hooks 1 of 2; mural fields True, bee box fields True; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "movewedding cross \\(switch on\\): .*verdict: LOADS": {
+        "match": [
+          "{\"line\": \"movewedding cross (switch on): an export made with the switch off gives x; verdict: LOADS\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movewedding cross (switch on): x; verdict: BAD\"}",
+          "{\"line\": \"movewedding cross (switch off): x; verdict: LOADS\"}"
+        ]
+      },
+      "movewedding cross \\(switch off\\): .*verdict: LOADS": {
+        "match": [
+          "{\"line\": \"movewedding cross (switch off): an export made with the switch on gives x; verdict: LOADS\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movewedding cross (switch off): x; verdict: BAD\"}",
+          "{\"line\": \"movewedding cross (switch on): x; verdict: LOADS\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "movefirsts-force",
+    "bug": "First kiss, romance and WooHoo count as new again and the Charisma journal is empty after a move to a new town or the library (docs/12365)",
+    "fix": "ts3fixes MoveLove.cs: movefirsts (default on, EA bug fix), docs/12365",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a married household is copied with EA's own export, import and PostImport, the copy gets a known state, is exported once and placed twice; both copies are compared field by field. Then the export of the other arm is read (controls). \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118474 up). on: 'verdict: FIXED' (118475 up).",
+    "switches": [
+      "movefirsts"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveLoveCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movelove check: hooks 3 of 3; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movefirsts": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"movefirsts\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "movefirsts_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "movefirsts force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveLoveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "movefirsts result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "movefirsts_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movefirsts": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"movefirsts\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "movefirsts_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "movefirsts force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveLoveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "movefirsts result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "movefirsts_force",
+        "args": {
+          "op": "cross"
+        },
+        "timeoutS": 60,
+        "mustMatch": "movefirsts cross \\(switch on\\): .*verdict: LOADS",
+        "note": "control: an export made with the switch off loads as in EA's game"
+      },
+      {
+        "cmd": "movefirsts_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movefirsts": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"movefirsts\":false",
+        "waitS": 1,
+        "note": "off again: what a game without the fix makes of our export"
+      },
+      {
+        "cmd": "movefirsts_force",
+        "args": {
+          "op": "cross"
+        },
+        "timeoutS": 60,
+        "mustMatch": "movefirsts cross \\(switch off\\): .*verdict: LOADS",
+        "note": "control: an export made with the switch on loads as in EA's game"
+      },
+      {
+        "cmd": "movefirsts_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "movefirsts": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "movefirsts_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"movefirsts\":false": {
+        "match": [
+          "{\"movefirsts\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"movefirsts\":true}"
+        ]
+      },
+      "\"movefirsts\":true": {
+        "match": [
+          "{\"movefirsts\":true}"
+        ],
+        "noMatch": [
+          "{\"movefirsts\":false}"
+        ]
+      },
+      "movefirsts force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"movefirsts force (switch off): first copy lost, second copy lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movefirsts force (switch off): first copy lost, second copy lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"movefirsts force (switch on): first copy kept, second copy kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "movefirsts force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"movefirsts force (switch on): first copy kept, second copy kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movefirsts force (switch on): first copy lost, second copy lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"movefirsts force (switch off): first copy lost, second copy lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "movefirsts result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"movefirsts result (switch off): would 118474=1, fixed 118475=0, errors 118476=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movefirsts result (switch off): would 118474=0, fixed 118475=0, errors 118476=0\"}",
+          "{\"result\": \"movefirsts result (switch on): would 118474=1, fixed 118475=0, errors 118476=0\"}"
+        ]
+      },
+      "movefirsts result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"movefirsts result (switch on): would 118474=0, fixed 118475=1, errors 118476=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movefirsts result (switch on): would 118474=0, fixed 118475=0, errors 118476=0\"}",
+          "{\"result\": \"movefirsts result (switch off): would 118474=0, fixed 118475=1, errors 118476=0\"}"
+        ]
+      },
+      "movelove check: hooks 3 of 3; .*verdict: OK": {
+        "match": [
+          "{\"result\": \"movelove check: hooks 3 of 3; mural fields True, bee box fields True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movekeepswork check: hooks 1 of 2; mural fields True, bee box fields True; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "movefirsts cross \\(switch on\\): .*verdict: LOADS": {
+        "match": [
+          "{\"line\": \"movefirsts cross (switch on): an export made with the switch off gives x; verdict: LOADS\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movefirsts cross (switch on): x; verdict: BAD\"}",
+          "{\"line\": \"movefirsts cross (switch off): x; verdict: LOADS\"}"
+        ]
+      },
+      "movefirsts cross \\(switch off\\): .*verdict: LOADS": {
+        "match": [
+          "{\"line\": \"movefirsts cross (switch off): an export made with the switch on gives x; verdict: LOADS\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movefirsts cross (switch off): x; verdict: BAD\"}",
+          "{\"line\": \"movefirsts cross (switch on): x; verdict: LOADS\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "movefamilytraits-force",
+    "bug": "A family no longer knows each other's traits after a move to a new town or the library (docs/12365)",
+    "fix": "ts3fixes MoveLove.cs: movefamilytraits (default on, EA bug fix), docs/12365",
+    "save": "Baseline-BP-Spring",
+    "note": "Case trace: a married household is copied with EA's own export, import and PostImport, the copy gets a known state, is exported once and placed twice; both copies are compared field by field. Then the export of the other arm is read (controls). \"control failed\" ends the run; an error that begins with \"setup:\" says nothing about the fix. Built 2026-12-23 from code, not yet run in game. Never save afterwards.",
+    "expect": "off: 'verdict: BROKEN' (would 118478 up). on: 'verdict: FIXED' (118479 up).",
+    "switches": [
+      "movefamilytraits"
+    ],
+    "steps": [
+      {
+        "cmd": "clock_hour",
+        "args": {
+          "hour": 10
+        },
+        "setup": true,
+        "waitS": 1,
+        "note": "daytime, Sims instantiated"
+      },
+      {
+        "cmd": "set_speed",
+        "args": {
+          "speed": "normal"
+        },
+        "waitS": 2,
+        "note": "speed x1 (the runner starts at x3)"
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveLoveCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movelove check: hooks 3 of 3; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movefamilytraits": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"movefamilytraits\":false",
+        "waitS": 1,
+        "note": "arm off"
+      },
+      {
+        "cmd": "movefamilytraits_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "movefamilytraits force \\(switch off\\): .*verdict: BROKEN",
+        "note": "off arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveLoveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "movefamilytraits result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+",
+        "note": "off arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "movefamilytraits_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "off arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movefamilytraits": true
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"movefamilytraits\":true",
+        "waitS": 1,
+        "note": "arm on"
+      },
+      {
+        "cmd": "movefamilytraits_force",
+        "args": {
+          "op": "run"
+        },
+        "mustMatch": "movefamilytraits force \\(switch on\\): .*verdict: FIXED",
+        "note": "on arm verdict",
+        "timeoutS": 60
+      },
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveLoveCheck",
+          "args": [
+            "result"
+          ]
+        },
+        "mustMatch": "movefamilytraits result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*",
+        "note": "on arm counters (also written to ts3native.log)"
+      },
+      {
+        "cmd": "movefamilytraits_force",
+        "args": {
+          "op": "cross"
+        },
+        "timeoutS": 60,
+        "mustMatch": "movefamilytraits cross \\(switch on\\): .*verdict: LOADS",
+        "note": "control: an export made with the switch off loads as in EA's game"
+      },
+      {
+        "cmd": "movefamilytraits_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      },
+      {
+        "cmd": "patches",
+        "args": {
+          "movefamilytraits": false
+        },
+        "timeoutS": 60,
+        "mustMatch": "\"movefamilytraits\":false",
+        "waitS": 1,
+        "note": "off again: what a game without the fix makes of our export"
+      },
+      {
+        "cmd": "movefamilytraits_force",
+        "args": {
+          "op": "cross"
+        },
+        "timeoutS": 60,
+        "mustMatch": "movefamilytraits cross \\(switch off\\): .*verdict: LOADS",
+        "note": "control: an export made with the switch on loads as in EA's game"
+      },
+      {
+        "cmd": "movefamilytraits_force",
+        "args": {
+          "op": "undo"
+        },
+        "timeoutS": 60,
+        "waitS": 1,
+        "note": "on arm: undo"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "patches",
+        "args": {
+          "movefamilytraits": true
+        },
+        "note": "switch back to the default"
+      },
+      {
+        "cmd": "movefamilytraits_force",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "\"movefamilytraits\":false": {
+        "match": [
+          "{\"movefamilytraits\":false,\"x\":true}"
+        ],
+        "noMatch": [
+          "{\"movefamilytraits\":true}"
+        ]
+      },
+      "\"movefamilytraits\":true": {
+        "match": [
+          "{\"movefamilytraits\":true}"
+        ],
+        "noMatch": [
+          "{\"movefamilytraits\":false}"
+        ]
+      },
+      "movefamilytraits force \\(switch off\\): .*verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"movefamilytraits force (switch off): first copy lost, second copy lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movefamilytraits force (switch off): first copy lost, second copy lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"movefamilytraits force (switch on): first copy kept, second copy kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ]
+      },
+      "movefamilytraits force \\(switch on\\): .*verdict: FIXED": {
+        "match": [
+          "{\"line\": \"movefamilytraits force (switch on): first copy kept, second copy kept; controls ok; would 0, fixed 1; verdict: FIXED\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movefamilytraits force (switch on): first copy lost, second copy lost; controls ok; would 0, fixed 0; verdict: NOBUG\"}",
+          "{\"line\": \"movefamilytraits force (switch off): first copy lost, second copy lost; controls ok; would 1, fixed 0; verdict: BROKEN\"}"
+        ]
+      },
+      "movefamilytraits result \\(switch off\\): would \\d+=[1-9]\\d*, fixed \\d+=\\d+": {
+        "match": [
+          "{\"result\": \"movefamilytraits result (switch off): would 118478=1, fixed 118479=0, errors 118480=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movefamilytraits result (switch off): would 118478=0, fixed 118479=0, errors 118480=0\"}",
+          "{\"result\": \"movefamilytraits result (switch on): would 118478=1, fixed 118479=0, errors 118480=0\"}"
+        ]
+      },
+      "movefamilytraits result \\(switch on\\): would \\d+=\\d+, fixed \\d+=[1-9]\\d*": {
+        "match": [
+          "{\"result\": \"movefamilytraits result (switch on): would 118478=0, fixed 118479=1, errors 118480=0\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movefamilytraits result (switch on): would 118478=0, fixed 118479=0, errors 118480=0\"}",
+          "{\"result\": \"movefamilytraits result (switch off): would 118478=0, fixed 118479=1, errors 118480=0\"}"
+        ]
+      },
+      "movelove check: hooks 3 of 3; .*verdict: OK": {
+        "match": [
+          "{\"result\": \"movelove check: hooks 3 of 3; mural fields True, bee box fields True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movekeepswork check: hooks 1 of 2; mural fields True, bee box fields True; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "movefamilytraits cross \\(switch on\\): .*verdict: LOADS": {
+        "match": [
+          "{\"line\": \"movefamilytraits cross (switch on): an export made with the switch off gives x; verdict: LOADS\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movefamilytraits cross (switch on): x; verdict: BAD\"}",
+          "{\"line\": \"movefamilytraits cross (switch off): x; verdict: LOADS\"}"
+        ]
+      },
+      "movefamilytraits cross \\(switch off\\): .*verdict: LOADS": {
+        "match": [
+          "{\"line\": \"movefamilytraits cross (switch off): an export made with the switch on gives x; verdict: LOADS\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movefamilytraits cross (switch off): x; verdict: BAD\"}",
+          "{\"line\": \"movefamilytraits cross (switch on): x; verdict: LOADS\"}"
+        ]
+      }
+    }
+  },
+  {
+    "id": "movelove-save",
+    "bug": "What a couple and a family keep in a move must survive a save and a load (docs/12365)",
+    "fix": "ts3fixes MoveLove.cs: movewedding, movefirsts, movefamilytraits (default on, EA bug fix), docs/12365",
+    "save": "Baseline-BP-Spring",
+    "note": "Writes a save of its own (MoveLoveSave). A copy of a married family moves into an empty house with EA's own steps of the library, save, load, compare. Built 2026-12-23 from code, not yet run in game.",
+    "expect": "'verdict: OK' before the save and after the load.",
+    "switches": [
+      "movewedding",
+      "movefirsts",
+      "movefamilytraits"
+    ],
+    "steps": [
+      {
+        "cmd": "reflect_call",
+        "args": {
+          "path": "Ts3Fixes.Fixes.MoveLoveCheck",
+          "args": [
+            "run"
+          ]
+        },
+        "mustMatch": "movelove check: hooks 3 of 3; .*verdict: OK",
+        "note": "every hook is in"
+      },
+      {
+        "cmd": "movelove_save",
+        "args": {
+          "op": "plant"
+        },
+        "timeoutS": 120,
+        "mustMatch": "movelove save \\(plant\\): .*verdict: OK",
+        "note": "the copy moves into an empty house"
+      },
+      {
+        "cmd": "save_game",
+        "args": {
+          "name": "MoveLoveSave"
+        },
+        "waitS": 60
+      },
+      {
+        "cmd": "load_save",
+        "args": {
+          "file": "MoveLoveSave.sims3",
+          "reload": true
+        },
+        "waitS": 10,
+        "until": {
+          "cmd": "game_state",
+          "all": [
+            {
+              "path": "in_world",
+              "equals": true
+            }
+          ],
+          "everyS": 10,
+          "maxS": 300
+        }
+      },
+      {
+        "cmd": "movelove_save",
+        "args": {
+          "op": "check"
+        },
+        "timeoutS": 60,
+        "mustMatch": "movelove save \\(check\\): .*verdict: OK",
+        "note": "the same after the load"
+      }
+    ],
+    "cleanup": [
+      {
+        "cmd": "movelove_save",
+        "args": {
+          "op": "undo"
+        },
+        "note": "undo the setup"
+      }
+    ],
+    "regexCases": {
+      "movelove check: hooks 3 of 3; .*verdict: OK": {
+        "match": [
+          "{\"result\": \"movelove check: hooks 3 of 3; mural fields True, bee box fields True; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"result\": \"movelovework check: hooks 1 of 2; mural fields True, bee box fields True; verdict: UNEXPECTED\"}"
+        ]
+      },
+      "movelove save \\(plant\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"movelove save (plant): mural kept; certificate kept; bee box kept; 3 of 3; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movelove save (plant): mural kept; certificate WRONG, should be a, is b; bee box kept; 2 of 3; verdict: LOST\"}"
+        ]
+      },
+      "movelove save \\(check\\): .*verdict: OK": {
+        "match": [
+          "{\"line\": \"movelove save (check): mural kept; certificate kept; bee box kept; 3 of 3; verdict: OK\"}"
+        ],
+        "noMatch": [
+          "{\"line\": \"movelove save (check): mural kept; certificate WRONG, should be a, is b; bee box kept; 2 of 3; verdict: LOST\"}"
+        ]
+      }
+    }
+  },
+  {
     "id": "sweep-ep1",
     "bug": "docs/267: EP1 World Adventures has 286 script types, 271 never seen in our runs; their interactions never ran under our routing / Mono changes",
     "fix": "measurement only: forced interaction sweep of every definition the pack brings (docs/268)",
