@@ -270683,7 +270683,7 @@
     "bug": "only an urn in an inventory comes home. For a dead traveller without one, EA's last step of the way home finds no grave and deletes the Sim (docs/12222)",
     "fix": "ts3fixes TripDeath.cs: tripgravehome (default on, EA bug fix), docs/12222",
     "save": "Baseline-BP-Spring",
-    "note": "Case trace: A Sim dies in China, at university or in the future, and the family goes home without picking up the urn. Or all travellers die, and relatives are at home. Built 2026-12-23 from code, not yet run in game.",
+    "note": "Case trace: A Sim dies in China, at university or in the future, and the family goes home without picking up the urn. Or all travellers die, and relatives are at home. Built 2026-12-23 from code, not yet run in game. Each arm loses another NPC: with the switch off EA removes the one it has no grave for. Undo cannot bring them back, so never save after this repro.",
     "expect": "off: 'verdict: BROKEN' (would 113000 up). on: 'verdict: FIXED' (fixed 113001 up). errors 113002 = 0.",
     "switches": [
       "tripgravehome"
@@ -270720,8 +270720,22 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 1,
-        "note": "off arm: the step before the way home is run twice for the active family, then EA's own last step of the way home with the NPC as a traveller who did not come back"
+        "waitS": 3,
+        "note": "off arm: the step before the way home is run twice for the active family, then EA's own last step of the way home with the NPC as a traveller who did not come back; the urns are counted afterwards, asked again until the state is there",
+        "until": {
+          "cmd": "tripgravehome_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "verdict: BROKEN"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 30
+        }
       },
       {
         "cmd": "tripgravehome_force",
@@ -270772,8 +270786,22 @@
         "args": {
           "op": "trigger"
         },
-        "waitS": 1,
-        "note": "on arm: the step before the way home is run twice for the active family, then EA's own last step of the way home with the NPC as a traveller who did not come back"
+        "waitS": 3,
+        "note": "on arm: the step before the way home is run twice for the active family, then EA's own last step of the way home with the NPC as a traveller who did not come back; the urns are counted afterwards, asked again until the state is there",
+        "until": {
+          "cmd": "tripgravehome_force",
+          "args": {
+            "op": "read"
+          },
+          "all": [
+            {
+              "path": "line",
+              "matches": "verdict: FIXED"
+            }
+          ],
+          "everyS": 2,
+          "maxS": 30
+        }
       },
       {
         "cmd": "tripgravehome_force",
@@ -270878,6 +270906,24 @@
           "tripgravehome result (switch off): would 113000=1, fixed 113001=0, errors 113002=0",
           "tripgravehome result (switch on): would 113000=1, fixed 113001=1, errors 113002=2",
           "tripgravehome result (switch on): would 113000=1, fixed 113001=0, errors 113002=0"
+        ]
+      },
+      "verdict: BROKEN": {
+        "match": [
+          "{\"line\": \"tripgravehome force (switch off): urn left lying abroad: urns 1, in a survivor's pocket False; a dead traveller nobody brought home: urns at home 0; all urns before 5, after 5; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripgravehome force (switch on): urn left lying abroad: urns 1, in a survivor's pocket False; a dead traveller nobody brought home: urns at home 0; all urns before 5, after 5; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}",
+          "{\"line\": \"tripgravehome force (switch off): urn left lying abroad: urns 1, in a survivor's pocket False; a dead traveller nobody brought home: urns at home 0; all urns before 5, after 5; would 1, fixed 0, errors 0; verdict: NOBUG\", \"x\": 1}"
+        ]
+      },
+      "verdict: FIXED": {
+        "match": [
+          "{\"line\": \"tripgravehome force (switch on): urn left lying abroad: urns 1, in a survivor's pocket False; a dead traveller nobody brought home: urns at home 0; all urns before 5, after 5; would 0, fixed 1, errors 0; verdict: FIXED\", \"x\": 1}"
+        ],
+        "noMatch": [
+          "{\"line\": \"tripgravehome force (switch off): urn left lying abroad: urns 1, in a survivor's pocket False; a dead traveller nobody brought home: urns at home 0; all urns before 5, after 5; would 1, fixed 0, errors 0; verdict: BROKEN\", \"x\": 1}",
+          "{\"line\": \"tripgravehome force (switch on): urn left lying abroad: urns 1, in a survivor's pocket False; a dead traveller nobody brought home: urns at home 0; all urns before 5, after 5; would 0, fixed 1, errors 0; verdict: NOBUG\", \"x\": 1}"
         ]
       }
     }
@@ -271325,7 +271371,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "off arm: a pet's urn in the active Sim's pocket"
+        "note": "off arm: a pet's urn in the active Sim's pocket; a place is looked for on the map where EA's own search finds no room for this urn (the on arm uses the same place)"
       },
       {
         "cmd": "peturnplace_force",
@@ -271333,7 +271379,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "off arm: EA's own method for one urn is run for a place where nothing can stand"
+        "note": "off arm: EA's own method for one urn is run for that place"
       },
       {
         "cmd": "peturnplace_force",
@@ -271377,7 +271423,7 @@
           "op": "setup"
         },
         "waitS": 1,
-        "note": "on arm: a pet's urn in the active Sim's pocket"
+        "note": "on arm: a pet's urn in the active Sim's pocket; a place is looked for on the map where EA's own search finds no room for this urn (the on arm uses the same place)"
       },
       {
         "cmd": "peturnplace_force",
@@ -271385,7 +271431,7 @@
           "op": "trigger"
         },
         "waitS": 1,
-        "note": "on arm: EA's own method for one urn is run for a place where nothing can stand"
+        "note": "on arm: EA's own method for one urn is run for that place"
       },
       {
         "cmd": "peturnplace_force",

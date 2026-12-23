@@ -20,7 +20,8 @@ namespace Ts3Agent
 {
     // Forced repros for docs/12222 (one agent step per switch; ops setup|trigger|read|undo; read prints
     // "<switch> force (switch off|on): ...; verdict: BROKEN|FIXED|NOBUG" with the counter deltas since trigger).
-    // One NPC of a married couple is lost in each arm of the first three (never save after them). tripdeath_trip: steps of a real trip.
+    // One NPC of a married couple is lost in each arm of the first three and undo cannot bring him back (never save after them).
+    // An object made in this tick is not in Queries.GetObjects yet: tripgravehome only acts in trigger and counts the urns in read. tripdeath_trip: steps of a real trip.
     public static partial class Handlers
     {
         static void RegisterForceTripDeath()
@@ -48,6 +49,12 @@ namespace Ts3Agent
         static Urnstone sFtdUrn;
         static bool sFtdBug;
         static string sFtdWhat;
+        static ulong sFtdAbroad;
+        static bool sFtdHalf;             // the state is neither the one nor the other: no verdict
+        static int sFtdAll;
+        static bool sFtdFull;             // peturnplace: a place without room was found; both arms use the same one
+        static Vector3 sFtdFullAt;
+        const int kFtdGrid = 24;          // our number: points asked per side of the map
         static ulong sFtdTripGround, sFtdTripPocket, sFtdTripPet;
 
         static Delegate FtdFn(Type d, Type t, string m)
@@ -228,7 +235,7 @@ namespace Ts3Agent
             bool bug;
             string detail = FtdRead(part, out bug);
             bool? on = ModOn(sw);
-            string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
+            string verdict = err > 0 || sFtdHalf ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
             r["would"] = would; r["fixed"] = fixd; r["errors"] = err;
             return r;
@@ -271,6 +278,8 @@ namespace Ts3Agent
                 case "peturnplace":
                 {
                     sFtdUrn = FtdPetUrn();
+                    FtdFindFull(sFtdUrn);
+                    r["place"] = "no room at " + (int)sFtdFullAt.x + "," + (int)sFtdFullAt.z;
                     if (!Sim.ActiveActor.Inventory.TryToAdd(sFtdUrn)) throw new McpException("the pocket did not take the urn");
                     break;
                 }
@@ -290,19 +299,12 @@ namespace Ts3Agent
             {
                 case "tripgravehome":
                 {
-                    ulong id = sFtdDead.SimDescriptionId, abroad = sFtdUrn.DeadSimsDescription.SimDescriptionId;
+                    sFtdAbroad = sFtdUrn.DeadSimsDescription.SimDescriptionId;
                     Sim me = Sim.ActiveActor;
-                    int all = FtdUrns(0);
-                    FtdTrip(delegate { FtdPack(me.Household); FtdPack(me.Household); }, new List<ulong>(new ulong[] { me.SimDescription.SimDescriptionId, abroad }), new List<ulong>());
-                    bool pocket = me.Inventory.Contains(sFtdUrn);
-                    int one = FtdUrns(abroad);
-                    FtdReturn(id, true);
-                    int home = FtdUrns(id), now = FtdUrns(0);
-                    Urnstone u = Urnstone.FindGhostsGrave(id);
-                    bool lies = u != null && (u.InWorld || Inventory.ParentInventory(u) != null);
-                    sFtdBug = !pocket && home == 0;
-                    sFtdWhat = "urn left lying abroad: urns " + one + ", in a survivor's pocket " + pocket + "; a dead traveller nobody brought home: urns at home " + home + "; all urns before " + all + ", after " + now;
-                    if (one != 1 || (!sFtdBug && (!pocket || home != 1 || !lies || now != all + 1 || u.DeadSimsDescription.CreatedSim != null))) throw new McpException("not one urn each: " + sFtdWhat);
+                    sFtdAll = FtdUrns(0);
+                    FtdTrip(delegate { FtdPack(me.Household); FtdPack(me.Household); }, new List<ulong>(new ulong[] { me.SimDescription.SimDescriptionId, sFtdAbroad }), new List<ulong>());
+                    FtdReturn(sFtdDead.SimDescriptionId, true);
+                    r["next"] = "op read, in a later tick";
                     break;
                 }
                 case "tripwidow":
@@ -331,10 +333,10 @@ namespace Ts3Agent
                 case "peturnplace":
                 {
                     Inventory pocket = Sim.ActiveActor.Inventory, family = Sim.ActiveActor.Household.SharedFamilyInventory.Inventory;
-                    Vector3 pos = Vector3.OutOfWorld, fwd = Vector3.UnitZ;
+                    Vector3 pos = sFtdFullAt, fwd = Vector3.UnitZ;
                     FtdPlace place = (FtdPlace)FtdFn(typeof(FtdPlace), typeof(GameStates), "PlaceUrnstoneAtHome");
                     place(sFtdUrn, pocket, "", ref pos, ref fwd);
-                    if (sFtdUrn.InWorld) throw new McpException("EA found room out of the world");
+                    if (sFtdUrn.InWorld) throw new McpException("EA found room at a place where it found none in setup");
                     bool inFamily = family.Contains(sFtdUrn), inPocket = pocket.Contains(sFtdUrn);
                     int n = FtdUrns(sFtdUrn.DeadSimsDescription.SimDescriptionId);
                     sFtdBug = !inFamily && !inPocket;
@@ -358,8 +360,47 @@ namespace Ts3Agent
             }
         }
 
+        static bool FtdNoRoom(Urnstone u, Vector3 at)
+        {
+            Vector3 fwd = Vector3.UnitZ;
+            return !GlobalFunctions.FindGoodLocationNearby(u, ref at, ref fwd);
+        }
+
+        // A place on this map for which EA's own search, asked as PlaceUrnstoneAtHome asks it, finds no room for the urn.
+        static void FtdFindFull(Urnstone u)
+        {
+            if (sFtdFull && FtdNoRoom(u, sFtdFullAt)) return;
+            sFtdFull = false;
+            Rect e = World.GetTerrainExtents();
+            for (int i = 0; i <= kFtdGrid; i++)
+                for (int k = 0; k <= kFtdGrid; k++)
+                {
+                    Vector3 at = new Vector3(e.TopLeft.x + (e.BottomRight.x - e.TopLeft.x) * i / kFtdGrid, 0f, e.TopLeft.y + (e.BottomRight.y - e.TopLeft.y) * k / kFtdGrid);
+                    at.y = World.GetTerrainHeight(at.x, at.z);
+                    if (!FtdNoRoom(u, at)) continue;
+                    sFtdFullAt = at; sFtdFull = true;
+                    return;
+                }
+            throw new McpException("no place without room on this map: EA found room at all " + (kFtdGrid + 1) * (kFtdGrid + 1) + " points asked");
+        }
+
+        static void FtdReadGrave()
+        {
+            ulong id = sFtdDead.SimDescriptionId;
+            bool pocket = Sim.ActiveActor.Inventory.Contains(sFtdUrn);
+            int one = FtdUrns(sFtdAbroad), home = FtdUrns(id), now = FtdUrns(0);
+            Urnstone u = Urnstone.FindGhostsGrave(id);
+            bool lies = u != null && (u.InWorld || Inventory.ParentInventory(u) != null);
+            sFtdBug = !pocket && home == 0;
+            sFtdWhat = "urn left lying abroad: urns " + one + ", in a survivor's pocket " + pocket + "; a dead traveller nobody brought home: urns at home " + home + "; all urns before " + sFtdAll + ", after " + now;
+            sFtdHalf = one != 1 || (!sFtdBug && (!pocket || home != 1 || !lies || now != sFtdAll + 1 || u.DeadSimsDescription.CreatedSim != null));
+            if (sFtdHalf) sFtdWhat = "not one urn each (yet): " + sFtdWhat;
+        }
+
         static string FtdRead(int part, out bool bug)
         {
+            sFtdHalf = false;
+            if (kFtdSwitch[part] == "tripgravehome") FtdReadGrave();
             bug = sFtdBug;
             return sFtdWhat;
         }
