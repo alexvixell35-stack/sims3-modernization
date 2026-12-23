@@ -35,7 +35,8 @@ namespace Ts3Agent
         static void RegisterForceGroupExit() { Dispatcher.Register("groupexit_check", FgexCheck); }
 
         const BindingFlags kFgexAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        const float kFgexSetupMin = 60f, kFgexWatchMin = 60f, kFgexLookMin = 5f, kFgexOrderMin = 10f, kFgexWorkH = 12f;  // Sim minutes; 60 and 10 are the task's, the others our own
+        const float kFgexSetupMin = 60f, kFgexWatchMin = 60f, kFgexLookMin = 5f, kFgexOrderMin = 10f, kFgexWorkH = 7f, kFgexLeaveH = 24f, kFgexFreeMin = 30f;  // Sim minutes; 60 and 10 are the task's, the others our own
+        // kFgexWorkH: a case is at most 4.5 hours long (a party), a group 3 hours, and EA ends a group 4 hours before work (kNumHoursBeforeWorkToLeaveGroup).
         const float kFgexBeginMin = 40f, kFgexHostMin = 160f, kFgexEndMin = 30f;  // our own: a case "begin" waits this long; a party whose host left is watched this long and has this long after EA's earliest end
         const int kFgexTries = 2, kFgexGives = 4;  // our own: failed beginnings after which an activity is skipped; endings of one order before the case gives up
         const int kFgexCaseMs = 360000;  // real time of one case without its tidying up
@@ -77,7 +78,7 @@ namespace Ts3Agent
         class FgexStep { public string Last = "never seen"; public InteractionInstance Cur; public Vector3 Goal, At; public float Dist; public bool Nearer; }
         class FgexSetup : Exception { public FgexSetup(string m) : base(m) { } }
         static FgexRun sFgexNow;
-        static readonly List<ulong> sFgexUsed = new List<ulong>();
+        static readonly List<ulong> sFgexUsed = new List<ulong>(), sFgexBad = new List<ulong>();  // used before (taken again when no other is free); not free after a case (never taken again)
         static readonly Dictionary<string, int> sFgexFails = new Dictionary<string, int>();  // failed beginnings per activity; -1 = it did begin
         static readonly Dictionary<string, string> sFgexWhyNot = new Dictionary<string, string>();
 
@@ -130,7 +131,83 @@ namespace Ts3Agent
             catch (Exception e) { r.Line = "setup: error during " + r.Stage + ": " + e.GetType().Name + " " + e.Message + " (no verdict)"; }
             r.Stage = "tidying up";
             FgexTidy(r);
+            string held = r.Stop ? "" : FgexFree(r);
+            if (held.Length > 0) r.Line = "STUCK: not free after the tidying up: " + held + " | the case itself: " + r.Line;
             r.Done = true;
+        }
+
+        static bool FgexGoes(Sim s) { InteractionInstance i = s.CurrentInteraction; return i is GoHome || i is Sim.GoToVirtualHome || i is GoToCommunityLot; }
+
+        // Before anything is reset: everybody still on the lot is sent home by EA's own order and has to leave or be walking there.
+        static void FgexFarewell(FgexRun r, List<string> bad)
+        {
+            r.Stage = "sending everybody home";
+            HouseParty p = r.Sit as HouseParty;
+            bool party = p != null && Situation.sAllSituations.Contains(p);
+            List<int> open = new List<int>();
+            for (int i = 0; i < r.Sims.Count; i++)
+            {
+                Sim s = r.Sims[i];
+                if (!FgexOk(s) || !FgexHere(r, s) || s.LotHome == r.Place) continue;  // a host is at home already
+                open.Add(i);
+                if (FgexGoes(s)) continue;
+                if (party && p.Guests.Contains(s)) p.MakeGuestGoHome(s);
+                else if (!Sim.MakeSimGoHome(s, false, new InteractionPriority(InteractionPriorityLevel.High))) bad.Add(FgexRole(r, s) + " does not take the order to go home after the case");
+            }
+            DateAndTime t0 = SimClock.CurrentTime();
+            while (open.Count > 0)
+            {
+                FgexPause(r);
+                for (int k = open.Count - 1; k >= 0; k--)
+                {
+                    Sim s = r.Sims[open[k]];
+                    if (!FgexOk(s) || !FgexHere(r, s) || (FgexGoes(s) && s.IsRouting)) open.RemoveAt(k);
+                }
+                if (SimClock.ElapsedTime(TimeUnit.Minutes, t0) > kFgexFreeMin) break;
+            }
+            foreach (int i in open)
+            {
+                sFgexBad.Add(r.Desc[i].SimDescriptionId);
+                bad.Add(FgexRole(r, r.Sims[i]) + " is not free: told to go home, " + (int)kFgexFreeMin + " Sim minutes later still on the lot, " + FgexTell(r, i, true));
+            }
+        }
+
+        // What still holds a guest after the tidying up; null = he can be used again.
+        static string FgexHeld(FgexRun r, int i)
+        {
+            Sim s = r.Sims[i];
+            if (!FgexOk(s)) return null;
+            if (r.Held[i]) return "his autonomy is still off";
+            if (r.Sit != null && s.Autonomy.SituationComponent.Situations.Contains(r.Sit)) return "still in the " + FgexName(r.Sit) + " of the case";
+            GameObject box = s.Posture == null ? null : s.Posture.Container as GameObject, aim = s.CurrentInteraction == null ? null : s.CurrentInteraction.Target as GameObject;
+            if (box != null && box.HasBeenDestroyed) return "in posture " + FgexName(s.Posture) + " of an object that is gone";
+            if (aim != null && aim.HasBeenDestroyed) return "in the order " + FgexName(s.CurrentInteraction) + " on an object that is gone";
+            if (r.Place != null && FgexHere(r, s) && s.LotHome != r.Place && !FgexGoes(s)) return "still on the lot and not on his way home, order " + FgexName(s.CurrentInteraction);
+            return null;
+        }
+
+        static string FgexFree(FgexRun r)
+        {
+            DateAndTime t0 = SimClock.CurrentTime();
+            int real = System.Environment.TickCount;
+            string t;
+            for (;;)
+            {
+                Simulator.Sleep(10u);
+                t = "";
+                List<ulong> who = new List<ulong>();
+                for (int i = 0; i < r.Sims.Count; i++)
+                {
+                    string h = FgexHeld(r, i);
+                    if (h == null) continue;
+                    t += (t.Length == 0 ? "" : ", ") + FgexRole(r, r.Sims[i]) + " " + h;
+                    who.Add(r.Desc[i].SimDescriptionId);
+                }
+                if (t.Length == 0 || r.Stop) return "";
+                if (SimClock.ElapsedTime(TimeUnit.Minutes, t0) <= kFgexOrderMin && System.Environment.TickCount - real < 60000) continue;
+                sFgexBad.AddRange(who);
+                return t;
+            }
         }
 
         static string FgexCase(FgexRun r)
@@ -182,6 +259,8 @@ namespace Ts3Agent
             try { FgexOrders(r, bad); }
             catch (FgexSetup e) { state += "; the test with a new order was not finished: " + e.Message; }
             if (before == 0 && bad.Count > 0) state += "; after the new order: " + FgexAll(r, true);
+            try { FgexFarewell(r, bad); }
+            catch (FgexSetup e) { state += "; sending everybody home was not finished: " + e.Message; }
             return (bad.Count == 0 ? "OK" : "STUCK: " + string.Join("; ", bad.ToArray())) + " | " + r.How + " | after " + (int)past + " Sim minutes: " + state + FgexLog(r) + (bad.Count == 0 ? "" : " (a lead, not proof)");
         }
 
@@ -405,6 +484,8 @@ namespace Ts3Agent
             if (s.IsSleeping) return "asleep";
             if (s.CurrentInteraction is GoInsideAtStart) return "goes inside at the start";
             if (s.CurrentInteraction is Sims3.Gameplay.Careers.ICountsAsWorking) return "at work";
+            if (sFgexBad.Contains(s.SimDescription.SimDescriptionId)) return "not free after an earlier case";
+            if (GroupingSituation.DoesGroupingSituationExistForFamily(s)) return "a housemate leads a group";  // EA then refuses a group of his own
             if (s.GetSituationOfType<GroupingSituation>() != null || Party.IsInvolvedInAnyTypeOfParty(s)) return "in a group or party";
             return null;
         }
@@ -414,6 +495,8 @@ namespace Ts3Agent
         static void FgexPick(FgexRun r, int n)
         {
             Dictionary<string, int> no = new Dictionary<string, int>();
+            foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())  // EA's own unpaid leave: nobody in town leaves for work in the next day, and all keep their jobs
+                if (FgexOk(s) && s.IsHuman && !s.IsSelectable && s.Occupation != null && s.SimDescription.OccupationAsAcademicCareer == null && !s.Occupation.IsAtWork && s.Occupation.HoursUntilWork <= kFgexLeaveH) s.Occupation.TakeUnpaidTimeOff(2, 0);  // not EnsureVacationDays: it never ends for a doctor or police officer on call
             for (int turn = 0; turn < 4 && r.Sims.Count < n; turn++)
             {
                 if (turn == 3) sFgexUsed.Clear();
