@@ -29,20 +29,20 @@ namespace Ts3Agent
     {
         static void RegisterForceClubNights()
         {
-            Dispatcher.Register("clubchoice_force", delegate (Args a) { return FclRun(a, 0); });
-            Dispatcher.Register("stayout_force", delegate (Args a) { return FclRun(a, 1); });
-            Dispatcher.Register("groupglasses_force", delegate (Args a) { return FclRun(a, 2); });
-            Dispatcher.Register("brawlstaff_force", delegate (Args a) { return FclRun(a, 3); });
-            Dispatcher.Register("jampicker_force", delegate (Args a) { return FclRun(a, 4); });
+            Dispatcher.Register("clubchoice_force", delegate (Args a) { return FclqRun(a, 0); });
+            Dispatcher.Register("stayout_force", delegate (Args a) { return FclqRun(a, 1); });
+            Dispatcher.Register("groupglasses_force", delegate (Args a) { return FclqRun(a, 2); });
+            Dispatcher.Register("brawlstaff_force", delegate (Args a) { return FclqRun(a, 3); });
+            Dispatcher.Register("jampicker_force", delegate (Args a) { return FclqRun(a, 4); });
         }
 
-        static readonly string[] kFclSwitch = { "clubchoice", "stayout", "groupglasses", "brawlstaff", "jampicker" };
-        static readonly int[] kFclWould = { 96060, 96063, 96069, 96072, 96075 };
-        const BindingFlags kFclAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        static int[] sFclBase;
-        static bool sFclSet;
+        static readonly string[] kFclqSwitch = { "clubchoice", "stayout", "groupglasses", "brawlstaff", "jampicker" };
+        static readonly int[] kFclqWould = { 96060, 96063, 96069, 96072, 96075 };
+        const BindingFlags kFclqAll = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        static int[] sFclqBase;
+        static bool sFclqSet;
         // An idle adult human NPC on a lot, not in the list; his actions are cancelled.
-        static Sim FclPick(params Sim[] not)
+        static Sim FclqPick(params Sim[] not)
         {
             foreach (Sim s in Sims3.Gameplay.Queries.GetObjects<Sim>())
                 if (s != null && Array.IndexOf(not, s) < 0 && !s.HasBeenDestroyed && s.InWorld && s.IsHuman && !s.IsSelectable && s.SimDescription.YoungAdultOrAbove && !s.SimDescription.Elder && !s.SimDescription.IsPregnant && !s.SimDescription.IsGhost
@@ -56,70 +56,70 @@ namespace Ts3Agent
         }
 
         // An object of this class: a new one out of the world, else one that is in town already.
-        static T FclObj<T>(params string[] names) where T : GameObject
+        static T FclqObj<T>(params string[] names) where T : GameObject
         {
             foreach (string n in names)
             {
                 GameObject g = GlobalFunctions.CreateObjectOutOfWorld(n) as GameObject;
                 T t = g as T;
-                if (t != null) { sFclMade.Add(t); return t; }
+                if (t != null) { sFclqMade.Add(t); return t; }
                 if (g != null) g.Destroy();
             }
             foreach (T t in Sims3.Gameplay.Queries.GetObjects<T>()) if (t != null && !t.HasBeenDestroyed && !t.InUse) return t;
             throw new McpException("no object of class " + typeof(T).Name + " (put one on a lot, or the pack is not installed)");
         }
 
-        static readonly List<GameObject> sFclMade = new List<GameObject>();
-        delegate void FclVoidFn();
-        static object FclGet(object o, Type t, string f) { return t.GetField(f, kFclAll).GetValue(o); }
-        static void FclSet(object o, Type t, string f, object v) { t.GetField(f, kFclAll).SetValue(o, v); }
-        static Delegate FclFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFclAll)); }  // bind-ok: EA's concrete methods
-        static InteractionInstance FclMake(Type t, IGameObject target, Sim actor)
+        static readonly List<GameObject> sFclqMade = new List<GameObject>();
+        delegate void FclqVoidFn();
+        static object FclqGet(object o, Type t, string f) { return t.GetField(f, kFclqAll).GetValue(o); }
+        static void FclqSet(object o, Type t, string f, object v) { t.GetField(f, kFclqAll).SetValue(o, v); }
+        static Delegate FclqFn(Type d, object o, Type t, string m) { return Delegate.CreateDelegate(d, o, t.GetMethod(m, kFclqAll)); }  // bind-ok: EA's concrete methods
+        static InteractionInstance FclqMake(Type t, IGameObject target, Sim actor)
         {
-            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFclAll | BindingFlags.DeclaredOnly).GetValue(null);
+            InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFclqAll | BindingFlags.DeclaredOnly).GetValue(null);
             return d.CreateInstance(target, actor, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
         }
-        static readonly Sim[] sFclSims = new Sim[2];
-        static Lot sFclClub;
-        static GroupingSituation sFclGroup;
-        static int sFclLevel = -1;
-        static Vector3 sFclBack;
-        static bool sFclBug;
-        static string sFclWhat;
-        delegate bool FclVisitFn(Sim a, Lot target, bool isAutonomous);
-        delegate void FclReactFn(Sim actor, ReactionBroadcaster broadcaster);
-        delegate void FclPickFn(ref InteractionInstanceParameters p, out List<Sims3.UI.ObjectPicker.TabInfo> tabs, out List<Sims3.UI.ObjectPicker.HeaderInfo> heads, out int rows);
+        static readonly Sim[] sFclqSims = new Sim[2];
+        static Lot sFclqClub;
+        static GroupingSituation sFclqGroup;
+        static int sFclqLevel = -1;
+        static Vector3 sFclqBack;
+        static bool sFclqBug;
+        static string sFclqWhat;
+        delegate bool FclqVisitFn(Sim a, Lot target, bool isAutonomous);
+        delegate void FclqReactFn(Sim actor, ReactionBroadcaster broadcaster);
+        delegate void FclqPickFn(ref InteractionInstanceParameters p, out List<Sims3.UI.ObjectPicker.TabInfo> tabs, out List<Sims3.UI.ObjectPicker.HeaderInfo> heads, out int rows);
 
-        static Type FclMod()
+        static Type FclqMod()
         {
             foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies()) { Type t = a.GetType("Ts3Fixes.Fixes"); if (t != null) return t; }
             throw new McpException("ts3fixes not loaded");
         }
 
         // This NPC counts as a Sim of the player; null: none does.
-        static void FclTest(Sim s)
+        static void FclqTest(Sim s)
         {
-            List<Sim> l = (List<Sim>)FclMod().GetField("sClbTest", kFclAll).GetValue(null);
+            List<Sim> l = (List<Sim>)FclqMod().GetField("sClbTest", kFclqAll).GetValue(null);
             if (s == null) l.Clear(); else l.Add(s);
         }
 
-        static object FclRun(Args a, int part)
+        static object FclqRun(Args a, int part)
         {
             RequireLive();
-            string sw = kFclSwitch[part], op = a.Str("op", "read");
+            string sw = kFclqSwitch[part], op = a.Str("op", "read");
             Dictionary<string, object> r = Util.Obj();
-            if (op == "setup") { FclUndo(); sFclSet = true; FclSetup(part, r); return r; }
-            if (op == "undo") { r["undone"] = sFclSet; FclUndo(); return r; }
-            if (!sFclSet) throw new McpException(sw + "_force: run op setup first");
+            if (op == "setup") { FclqUndo(); sFclqSet = true; FclqSetup(part, r); return r; }
+            if (op == "undo") { r["undone"] = sFclqSet; FclqUndo(); return r; }
+            if (!sFclqSet) throw new McpException(sw + "_force: run op setup first");
             int[] c = AppDomain.CurrentDomain.GetData("ts3fixes.counters") as int[];
             if (c == null || c.Length <= 96077) throw new McpException("ts3fixes counters missing or too short (ts3fixes not loaded, or an older package)");
-            if (op == "trigger") { sFclBase = (int[])c.Clone(); FclTrigger(part, r); return r; }
+            if (op == "trigger") { sFclqBase = (int[])c.Clone(); FclqTrigger(part, r); return r; }
             if (op != "read") throw new McpException(sw + "_force: op setup|trigger|read|undo");
-            if (sFclBase == null) throw new McpException(sw + "_force: run op trigger before read");
-            int ws = kFclWould[part];
-            int would = c[ws] - sFclBase[ws], fixd = c[ws + 1] - sFclBase[ws + 1], err = c[ws + 2] - sFclBase[ws + 2];
+            if (sFclqBase == null) throw new McpException(sw + "_force: run op trigger before read");
+            int ws = kFclqWould[part];
+            int would = c[ws] - sFclqBase[ws], fixd = c[ws + 1] - sFclqBase[ws + 1], err = c[ws + 2] - sFclqBase[ws + 2];
             bool bug;
-            string detail = FclRead(part, out bug);
+            string detail = FclqRead(part, out bug);
             bool? on = ModOn(sw);
             string verdict = err > 0 ? "NOBUG" : would > 0 && fixd == 0 && bug ? "BROKEN" : fixd > 0 && would == 0 && !bug ? "FIXED" : "NOBUG";
             r["line"] = sw + " force (switch " + (on == true ? "on" : "off") + "): " + detail + "; would " + would + ", fixed " + fixd + ", errors " + err + "; verdict: " + verdict;
@@ -127,9 +127,9 @@ namespace Ts3Agent
             return r;
         }
 
-        static void FclSetup(int part, Dictionary<string, object> r)
+        static void FclqSetup(int part, Dictionary<string, object> r)
         {
-            string sw = kFclSwitch[part];
+            string sw = kFclqSwitch[part];
             switch (sw)
             {
                 case "clubchoice":
@@ -139,162 +139,162 @@ namespace Ts3Agent
                     if (club == null) throw new McpException("clubchoice_force: no park for the test club");
                     GameObject o = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, "Sims3.Gameplay.Objects.Miscellaneous.VelvetRopes1x1", null) as GameObject;  // any model will do
                     if (!(o is VelvetRopes)) throw new McpException("clubchoice_force: no velvet ropes (Late Night missing)");
-                    sFclMade.Add(o);
+                    sFclqMade.Add(o);
                     o.SetPosition(club.GetCenterPosition());
                     o.AddToWorld();
-                    FclSet(o, typeof(VelvetRopes), "mCurrentAccessLevel", Enum.ToObject(typeof(VelvetRopes).GetField("mCurrentAccessLevel", kFclAll).FieldType, 1));
-                    FclSet(o, typeof(VelvetRopes), "mMinimumCelebLevel", 5u);
-                    FclSet(o, typeof(VelvetRopes), "mAreRopesOutside", true);
-                    FclSet(o, typeof(VelvetRopes), "mConnectsToVIPRoom", false);
-                    sFclClub = club;
-                    sFclSims[0] = FclPick();
-                    for (List<Sim> no = new List<Sim>(); sFclSims[1] == null; )
+                    FclqSet(o, typeof(VelvetRopes), "mCurrentAccessLevel", Enum.ToObject(typeof(VelvetRopes).GetField("mCurrentAccessLevel", kFclqAll).FieldType, 1));
+                    FclqSet(o, typeof(VelvetRopes), "mMinimumCelebLevel", 5u);
+                    FclqSet(o, typeof(VelvetRopes), "mAreRopesOutside", true);
+                    FclqSet(o, typeof(VelvetRopes), "mConnectsToVIPRoom", false);
+                    sFclqClub = club;
+                    sFclqSims[0] = FclqPick();
+                    for (List<Sim> no = new List<Sim>(); sFclqSims[1] == null; )
                     {
-                        no.Add(sFclSims[0]);
-                        Sim s = FclPick(no.ToArray());
+                        no.Add(sFclqSims[0]);
+                        Sim s = FclqPick(no.ToArray());
                         no.Add(s);
-                        if (s.LotCurrent != club && s.LotHome != club && s.CelebrityManager.Level < 5 && !s.HasTrait(TraitNames.AlwaysOnTheList) && !s.IsNeighborOfPlayerWhoIsLastOneAtHome) sFclSims[1] = s;
-                        else sFclSims[0] = s;
+                        if (s.LotCurrent != club && s.LotHome != club && s.CelebrityManager.Level < 5 && !s.HasTrait(TraitNames.AlwaysOnTheList) && !s.IsNeighborOfPlayerWhoIsLastOneAtHome) sFclqSims[1] = s;
+                        else sFclqSims[0] = s;
                     }
-                    sFclLevel = (int)sFclSims[0].CelebrityManager.Level;
-                    sFclSims[0].CelebrityManager.ForceSetLevel(5);  // somebody in town may enter, else EA's choice stays
-                    FclTest(sFclSims[0]);
+                    sFclqLevel = (int)sFclqSims[0].CelebrityManager.Level;
+                    sFclqSims[0].CelebrityManager.ForceSetLevel(5);  // somebody in town may enter, else EA's choice stays
+                    FclqTest(sFclqSims[0]);
                     break;
                 }
                 case "stayout":
                 {
-                    sFclSims[0] = FclPick(); sFclSims[1] = FclPick(sFclSims);
-                    sFclBack = sFclSims[1].Position;
-                    Vector3 p = sFclSims[0].Position;
+                    sFclqSims[0] = FclqPick(); sFclqSims[1] = FclqPick(sFclqSims);
+                    sFclqBack = sFclqSims[1].Position;
+                    Vector3 p = sFclqSims[0].Position;
                     p.x += 2f;
-                    sFclSims[1].SetPosition(p);
-                    FclTest(sFclSims[0]); FclTest(sFclSims[1]);
-                    sFclGroup = new GroupingSituation(sFclSims[0], sFclSims[1], false);
-                    if (sFclSims[1].GetSituationOfType<GroupingSituation>() == null) throw new McpException("stayout_force: no group");
+                    sFclqSims[1].SetPosition(p);
+                    FclqTest(sFclqSims[0]); FclqTest(sFclqSims[1]);
+                    sFclqGroup = new GroupingSituation(sFclqSims[0], sFclqSims[1], false);
+                    if (sFclqSims[1].GetSituationOfType<GroupingSituation>() == null) throw new McpException("stayout_force: no group");
                     break;
                 }
                 case "groupglasses":
                 {
-                    sFclSims[0] = FclPick(); sFclSims[1] = FclPick(sFclSims);
+                    sFclqSims[0] = FclqPick(); sFclqSims[1] = FclqPick(sFclqSims);
                     GameObject o = GlobalFunctions.CreateObjectOutOfWorld("BookWritten", ProductVersion.BaseGame, "Sims3.Gameplay.Objects.CookingObjects.BarTray", null) as GameObject;  // any model will do; no glass on it
                     if (o == null || o.GetType().Name != "BarTray") throw new McpException("groupglasses_force: no tray");
-                    sFclMade.Add(o);
+                    sFclqMade.Add(o);
                     break;
                 }
                 case "brawlstaff":
                 {
-                    sFclSims[0] = FclPick();
-                    BarBrawlSituation.BarBrawlJig jig = BarBrawlSituation.BarBrawlJig.Create(sFclSims[0].Position, sFclSims[0].Level, sFclSims[0].ForwardVector);
+                    sFclqSims[0] = FclqPick();
+                    BarBrawlSituation.BarBrawlJig jig = BarBrawlSituation.BarBrawlJig.Create(sFclqSims[0].Position, sFclqSims[0].Level, sFclqSims[0].ForwardVector);
                     if (jig == null) throw new McpException("brawlstaff_force: no fight (Late Night missing)");
-                    sFclMade.Add(jig);
+                    sFclqMade.Add(jig);
                     BarBrawlSituation fight = (BarBrawlSituation)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(BarBrawlSituation));
-                    FclSet(fight, typeof(BarBrawlSituation), "mParticipants", new List<Sim>());
+                    FclqSet(fight, typeof(BarBrawlSituation), "mParticipants", new List<Sim>());
                     jig.Situation = fight;
                     break;
                 }
                 case "jampicker":
                 {
-                    sFclSims[0] = FclPick();
-                    FclObj<BandInstrument>("musicalInstrumentGuitar", "pianoKeyboard");
+                    sFclqSims[0] = FclqPick();
+                    FclqObj<BandInstrument>("musicalInstrumentGuitar", "pianoKeyboard");
                     break;
                 }
             }
         }
 
-        static void FclTrigger(int part, Dictionary<string, object> r)
+        static void FclqTrigger(int part, Dictionary<string, object> r)
         {
-            string sw = kFclSwitch[part];
+            string sw = kFclqSwitch[part];
             switch (sw)
             {
                 case "clubchoice":
                 {
-                    Sim s = sFclSims[1];
-                    FclMod().GetMethod("ClbTable", kFclAll).Invoke(null, null);  // what the alarm does every hour
-                    bool goes = ((FclVisitFn)Delegate.CreateDelegate(typeof(FclVisitFn), typeof(VisitCommunityLot).GetMethod("SharedVisitTests", kFclAll)))(s, sFclClub, true);  // bind-ok: static
-                    if (!((FclVisitFn)Delegate.CreateDelegate(typeof(FclVisitFn), typeof(VisitCommunityLot).GetMethod("SharedVisitTests", kFclAll)))(s, sFclClub, false)) throw new McpException("clubchoice_force: the lot is refused for another reason");  // bind-ok: static
-                    sFclBug = goes;
-                    sFclWhat = "a club for stars of level 5, a townie of level " + s.CelebrityManager.Level + " may choose it " + goes;
+                    Sim s = sFclqSims[1];
+                    FclqMod().GetMethod("ClbTable", kFclqAll).Invoke(null, null);  // what the alarm does every hour
+                    bool goes = ((FclqVisitFn)Delegate.CreateDelegate(typeof(FclqVisitFn), typeof(VisitCommunityLot).GetMethod("SharedVisitTests", kFclqAll)))(s, sFclqClub, true);  // bind-ok: static
+                    if (!((FclqVisitFn)Delegate.CreateDelegate(typeof(FclqVisitFn), typeof(VisitCommunityLot).GetMethod("SharedVisitTests", kFclqAll)))(s, sFclqClub, false)) throw new McpException("clubchoice_force: the lot is refused for another reason");  // bind-ok: static
+                    sFclqBug = goes;
+                    sFclqWhat = "a club for stars of level 5, a townie of level " + s.CelebrityManager.Level + " may choose it " + goes;
                     break;
                 }
                 case "stayout":
                 {
-                    Sim leader = sFclSims[0], friend = sFclSims[1];
+                    Sim leader = sFclqSims[0], friend = sFclqSims[1];
                     float now = SimClock.ElapsedTime(TimeUnit.Hours);
-                    FclSet(leader, typeof(Sim), "mTimeOfLastUserDirectedAction", now);  // he has just had an order
-                    FclSet(friend, typeof(Sim), "mTimeOfLastUserDirectedAction", now - 3f);
+                    FclqSet(leader, typeof(Sim), "mTimeOfLastUserDirectedAction", now);  // he has just had an order
+                    FclqSet(friend, typeof(Sim), "mTimeOfLastUserDirectedAction", now - 3f);
                     foreach (CommodityKind k in new CommodityKind[] { CommodityKind.Hunger, CommodityKind.Energy, CommodityKind.Bladder }) friend.Motives.SetMax(k);
                     if (friend.Motives.HasMotive(CommodityKind.Temperature)) friend.Motives.SetValue(CommodityKind.Temperature, 0f);
-                    sFclBug = friend.LotCurrent.SelectableSimsCanGoHomeAutonomously(friend);
+                    sFclqBug = friend.LotCurrent.SelectableSimsCanGoHomeAutonomously(friend);
                     friend.Motives.SetValue(CommodityKind.Bladder, -80f);
                     bool need = friend.LotCurrent.SelectableSimsCanGoHomeAutonomously(friend);
                     friend.Motives.SetMax(CommodityKind.Bladder);
                     if (!need) throw new McpException("stayout_force: a Sim in need is kept here");
-                    sFclWhat = "the leader of the group has just had an order, his friend may go home by himself " + sFclBug;
+                    sFclqWhat = "the leader of the group has just had an order, his friend may go home by himself " + sFclqBug;
                     break;
                 }
                 case "groupglasses":
                 {
-                    Sim buyer = sFclSims[0], friend = sFclSims[1];
-                    InteractionInstance tray = BarAdvanced.WaitWithOrderedDrink.Singleton.CreateInstance(sFclMade[0], buyer, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
+                    Sim buyer = sFclqSims[0], friend = sFclqSims[1];
+                    InteractionInstance tray = BarAdvanced.WaitWithOrderedDrink.Singleton.CreateInstance(sFclqMade[0], buyer, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                     buyer.InteractionQueue.CancelAllInteractions();
                     if (!buyer.InteractionQueue.Add(tray)) throw new McpException("groupglasses_force: the tray was not taken");
-                    FclSet(buyer.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionActive", true);
+                    FclqSet(buyer.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionActive", true);
                     try
                     {
                         if (buyer.CurrentInteraction != tray) throw new McpException("groupglasses_force: he does not hold the tray");
-                        sFclBug = friend.InteractionQueue.AddNextIfPossible(BarAdvanced.WaitForOrderedDrink.Singleton.CreateInstance(buyer, friend, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
+                        sFclqBug = friend.InteractionQueue.AddNextIfPossible(BarAdvanced.WaitForOrderedDrink.Singleton.CreateInstance(buyer, friend, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true));
                     }
-                    finally { FclSet(buyer.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionActive", false); buyer.InteractionQueue.CancelAllInteractions(); }
-                    sFclWhat = "a tray without a glass for him, the member of the group is called " + sFclBug;
+                    finally { FclqSet(buyer.InteractionQueue, typeof(InteractionQueue), "mIsHeadInteractionActive", false); buyer.InteractionQueue.CancelAllInteractions(); }
+                    sFclqWhat = "a tray without a glass for him, the member of the group is called " + sFclqBug;
                     break;
                 }
                 case "brawlstaff":
                 {
-                    Sim keeper = sFclSims[0];
+                    Sim keeper = sFclqSims[0];
                     keeper.InteractionQueue.CancelAllInteractions();
                     keeper.CanIndividualSimReact = false;  // what tending the bar sets
-                    try { ((FclReactFn)FclFn(typeof(FclReactFn), sFclMade[0], typeof(BarBrawlSituation.BarBrawlJig), "OnReact"))(keeper, null); }
+                    try { ((FclqReactFn)FclqFn(typeof(FclqReactFn), sFclqMade[0], typeof(BarBrawlSituation.BarBrawlJig), "OnReact"))(keeper, null); }
                     finally { keeper.CanIndividualSimReact = true; }
                     bool runs = false;
-                    foreach (InteractionInstance i in keeper.InteractionQueue.InteractionList) if (i.Target == sFclMade[0]) runs = true;
-                    sFclBug = runs;
-                    sFclWhat = "a fight breaks out, the barkeeper leaves the bar to watch " + runs;
+                    foreach (InteractionInstance i in keeper.InteractionQueue.InteractionList) if (i.Target == sFclqMade[0]) runs = true;
+                    sFclqBug = runs;
+                    sFclqWhat = "a fight breaks out, the barkeeper leaves the bar to watch " + runs;
                     break;
                 }
                 case "jampicker":
                 {
-                    Sim a = sFclSims[0];
-                    IGameObject g = sFclMade.Count > 0 ? sFclMade[0] : FclObj<BandInstrument>("musicalInstrumentGuitar");
-                    Type t = typeof(BandInstrument).GetNestedType("InviteToJoin", kFclAll);
-                    InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFclAll | BindingFlags.DeclaredOnly).GetValue(null);
+                    Sim a = sFclqSims[0];
+                    IGameObject g = sFclqMade.Count > 0 ? sFclqMade[0] : FclqObj<BandInstrument>("musicalInstrumentGuitar");
+                    Type t = typeof(BandInstrument).GetNestedType("InviteToJoin", kFclqAll);
+                    InteractionDefinition d = (InteractionDefinition)t.GetField("Singleton", kFclqAll | BindingFlags.DeclaredOnly).GetValue(null);
                     InteractionInstanceParameters p = new InteractionInstanceParameters(new InteractionObjectPair(d, g), a, new InteractionPriority(InteractionPriorityLevel.UserDirected), false, true);
                     List<Sims3.UI.ObjectPicker.TabInfo> tabs; List<Sims3.UI.ObjectPicker.HeaderInfo> heads; int rows;
-                    ((FclPickFn)FclFn(typeof(FclPickFn), d, d.GetType(), "PopulatePieMenuPicker"))(ref p, out tabs, out heads, out rows);
-                    sFclBug = rows == 1;
-                    sFclWhat = "invite to jam, so many Sims can be ticked at once: " + rows;
+                    ((FclqPickFn)FclqFn(typeof(FclqPickFn), d, d.GetType(), "PopulatePieMenuPicker"))(ref p, out tabs, out heads, out rows);
+                    sFclqBug = rows == 1;
+                    sFclqWhat = "invite to jam, so many Sims can be ticked at once: " + rows;
                     break;
                 }
             }
         }
 
-        static string FclRead(int part, out bool bug)
+        static string FclqRead(int part, out bool bug)
         {
-            bug = sFclBug;
-            return sFclWhat;
+            bug = sFclqBug;
+            return sFclqWhat;
         }
 
-        static void FclUndo()
+        static void FclqUndo()
         {
-            FclTest(null);
-            if (sFclGroup != null) sFclGroup.DisbandGroupingSituation();
-            if (sFclLevel >= 0 && sFclSims[0] != null && !sFclSims[0].HasBeenDestroyed) sFclSims[0].CelebrityManager.ForceSetLevel((uint)sFclLevel);
-            foreach (Sim s in sFclSims) if (s != null && !s.HasBeenDestroyed) s.InteractionQueue.CancelAllInteractions();
-            if (sFclGroup != null && sFclSims[1] != null && !sFclSims[1].HasBeenDestroyed) sFclSims[1].SetPosition(sFclBack);
-            foreach (GameObject g in sFclMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
-            sFclMade.Clear();
-            if (sFclClub != null) FclMod().GetMethod("ClbTable", kFclAll).Invoke(null, null);
-            sFclSims[0] = null; sFclSims[1] = null; sFclClub = null; sFclGroup = null; sFclLevel = -1; sFclWhat = null; sFclBug = false;
-            sFclSet = false; sFclBase = null;
+            FclqTest(null);
+            if (sFclqGroup != null) sFclqGroup.DisbandGroupingSituation();
+            if (sFclqLevel >= 0 && sFclqSims[0] != null && !sFclqSims[0].HasBeenDestroyed) sFclqSims[0].CelebrityManager.ForceSetLevel((uint)sFclqLevel);
+            foreach (Sim s in sFclqSims) if (s != null && !s.HasBeenDestroyed) s.InteractionQueue.CancelAllInteractions();
+            if (sFclqGroup != null && sFclqSims[1] != null && !sFclqSims[1].HasBeenDestroyed) sFclqSims[1].SetPosition(sFclqBack);
+            foreach (GameObject g in sFclqMade) if (g != null && !g.HasBeenDestroyed) g.Destroy();
+            sFclqMade.Clear();
+            if (sFclqClub != null) FclqMod().GetMethod("ClbTable", kFclqAll).Invoke(null, null);
+            sFclqSims[0] = null; sFclqSims[1] = null; sFclqClub = null; sFclqGroup = null; sFclqLevel = -1; sFclqWhat = null; sFclqBug = false;
+            sFclqSet = false; sFclqBase = null;
         }
     }
 }
