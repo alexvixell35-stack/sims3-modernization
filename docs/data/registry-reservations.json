@@ -14421,6 +14421,26 @@
       "what": "antitvorder (AntiTvOrder.cs, docs/3112): 32296 would, 32297 skipped, 32298 errors, 32299-32303 spare; registry.ts reserve refuses (contributor blocks full), entered by hand",
       "at": "2026-12-22T08:00:05.000Z",
       "worktree": "<worktree>"
+    },
+    {
+      "id": "doc-3010",
+      "kind": "doc",
+      "from": 3010,
+      "to": 3010,
+      "by": "ltr-1222",
+      "what": "lostfriendorigin / hauntedbothsides: LongTermRelationship lost-friend origin and haunted B side",
+      "at": "2026-12-22T07:00:00.000Z",
+      "worktree": "<worktree>"
+    },
+    {
+      "id": "fixes-31680",
+      "kind": "fixes",
+      "from": 31680,
+      "to": 31687,
+      "by": "ltr-1222",
+      "what": "lostfriendorigin 31680-31683 (would / fixed / errors / spare), hauntedbothsides 31684-31687 (would / fixed / errors / spare); part of the ltr-1222 block 31680-31719, written by hand (contributor ranges full)",
+      "at": "2026-12-22T07:00:00.000Z",
+      "worktree": "<worktree>"
     }
   ]
 }

@@ -694,6 +694,7 @@ namespace Ts3Fixes
             ApplySocialReach();        // docs/686 §17 (SocialReach.cs): socialreach / socialreachhh, off by default (counts either way); its DoRoute step is in ApplyBlockedUse's hook, as unstuck's (§18, Unstuck.cs)
             ApplyOvertimeTone();  // OvertimeTone.cs (docs/2814): overtimetone, ON; swaps Career.RegularWorkDayEndAlarmHandler only when on at load
             ApplyPtoPayEvent();  // PtoPayEvent.cs (docs/2812): ptopayevent, ON; swaps Occupation.PayOwnerSim / PayPto / RetirementAlarmCallback only when on at load
+            ApplyLtrUpdates();  // LtrUpdates.cs (docs/3010): lostfriendorigin / hauntedbothsides, ON; each swaps its LongTermRelationship method only when on at load
             ApplyWooHooSnap();         // docs/686 §20 (WooHooSnap.cs): woohoosnap / woohoosnaphh, pairsnap / pairsnaphh, off by default; their steps are in ApplyBlockedUse's, ApplySocialReach's and ApplyShowerShare's hooks
             ApplySlotRetry();          // docs/686 §24 (SlotRetry.cs): slotretry, off by default (counts either way); swaps RoutingComponent.RouteToSlot (Slot[] core) and SimRoutingComponent.RouteToUnusedPart
             ApplyFacilityPlan();       // docs/686 §36 (FacilityPlan.cs): facilityplan / facilityquick / facilitychain and their household switches, off by default (counts either way); swaps GameObject.GetInUseAutonomyMultiplier, InteractionInstance.Begin/EndCommodityUpdates; its wait step is in ApplyLineSwitch's hook
@@ -2079,6 +2080,7 @@ namespace Ts3Fixes
         // [30270-30276] worktripmeasure (WorkTripMeasure.cs, docs/2817; block 30270-30279): would (runtime switch off) / lead raised / lead capped / errors / trips measured / enters discarded / side-table entries pruned.
         // [32296-32298] antitvorder (AntiTvOrder.cs, docs/3112; block fixes-32296, 32299-32303 spare): would (a non-TV disposal, runtime switch off:
         //   EA's body runs) / non-TV disposals answered without EA's two LotCurrent reads / errors.
+        // [31680-31687] lostfriendorigin (LtrUpdates.cs, docs/3010): would / fixed / errors / spare; hauntedbothsides: 31684 would / 31685 fixed / 31686 errors / 31687 spare.
         const int kCounterSlots = 111010;
         // [8500-8509] vhomefadewalk (VhomeFadeWalk.cs, docs/783; slots given 2026-12-09, branch post/npcspawnprobe-1209): walked off (on) / would (off) /
         //   unseen, EA's fade / no road spot or walk failed / errors / vhomenodest plans / lines / probe lines naming the placed NPC / resident spot outcome lines / spare.
@@ -2964,6 +2966,8 @@ namespace Ts3Fixes
                 case "socialreach": return Instantiator.kSocialReach;  // SocialReach.cs (docs/686 §17): a talk social between NPCs whose route or placement fails is done from where the two stand (3 m, same level, no wall) or after a walk to the nearest place, off
                 case "overtimetone": return Instantiator.kOvertimeTone;  // OvertimeTone.cs (docs/2814): the end-of-shift alarm no longer wipes the live work-tone bonus of a Sim still at work (overtime), ON (restores EA intent)
                 case "ptopayevent": return Instantiator.kPtoPayEvent;  // PtoPayEvent.cs (docs/2812): paid days off and the pension send GotPaidEvent once, not twice, ON (restores EA intent)
+                case "lostfriendorigin": return Instantiator.kLostFriendOrigin;  // LtrUpdates.cs (docs/3010): Lost a Friend / Misunderstood for B come "from neglect" when A has no Sim object, ON (restores EA intent)
+                case "hauntedbothsides": return Instantiator.kHauntedBothSides;  // LtrUpdates.cs (docs/3010): B's Haunted buff is also tested when A has a Haunted buff of its own, ON (restores EA intent)
                 case "socialreachhh": return Instantiator.kSocialReachHousehold;  // SocialReach.cs: the same for pairs with a household or selected Sim (stands alone), off
                 case "socialreachlog": return Instantiator.kSocialReachLog;  // SocialReach.cs (docs/686 §17): one line per act, off
                 case "unstuck": return Instantiator.kUnstuck;  // Unstuck.cs (docs/686 §18): an NPC or pet that fails 3 plans from one spot over 2.5 sim-minutes and has no normal way out walks out through the objects (walls count), off

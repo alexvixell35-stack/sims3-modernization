@@ -1617,6 +1617,8 @@ const TUNING_XML = `<?xml version="1.0" encoding="utf-8"?>
     <kSocialReach value="True" />
     <kOvertimeTone value="True" />
     <kPtoPayEvent value="True" />
+    <kLostFriendOrigin value="True" />
+    <kHauntedBothSides value="True" />
     <kSocialReachHousehold value="True" />
     <kSocialReachLog value="False" />
     <kUnstuck value="True" />
