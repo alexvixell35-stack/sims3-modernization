@@ -10,6 +10,9 @@ namespace Ts3Fixes
     public class Instantiator
     {
         [Tunable] protected static bool kInstantiator = false;
+        [Tunable] public static bool kHuntedsource = true;  // ON by default (EA bug fix); huntedsource (docs/12210): the "Hunted" moodlet goes when the last vampire is gone, also in saves that have it for good
+        [Tunable] public static bool kGemcutempty = true;  // ON by default (EA bug fix); gemcutempty (docs/12210): an uncut gem stays uncut after a trip or from the library
+        [Tunable] public static bool kConsoleonline = true;  // ON by default (EA bug fix); consoleonline (docs/12210): "Play online" on the console plays online
         [Tunable] public static bool kGoHomeShortcut = true;       // unseen townies arrive home without the long walk
         [Tunable] public static bool kBuildingTripShortcut = true; // ... at work, school and shops
         [Tunable] public static bool kLotTripShortcut = true;      // ... at parks, venues and other homes
